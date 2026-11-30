@@ -918,6 +918,16 @@ func (s *ChannelStore) readChannelHistoryOnce(ctx context.Context, req domain.Re
 	if err != nil {
 		return domain.ReadChannelHistoryResult{}, err
 	}
+	// The channel row may come from the in-process cache, which is only
+	// invalidated asynchronously (LISTEN/NOTIFY) after a send commits. A client
+	// that reads a message right after it arrives can therefore see a cached
+	// top_message_id that is one step behind; clamping to it would silently
+	// drop the read of the newest message and leave it unread on every device.
+	if req.MaxID <= 0 || req.MaxID > channel.TopMessageID {
+		if err := s.refreshChannelReadBounds(ctx, &channel); err != nil {
+			return domain.ReadChannelHistoryResult{}, err
+		}
+	}
 	maxID := req.MaxID
 	if maxID <= 0 || maxID > channel.TopMessageID {
 		maxID = channel.TopMessageID
@@ -1015,7 +1025,20 @@ WHERE channel_id = $1 AND user_id = $2`, req.ChannelID, req.UserID, maxID, req.D
 		return domain.ReadChannelHistoryResult{}, fmt.Errorf("commit read channel history: %w", err)
 	}
 	committed = true
-	dialog, err := s.getChannelDialog(ctx, s.db, req.UserID, channel)
+	// Drop this viewer's cached dialog/member projections synchronously, like
+	// SetChannelDialogUnreadMark does: the NOTIFY-driven invalidation arrives
+	// later, and until then the cache still holds the pre-read unread count.
+	if s.dialogCacheActive(s.db) {
+		s.dialogCache.delete(req.UserID, req.ChannelID)
+	}
+	if s.memberCacheActive(s.db) {
+		s.memberCache.delete(req.ChannelID, req.UserID)
+	}
+	// still_unread_count goes into a durable updateReadChannelInbox that the
+	// user's other devices apply verbatim (and replay from getDifference after
+	// a restart), so it must be computed from the committed rows, never from a
+	// cache entry or an in-flight cache load that predates this commit.
+	dialog, err := s.getChannelDialogUncached(ctx, s.db, req.UserID, channel)
 	if err != nil {
 		return domain.ReadChannelHistoryResult{}, err
 	}
@@ -1029,6 +1052,26 @@ WHERE channel_id = $1 AND user_id = $2`, req.ChannelID, req.UserID, maxID, req.D
 		Dialog:           dialog,
 		OutboxUpdates:    outboxUpdates,
 	}, nil
+}
+
+// refreshChannelReadBounds reloads top_message_id and pts straight from the
+// database, bypassing the channel row cache.
+func (s *ChannelStore) refreshChannelReadBounds(ctx context.Context, channel *domain.Channel) error {
+	var top, pts int
+	err := s.db.QueryRow(ctx, `SELECT top_message_id, pts FROM channels WHERE id = $1`, channel.ID).Scan(&top, &pts)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.ErrChannelInvalid
+	}
+	if err != nil {
+		return fmt.Errorf("refresh channel read bounds: %w", err)
+	}
+	if top > channel.TopMessageID {
+		channel.TopMessageID = top
+	}
+	if pts > channel.Pts {
+		channel.Pts = pts
+	}
+	return nil
 }
 
 func (s *ChannelStore) channelReadHistoryState(ctx context.Context, channelID, userID int64) (readInboxMaxID int, unreadMark bool, err error) {
