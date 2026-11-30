@@ -29,12 +29,6 @@ const (
 	ActionGrantStars               = "account.grant_stars"
 	ActionUpsertPremiumPlan        = "premium.upsert_plan"
 	ActionRefundPremium            = "premium.refund"
-	ActionUpdateDonationChain      = "donations.update_chain"
-	ActionCreateDonationChain      = "donations.create_chain"
-	ActionDeleteDonationChain      = "donations.delete_chain"
-	ActionUpsertDonationToken      = "donations.upsert_token"
-	ActionDeleteDonationToken      = "donations.delete_token"
-	ActionSweepDonationChain       = "donations.sweep_chain"
 	ActionSetVerified              = "account.set_verified"
 	ActionSetUserFlags             = "account.set_flags"
 	ActionSetSupport               = "account.set_support"
@@ -370,51 +364,6 @@ type PremiumService interface {
 	Refund(ctx context.Context, req domain.PremiumRefundRequest) (domain.PremiumPurchaseResult, error)
 }
 
-// DonationsService is the operator-facing slice of crypto donations
-// (app/donations.Service satisfies it as-is): the write side of chain
-// config (RPC/WS endpoint, enabled flag, confirmation depth, price feed or
-// manual USD rate), adding/removing a chain, and sweeping accumulated
-// funds. Everything read-only -- wallet status, chain list, deposit
-// history -- is served straight out of Postgres by cmd/telesrv-admin's own
-// readStore, the same split premium plans use.
-type DonationsService interface {
-	UpdateChainConfig(ctx context.Context, upd domain.DonationChainConfigUpdate) (domain.DonationChain, error)
-	CreateChain(ctx context.Context, chain domain.DonationChain) (domain.DonationChain, error)
-	DeleteChain(ctx context.Context, chainKey string) error
-	UpsertToken(ctx context.Context, token domain.DonationToken) (domain.DonationToken, error)
-	DeleteToken(ctx context.Context, chainKey, symbol string) error
-	// The Preview* half of each write above: the same validation, including
-	// "does this key already exist", with nothing written. Every one of
-	// these actions is behind the panel's dry-run step, and before these
-	// existed the dry run performed the write for real -- adding a network
-	// reported "chain already exists" on the confirm, for a chain the
-	// operator had just created by pressing "Dry-run check".
-	PreviewCreateChain(ctx context.Context, chain domain.DonationChain) error
-	PreviewUpdateChainConfig(ctx context.Context, upd domain.DonationChainConfigUpdate) error
-	PreviewDeleteChain(ctx context.Context, chainKey string) error
-	PreviewUpsertToken(ctx context.Context, token domain.DonationToken) error
-	// PreviewSweep computes exactly what Sweep would do (balances found,
-	// amounts after gas, addresses skipped for insufficient gas) without
-	// signing or broadcasting anything -- the dry-run half of
-	// Service.SweepDonationChain's confirm flow.
-	PreviewSweep(ctx context.Context, chainKey, destination string) (domain.DonationSweepResult, error)
-	// Sweep actually signs and broadcasts every transfer PreviewSweep would
-	// have reported -- only ever called from the confirm half of
-	// Service.SweepDonationChain, never from a dry-run.
-	Sweep(ctx context.Context, chainKey, destination string) (domain.DonationSweepResult, error)
-	// ChainBalance reads the live on-chain total (native + every watchable
-	// token) across every deposit address. A plain read -- see
-	// Service.DonationChainBalance, the only caller, which skips the
-	// command/audit-trail machinery entirely since nothing is mutated.
-	ChainBalance(ctx context.Context, chainKey string) (domain.DonationChainBalance, error)
-	// PreviewPrice resolves one price-source coin id to a USD rate without
-	// storing anything, so the panel can verify an id before it is saved.
-	PreviewPrice(ctx context.Context, sourceID string) (int64, error)
-	// StarPriceMicros is what one Star costs, so the panel quotes the same
-	// number the crediting path uses.
-	StarPriceMicros() int64
-}
-
 // StarsService is the operator-facing slice of the local Stars ledger: an
 // out-of-band credit (app/stars.Service satisfies it as-is). Unlike
 // GrantPremium, a credit here does not push a live update to the account --
@@ -584,7 +533,6 @@ type Dependencies struct {
 	Revoker                AuthKeyRevoker
 	Users                  UsersService
 	Premium                PremiumService
-	Donations              DonationsService
 	Stars                  StarsService
 	UserNotifier           UserNotifier
 	UserModerationNotifier UserModerationNotifier
@@ -628,7 +576,6 @@ type Service struct {
 	revoker                AuthKeyRevoker
 	users                  UsersService
 	premium                PremiumService
-	donations              DonationsService
 	stars                  StarsService
 	userNotifier           UserNotifier
 	userModerationNotifier UserModerationNotifier
@@ -677,9 +624,6 @@ func (s *Service) Configure(deps Dependencies) *Service {
 	}
 	if deps.Premium != nil {
 		s.premium = deps.Premium
-	}
-	if deps.Donations != nil {
-		s.donations = deps.Donations
 	}
 	if deps.Stars != nil {
 		s.stars = deps.Stars
@@ -1030,82 +974,6 @@ type UpsertPremiumPlanRequest struct {
 type RefundPremiumRequest struct {
 	CommandMeta
 	PaymentIntentID int64 `json:"payment_intent_id"`
-}
-
-// UpdateDonationChainRequest edits one crypto donation chain's
-// operator-editable settings. The wallet's mnemonic is never exposed or
-// touched here -- this only reaches RPC endpoint, enabled flag,
-// confirmation depth and pricing config.
-type UpdateDonationChainRequest struct {
-	CommandMeta
-	ChainKey              string `json:"chain_key"`
-	RPCURL                string `json:"rpc_url"`
-	WSURL                 string `json:"ws_url"`
-	Enabled               bool   `json:"enabled"`
-	ConfirmationsRequired int    `json:"confirmations_required"`
-	PriceFeedAddress      string `json:"price_feed_address"`
-	ManualUSDRateMicros   int64  `json:"manual_usd_rate_micros"`
-	ExplorerURL           string `json:"explorer_url"`
-	PriceSource           string `json:"price_source"`
-	PriceSourceID         string `json:"price_source_id"`
-}
-
-// CreateDonationChainRequest adds a brand new chain -- either from the admin
-// panel's curated preset list (the operator picked one, its RPC/chain-id/
-// native-currency fields flow through verbatim) or a fully custom entry.
-type CreateDonationChainRequest struct {
-	CommandMeta
-	ChainKey              string `json:"chain_key"`
-	Name                  string `json:"name"`
-	ChainID               int64  `json:"chain_id"`
-	NativeSymbol          string `json:"native_symbol"`
-	NativeDecimals        int    `json:"native_decimals"`
-	RPCURL                string `json:"rpc_url"`
-	WSURL                 string `json:"ws_url"`
-	ConfirmationsRequired int    `json:"confirmations_required"`
-	PriceFeedAddress      string `json:"price_feed_address"`
-	ManualUSDRateMicros   int64  `json:"manual_usd_rate_micros"`
-	Enabled               bool   `json:"enabled"`
-	ExplorerURL           string `json:"explorer_url"`
-	PriceSource           string `json:"price_source"`
-	PriceSourceID         string `json:"price_source_id"`
-}
-
-// DeleteDonationChainRequest removes a chain the operator added by mistake
-// or no longer wants listed. Refused once the chain has real donation
-// history -- see store.DonationStore.DeleteDonationChain.
-type DeleteDonationChainRequest struct {
-	CommandMeta
-	ChainKey string `json:"chain_key"`
-}
-
-// UpsertDonationTokenRequest adds or updates one stablecoin contract on a
-// chain. An empty ContractAddress means "listed but not watched yet".
-type UpsertDonationTokenRequest struct {
-	CommandMeta
-	ChainKey        string `json:"chain_key"`
-	Symbol          string `json:"symbol"`
-	ContractAddress string `json:"contract_address"`
-	Decimals        int    `json:"decimals"`
-}
-
-// DeleteDonationTokenRequest removes one token row from a chain.
-type DeleteDonationTokenRequest struct {
-	CommandMeta
-	ChainKey string `json:"chain_key"`
-	Symbol   string `json:"symbol"`
-}
-
-// SweepDonationChainRequest moves every deposit address's balance on one
-// chain (native currency and any watchable token) to a single
-// operator-supplied destination. destination is never validated against
-// anything the server itself controls -- it is deliberately an arbitrary
-// address the operator types in, exactly like withdrawing from any
-// custodial wallet.
-type SweepDonationChainRequest struct {
-	CommandMeta
-	ChainKey    string `json:"chain_key"`
-	Destination string `json:"destination"`
 }
 
 type SetVerifiedRequest struct {
@@ -1657,216 +1525,6 @@ func (s *Service) UpsertPremiumPlan(ctx context.Context, req UpsertPremiumPlanRe
 			"enabled": plan.Enabled, "sort_order": plan.SortOrder, "label": plan.Label, "version": plan.Version,
 		}}, nil
 	})
-}
-
-// UpdateDonationChain edits one crypto donation chain's RPC/WS endpoint,
-// enabled flag, confirmation depth and pricing config. A dry run validates
-// and writes nothing: the panel puts every one of these actions behind a
-// dry-run step, so applying the change there would repoint a live chain
-// before the operator ever confirmed it.
-func (s *Service) UpdateDonationChain(ctx context.Context, req UpdateDonationChainRequest) (CommandResult, error) {
-	if s == nil || s.donations == nil {
-		return CommandResult{}, fmt.Errorf("donations dependency is not configured")
-	}
-	return s.runCommand(ctx, req.CommandMeta, ActionUpdateDonationChain, 0, domain.Peer{}, req, func() (CommandResult, error) {
-		update := domain.DonationChainConfigUpdate{
-			ChainKey: req.ChainKey, RPCURL: req.RPCURL, WSURL: req.WSURL,
-			ConfirmationsRequired: req.ConfirmationsRequired, PriceFeedAddress: req.PriceFeedAddress,
-			ManualUSDRateMicros: req.ManualUSDRateMicros, Enabled: req.Enabled,
-			ExplorerURL: req.ExplorerURL, PriceSource: req.PriceSource, PriceSourceID: req.PriceSourceID,
-		}
-		if req.DryRun {
-			if err := s.donations.PreviewUpdateChainConfig(ctx, update); err != nil {
-				return CommandResult{}, err
-			}
-			return CommandResult{Message: "donation chain config validated", Details: map[string]any{
-				"chain_key": req.ChainKey, "enabled": req.Enabled,
-			}}, nil
-		}
-		chain, err := s.donations.UpdateChainConfig(ctx, update)
-		if err != nil {
-			return CommandResult{}, err
-		}
-		return CommandResult{Message: "donation chain config saved", Details: map[string]any{
-			"chain_key": chain.Key, "enabled": chain.Enabled, "rpc_url": chain.RPCURL,
-			"confirmations_required": chain.ConfirmationsRequired, "manual_usd_rate_micros": chain.ManualUSDRateMicros,
-		}}, nil
-	})
-}
-
-// CreateDonationChain adds a chain from the admin panel's "Add chain" menu
-// (a curated preset or a fully custom entry).
-func (s *Service) CreateDonationChain(ctx context.Context, req CreateDonationChainRequest) (CommandResult, error) {
-	if s == nil || s.donations == nil {
-		return CommandResult{}, fmt.Errorf("donations dependency is not configured")
-	}
-	return s.runCommand(ctx, req.CommandMeta, ActionCreateDonationChain, 0, domain.Peer{}, req, func() (CommandResult, error) {
-		draft := domain.DonationChain{
-			Key: req.ChainKey, Name: req.Name, ChainID: req.ChainID,
-			NativeSymbol: req.NativeSymbol, NativeDecimals: req.NativeDecimals,
-			RPCURL: req.RPCURL, WSURL: req.WSURL, ConfirmationsRequired: req.ConfirmationsRequired,
-			PriceFeedAddress: req.PriceFeedAddress, ManualUSDRateMicros: req.ManualUSDRateMicros, Enabled: req.Enabled,
-			ExplorerURL: req.ExplorerURL, PriceSource: req.PriceSource, PriceSourceID: req.PriceSourceID,
-		}
-		if req.DryRun {
-			if err := s.donations.PreviewCreateChain(ctx, draft); err != nil {
-				return CommandResult{}, err
-			}
-			return CommandResult{Message: "donation chain validated", Details: map[string]any{
-				"chain_key": req.ChainKey, "name": req.Name, "chain_id": req.ChainID,
-			}}, nil
-		}
-		chain, err := s.donations.CreateChain(ctx, draft)
-		if err != nil {
-			return CommandResult{}, err
-		}
-		return CommandResult{Message: "donation chain added", Details: map[string]any{
-			"chain_key": chain.Key, "name": chain.Name, "chain_id": chain.ChainID,
-		}}, nil
-	})
-}
-
-// DeleteDonationChain removes a chain the operator added by mistake. Refused
-// (see store.DonationStore.DeleteDonationChain) once real donation history
-// exists for it.
-func (s *Service) DeleteDonationChain(ctx context.Context, req DeleteDonationChainRequest) (CommandResult, error) {
-	if s == nil || s.donations == nil {
-		return CommandResult{}, fmt.Errorf("donations dependency is not configured")
-	}
-	return s.runCommand(ctx, req.CommandMeta, ActionDeleteDonationChain, 0, domain.Peer{}, req, func() (CommandResult, error) {
-		if req.DryRun {
-			if err := s.donations.PreviewDeleteChain(ctx, req.ChainKey); err != nil {
-				return CommandResult{}, err
-			}
-			return CommandResult{Message: "donation chain removal validated",
-				Details: map[string]any{"chain_key": req.ChainKey}}, nil
-		}
-		if err := s.donations.DeleteChain(ctx, req.ChainKey); err != nil {
-			return CommandResult{}, err
-		}
-		return CommandResult{Message: "donation chain removed", Details: map[string]any{"chain_key": req.ChainKey}}, nil
-	})
-}
-
-// UpsertDonationToken adds or updates one stablecoin contract on a chain.
-// The watcher picks the change up on its next poll -- see
-// app/donations.Service.WatchChain, which re-reads tokens every pass.
-func (s *Service) UpsertDonationToken(ctx context.Context, req UpsertDonationTokenRequest) (CommandResult, error) {
-	if s == nil || s.donations == nil {
-		return CommandResult{}, fmt.Errorf("donations dependency is not configured")
-	}
-	return s.runCommand(ctx, req.CommandMeta, ActionUpsertDonationToken, 0, domain.Peer{}, req, func() (CommandResult, error) {
-		draft := domain.DonationToken{
-			ChainKey: req.ChainKey, Symbol: req.Symbol,
-			ContractAddress: req.ContractAddress, Decimals: req.Decimals,
-		}
-		if req.DryRun {
-			if err := s.donations.PreviewUpsertToken(ctx, draft); err != nil {
-				return CommandResult{}, err
-			}
-			return CommandResult{Message: "donation token validated", Details: map[string]any{
-				"chain_key": req.ChainKey, "symbol": req.Symbol,
-			}}, nil
-		}
-		token, err := s.donations.UpsertToken(ctx, draft)
-		if err != nil {
-			return CommandResult{}, err
-		}
-		return CommandResult{Message: "donation token saved", Details: map[string]any{
-			"chain_key": token.ChainKey, "symbol": token.Symbol,
-			"contract_address": token.ContractAddress, "decimals": token.Decimals,
-			"watched": token.Watchable(),
-		}}, nil
-	})
-}
-
-// DeleteDonationToken removes one stablecoin from a chain's watch list.
-func (s *Service) DeleteDonationToken(ctx context.Context, req DeleteDonationTokenRequest) (CommandResult, error) {
-	if s == nil || s.donations == nil {
-		return CommandResult{}, fmt.Errorf("donations dependency is not configured")
-	}
-	return s.runCommand(ctx, req.CommandMeta, ActionDeleteDonationToken, 0, domain.Peer{}, req, func() (CommandResult, error) {
-		if err := s.donations.DeleteToken(ctx, req.ChainKey, req.Symbol); err != nil {
-			return CommandResult{}, err
-		}
-		return CommandResult{Message: "donation token removed", Details: map[string]any{
-			"chain_key": req.ChainKey, "symbol": req.Symbol,
-		}}, nil
-	})
-}
-
-// SweepDonationChain moves every deposit address's balance on one chain to
-// destination. The dry-run half (req.DryRun) calls PreviewSweep -- a pure
-// read that signs and broadcasts nothing -- so an operator sees exactly
-// what would move, and how much of it is actually reachable (an address
-// holding a token but no gas to pay for the transfer is reported, not
-// silently skipped), before committing to the real, irreversible transfer.
-func (s *Service) SweepDonationChain(ctx context.Context, req SweepDonationChainRequest) (CommandResult, error) {
-	if s == nil || s.donations == nil {
-		return CommandResult{}, fmt.Errorf("donations dependency is not configured")
-	}
-	return s.runCommand(ctx, req.CommandMeta, ActionSweepDonationChain, 0, domain.Peer{}, req, func() (CommandResult, error) {
-		var result domain.DonationSweepResult
-		var err error
-		if req.DryRun {
-			result, err = s.donations.PreviewSweep(ctx, req.ChainKey, req.Destination)
-		} else {
-			result, err = s.donations.Sweep(ctx, req.ChainKey, req.Destination)
-		}
-		if err != nil {
-			return CommandResult{}, err
-		}
-		entries := make([]map[string]any, 0, len(result.Entries))
-		var moved, skipped int
-		for _, e := range result.Entries {
-			entries = append(entries, map[string]any{
-				"address": e.Address, "token_symbol": e.TokenSymbol, "amount_raw": e.AmountRaw,
-				"tx_hash": e.TxHash, "skipped": e.Skipped, "reason": e.Reason,
-			})
-			if e.Skipped {
-				skipped++
-			} else {
-				moved++
-			}
-		}
-		message := fmt.Sprintf("swept %d transfer(s), skipped %d", moved, skipped)
-		if req.DryRun {
-			message = fmt.Sprintf("would sweep %d transfer(s), would skip %d", moved, skipped)
-		}
-		return CommandResult{Message: message, Details: map[string]any{
-			"chain_key": result.ChainKey, "destination": result.Destination, "entries": entries,
-		}}, nil
-	})
-}
-
-// DonationChainBalance reads chainKey's live on-chain total (native +
-// every watchable token) across every deposit address. A plain read --
-// unlike every other donations method above, it skips runCommand entirely:
-// nothing is mutated, so there is no reason/dry-run/confirm/audit-trail
-// step to go through, the same way AccountRatings or ModerationCases are
-// plain reads elsewhere in this file.
-func (s *Service) DonationChainBalance(ctx context.Context, chainKey string) (domain.DonationChainBalance, error) {
-	if s == nil || s.donations == nil {
-		return domain.DonationChainBalance{}, fmt.Errorf("donations dependency is not configured")
-	}
-	return s.donations.ChainBalance(ctx, chainKey)
-}
-
-// DonationPricePreview resolves a price-source coin id to a live USD rate
-// without saving anything -- a plain read, like DonationChainBalance.
-func (s *Service) DonationPricePreview(ctx context.Context, sourceID string) (int64, error) {
-	if s == nil || s.donations == nil {
-		return 0, fmt.Errorf("donations dependency is not configured")
-	}
-	return s.donations.PreviewPrice(ctx, sourceID)
-}
-
-// DonationStarPriceMicros is the configured price of one Star.
-func (s *Service) DonationStarPriceMicros() int64 {
-	if s == nil || s.donations == nil {
-		return 0
-	}
-	return s.donations.StarPriceMicros()
 }
 
 // RefundPremium reverses a paid Stars purchase: the buyer gets their Stars

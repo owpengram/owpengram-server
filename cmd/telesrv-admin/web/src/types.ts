@@ -87,91 +87,6 @@ export type PremiumPlanListResponse = {
   rows: PremiumPlan[];
 };
 
-export type DonationChain = {
-  Key: string;
-  Name: string;
-  ChainID: number;
-  RPCURL: string;
-  WSURL: string;
-  NativeSymbol: string;
-  NativeDecimals: number;
-  ConfirmationsRequired: number;
-  PriceFeedAddress: string;
-  ManualUSDRateMicros: number;
-  Enabled: boolean;
-  ExplorerURL: string;
-  PriceSource: string;
-  PriceSourceID: string;
-  PriceUpdatedAt: string;
-};
-
-export type DonationSettings = {
-  star_price_micros: number;
-};
-
-export type DonationPricePreview = {
-  source_id: string;
-  usd_rate_micros: number;
-};
-
-export type DonationToken = {
-  ChainKey: string;
-  Symbol: string;
-  ContractAddress: string;
-  Decimals: number;
-};
-
-export type DonationChainsResponse = {
-  chains: DonationChain[];
-  tokens: DonationToken[];
-};
-
-export type DonationWalletStatus = {
-  HasWallet: boolean;
-  AddressCount: number;
-};
-
-export type DonationDepositStatus = "pending" | "confirmed" | "credited" | "orphaned";
-
-export type DonationDepositRow = {
-  ID: number;
-  UserID: number;
-  ChainKey: string;
-  TokenSymbol: string;
-  TxHash: string;
-  LogIndex: number;
-  BlockNumber: number;
-  AmountRaw: string;
-  USDValueMicros: number;
-  StarsCredited: number;
-  Status: DonationDepositStatus;
-  Confirmations: number;
-  DetectedAt: string;
-  CreditedAt: string;
-  UserPhone: string;
-  UserFirstName: string;
-};
-
-export type DonationDepositListResponse = {
-  rows: DonationDepositRow[];
-  has_more: boolean;
-  next_before_id: string;
-};
-
-export type DonationChainAssetBalance = {
-  Symbol: string;
-  Decimals: number;
-  TotalRaw: string;
-  AddressCount: number;
-  USDValueMicros: number;
-};
-
-export type DonationChainBalance = {
-  ChainKey: string;
-  Assets: DonationChainAssetBalance[];
-  TotalUSDValueMicros: number;
-};
-
 export type AccountRatingEventKind = "stars" | "activity" | "moderation" | "manual" | "recompute";
 
 export type AccountRatingRow = {
@@ -755,15 +670,6 @@ export type AdminSession = {
   // 404, so this is a UI convenience on top of a real enforcement, not the
   // enforcement itself.
   hide_third_party_verification?: boolean;
-  // Mirrors the server's TELESRV_DONATIONS_ENABLED (default true): while
-  // false, the panel drops the "Donations" nav entry and its route,
-  // regardless of what permissions the session carries -- the feature
-  // itself is switched off server-wide, so every action under it would just
-  // fail. The server also refuses the underlying routes with 404, so this
-  // is a UI convenience on top of a real enforcement, not the enforcement
-  // itself. Missing/undefined is treated as true (an admin binary older
-  // than this field never gates on it), matching the config default.
-  donations_enabled?: boolean;
   // False until the first-run setup wizard has been finished -- see
   // identity.Store.SetupPending. Missing/undefined is treated as true (an
   // admin binary older than this field never gates on it), so only an

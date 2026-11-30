@@ -30,8 +30,7 @@ import {
   Shield,
   ShieldExclamation,
   Sparkles,
-  Sticker,
-  Wallet
+  Sticker
 } from "@gravity-ui/icons";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { api, errorMessage } from "../api";
@@ -39,7 +38,6 @@ import { clearAdminCache } from "../lib/cache";
 import { permissionBotVerificationReview, permissionServerManage, permissionAdminsManage,
   permissionAuditRead,
   permissionPremiumManage,
-  permissionDonationsManage,
   permissionRatingsRead,
   permissionStarGiftsRead,
   permissionStarGiftsManage,
@@ -52,7 +50,7 @@ import { permissionBotVerificationReview, permissionServerManage, permissionAdmi
   permissionStorageRead,
   permissionContentRead,
   permissionUsernamesRead,
-  permissionVerificationReview, useCan, useDonationsEnabled, useThirdPartyVerificationHidden } from "../permissions";
+  permissionVerificationReview, useCan, useThirdPartyVerificationHidden } from "../permissions";
 import { type Navigate, type RouteState, routeSection, routeTitle } from "../routing";
 import { AddServerLinkModal } from "./AddServerLinkModal";
 import { AppBackground } from "./AppBackground";
@@ -123,7 +121,6 @@ export function Shell({
   const canManageAdmins = useCan(permissionAdminsManage);
   const canReadAuditLog = useCan(permissionAuditRead);
   const canManagePremium = useCan(permissionPremiumManage);
-  const canManageDonations = useCan(permissionDonationsManage);
   const canReadRatings = useCan(permissionRatingsRead);
   const canReadStarGifts = useCan(permissionStarGiftsRead);
   const canManageStarGifts = useCan(permissionStarGiftsManage);
@@ -290,10 +287,6 @@ export function Shell({
   // Third-party verification is additionally hidden by default (not fully
   // finished) regardless of what the session was granted -- see permissions.tsx.
   const thirdPartyVerificationHidden = useThirdPartyVerificationHidden();
-  // Donations are a server-wide feature switch (TELESRV_DONATIONS_ENABLED),
-  // not a right -- see permissions.tsx. Off by default only if the operator
-  // turned it off; the config default is on.
-  const donationsEnabled = useDonationsEnabled();
   async function logout() {
     await api.logout().catch(() => undefined);
     // Drop the cached figures with the session. Without this the next operator
@@ -370,14 +363,11 @@ export function Shell({
             </NavSection>
           )}
 
-          {(canManagePremium || (canManageDonations && donationsEnabled) || canReadRatings || canReadStarGifts || canManageStarGifts || canReadUsernames) && (
+          {(canManagePremium || canReadRatings || canReadStarGifts || canManageStarGifts || canReadUsernames) && (
             <NavSection title={"Economy"} icon={<Gem />} route={route} collapsed={navCollapsed}
-              paths={["/premium", "/donations", "/account-ratings", "/star-gift-catalog", "/give-gifts", "/collectible-usernames"]}>
+              paths={["/premium", "/account-ratings", "/star-gift-catalog", "/give-gifts", "/collectible-usernames"]}>
               {canManagePremium && (
                 <NavLink icon={<Sparkles />} href="/premium" route={route} navigate={navigate}>{"Premium"}</NavLink>
-              )}
-              {canManageDonations && donationsEnabled && (
-                <NavLink icon={<Wallet />} href="/donations" route={route} navigate={navigate}>{"Donations"}</NavLink>
               )}
               {canReadRatings && (
                 <NavLink icon={<Medal />} href="/account-ratings" route={route} navigate={navigate}>{"Ratings"}</NavLink>

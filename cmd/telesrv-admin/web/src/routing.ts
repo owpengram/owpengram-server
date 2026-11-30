@@ -32,7 +32,6 @@ export const ROUTES: { prefix: string; title: string; section: string }[] = [
   { prefix: "/emoji", title: "Emoji", section: "Content" },
   { prefix: "/gif-catalog", title: "GIFs", section: "Content" },
   { prefix: "/premium", title: "Premium", section: "Economy" },
-  { prefix: "/donations", title: "Donations", section: "Economy" },
   { prefix: "/account-ratings", title: "Ratings", section: "Economy" },
   { prefix: "/star-gift-catalog", title: "Gift catalog", section: "Economy" },
   { prefix: "/give-gifts", title: "Give gifts", section: "Economy" },

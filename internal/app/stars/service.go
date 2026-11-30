@@ -22,9 +22,8 @@ type latestAuthorizationSource interface {
 
 // AntiAbuseNotifier is told once a Stars grant or claim was withheld
 // because the requesting device+IP fingerprint was already used by another
-// account (app/bots.Service satisfies it as-is). A narrow port for the same
-// reason app/donations.CreditNotifier is: this package must not import bots
-// to send a chat message.
+// account (app/bots.Service satisfies it as-is). A narrow port because this
+// package must not import bots to send a chat message.
 type AntiAbuseNotifier interface {
 	NotifyStarsGrantWithheld(ctx context.Context, userID int64)
 }
@@ -92,10 +91,9 @@ func WithClock(now func() time.Time) Option {
 
 // SetAntiAbuseNotifier wires the chat notification sent when a grant or
 // claim is withheld. Without it, the block still happens exactly the same
-// -- the user just isn't told why. A plain setter (not a With* option) for
-// the same construction-order reason as app/bots.Service.SetDonationsSource:
-// botsapp.Service is what implements AntiAbuseNotifier and it's constructed
-// before this Service in cmd/telesrv/main.go.
+// -- the user just isn't told why. A plain setter (not a With* option)
+// because botsapp.Service is what implements AntiAbuseNotifier and it's
+// constructed before this Service in cmd/telesrv/main.go.
 func (s *Service) SetAntiAbuseNotifier(n AntiAbuseNotifier) {
 	if s == nil {
 		return

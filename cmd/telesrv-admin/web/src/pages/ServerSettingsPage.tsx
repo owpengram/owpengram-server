@@ -20,8 +20,7 @@ import {
   Server,
   ShieldCheck,
   Smartphone,
-  Star,
-  Wallet
+  Star
 } from "@gravity-ui/icons";
 import { ChevronDown, CircleCheck, CircleOff, CircleX, Download, ImageOff, ImagePlus, Loader2, RefreshCw, Trash2, Upload, X } from "../components/icons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -162,8 +161,7 @@ const ENV_GROUP_ICONS: [RegExp, React.ReactNode][] = [
   [/moderation|verification/i, <ShieldCheck />],
   [/storage|media/i, <HardDrive />],
   [/premium|stars/i, <Star />],
-  [/update/i, <ArrowsRotateRight />],
-  [/donation|crypto|wallet/i, <Wallet />]
+  [/update/i, <ArrowsRotateRight />]
 ];
 
 function envGroupIcon(title: string): React.ReactNode {

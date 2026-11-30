@@ -40,3 +40,14 @@ application/domain/store code and admin panel UI deleted). Their migrations
 stay in place unmodified and are not reverted — this repo's convention is to
 never renumber or delete migration history. The corresponding tables are
 inert/orphaned as of the removal; this is intentional, not an oversight.
+
+## Removed feature: crypto donations
+
+The per-user crypto deposit-to-Stars pipeline (@premiumbot `/deposit`, the
+custodial wallet, chain watchers and the admin panel's Donations page) was
+removed on 2026-11-30 because nobody used it. Its migrations
+(`20260924140000_donations`, `20260924150000_premiumbot_deposit_command`,
+`20260925120000_donations_empty_defaults`, `20260925160000_donations_price_source`)
+stay in place; the `donation_*` tables are left inert and their data
+untouched. `20261130200000_premiumbot_remove_deposit_command` only takes
+`/deposit` back out of the bot's command menu.

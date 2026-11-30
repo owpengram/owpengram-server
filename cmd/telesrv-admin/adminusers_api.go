@@ -119,6 +119,14 @@ func validatePermissions(permissions []string) error {
 	return nil
 }
 
+// retiredPermissions are names an older version could assign that no longer
+// guard anything (the feature behind them was removed). Saved operator
+// accounts may still carry them, so they are dropped quietly on the next save
+// instead of making that account impossible to edit with "unknown permission".
+var retiredPermissions = map[string]struct{}{
+	"donations.manage": {}, // crypto donations, removed 2026-11-30
+}
+
 // normalisePermissions trims, de-duplicates and collapses to the wildcard when
 // it is present, so "*" plus a list cannot be stored as something that reads
 // narrower than it is.
@@ -128,6 +136,9 @@ func normalisePermissions(in []string) []string {
 	for _, p := range in {
 		p = strings.TrimSpace(p)
 		if p == "" {
+			continue
+		}
+		if _, retired := retiredPermissions[p]; retired {
 			continue
 		}
 		if p == permissionAll {

@@ -750,13 +750,6 @@ type Config struct {
 	PremiumSweepInterval time.Duration
 	// PremiumSweepBatch 是单次到期清理的最大行数。
 	PremiumSweepBatch int
-	// DonationsEnabled turns the whole crypto donations feature (the
-	// custodial wallet, /deposit, every chain watcher) on or off. Disabling
-	// it skips wallet provisioning entirely and leaves @premiumbot's
-	// /deposit reporting itself unavailable -- an already-provisioned
-	// wallet and its funds are untouched, just dormant, so re-enabling
-	// later picks up exactly where it left off. True by default.
-	DonationsEnabled bool
 	// UpdateCheckEnabled lets the admin panel ask GitHub once a day whether a
 	// newer OwpenGram server release exists and show a banner if so
 	// (TELESRV_UPDATE_CHECK, default true). It is a single anonymous request
@@ -764,29 +757,6 @@ type Config struct {
 	// server; false makes the panel never contact GitHub. Nothing is ever
 	// downloaded or installed by it.
 	UpdateCheckEnabled bool
-	// DonationWalletKeyPath is where the crypto donations AES-256-GCM
-	// encryption key lives on disk -- generated automatically on first run,
-	// same "works out of the box" pattern as RSAKeyPath. The wallet mnemonic
-	// itself is generated automatically too, the first time the server
-	// starts with a store that doesn't have one yet. See docs/donations.md.
-	DonationWalletKeyPath string
-	// DonationWalletKey, if set, overrides DonationWalletKeyPath with a
-	// literal 64-hex-char key instead of reading/generating a local file --
-	// for an operator who wants to supply their own (e.g. from a secrets
-	// manager) rather than let the server manage a key file.
-	DonationWalletKey string
-	// DonationPollInterval is how often each enabled chain's watcher polls
-	// for new blocks.
-	DonationPollInterval time.Duration
-	// DonationPriceRefreshInterval is how often a chain configured with an
-	// automatic price source (CoinGecko) has its USD rate refreshed. One
-	// request covers every such chain, so this can be frequent without
-	// straining a free API.
-	DonationPriceRefreshInterval time.Duration
-	// StarsUSDPriceMicros is what one Star costs when bought with crypto,
-	// in micro-dollars. Default $0.005 (200 Stars per dollar) --
-	// deliberately ~4x cheaper than Telegram's own smallest pack.
-	StarsUSDPriceMicros int64
 	// VerificationEnabled controls official platform verification: the @verifybot
 	// application flow and the panel's review queue. Disabled refuses every
 	// verification use case explicitly; already-verified peers keep their badge,
@@ -1347,13 +1317,7 @@ func Load() (Config, error) {
 		RatingActivityCap:                 envInt64Or("TELESRV_RATING_ACTIVITY_CAP", domain.DefaultAccountRatingWeights().ActivityCap),
 		PremiumSweepInterval:              envDurationOr("TELESRV_PREMIUM_SWEEP_INTERVAL", time.Minute),
 		PremiumSweepBatch:                 envIntOr("TELESRV_PREMIUM_SWEEP_BATCH", 500),
-		DonationsEnabled:                  envBoolOr("TELESRV_DONATIONS_ENABLED", true),
 		UpdateCheckEnabled:                envBoolOr("TELESRV_UPDATE_CHECK", true),
-		DonationWalletKeyPath:             envOr("TELESRV_DONATION_WALLET_KEY_PATH", "data/donation_wallet.key"),
-		DonationWalletKey:                 strings.TrimSpace(envAllowEmptyOr("TELESRV_DONATION_WALLET_KEY", "")),
-		DonationPollInterval:              envDurationOr("TELESRV_DONATION_POLL_INTERVAL", 5*time.Second),
-		DonationPriceRefreshInterval:      envDurationOr("TELESRV_DONATION_PRICE_REFRESH_INTERVAL", 10*time.Minute),
-		StarsUSDPriceMicros:               envInt64Or("TELESRV_STARS_USD_PRICE_MICROS", 5000),
 
 		CollectibleUsernameURLTemplate: strings.TrimSpace(envAllowEmptyOr("TELESRV_COLLECTIBLE_USERNAME_URL_TEMPLATE", "")),
 

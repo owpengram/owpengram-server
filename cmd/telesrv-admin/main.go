@@ -117,14 +117,6 @@ type uiConfig struct {
 	// permissions, and the session/login response tells the frontend to hide
 	// the "Third-party marks" nav entry and its routes.
 	HideThirdPartyVerification bool
-	// DonationsEnabled mirrors config.DonationsEnabled (TELESRV_DONATIONS_ENABLED,
-	// default true): while false, every donations.* route refuses with 404
-	// regardless of session permissions, and the session/login response tells
-	// the frontend to hide the "Donations" nav entry and its route. The
-	// server-side feature itself is already a no-op when disabled (see
-	// cmd/telesrv/main.go's donationsService wiring) -- this only keeps the
-	// panel from offering a section whose every action would just fail.
-	DonationsEnabled bool
 	// UpdateCheckEnabled mirrors config.UpdateCheckEnabled
 	// (TELESRV_UPDATE_CHECK, default true): whether the panel asks GitHub
 	// for a newer server release and shows the "update available" banner.
@@ -219,7 +211,6 @@ func loadConfig() (uiConfig, error) {
 		DiskStatsPath:              dashboardDiskPath(appCfg),
 		Permissions:                appCfg.AdminUIPermissions,
 		HideThirdPartyVerification: appCfg.HideThirdPartyVerification,
-		DonationsEnabled:           appCfg.DonationsEnabled,
 		UpdateCheckEnabled:         appCfg.UpdateCheckEnabled,
 		IdentityDir:                appCfg.IdentityDir,
 		WelcomeMessagePhoneDefault: appCfg.WelcomeMessagePhoneTemplate,

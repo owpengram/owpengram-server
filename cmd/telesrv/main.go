@@ -38,7 +38,6 @@ import (
 	communitiesapp "telesrv/internal/app/communities"
 	"telesrv/internal/app/contacts"
 	"telesrv/internal/app/dialogs"
-	donationsapp "telesrv/internal/app/donations"
 	ephemeralapp "telesrv/internal/app/ephemeral"
 	filesapp "telesrv/internal/app/files"
 	"telesrv/internal/app/giftpack"
@@ -1443,41 +1442,6 @@ func run(logger *zap.Logger) error {
 	botsService.SetPremiumSource(premiumService)
 	botsService.SetStarsSource(starsService)
 	starsService.SetAntiAbuseNotifier(botsService)
-	// Crypto donations (deposit -> Stars): works out of the box, no manual
-	// setup step. The encryption key is a local file, generated the first
-	// time the server ever runs (same pattern as the RSA key below) unless
-	// TELESRV_DONATION_WALLET_KEY overrides it with a literal key; the
-	// wallet mnemonic itself is generated and stored, encrypted, the first
-	// time the server finds none in the database. See docs/donations.md.
-	//
-	// TELESRV_DONATIONS_ENABLED=false skips all of this: no wallet
-	// provisioning, no watchers, and botsService.donations stays nil, so
-	// /deposit just answers that it's unavailable (every method on a nil
-	// *donationsapp.Service is itself nil-safe, so leaving donationsService
-	// as a nil pointer below is enough -- nothing later needs its own guard).
-	var donationsService *donationsapp.Service
-	if cfg.DonationsEnabled {
-		donationWalletKey, err := donationsWalletKey(cfg)
-		if err != nil {
-			return fmt.Errorf("init donations wallet key: %w", err)
-		}
-		donationStore := postgres.NewDonationStore(pool)
-		donationsService, err = donationsapp.NewService(ctx, donationStore, donationWalletKey)
-		if err != nil {
-			return fmt.Errorf("init donations service: %w", err)
-		}
-		if !donationsService.Ready() {
-			mnemonic, err := donationsService.EnsureWallet(ctx)
-			if err != nil {
-				return fmt.Errorf("provision donations wallet: %w", err)
-			}
-			logger.Warn("generated a new crypto donations wallet -- back up this recovery phrase now, it will not be shown again",
-				zap.String("mnemonic", mnemonic))
-		}
-		donationsService.SetStarPrice(cfg.StarsUSDPriceMicros)
-		botsService.SetDonationsSource(donationsService)
-		donationsService.SetNotifier(botsService)
-	}
 	// Passkey:凭据持久化走 postgres;一次性挑战走进程内内存(短 TTL,与 QR 登录 token
 	// 同属进程内一次性凭据,不跨实例)。
 	passkeyStore := postgres.NewPasskeyStore(pool)
@@ -1861,7 +1825,6 @@ func run(logger *zap.Logger) error {
 		Revoker:                router,
 		Users:                  usersService,
 		Premium:                premiumService,
-		Donations:              donationsService,
 		Stars:                  starsService,
 		UserNotifier:           router,
 		UserModerationNotifier: router,
@@ -2004,18 +1967,6 @@ func run(logger *zap.Logger) error {
 	go router.RunInlineBotPushSubscriber(ctx)
 	go router.RunBotCallbackAnswerSubscriber(ctx)
 	go router.RunEphemeralPushSubscriber(ctx)
-	if donationsService.Ready() {
-		// Also remembers ctx/cfg.DonationPollInterval/logger so a chain added
-		// or (re-)enabled later through the admin panel starts its own
-		// watcher immediately, without needing a restart to be picked up --
-		// see StartWatchers' doc comment.
-		if err := donationsService.StartWatchers(ctx, cfg.DonationPollInterval, logger.Named("donations")); err != nil {
-			logger.Warn("list enabled donation chains failed; no donation watchers started", zap.Error(err))
-		}
-		// Chains configured with an automatic price source keep their USD
-		// rate fresh here; manually priced ones are never touched.
-		go donationsService.StartPriceRefresher(ctx, cfg.DonationPriceRefreshInterval, logger.Named("donations").Named("prices"))
-	}
 	if _, err := botapi.Start(ctx, cfg.BotAPIAddr, botsService, usersService, router, router, logger.Named("botapi")); err != nil {
 		return fmt.Errorf("start bot api: %w", err)
 	}
@@ -2120,17 +2071,6 @@ func telegramLoginRPCDependency(service *telegramloginapp.Service) rpc.TelegramL
 		return nil
 	}
 	return service
-}
-
-// donationsWalletKey resolves the crypto donations encryption key: an
-// explicit TELESRV_DONATION_WALLET_KEY wins if set, otherwise it's the
-// local key file at cfg.DonationWalletKeyPath, generated automatically the
-// first time this server ever runs (see donationsapp.LoadOrGenerateEncryptionKey).
-func donationsWalletKey(cfg config.Config) (donationsapp.EncryptionKey, error) {
-	if key := strings.TrimSpace(cfg.DonationWalletKey); key != "" {
-		return donationsapp.ParseEncryptionKey(key)
-	}
-	return donationsapp.LoadOrGenerateEncryptionKey(cfg.DonationWalletKeyPath)
 }
 
 func runTelegramLoginRetention(ctx context.Context, service *telegramloginapp.Service, retention, interval time.Duration, batch int, logger *zap.Logger) {
