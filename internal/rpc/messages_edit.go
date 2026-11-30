@@ -74,6 +74,9 @@ func (r *Router) onMessagesEditMessage(ctx context.Context, req *tg.MessagesEdit
 		}
 		return r.editScheduledMessage(ctx, userID, peer, req.ID, message, hasMessage, entities, richMessage, replaceRichMessage, scheduleDate)
 	}
+	// editMedia is the replacement media for an "edit -> replace photo/file"
+	// request; nil keeps the message's current media untouched.
+	var editMedia *domain.MessageMedia
 	if media, ok := req.GetMedia(); ok {
 		// 关闭 poll 走 editMessage + InputMediaPoll(closed)（TDesktop "Stop poll" 路径）。
 		if pollMedia, isPoll := media.(*tg.InputMediaPoll); isPoll {
@@ -84,7 +87,27 @@ func (r *Router) onMessagesEditMessage(ctx context.Context, req *tg.MessagesEdit
 			return r.onEditMessageLiveLocation(ctx, req, liveMedia)
 		}
 		if !editMessageMediaCanDegradeToText(media) {
-			return nil, mediaInvalidErr()
+			if !editMessageMediaReplaceable(media) {
+				return nil, mediaInvalidErr()
+			}
+			// Same resolution (and upload content checks) as messages.sendMedia;
+			// the stores swap the media snapshot and rebuild the media index and
+			// media_references in the edit transaction.
+			voiceOrRound, err := r.preflightVoiceOrRound(ctx, []tg.InputMediaClass{media})
+			if err != nil {
+				return nil, err
+			}
+			if err := r.ensureVoiceMessagesAllowed(ctx, userID, peer, voiceOrRound); err != nil {
+				return nil, err
+			}
+			resolved, err := r.resolveInputMedia(ctx, userID, media)
+			if err != nil {
+				return nil, err
+			}
+			if resolved == nil {
+				return nil, mediaInvalidErr()
+			}
+			editMedia = resolved
 		}
 	}
 	_, hasMediaForContent := req.GetMedia()
@@ -134,6 +157,7 @@ func (r *Router) onMessagesEditMessage(ctx context.Context, req *tg.MessagesEdit
 			ID:             req.ID,
 			Message:        message,
 			Entities:       domainMessageEntitiesForViewer(userID, entities),
+			Media:          editMedia,
 			MentionUserIDs: mentionUserIDs,
 			SetReplyMarkup: setReplyMarkup,
 			ReplyMarkup:    replyMarkup,
@@ -167,6 +191,7 @@ func (r *Router) onMessagesEditMessage(ctx context.Context, req *tg.MessagesEdit
 		ID:              req.ID,
 		Message:         message,
 		Entities:        domainMessageEntitiesForViewer(userID, entities),
+		Media:           editMedia,
 		EditDate:        int(r.clock.Now().Unix()),
 		OriginAuthKeyID: rawAuthKeyIDForOrigin(ctx),
 		OriginSessionID: sessionID,
@@ -191,6 +216,21 @@ func (r *Router) onMessagesEditMessage(ctx context.Context, req *tg.MessagesEdit
 func editMessageMediaCanDegradeToText(media tg.InputMediaClass) bool {
 	switch media.(type) {
 	case *tg.InputMediaEmpty, *tg.InputMediaWebPage:
+		return true
+	default:
+		return false
+	}
+}
+
+// editMessageMediaReplaceable reports whether an edit may swap the message's
+// media for this input: a photo or a file (video, audio, GIF, document), new
+// upload or already on the server -- the same set official clients offer
+// under "replace". Contacts, dice, games, invoices and the like cannot be
+// edited into an existing message.
+func editMessageMediaReplaceable(media tg.InputMediaClass) bool {
+	switch media.(type) {
+	case *tg.InputMediaUploadedPhoto, *tg.InputMediaPhoto, *tg.InputMediaPhotoExternal,
+		*tg.InputMediaUploadedDocument, *tg.InputMediaDocument, *tg.InputMediaDocumentExternal:
 		return true
 	default:
 		return false

@@ -132,11 +132,21 @@ func TestMessagesEditMessageOptionBoundaries(t *testing.T) {
 			want: "MESSAGE_ID_INVALID",
 		},
 		{
-			name: "unsupported media",
+			name: "uploaded photo without a file",
 			req: func() *tg.MessagesEditMessageRequest {
 				req := &tg.MessagesEditMessageRequest{Peer: &tg.InputPeerUser{UserID: peerID, AccessHash: 22}, ID: 3}
 				req.SetMessage("edited")
 				req.SetMedia(&tg.InputMediaUploadedPhoto{})
+				return req
+			}(),
+			want: "MEDIA_INVALID",
+		},
+		{
+			name: "media kind that cannot replace a message's media",
+			req: func() *tg.MessagesEditMessageRequest {
+				req := &tg.MessagesEditMessageRequest{Peer: &tg.InputPeerUser{UserID: peerID, AccessHash: 22}, ID: 3}
+				req.SetMessage("edited")
+				req.SetMedia(&tg.InputMediaContact{PhoneNumber: "+10000000000", FirstName: "Contact"})
 				return req
 			}(),
 			want: "MEDIA_INVALID",
@@ -153,5 +163,54 @@ func TestMessagesEditMessageOptionBoundaries(t *testing.T) {
 				t.Fatalf("edit err = %v, want %s", err, tc.want)
 			}
 		})
+	}
+}
+
+// Editing a message to swap its photo (the "replace" action in the clients)
+// must resolve the new media like messages.sendMedia does and hand it to the
+// store, which replaces the snapshot and rebuilds the media references.
+func TestMessagesEditMessageReplacesPhoto(t *testing.T) {
+	const (
+		userID  = int64(1000000001)
+		peerID  = int64(1000000002)
+		photoID = int64(55)
+	)
+	ctx := WithUserID(context.Background(), userID)
+	messages := &captureMessages{}
+	files := &fakeFiles{photos: map[int64]domain.Photo{photoID: {ID: photoID}}}
+	r := New(Config{}, Deps{Messages: messages, Files: files}, zaptest.NewLogger(t), clock.System)
+
+	req := &tg.MessagesEditMessageRequest{Peer: &tg.InputPeerUser{UserID: peerID, AccessHash: 22}, ID: 3}
+	req.SetMessage("new caption")
+	req.SetMedia(&tg.InputMediaPhoto{ID: &tg.InputPhoto{ID: photoID, AccessHash: 1}})
+	if _, err := r.onMessagesEditMessage(ctx, req); err != nil {
+		t.Fatalf("edit with replacement photo err = %v", err)
+	}
+	got := messages.editReq.Media
+	if got == nil || got.Kind != domain.MessageMediaKindPhoto || got.Photo == nil || got.Photo.ID != photoID {
+		t.Fatalf("edit request media = %+v, want photo %d", got, photoID)
+	}
+	if messages.editReq.Message != "new caption" {
+		t.Fatalf("edit request caption = %q, want %q", messages.editReq.Message, "new caption")
+	}
+}
+
+// A text-only edit must not touch the stored media.
+func TestMessagesEditMessageTextOnlyKeepsMedia(t *testing.T) {
+	const (
+		userID = int64(1000000001)
+		peerID = int64(1000000002)
+	)
+	ctx := WithUserID(context.Background(), userID)
+	messages := &captureMessages{}
+	r := New(Config{}, Deps{Messages: messages}, zaptest.NewLogger(t), clock.System)
+
+	req := &tg.MessagesEditMessageRequest{Peer: &tg.InputPeerUser{UserID: peerID, AccessHash: 22}, ID: 3}
+	req.SetMessage("only the caption changes")
+	if _, err := r.onMessagesEditMessage(ctx, req); err != nil {
+		t.Fatalf("text-only edit err = %v", err)
+	}
+	if messages.editReq.Media != nil {
+		t.Fatalf("text-only edit media = %+v, want nil (keep current media)", messages.editReq.Media)
 	}
 }
