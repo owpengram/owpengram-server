@@ -46,7 +46,8 @@ or sponsored by Telegram or the official Telegram team.
 
 ## 🎯 What works today
 
-- 💬 Private chats, groups, supergroups & channels
+- 💬 Private chats, groups, supergroups & channels, forums with a topics sidebar
+- ✏️ Editing messages and posts, including replacing their photo or file
 - 📞 Voice & group calls, live streams, SFU/TURN building blocks
 - 🖼️ Media & files — photos, videos, documents, stickers, reactions
 - 💾 Media storage on local disk **or** an S3/MinIO-compatible object store
@@ -56,6 +57,10 @@ or sponsored by Telegram or the official Telegram team.
 - 🔑 Self-hosted "Log in with Telegram" (OpenID Connect) and passkey sign-in
 - 🌐 Message translation and AI-assisted compose
 - 📇 Contacts, dialogs sync, chat folders, public link landing pages
+- 🌐 **Built-in web client** — every server serves the OwpenGram web client at
+  its own address (the same port as MTProto), nothing extra to host
+- 🛡️ **Abuse protection** — content checks on every upload path, blocking of
+  encrypted abuse uploads, and frozen accounts that cannot sign back in
 - 🔎 **Self-configuring clients** — "Add Server" needs only `host:port`; the
   server publishes its DC id, RSA key and identity over a well-known HTTP path
 - 👥 **Multi-operator admin panel** — named operator accounts with scoped
