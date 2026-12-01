@@ -69,7 +69,9 @@ func (s *Server) handleExchange(ctx context.Context, conn transport.Conn, first 
 		}
 		// req_pq 帧数超界（客户端握手重启死循环）：瞬断，促客户端重连发起全新握手。
 		if errors.Is(err, errTooManyHandshakeReqPQ) {
-			s.log.Info("Key exchange aborted: too many req_pq retries (client handshake restart loop)",
+			// Debug only: the connection close is logged once per IP per
+			// window by logReqPQLoop, which this would otherwise duplicate.
+			s.log.Debug("Key exchange aborted: too many req_pq retries (client handshake restart loop)",
 				zap.Int("max", maxHandshakeReqPQ))
 			return nil, err
 		}
@@ -238,4 +240,22 @@ func isUnencryptedMsgsAckFrame(frame *bin.Buffer) bool {
 func isUnencryptedReqPQFrame(frame *bin.Buffer) bool {
 	id, ok := unencryptedPayloadID(frame)
 	return ok && (id == mt.ReqPqRequestTypeID || id == mt.ReqPqMultiRequestTypeID)
+}
+
+// logReqPQLoop logs a connection dropped by the req_pq loop guard, at most once
+// per remote IP per handshakeLoopLogEvery, with how many drops it stands for.
+func (s *Server) logReqPQLoop(remote, local string) {
+	if s.reqPQLoopLog == nil {
+		return
+	}
+	emit, suppressed := s.reqPQLoopLog.note(remote, s.clock.Now())
+	if !emit {
+		return
+	}
+	s.log.Info("Connection closed: client stuck in a req_pq handshake restart loop",
+		zap.String("remote_addr", remote),
+		zap.String("local_addr", local),
+		zap.Int("max_req_pq", maxHandshakeReqPQ),
+		zap.Int("similar_since_last_line", suppressed),
+		zap.Duration("log_window", handshakeLoopLogEvery))
 }

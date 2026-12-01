@@ -550,6 +550,10 @@ type Server struct {
 	rpcResults *rpcExecutionLedger
 	rpcRewrap  *rpcRewrapRegistry
 
+	// reqPQLoopLog throttles the log line for clients stuck in a req_pq
+	// restart loop to one per IP per window (see handshake_loop_log.go).
+	reqPQLoopLog *handshakeLoopLog
+
 	// pubKeyPEM is the server's RSA public key, precomputed once at
 	// construction and served over the same-port HTTP side (see
 	// server_info_http.go) so a client's "Add Server" flow can self-configure
@@ -610,6 +614,7 @@ func New(opts Options) *Server {
 		onServing:                opts.OnServing,
 		cipher:                   crypto.NewServerCipher(opts.Rand),
 		clock:                    opts.Clock,
+		reqPQLoopLog:             newHandshakeLoopLog(handshakeLoopLogEvery, handshakeLoopLogMaxIPs),
 		rand:                     opts.Rand,
 		types:                    tmap.New(tg.TypesMap(), mt.TypesMap(), proto.TypesMap()),
 		rpcResults: newRPCExecutionLedger(opts.Clock.Now, rpcExecutionLedgerCapacity{
@@ -972,6 +977,10 @@ func (s *Server) serveDetectedConn(ctx context.Context, raw net.Conn, obfuscated
 		return
 	}
 	if err := s.serveConn(ctx, conn, remote, local); err != nil && !isClientDisconnect(err) {
+		if errors.Is(err, errTooManyHandshakeReqPQ) {
+			s.logReqPQLoop(remote, local)
+			return
+		}
 		s.log.Info("Connection closed with error", zap.String("remote_addr", remote), zap.String("local_addr", local), zap.Error(err))
 	}
 }
