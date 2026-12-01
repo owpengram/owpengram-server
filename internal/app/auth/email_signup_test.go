@@ -112,7 +112,12 @@ func TestEmailSignupSendCodeIgnoredWhenPhoneIsNotEncoded(t *testing.T) {
 	sender := &testMailSender{}
 	svc := NewService(users, authz, memory.NewCodeStore(), nil, nil, "12345",
 		WithLoginEmail(LoginEmailOptions{Sender: sender}),
+		WithLoginCodeDelivery(&captureLoginCodeDelivery{result: domain.LoginCodeDeliveryResult{Created: true}}),
 		WithEmailSignup(true))
+	// Only phone numbers that already own an account may sign in by phone.
+	if _, err := users.Create(ctx, domain.User{AccessHash: 1, Phone: "15550019999", FirstName: "Existing"}); err != nil {
+		t.Fatalf("seed user: %v", err)
+	}
 
 	hash, err := svc.SendCode(ctx, "+15550019999")
 	if err != nil {
@@ -143,6 +148,9 @@ func TestEmailSignupForcesLoginEmailSetupForRealPhoneNumbers(t *testing.T) {
 	svc := NewService(users, authz, memory.NewCodeStore(), nil, nil, "12345",
 		WithLoginEmail(LoginEmailOptions{Store: &testLoginEmailStore{emails: map[string]string{}}, Sender: sender}),
 		WithEmailSignup(true))
+	if _, err := users.Create(ctx, domain.User{AccessHash: 1, Phone: "15550029999", FirstName: "Existing"}); err != nil {
+		t.Fatalf("seed user: %v", err)
+	}
 
 	hash, err := svc.SendCode(ctx, "+15550029999")
 	if err != nil {
@@ -159,11 +167,47 @@ func TestEmailSignupForcesLoginEmailSetupForRealPhoneNumbers(t *testing.T) {
 		t.Fatalf("delivery.Kind = %v, want AuthCodeDeliveryEmailSetupRequired", delivery.Kind)
 	}
 
-	// Signing up straight off this code without ever completing email setup
-	// (the account.sendVerifyEmailCode/verifyEmail round trip) must be
-	// rejected: the hash was never marked SignUpVerified.
-	if _, _, err := svc.SignUp(ctx, domain.Authorization{}, "+15550029999", hash, "No", "Email"); !errors.Is(err, ErrCodeInvalid) {
-		t.Fatalf("SignUp err = %v, want ErrCodeInvalid (email setup was never completed)", err)
+	// A real phone number never becomes a new account on an email-signup
+	// server, whatever state its code hash is in.
+	if _, _, err := svc.SignUp(ctx, domain.Authorization{}, "+15550029999", hash, "No", "Email"); !errors.Is(err, ErrPhoneNumberInvalid) {
+		t.Fatalf("SignUp err = %v, want ErrPhoneNumberInvalid", err)
+	}
+}
+
+// On an email-signup server new accounts are created by email only: a real
+// phone number nobody owns is refused at auth.sendCode (the server sends no
+// SMS, so it cannot prove the number exists), and nothing is sent anywhere.
+func TestEmailSignupRejectsUnknownRealPhoneNumber(t *testing.T) {
+	ctx := context.Background()
+	users := memory.NewUserStore()
+	authz := memory.NewAuthorizationStore()
+	sender := &testMailSender{}
+	svc := NewService(users, authz, memory.NewCodeStore(), nil, nil, "12345",
+		WithLoginEmail(LoginEmailOptions{Store: &testLoginEmailStore{emails: map[string]string{}}, Sender: sender, RequireSetup: true, Enabled: true}),
+		WithEmailSignup(true))
+
+	hash, err := svc.SendCode(ctx, "+15550039999")
+	if !errors.Is(err, ErrPhoneNumberInvalid) {
+		t.Fatalf("SendCode err = %v, want ErrPhoneNumberInvalid for an unknown real phone", err)
+	}
+	if hash != "" {
+		t.Fatalf("hash = %q, want empty", hash)
+	}
+	if sender.to != "" {
+		t.Fatalf("sender.to = %q, want nothing sent", sender.to)
+	}
+	if _, found, _ := users.ByPhone(ctx, "15550039999"); found {
+		t.Fatalf("an account was created for the rejected phone")
+	}
+}
+
+// With email signup off, phone sign-up keeps working exactly as before.
+func TestPhoneSignupUnaffectedWhenEmailSignupDisabled(t *testing.T) {
+	ctx := context.Background()
+	svc := NewService(memory.NewUserStore(), memory.NewAuthorizationStore(), memory.NewCodeStore(), nil, nil, "12345")
+
+	if _, err := svc.SendCode(ctx, "+15550049999"); err != nil {
+		t.Fatalf("SendCode: %v (unknown phones must still get a code when email signup is off)", err)
 	}
 }
 

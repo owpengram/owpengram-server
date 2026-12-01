@@ -555,6 +555,14 @@ func (s *Service) SendCode(ctx context.Context, phone string) (string, error) {
 		if email, ok := domain.DecodeEmailPhone(phone); ok {
 			return s.createEmailLoginCode(ctx, phone, email, issuedUserID)
 		}
+		// On an email-signup server new accounts are created by email only.
+		// A real phone number that no account owns yet is refused up front:
+		// the server never sends SMS, so it cannot prove the number exists,
+		// and letting it through would let anyone register made-up numbers.
+		// Existing phone accounts still sign in through the fallback below.
+		if !found {
+			return "", ErrPhoneNumberInvalid
+		}
 	}
 	// A real (non-encoded) phone number reaching here on an email-signup
 	// server is someone using the client's explicit "log in by phone number"
@@ -1327,6 +1335,12 @@ func (s *Service) SignUp(ctx context.Context, auth domain.Authorization, phone, 
 	}
 	if systemLoginPhoneForbidden(phone) {
 		return domain.User{}, domain.Message{}, ErrSystemUserLoginForbidden
+	}
+	// Email-signup servers create accounts by email only (see SendCode): a
+	// real phone number never becomes a new account, even with a code hash
+	// issued before this rule existed.
+	if s.emailSignupEnabled && !domain.IsEmailSignupPhone(phone) {
+		return domain.User{}, domain.Message{}, ErrPhoneNumberInvalid
 	}
 	firstName = strings.TrimSpace(firstName)
 	lastName = strings.TrimSpace(lastName)
