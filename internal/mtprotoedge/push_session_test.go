@@ -211,3 +211,68 @@ func TestUnmarkPushSessionStopsDelivery(t *testing.T) {
 		t.Fatalf("sent=%d after unregisterDevice, want 0", sent)
 	}
 }
+
+func pushTestIncomingCall() *tg.Updates {
+	return &tg.Updates{Updates: []tg.UpdateClass{&tg.UpdatePhoneCall{PhoneCall: &tg.PhoneCallRequested{ID: 43, Protocol: tg.PhoneCallProtocol{}}}}, Date: 1_900_000_000}
+}
+
+func drainTypeIDs(t *testing.T, c *Conn) []uint32 {
+	t.Helper()
+	var ids []uint32
+	for len(c.outbound) > 0 {
+		op := <-c.outbound
+		if op.encoded == nil {
+			t.Fatal("outbound op without encoded body")
+		}
+		ids = append(ids, op.encoded.typeID)
+	}
+	return ids
+}
+
+// An incoming call rings only after the client's phone.receivedCall succeeds,
+// and a paused account queues that request until its network wakes. The push
+// channel must get updatesTooLong (tgnet's native wake signal) right before
+// the call.
+func TestPushSessionWakesPausedAccountForIncomingCall(t *testing.T) {
+	sm := NewSessionManager(zaptest.NewLogger(t))
+	const userID = int64(508)
+	push := newPushTestConn(t, 9, 60, 0, false)
+	if err := sm.Register(push); err != nil {
+		t.Fatal(err)
+	}
+	sm.MarkPushSession(push.authKeyID, push.sessionID, userID)
+
+	sent, err := sm.PushToUserExceptSessionBestEffort(context.Background(), userID, 0, proto.MessageFromServer, pushTestIncomingCall(), time.Second)
+	if err != nil || sent != 1 {
+		t.Fatalf("sent=%d err=%v", sent, err)
+	}
+	ids := drainTypeIDs(t, push)
+	if len(ids) != 2 || ids[0] != tg.UpdatesTooLongTypeID || ids[1] != tg.UpdatesTypeID {
+		t.Fatalf("push channel got %#x, want [updatesTooLong, updates]", ids)
+	}
+
+	// Other call states and messages are shown straight from the push channel:
+	// no wake, so no battery cost and no online flash.
+	if _, err := sm.PushToUserExceptSessionBestEffort(context.Background(), userID, 0, proto.MessageFromServer, pushTestUpdate(), time.Second); err != nil {
+		t.Fatal(err)
+	}
+	if ids := drainTypeIDs(t, push); len(ids) != 1 || ids[0] != tg.UpdatesTypeID {
+		t.Fatalf("non-call update: push channel got %#x, want [updates]", ids)
+	}
+}
+
+// A device whose main session is connected is awake already: no wake signal.
+func TestRegularSessionGetsIncomingCallWithoutWake(t *testing.T) {
+	sm := NewSessionManager(zaptest.NewLogger(t))
+	const userID = int64(509)
+	main := newPushTestConn(t, 10, 70, userID, true)
+	if err := sm.Register(main); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sm.PushToUserExceptSessionBestEffort(context.Background(), userID, 0, proto.MessageFromServer, pushTestIncomingCall(), time.Second); err != nil {
+		t.Fatal(err)
+	}
+	if ids := drainTypeIDs(t, main); len(ids) != 1 || ids[0] != tg.UpdatesTypeID {
+		t.Fatalf("main session got %#x, want [updates]", ids)
+	}
+}

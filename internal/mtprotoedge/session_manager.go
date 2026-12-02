@@ -384,6 +384,61 @@ func authKeyHasSession(sessions map[sessionKey]*Conn, authKeyID [8]byte) bool {
 	return false
 }
 
+// updatesWakePushChannel reports whether the update needs the paused account
+// awake, not just its notification shown. An incoming call rings only after
+// the client's phone.receivedCall succeeds, and a paused Android account
+// queues that request until its network wakes up. Messages need no wake: the
+// client shows them straight from the push channel, so waking for them would
+// only cost battery and flash the account online.
+func updatesWakePushChannel(u tg.UpdatesClass) bool {
+	var list []tg.UpdateClass
+	switch v := u.(type) {
+	case *tg.Updates:
+		list = v.Updates
+	case *tg.UpdatesCombined:
+		list = v.Updates
+	case *tg.UpdateShort:
+		list = []tg.UpdateClass{v.Update}
+	}
+	for _, update := range list {
+		if pc, ok := update.(*tg.UpdatePhoneCall); ok {
+			if _, requested := pc.PhoneCall.(*tg.PhoneCallRequested); requested {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// wakePushChannel sends updatesTooLong on an MTProto push channel. That is the
+// internal-push signal Telegram's server uses: tgnet handles it natively on a
+// ConnectionTypePush connection, resumes the paused account's network for
+// about 10 s (ConnectionsManager.cpp, TL_updatesTooLong) and starts a
+// KeepAliveJob. It is never handed to processUpdates, so it causes no
+// getDifference. Best effort: if it is lost the update still arrives, it just
+// cannot be acknowledged until the account wakes by itself.
+func (m *SessionManager) wakePushChannel(ctx context.Context, c *Conn, t proto.MessageType) {
+	if ctx == nil {
+		ctx = context.Background()
+	} else {
+		ctx = context.WithoutCancel(ctx)
+	}
+	wake, err := newLayerUpdatesFanout(&tg.UpdatesTooLong{})
+	if err == nil {
+		var encoded *encodedOutboundMessage
+		if encoded, err = wake.prepareForConn(ctx, c); err == nil {
+			err = c.SendBestEffortEncoded(ctx, t, encoded, 0)
+		}
+	}
+	if err != nil {
+		m.log.Debug("Push channel wake failed",
+			zap.String("auth_key_id", sessionKeyLog(c.authKeyID)),
+			zap.Int64("session_id", c.sessionID),
+			zap.Error(err),
+		)
+	}
+}
+
 // SetLifecycleObserver installs a best-effort active session lifecycle observer.
 func (m *SessionManager) SetLifecycleObserver(observer SessionLifecycleObserver) {
 	m.mu.Lock()
@@ -2101,6 +2156,18 @@ func (m *SessionManager) pushToUserWithSender(ctx context.Context, userID int64,
 		}
 		if shouldExcludeBusinessAuthKey(c, excludeBusinessAuthKeyID) {
 			continue
+		}
+		if c.userID.Load() != userID {
+			// Reached only through its push channel: the account is paused on that
+			// device. Wake it first for updates it must answer (incoming calls).
+			if updates, err := getUpdates(); err == nil && updates.wakesPushChannel {
+				m.wakePushChannel(ctx, c, t)
+				m.log.Info("Woke paused account via push channel",
+					zap.Int64("user_id", userID),
+					zap.String("auth_key_id", sessionKeyLog(c.authKeyID)),
+					zap.Int64("session_id", c.sessionID),
+				)
+			}
 		}
 		if err := send(c); err != nil {
 			if isOutboundStaleLayerEpoch(err) {

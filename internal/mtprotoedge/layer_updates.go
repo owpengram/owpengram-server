@@ -58,6 +58,8 @@ type preparedLayerUpdates struct {
 type layerUpdatesFanout struct {
 	frozen *tlprofile.FrozenObject
 	size   int
+	// wakesPushChannel: see updatesWakePushChannel.
+	wakesPushChannel bool
 
 	mu       sync.Mutex
 	prepared map[tlprofile.Profile]*preparedLayerUpdates
@@ -72,6 +74,8 @@ func newLayerUpdatesFanout(value tg.UpdatesClass) (*layerUpdatesFanout, error) {
 		frozen:   frozen,
 		size:     frozen.CanonicalSize(),
 		prepared: make(map[tlprofile.Profile]*preparedLayerUpdates),
+
+		wakesPushChannel: updatesWakePushChannel(value),
 	}, nil
 }
 
