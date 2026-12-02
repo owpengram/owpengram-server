@@ -206,7 +206,9 @@ type BestEffortSessionBinder interface {
 // 推送的机制。SessionManager 实现；未装配时 registerDevice 静默跳过登记（只影响
 // 后台唤醒，不影响功能正确性）。See memory: call-inactive-account-network-pause。
 type PushSessionRegistrar interface {
-	MarkPushSession(rawAuthKeyID [8]byte, sessionID int64)
+	// userID = the account registering the channel. The channel itself only
+	// sends pings, so this is the only way it gets an owner.
+	MarkPushSession(rawAuthKeyID [8]byte, sessionID, userID int64)
 	UnmarkPushSession(rawAuthKeyID [8]byte, sessionID int64)
 }
 

@@ -205,7 +205,13 @@ type SessionManager struct {
 	// 去 Google 化设备）下仍能收到来电、消息等实时推送。登记后在 pushToUserWithSender
 	// 中被视为【永久就绪】，绕过 receivesUpdates 门槛直接投递，而不是排队等一个永远
 	// 不会到来的 getState。See memory: call-inactive-account-network-pause。
-	pushSessions         map[[8]byte]map[int64]struct{}
+	//
+	// Value = the user that registered the channel. A push channel only sends
+	// pings, so it is never bound to a user by an RPC and never appears in byUser.
+	// It is indexed in byUserPush instead (kept out of byUser on purpose: byUser
+	// drives online/last-seen, and a push channel is connected around the clock).
+	pushSessions         map[[8]byte]map[int64]int64
+	byUserPush           map[int64]map[sessionKey]*Conn
 	updatesActivationSeq uint64
 	bootstrapProbeSeq    uint64
 
@@ -235,7 +241,8 @@ func NewSessionManager(log *zap.Logger) *SessionManager {
 		pending:                make(map[sessionKey][]queuedPush),
 		flushing:               make(map[sessionKey]bool),
 		pendingBudget:          newOutboundTrackedBudget(defaultPendingPushMaxBytes),
-		pushSessions:           make(map[[8]byte]map[int64]struct{}),
+		pushSessions:           make(map[[8]byte]map[int64]int64),
+		byUserPush:             make(map[int64]map[sessionKey]*Conn),
 		log:                    log,
 	}
 }
@@ -244,21 +251,36 @@ func NewSessionManager(log *zap.Logger) *SessionManager {
 // 通道，使其在 pushToUserWithSender 中跳过 receivesUpdates 门槛、始终被视为可投递。
 // 由 account.registerDevice(token_type=7) 处理器调用；幂等，与是否已有活跃 Conn 无关
 // （连接可能晚于此调用才建立，或断线重连复用同一 session_id）。
-func (m *SessionManager) MarkPushSession(rawAuthKeyID [8]byte, sessionID int64) {
+//
+// userID is the account that registered the channel (the caller of
+// registerDevice). Without it the channel could never receive anything: it only
+// sends pings, so no RPC ever binds it to a user.
+func (m *SessionManager) MarkPushSession(rawAuthKeyID [8]byte, sessionID, userID int64) {
+	if userID == 0 {
+		return
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	set, ok := m.pushSessions[rawAuthKeyID]
 	if !ok {
-		set = make(map[int64]struct{})
+		set = make(map[int64]int64)
 		m.pushSessions[rawAuthKeyID] = set
 	}
-	set[sessionID] = struct{}{}
+	set[sessionID] = userID
+	key := sessionKey{authKeyID: rawAuthKeyID, sessionID: sessionID}
+	if c := m.bySession[key]; c != nil {
+		m.indexPushConnLocked(c, key, userID)
+	}
 }
 
 // UnmarkPushSession 撤销登记（account.unregisterDevice(token_type=7)）。
 func (m *SessionManager) UnmarkPushSession(rawAuthKeyID [8]byte, sessionID int64) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	m.unmarkPushSessionLocked(rawAuthKeyID, sessionID)
+}
+
+func (m *SessionManager) unmarkPushSessionLocked(rawAuthKeyID [8]byte, sessionID int64) {
 	set, ok := m.pushSessions[rawAuthKeyID]
 	if !ok {
 		return
@@ -267,16 +289,99 @@ func (m *SessionManager) UnmarkPushSession(rawAuthKeyID [8]byte, sessionID int64
 	if len(set) == 0 {
 		delete(m.pushSessions, rawAuthKeyID)
 	}
+	key := sessionKey{authKeyID: rawAuthKeyID, sessionID: sessionID}
+	if c := m.bySession[key]; c != nil {
+		m.unindexPushConnLocked(c, key)
+	}
+}
+
+// dropForeignPushSessionsLocked forgets every push channel of rawAuthKeyID that
+// was registered by a user other than userID. Called whenever a session of that
+// auth key is bound to a user (userID 0 = logged out): after a logout or an
+// account change on the same auth key, the old owner's updates must never reach
+// the device through a channel it registered earlier.
+func (m *SessionManager) dropForeignPushSessionsLocked(rawAuthKeyID [8]byte, userID int64) {
+	set, ok := m.pushSessions[rawAuthKeyID]
+	if !ok {
+		return
+	}
+	for sessionID, owner := range set {
+		if owner != userID {
+			m.unmarkPushSessionLocked(rawAuthKeyID, sessionID)
+		}
+	}
+}
+
+// pushSessionOwnerLocked returns the user that registered key as a push channel.
+func (m *SessionManager) pushSessionOwnerLocked(key sessionKey) (int64, bool) {
+	set, ok := m.pushSessions[key.authKeyID]
+	if !ok {
+		return 0, false
+	}
+	userID, ok := set[key.sessionID]
+	return userID, ok
 }
 
 // isPushSessionLocked 报告 key 是否登记为推送通道。调用方须已持有 m.mu（读锁或写锁均可）。
 func (m *SessionManager) isPushSessionLocked(key sessionKey) bool {
-	set, ok := m.pushSessions[key.authKeyID]
-	if !ok {
-		return false
-	}
-	_, ok = set[key.sessionID]
+	_, ok := m.pushSessionOwnerLocked(key)
 	return ok
+}
+
+func (m *SessionManager) indexPushConnLocked(c *Conn, key sessionKey, userID int64) {
+	if old := c.pushUserID.Swap(userID); old != 0 && old != userID {
+		removeUserIndex(m.byUserPush, old, key)
+	}
+	addUserIndex(m.byUserPush, userID, key, c)
+}
+
+func (m *SessionManager) unindexPushConnLocked(c *Conn, key sessionKey) {
+	if old := c.pushUserID.Swap(0); old != 0 {
+		removeUserIndex(m.byUserPush, old, key)
+	}
+}
+
+// appendIdlePushConnsLocked adds userID's registered push channels to conns, but
+// only for auth keys (devices) that have no regular session indexed for userID.
+//
+// A push channel exists for the time the account's main connection is paused
+// (a backgrounded or not-selected account on Android). While the device still
+// has a regular session, that session gets the update (or queues it until it is
+// ready), and a second copy through the push channel would be a duplicate: for
+// an incoming call the client then auto-declines its own call as "busy".
+// Channels without a known Layer are skipped: sending would fail with a layer
+// profile error and drop the channel as a slow consumer.
+func (m *SessionManager) appendIdlePushConnsLocked(userID int64, conns []*Conn) []*Conn {
+	push := m.byUserPush[userID]
+	if len(push) == 0 {
+		return conns
+	}
+	regular := m.byUser[userID]
+	for key, c := range push {
+		if c == nil || c.isRetired() {
+			continue
+		}
+		if _, isRegular := regular[key]; isRegular {
+			continue // already handled as a regular session
+		}
+		if authKeyHasSession(regular, key.authKeyID) {
+			continue
+		}
+		if c.LayerProfileState().Origin == LayerProfileUnknown {
+			continue
+		}
+		conns = append(conns, c)
+	}
+	return conns
+}
+
+func authKeyHasSession(sessions map[sessionKey]*Conn, authKeyID [8]byte) bool {
+	for key := range sessions {
+		if key.authKeyID == authKeyID {
+			return true
+		}
+	}
+	return false
 }
 
 // SetLifecycleObserver installs a best-effort active session lifecycle observer.
@@ -677,6 +782,11 @@ func (m *SessionManager) PublishActivation(c *Conn) error {
 		c.userIDResolved.Store(true)
 		addUserIndex(m.byUser, uid, key, c)
 	}
+	// A push channel reconnects with the same session_id it registered earlier
+	// (registerDevice is sent once, not on every reconnect): index it again.
+	if owner, ok := m.pushSessionOwnerLocked(key); ok {
+		m.indexPushConnLocked(c, key, owner)
+	}
 	m.log.Debug("Session activated",
 		zap.String("auth_key_id", sessionKeyLog(key.authKeyID)),
 		zap.Int64("session_id", c.sessionID),
@@ -836,6 +946,7 @@ func (m *SessionManager) bindUserLocked(c *Conn, key sessionKey, userID int64) {
 		}
 	}
 	c.userIDResolved.Store(true)
+	m.dropForeignPushSessionsLocked(key.authKeyID, userID)
 	if userID != 0 {
 		addUserIndex(m.byUser, userID, key, c)
 	} else {
@@ -1910,6 +2021,11 @@ func (m *SessionManager) pushToUserWithSender(ctx context.Context, userID int64,
 		}
 		conns = append(conns, c)
 	}
+	if !needQueue && queueWhenNotReady {
+		// Durable updates only: a push channel must not wake a paused account for
+		// typing/presence.
+		conns = m.appendIdlePushConnsLocked(userID, conns)
+	}
 	m.mu.RUnlock()
 	if needQueue {
 		// TL encoding and the process-wide pending-byte reservation may be expensive or
@@ -1958,6 +2074,8 @@ func (m *SessionManager) pushToUserWithSender(ctx context.Context, userID int64,
 			}
 			conns = append(conns, c)
 		}
+		// needQueue is only ever set for durable fan-outs (queueWhenNotReady).
+		conns = m.appendIdlePushConnsLocked(userID, conns)
 		m.mu.Unlock()
 		if pendingReservation != nil {
 			pendingReservation.release() // drop producer ref; queued entries own the body now.
@@ -1976,7 +2094,9 @@ func (m *SessionManager) pushToUserWithSender(ctx context.Context, userID int64,
 		// 锁外发送前复查身份：收集 conns 到此刻之间，连接可能被并发换绑（登出/换号，
 		// bindUserLocked 的 c.userID.Swap）。不复查会把本属于 userID 的 update 投递到
 		// 已易主的连接，构成跨账号泄露。与 AddUserChannelMembership 的同款防御一致。
-		if c.userID.Load() != userID {
+		// A push channel has no userID; its owner is pushUserID (cleared on logout,
+		// account change, unregisterDevice and disconnect).
+		if c.userID.Load() != userID && c.pushUserID.Load() != userID {
 			continue
 		}
 		if shouldExcludeBusinessAuthKey(c, excludeBusinessAuthKeyID) {
@@ -2486,6 +2606,7 @@ func (m *SessionManager) removeLocked(c *Conn, dropPending bool) int64 {
 	if uid != 0 {
 		removeUserIndex(m.byUser, uid, key)
 	}
+	m.unindexPushConnLocked(c, key)
 	m.clearSessionChannelIndexesLocked(c, key)
 	m.clearUpdatesActivationLocked(c)
 	if dropPending {

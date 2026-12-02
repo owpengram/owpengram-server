@@ -182,7 +182,12 @@ type Conn struct {
 	businessAuthKeyResolved bool
 	userID                  atomic.Int64
 	userIDResolved          atomic.Bool
-	receivesUpdates         atomic.Bool
+	// pushUserID is the owner of this Conn when it is a registered MTProto
+	// push channel (account.registerDevice token_type=7) indexed in
+	// SessionManager.byUserPush; 0 otherwise. A push channel only sends pings,
+	// so it never gets userID through an RPC.
+	pushUserID      atomic.Int64
+	receivesUpdates atomic.Bool
 	// membershipsSynced 表示该连接的 channel membership 推送路由（byMemberChannel）
 	// 已成功建立。它与 receivesUpdates 共同构成「session 完全就绪」：membership
 	// 同步失败时保持 false，让置位短路放行、下一条 RPC 重试同步，避免

@@ -502,16 +502,45 @@ func (r *Router) registerPushSession(ctx context.Context, tokenType int, token s
 	// session_id 一致（registerDevice 走主连接发起，携带 push 连接自己的 session_id
 	// 作为 token）。以 token 解析出的 session_id 为准登记——若客户端将来在别的连接上
 	// 上报，仍能正确登记到「那条」连接，而不是发起 RPC 的这条。
-	if parsed, err := strconv.ParseInt(token, 10, 64); err == nil && parsed != 0 {
-		sessionID = parsed
+	pushSessionID, ok := parsePushSessionToken(token)
+	if !ok {
+		// Never fall back to the RPC's own session: that is the main connection,
+		// and marking it would leave the real push channel unregistered.
+		if r.log != nil {
+			r.log.Warn("ignored MTProto push registration with a malformed token",
+				zap.String("auth_key_id", hex.EncodeToString(rawAuthKeyID[:])),
+				zap.Int64("session_id", sessionID),
+			)
+		}
+		return
 	}
-	registrar.MarkPushSession(rawAuthKeyID, sessionID)
+	userID, authorized, err := r.currentUserID(ctx)
+	if err != nil || !authorized || userID == 0 {
+		return
+	}
+	registrar.MarkPushSession(rawAuthKeyID, pushSessionID, userID)
 	if r.log != nil {
 		r.log.Info("registered MTProto push session",
 			zap.String("auth_key_id", hex.EncodeToString(rawAuthKeyID[:])),
-			zap.Int64("push_session_id", sessionID),
+			zap.Int64("push_session_id", pushSessionID),
+			zap.Int64("user_id", userID),
 		)
 	}
+}
+
+// parsePushSessionToken decodes the token of account.registerDevice(token_type=7).
+// Android's tgnet sends its push connection's session_id printed as an UNSIGNED
+// 64-bit number (to_string_uint64), so about half of all ids are above
+// MaxInt64; MTProto session ids are signed on the wire, hence the cast. A signed
+// form is accepted as well.
+func parsePushSessionToken(token string) (int64, bool) {
+	if u, err := strconv.ParseUint(token, 10, 64); err == nil {
+		return int64(u), u != 0
+	}
+	if v, err := strconv.ParseInt(token, 10, 64); err == nil {
+		return v, v != 0
+	}
+	return 0, false
 }
 
 // unregisterPushSession 撤销 registerPushSession 的登记。
@@ -531,7 +560,7 @@ func (r *Router) unregisterPushSession(ctx context.Context, tokenType int, token
 	if !ok {
 		return
 	}
-	if parsed, err := strconv.ParseInt(token, 10, 64); err == nil && parsed != 0 {
+	if parsed, ok := parsePushSessionToken(token); ok {
 		sessionID = parsed
 	}
 	registrar.UnmarkPushSession(rawAuthKeyID, sessionID)
