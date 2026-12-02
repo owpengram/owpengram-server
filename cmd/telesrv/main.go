@@ -55,6 +55,7 @@ import (
 	privacyapp "telesrv/internal/app/privacy"
 	ratingapp "telesrv/internal/app/rating"
 	secretchatapp "telesrv/internal/app/secretchat"
+	"telesrv/internal/app/serverstats"
 	stargiftsapp "telesrv/internal/app/stargifts"
 	starsapp "telesrv/internal/app/stars"
 	storiesapp "telesrv/internal/app/stories"
@@ -1956,6 +1957,7 @@ func run(logger *zap.Logger) error {
 	go router.RunBotAPIEnqueue(ctx)
 	go router.RunPresenceLastSeenBatch(ctx)
 	go router.RunPresenceSweeper(ctx, time.Minute)
+	go serverstats.NewCollector(pool, logger.Named("serverstats")).Run(ctx)
 	go activeSessions.RunPendingSweeper(ctx, time.Minute)
 	go router.RunPremiumSweeper(ctx, cfg.PremiumSweepInterval, cfg.PremiumSweepBatch)
 	go router.RunAccountLifecycle(ctx, time.Minute, 500)

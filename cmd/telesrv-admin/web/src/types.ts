@@ -979,10 +979,28 @@ export type DashboardResponse = {
   update?: { available: boolean; latest?: string; url?: string; notes?: string };
 };
 
+// One UTC day of the server's statistics history (server_stats_daily). The
+// nullable fields are only known since the live server started collecting
+// them and are null for older days.
 export type DayActivity = {
   date: string;
   new_users: number;
   messages: number;
+  private_messages: number;
+  group_messages: number;
+  channel_posts: number;
+  new_bots: number;
+  new_groups: number;
+  new_channels: number;
+  photos: number;
+  documents: number;
+  media_bytes: number;
+  group_calls: number;
+  peak_online: number | null;
+  peak_online_at?: string;
+  active_users: number | null;
+  calls: number | null;
+  calls_answered: number | null;
 };
 
 export type DashboardActivity = {
@@ -990,6 +1008,19 @@ export type DashboardActivity = {
   active_day: number;
   active_week: number;
   active_month: number;
+  // false: the server has no stored history yet (last 30 days, counts only).
+  history?: boolean;
+  first_day?: string;
+  peak_online_all_time: number | null;
+  peak_online_all_time_day?: string;
+  peak_online_all_time_at?: string;
+};
+
+export type ActivityRange = "30" | "90" | "365" | "all";
+
+// "Online now" over the last 24 hours, one point per 5 minutes.
+export type OnlineCurve = {
+  points: { t: number; online: number }[];
 };
 
 export type AccountStorageRow = {

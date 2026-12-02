@@ -15,7 +15,9 @@ import type {
   GiftPack,
   SharedDeviceGroupListResponse,
   StorageStatsResponse,
+  ActivityRange,
   DashboardActivity,
+  OnlineCurve,
   DashboardResponse,
   AdminLoginResult,
   AdminSession,
@@ -197,7 +199,9 @@ export const api = {
   collectibleUsername: (id: string) =>
     request<CollectibleUsernameDetail>(`/api/collectible-usernames/${encodeURIComponent(id)}`),
   dashboard: () => request<DashboardResponse>("/api/dashboard"),
-  dashboardActivity: () => request<DashboardActivity>("/api/dashboard/activity"),
+  dashboardActivity: (range: ActivityRange = "30") =>
+    request<DashboardActivity>(`/api/dashboard/activity?range=${encodeURIComponent(range)}`),
+  dashboardOnline: () => request<OnlineCurve>("/api/dashboard/online"),
   auditLogs: (params: URLSearchParams) => request<AuditLogListResponse>(`/api/audit-logs?${params.toString()}`),
   premiumPlans: () => request<PremiumPlanListResponse>("/api/premium/plans"),
   premiumPayment: (id: string) => request<PremiumPaymentIntent>(`/api/premium/payments/${encodeURIComponent(id)}`),

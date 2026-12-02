@@ -8,6 +8,7 @@ import (
 	"go.uber.org/zap"
 
 	appphone "telesrv/internal/app/phone"
+	"telesrv/internal/app/serverstats"
 	"telesrv/internal/domain"
 )
 
@@ -108,6 +109,7 @@ func (r *Router) onPhoneRequestCall(ctx context.Context, req *tg.PhoneRequestCal
 	}
 	// 推被叫全部在线设备。sent==0（被叫全离线）不报错：主叫客户端按
 	// callReceiveTimeoutMs(20s) 自行超时 discard(missed)，服务端兜底超时收尾。
+	serverstats.RecordCallStarted()
 	r.pushPhoneCall(ctx, call.ParticipantID, call, "phone call requested")
 	return &tg.PhonePhoneCall{
 		PhoneCall: tgPhoneCallForViewer(call, callerID),
@@ -162,6 +164,7 @@ func (r *Router) onPhoneAcceptCall(ctx context.Context, req *tg.PhoneAcceptCallR
 		return nil, phoneCallErr(err)
 	}
 	// 推主叫全部设备：phoneCallAccepted{g_b, 协商 protocol}，主叫据此算 AuthKey 并 confirm。
+	serverstats.RecordCallAnswered()
 	r.pushPhoneCall(ctx, call.AdminID, call, "phone call accepted")
 	// ⚠ P0-1：被叫其它设备推合成 phoneCallDiscarded 停振铃（ctx except 排除接听设备）。
 	// 绝不能推 phoneCallAccepted——incoming 侧收到 accepted 会 finish(Failed) 回发

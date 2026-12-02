@@ -31,6 +31,7 @@ export function clearAdminCache(): void {
 export const cacheKeys = {
   dashboard: "dashboard",
   dashboardActivity: "dashboard.activity",
+  dashboardOnline: "dashboard.online",
   storageStats: "storage.stats",
   storageAccounts: "storage.accounts"
 } as const;

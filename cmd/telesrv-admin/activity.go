@@ -12,26 +12,51 @@ import (
 // activityDays is how far back the overview's activity chart reaches.
 const activityDays = 30
 
-// DayActivity is one bar of the overview's activity chart. Days are UTC.
+// DayActivity is one day of the overview's history. Days are UTC. The
+// pointer fields are only known since the live server's statistics collector
+// started (internal/app/serverstats) and are null before that.
 type DayActivity struct {
-	Date     string `json:"date"`
-	NewUsers int64  `json:"new_users"`
-	Messages int64  `json:"messages"`
+	Date            string `json:"date"`
+	NewUsers        int64  `json:"new_users"`
+	Messages        int64  `json:"messages"`
+	PrivateMessages int64  `json:"private_messages"`
+	GroupMessages   int64  `json:"group_messages"`
+	ChannelPosts    int64  `json:"channel_posts"`
+	NewBots         int64  `json:"new_bots"`
+	NewGroups       int64  `json:"new_groups"`
+	NewChannels     int64  `json:"new_channels"`
+	Photos          int64  `json:"photos"`
+	Documents       int64  `json:"documents"`
+	MediaBytes      int64  `json:"media_bytes"`
+	GroupCalls      int64  `json:"group_calls"`
+	PeakOnline      *int64 `json:"peak_online"`
+	PeakOnlineAt    string `json:"peak_online_at,omitempty"`
+	ActiveUsers     *int64 `json:"active_users"`
+	Calls           *int64 `json:"calls"`
+	CallsAnswered   *int64 `json:"calls_answered"`
 }
 
-// DashboardActivity is the overview's history: per-day sign-ups and messages
-// for the last activityDays, and how many accounts were seen recently.
+// DashboardActivity is the overview's history for the requested range, the
+// all-time peak online, and how many accounts were seen recently.
 type DashboardActivity struct {
 	Days        []DayActivity `json:"days"`
 	ActiveDay   int64         `json:"active_day"`
 	ActiveWeek  int64         `json:"active_week"`
 	ActiveMonth int64         `json:"active_month"`
+	// History is false when the days come from the raw-table fallback: no
+	// peaks, active users or calls, and never more than activityDays.
+	History bool `json:"history"`
+	// FirstDay is the oldest day the history has, for the "All" range.
+	FirstDay      string `json:"first_day,omitempty"`
+	PeakOnline    *int64 `json:"peak_online_all_time"`
+	PeakOnlineDay string `json:"peak_online_all_time_day,omitempty"`
+	PeakOnlineAt  string `json:"peak_online_all_time_at,omitempty"`
 }
 
-// DashboardActivity counts by day. The message counts scan the message tables
-// for the window (message_date has no index of its own), which is why the
-// result is served from statsCaches rather than per request.
-func (s *readStore) DashboardActivity(ctx context.Context) (DashboardActivity, error) {
+// legacyDashboardActivity counts the last activityDays straight from the raw
+// tables. It is only the fallback for a server whose statistics collector has
+// not written anything yet (serverStatsActivity reads its history instead).
+func (s *readStore) legacyDashboardActivity(ctx context.Context) (DashboardActivity, error) {
 	now := time.Now().UTC()
 	start := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC).AddDate(0, 0, -(activityDays - 1))
 	byDay := make(map[string]*DayActivity, activityDays)
@@ -136,7 +161,12 @@ func (s *server) handleDashboardActivityAPI(w http.ResponseWriter, r *http.Reque
 		writeAPIError(w, http.StatusServiceUnavailable, "read store is not configured")
 		return
 	}
-	activity, err := s.stats.activity.Get(r.Context())
+	days, ok := parseActivityRange(r.URL.Query().Get("range"))
+	if !ok {
+		writeAPIError(w, http.StatusBadRequest, "range must be 30, 90, 365 or all")
+		return
+	}
+	activity, err := s.stats.activityFor(days).Get(r.Context())
 	if err != nil {
 		writeAPIError(w, http.StatusInternalServerError, err.Error())
 		return

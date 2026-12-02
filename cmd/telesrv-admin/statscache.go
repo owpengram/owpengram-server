@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"sync"
 	"time"
@@ -165,9 +166,13 @@ type statsCaches struct {
 	storage   *swrCache[StorageStatsRow]
 	dashboard *swrCache[DashboardCounts]
 	activity  *swrCache[DashboardActivity]
+	online    *swrCache[OnlineCurve]
 
 	mu        sync.Mutex
 	usageList map[string]*swrCache[storageUsagePage]
+	// activityRanges holds the history for ranges other than the default 30
+	// days, made when first asked for.
+	activityRanges map[int]*swrCache[DashboardActivity]
 }
 
 const (
@@ -175,8 +180,10 @@ const (
 	dashboardCountFresh = 15 * time.Second
 	storageListFresh    = 60 * time.Second
 	storageListPageSize = 50
-	// The activity chart is per day; a few minutes behind is invisible on it.
-	activityFresh = 5 * time.Minute
+	// The history is read from the stats tables (cheap); a minute keeps the
+	// "peak today" next to Online now current.
+	activityFresh = time.Minute
+	onlineFresh   = time.Minute
 
 	// Older than this, a value is reloaded before it is shown (see swrCache).
 	dashboardCountMaxStale = 2 * time.Minute
@@ -192,9 +199,30 @@ func newStatsCaches(read *readStore) *statsCaches {
 		read:      read,
 		storage:   newSWRCache("storage stats", storageStatsFresh, read.StorageStats).withMaxStale(storageMaxStale),
 		dashboard: newSWRCache("dashboard counts", dashboardCountFresh, read.DashboardCounts).withMaxStale(dashboardCountMaxStale),
-		activity:  newSWRCache("dashboard activity", activityFresh, read.DashboardActivity).withMaxStale(activityMaxStale),
-		usageList: map[string]*swrCache[storageUsagePage]{},
+		activity: newSWRCache("dashboard activity", activityFresh, func(ctx context.Context) (DashboardActivity, error) {
+			return read.DashboardActivityRange(ctx, activityDays)
+		}).withMaxStale(activityMaxStale),
+		online:         newSWRCache("dashboard online", onlineFresh, read.OnlineCurve).withMaxStale(activityMaxStale),
+		usageList:      map[string]*swrCache[storageUsagePage]{},
+		activityRanges: map[int]*swrCache[DashboardActivity]{},
 	}
+}
+
+// activityFor is the history cache for the last `days` days (0 = all).
+func (c *statsCaches) activityFor(days int) *swrCache[DashboardActivity] {
+	if days == activityDays {
+		return c.activity
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if cache, ok := c.activityRanges[days]; ok {
+		return cache
+	}
+	cache := newSWRCache(fmt.Sprintf("dashboard activity %dd", days), activityFresh, func(ctx context.Context) (DashboardActivity, error) {
+		return c.read.DashboardActivityRange(ctx, days)
+	}).withMaxStale(activityMaxStale)
+	c.activityRanges[days] = cache
+	return cache
 }
 
 func (c *statsCaches) storageList(sortBy string, sortDesc bool) *swrCache[storageUsagePage] {

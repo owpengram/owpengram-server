@@ -58,7 +58,8 @@ export type BarDatum = {
   key: string;
   label: string;
   bar: number;
-  line?: number;
+  // null: no value for that day (the line breaks there instead of dropping to 0).
+  line?: number | null;
 };
 
 // BarLineChart: one bar per day with an optional line over it, each on its
@@ -75,7 +76,7 @@ export function BarLineChart({
   height?: number;
   barName: string;
   lineName?: string;
-  tooltip: (d: BarDatum) => ReactNode;
+  tooltip: (d: BarDatum, index: number) => ReactNode;
 }) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
@@ -87,9 +88,18 @@ export function BarLineChart({
   const step = data.length > 0 ? width / data.length : 0;
   const barW = Math.max(2, Math.min(28, step * 0.62));
   const y = (v: number, m: number) => padTop + plot - (v / m) * plot;
-  const linePath = lineName
-    ? data.map((d, i) => `${i === 0 ? "M" : "L"}${(i * step + step / 2).toFixed(1)} ${y(d.line ?? 0, lineMax).toFixed(1)}`).join("")
-    : "";
+  let linePath = "";
+  if (lineName) {
+    let pen = false;
+    data.forEach((d, i) => {
+      if (d.line === null || d.line === undefined) {
+        pen = false;
+        return;
+      }
+      linePath += `${pen ? "L" : "M"}${(i * step + step / 2).toFixed(1)} ${y(d.line, lineMax).toFixed(1)}`;
+      pen = true;
+    });
+  }
   // Label every few days so the axis never crowds.
   const labelEvery = Math.max(1, Math.ceil(data.length / Math.max(1, Math.floor(width / 56))));
 
@@ -119,7 +129,7 @@ export function BarLineChart({
                   className={`bar-chart-bar${hover === i ? " active" : ""}`}
                 />
                 {i % labelEvery === 0 && (
-                  <text x={i * step + step / 2} y={height - 6} className="bar-chart-axis" textAnchor="middle">
+                  <text x={Math.min(Math.max(i * step + step / 2, 20), width - 20)} y={height - 6} className="bar-chart-axis" textAnchor="middle">
                     {d.label}
                   </text>
                 )}
@@ -129,7 +139,7 @@ export function BarLineChart({
           {lineName && <path d={linePath} className="bar-chart-line" />}
           {lineName &&
             data.map((d, i) =>
-              hover === i ? (
+              hover === i && d.line !== null && d.line !== undefined ? (
                 <circle key={d.key} cx={i * step + step / 2} cy={y(d.line ?? 0, lineMax)} r={4} className="bar-chart-dot" />
               ) : null
             )}
@@ -140,7 +150,85 @@ export function BarLineChart({
           className="chart-tooltip"
           style={{ left: Math.min(Math.max(hover * step + step / 2, 70), width - 70), top: 22 }}
         >
-          {tooltip(data[hover])}
+          {tooltip(data[hover], hover)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// TimeAreaChart: a filled line over real time (unix seconds), with hour
+// ticks along the bottom and the nearest point shown on hover.
+export function TimeAreaChart({
+  points,
+  height = 150,
+  label,
+  tooltip,
+  empty
+}: {
+  points: { t: number; v: number }[];
+  height?: number;
+  label: string;
+  tooltip: (p: { t: number; v: number }) => ReactNode;
+  empty: string;
+}) {
+  const [ref, width] = useWidth<HTMLDivElement>();
+  const [hover, setHover] = useState<number | null>(null);
+  const padTop = 10;
+  const padBottom = 22;
+  const plot = height - padTop - padBottom;
+  if (points.length < 2) {
+    return (
+      <div ref={ref} className="time-chart time-chart--empty" style={{ height }}>
+        <span>{empty}</span>
+      </div>
+    );
+  }
+  const t0 = points[0].t;
+  const span = Math.max(1, points[points.length - 1].t - t0);
+  const top = Math.max(1, ...points.map((p) => p.v)) * 1.12;
+  const x = (t: number) => ((t - t0) / span) * width;
+  const y = (v: number) => padTop + plot - (v / top) * plot;
+  const line = points.map((p, i) => `${i === 0 ? "M" : "L"}${x(p.t).toFixed(1)} ${y(p.v).toFixed(1)}`).join("");
+  const area = `${line}L${x(points[points.length - 1].t).toFixed(1)} ${padTop + plot}L0 ${padTop + plot}Z`;
+  // An hour tick every 3 hours (every 6 when narrow), labelled in UTC.
+  const tickStep = (width < 420 ? 6 : 3) * 3600;
+  const ticks: number[] = [];
+  for (let t = Math.ceil(t0 / tickStep) * tickStep; t <= t0 + span; t += tickStep) ticks.push(t);
+  const onMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    const t = t0 + ((e.clientX - box.left) / Math.max(1, width)) * span;
+    let lo = 0;
+    let hi = points.length - 1;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (points[mid].t < t) lo = mid;
+      else hi = mid;
+    }
+    setHover(Math.abs(points[lo].t - t) <= Math.abs(points[hi].t - t) ? lo : hi);
+  };
+  const h = hover !== null ? points[hover] : null;
+  return (
+    <div ref={ref} className="time-chart" onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
+      {width > 0 && (
+        <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label}>
+          {[0.25, 0.5, 0.75, 1].map((f) => (
+            <line key={f} x1={0} x2={width} y1={padTop + plot - f * plot} y2={padTop + plot - f * plot} className="bar-chart-grid" />
+          ))}
+          <path d={area} className="sparkline-area" />
+          <path d={line} className="sparkline-line" />
+          {ticks.map((t) => (
+            <text key={t} x={Math.min(Math.max(x(t), 16), width - 16)} y={height - 6} className="bar-chart-axis" textAnchor="middle">
+              {new Date(t * 1000).toISOString().slice(11, 16)}
+            </text>
+          ))}
+          {h && <line x1={x(h.t)} x2={x(h.t)} y1={padTop} y2={padTop + plot} className="time-chart-cursor" />}
+          {h && <circle cx={x(h.t)} cy={y(h.v)} r={4} className="bar-chart-dot time-chart-dot" />}
+        </svg>
+      )}
+      {h && width > 0 && (
+        <div className="chart-tooltip" style={{ left: Math.min(Math.max(x(h.t), 70), width - 70), top: 0 }}>
+          {tooltip(h)}
         </div>
       )}
     </div>

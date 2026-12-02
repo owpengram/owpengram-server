@@ -1689,3 +1689,149 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* --- Overview: statistics history ------------------------------------------ */
+
+.overview-card-head--wrap {
+  flex-wrap: wrap;
+}
+
+.overview-card-head--wrap .overview-card-hint {
+  margin-left: auto;
+}
+
+/* Range picker: a compact segmented control in the card head. */
+.overview-range {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--panel-subtle);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+
+.overview-range button {
+  min-height: 26px;
+  padding: 0 10px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.overview-range button:hover {
+  color: var(--text);
+}
+
+.overview-range button.active {
+  color: var(--heading);
+  background: var(--panel);
+  box-shadow: var(--shadow-sm);
+}
+
+.chart-tooltip .tooltip-sub {
+  padding-left: 16px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.time-chart {
+  position: relative;
+}
+
+.time-chart svg {
+  display: block;
+}
+
+.time-chart--empty {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 12px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.time-chart-cursor {
+  stroke: var(--line-strong);
+  stroke-dasharray: 2 3;
+}
+
+.time-chart-dot {
+  stroke: var(--brand);
+}
+
+.stat-list {
+  display: grid;
+  gap: 2px;
+}
+
+.stat-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.stat-row-label {
+  color: var(--text-soft);
+}
+
+.stat-row-value {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-row-value strong {
+  color: var(--heading);
+}
+
+.stat-row-value small {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.overview-card-head .btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* The daily table scrolls inside its card; the header row stays put. */
+.overview-daily {
+  max-height: 460px;
+  overflow: auto;
+}
+
+.overview-daily .data-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  white-space: nowrap;
+}
+
+.overview-daily .data-table td {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A chart is drawn at its measured pixel width; the card's single track must
+   not grow to fit that drawing, or a chart measured at a wider layout keeps
+   the card (and the page) too wide after the window narrows. */
+.overview-card {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.overview-card .bar-chart,
+.overview-card .time-chart {
+  min-width: 0;
+  overflow: hidden;
+}
