@@ -562,6 +562,14 @@ export function Dashboard({ navigate }: { navigate: Navigate }) {
                       {d.peak_online != null ? num(d.peak_online) : "—"}
                     </td>
                     <td className="num">{d.active_users != null ? num(d.active_users) : "—"}</td>
+                    {(["android", "desktop", "web"] as const).map((c) => {
+                      const n = appUsers(d, c);
+                      return (
+                        <td key={c} className="num" title={appBreakdown(d, c)}>
+                          {n != null ? num(n) : "—"}
+                        </td>
+                      );
+                    })}
                     <td className="num">{num(d.new_users)}</td>
                     <td className="num"><strong>{num(d.messages)}</strong></td>
                     <td className="num">{num(d.private_messages)}</td>
