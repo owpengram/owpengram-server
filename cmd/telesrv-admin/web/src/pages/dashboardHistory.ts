@@ -144,6 +144,30 @@ export function bucketize(days: DayActivity[]): { unit: HistoryUnit; buckets: Hi
   return { unit, buckets };
 }
 
+// The apps shown as their own columns; anything else counts as "other".
+export const APP_CLIENTS = ["android", "desktop", "web", "ios"] as const;
+
+// appUsers sums a day's active accounts on one app over all its systems.
+export function appUsers(d: DayActivity, client: string): number | null {
+  if (!d.apps) return null;
+  let n = 0;
+  for (const [key, v] of Object.entries(d.apps)) {
+    const c = key.split("/")[0];
+    if (c === client || (client === "other" && !(APP_CLIENTS as readonly string[]).includes(c))) n += v;
+  }
+  return n;
+}
+
+// appBreakdown lists one app's systems, e.g. "android 15, ios 8".
+export function appBreakdown(d: DayActivity, client: string): string | undefined {
+  if (!d.apps) return undefined;
+  const parts = Object.entries(d.apps)
+    .filter(([key]) => key.split("/")[0] === client)
+    .sort((a, b) => b[1] - a[1])
+    .map(([key, v]) => `${key.split("/")[1]} ${v}`);
+  return parts.length ? parts.join(", ") : undefined;
+}
+
 // downloadDailyCsv saves the shown days as a spreadsheet-friendly CSV.
 export function downloadDailyCsv(days: DayActivity[], range: ActivityRange): void {
   const header = [
@@ -164,7 +188,9 @@ export function downloadDailyCsv(days: DayActivity[], range: ActivityRange): voi
     "group_calls",
     "photos",
     "documents",
-    "media_bytes"
+    "media_bytes",
+    ...APP_CLIENTS.map((c) => `active_${c}`),
+    "active_other"
   ];
   const cell = (v: number | string | null | undefined) => (v === null || v === undefined ? "" : String(v));
   const rows = days.map((d) =>
@@ -186,7 +212,9 @@ export function downloadDailyCsv(days: DayActivity[], range: ActivityRange): voi
       d.group_calls,
       d.photos,
       d.documents,
-      d.media_bytes
+      d.media_bytes,
+      ...APP_CLIENTS.map((c) => appUsers(d, c)),
+      appUsers(d, "other")
     ]
       .map(cell)
       .join(",")

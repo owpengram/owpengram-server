@@ -50,7 +50,7 @@ func mustExec(t *testing.T, pool *pgxpool.Pool, sql string, args ...any) {
 func TestCollectorBackfillSampleAndCalls(t *testing.T) {
 	pool := testPool(t)
 	ctx := context.Background()
-	for _, table := range []string{"server_stats_daily", "server_stats_active_users", "server_stats_online_samples"} {
+	for _, table := range []string{"server_stats_daily", "server_stats_active_users", "server_stats_active_clients", "server_stats_online_samples"} {
 		mustExec(t, pool, "DELETE FROM "+table)
 	}
 
@@ -62,6 +62,7 @@ func TestCollectorBackfillSampleAndCalls(t *testing.T) {
 		_, _ = pool.Exec(ctx, "DELETE FROM channel_messages WHERE sender_user_id BETWEEN $1 AND $2", base, base+99)
 		_, _ = pool.Exec(ctx, "DELETE FROM channels WHERE creator_user_id BETWEEN $1 AND $2", base, base+99)
 		_, _ = pool.Exec(ctx, "DELETE FROM users WHERE id BETWEEN $1 AND $2", base, base+99)
+		_, _ = pool.Exec(ctx, "DELETE FROM auth_keys WHERE auth_key_id BETWEEN $1 AND $2", base, base+99)
 	})
 
 	// Two accounts made yesterday, one today, one bot today. Account 1 is
@@ -74,6 +75,21 @@ func TestCollectorBackfillSampleAndCalls(t *testing.T) {
 	user(base+2, yesterday, yesterday.Add(8*time.Hour), false)
 	user(base+3, now.Add(-time.Hour), now.Add(-time.Hour), false)
 	user(base+4, now.Add(-time.Hour), time.Unix(0, 0), true)
+
+	// Apps: account 1 used Android and the web client on an iPhone today (its
+	// Windows desktop last connected days ago); account 2 used the web client
+	// on an Android phone yesterday; account 3's macOS desktop has stayed
+	// connected since yesterday, so it counts under that app.
+	auth := func(keyID, userID int64, active time.Time, platform, system, device, app string) {
+		mustExec(t, pool, `INSERT INTO auth_keys (auth_key_id, body, server_salt, expires_at) VALUES ($1, $2, 0, 0)`, keyID, make([]byte, 256))
+		mustExec(t, pool, `INSERT INTO authorizations (auth_key_id, user_id, hash, platform, system_version, device_model, app_version, active_at) VALUES ($1, $2, $1, $3, $4, $5, $6, $7)`,
+			keyID, userID, platform, system, device, app, active)
+	}
+	auth(base+70, base+1, now.Add(-2*time.Hour), "android", "SDK 34", "Pixel 8", "13.2.1 (72919)")
+	auth(base+71, base+1, now.Add(-time.Hour), "tweb", "iPhone", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X)", "2.3")
+	auth(base+72, base+1, now.AddDate(0, 0, -3), "tdesktop", "Windows 11 x64", "Desktop", "7.4.1 x64")
+	auth(base+73, base+2, yesterday.Add(7*time.Hour), "tweb", "Linux aarch64", "Mozilla/5.0 (Linux; Android 10; K)", "2.3")
+	auth(base+74, base+3, yesterday.Add(20*time.Hour), "tdesktop", "macOS 15.1", "Mac mini", "7.4.1 arm64")
 
 	mustExec(t, pool, `INSERT INTO channels (id, access_hash, creator_user_id, title, date, megagroup, created_at) VALUES ($1, 1, $2, 'g', 0, true, $3)`,
 		base+50, base+1, now.Add(-time.Hour))
@@ -148,6 +164,30 @@ FROM server_stats_daily WHERE day = $1`, dayStart(day)).Scan(
 	}
 	if val(prev.active) < 1 {
 		t.Fatalf("yesterday active = %d, want >= 1 (account 2)", val(prev.active))
+	}
+
+	clients := func() []string {
+		t.Helper()
+		rows, err := pool.Query(ctx, `
+SELECT to_char(day, 'MM-DD') || ' ' || (user_id - $1)::text || ' ' || client || '/' || os
+FROM server_stats_active_clients WHERE user_id BETWEEN $1 AND $2 ORDER BY 1`, base, base+99)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer rows.Close()
+		var out []string
+		for rows.Next() {
+			var s string
+			if err := rows.Scan(&s); err != nil {
+				t.Fatal(err)
+			}
+			out = append(out, s)
+		}
+		return out
+	}
+	wantClients := "03-09 2 web/android, 03-10 1 android/android, 03-10 1 web/ios, 03-10 3 desktop/macos"
+	if got := strings.Join(clients(), ", "); got != wantClients {
+		t.Fatalf("active clients = %q, want %q", got, wantClients)
 	}
 
 	// A lower sample later in the day keeps the peak.

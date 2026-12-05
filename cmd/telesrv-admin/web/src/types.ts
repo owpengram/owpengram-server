@@ -1001,6 +1001,8 @@ export type DayActivity = {
   active_users: number | null;
   calls: number | null;
   calls_answered: number | null;
+  // Active accounts by "client/os" (android/android, desktop/windows, web/ios, ...).
+  apps?: Record<string, number>;
 };
 
 export type DashboardActivity = {

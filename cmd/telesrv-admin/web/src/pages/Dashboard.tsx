@@ -23,7 +23,7 @@ import { BarLineChart, Meter, Sparkline, TimeAreaChart } from "../components/cha
 import { Alert } from "../components/ui";
 import { cacheGet, cacheKeys, cacheSet } from "../lib/cache";
 import { formatBytes, formatQuantity } from "../lib/format";
-import { bucketize, downloadDailyCsv, longDay, loadRange, RANGES, saveRange, utcTime } from "./dashboardHistory";
+import { appBreakdown, appUsers, bucketize, downloadDailyCsv, longDay, loadRange, RANGES, saveRange, utcTime } from "./dashboardHistory";
 import {
   permissionBotsRead,
   permissionBroadcastsRead,
@@ -444,6 +444,11 @@ export function Dashboard({ navigate }: { navigate: Navigate }) {
               note="since 00:00 UTC"
             />
             <StatRow
+              label="Apps today"
+              value={today?.apps ? `${num(appUsers(today, "android") ?? 0)} · ${num(appUsers(today, "desktop") ?? 0)} · ${num(appUsers(today, "web") ?? 0)}` : "—"}
+              note="Android · Desktop · Web"
+            />
+            <StatRow
               label="Calls today"
               value={today?.calls != null ? num(today.calls) : "—"}
               note={today?.calls != null ? `${num(today.calls_answered ?? 0)} answered` : undefined}
@@ -532,6 +537,9 @@ export function Dashboard({ navigate }: { navigate: Navigate }) {
                   <th>{"Day"}</th>
                   <th className="num">{"Peak online"}</th>
                   <th className="num">{"Active"}</th>
+                  <th className="num">{"Android"}</th>
+                  <th className="num">{"Desktop"}</th>
+                  <th className="num">{"Web"}</th>
                   <th className="num">{"New accounts"}</th>
                   <th className="num">{"Messages"}</th>
                   <th className="num">{"Private"}</th>

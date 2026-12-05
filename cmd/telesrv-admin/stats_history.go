@@ -76,6 +76,30 @@ ORDER BY day`, from, today)
 		}
 		return rows.Err()
 	})
+	apps := map[string]map[string]int64{}
+	g.Go(func() error {
+		rows, err := s.pool.Query(gctx, `
+SELECT to_char(day, 'YYYY-MM-DD'), client || '/' || os, count(*)
+FROM server_stats_active_clients
+WHERE day >= $1 AND day <= $2
+GROUP BY 1, 2`, from, today)
+		if err != nil {
+			return fmt.Errorf("active apps: %w", err)
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var day, app string
+			var n int64
+			if err := rows.Scan(&day, &app, &n); err != nil {
+				return fmt.Errorf("active apps: %w", err)
+			}
+			if apps[day] == nil {
+				apps[day] = map[string]int64{}
+			}
+			apps[day][app] = n
+		}
+		return rows.Err()
+	})
 	g.Go(func() error {
 		var peak *int32
 		var day *string
@@ -132,6 +156,7 @@ WHERE NOT is_bot AND id <> ALL($1::bigint[])`, systemAccountIDs).Scan(&out.Activ
 	}
 	byDate := make(map[string]DayActivity, len(list))
 	for _, d := range list {
+		d.Apps = apps[d.Date]
 		byDate[d.Date] = d
 	}
 	for d := start; !d.After(today); d = d.AddDate(0, 0, 1) {

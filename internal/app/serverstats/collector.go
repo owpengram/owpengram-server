@@ -1,8 +1,9 @@
 // Package serverstats keeps the server's statistics history for the admin
 // Overview: the peak "online now" of every day, the accounts active on every
-// day, per-day sign-ups, messages, media and calls, and a once-a-minute online
-// curve. It runs inside the live server (the only process that sees calls) and
-// writes to the server_stats_* tables; the admin panel only reads them.
+// day and the apps they used, per-day sign-ups, messages, media and calls, and
+// a once-a-minute online curve. It runs inside the live server (the only
+// process that sees calls) and writes to the server_stats_* tables; the admin
+// panel only reads them.
 //
 // Days are UTC, like the rest of the Overview.
 package serverstats
@@ -29,6 +30,29 @@ const (
 	// onlineWindow matches the Overview's "Online now": seen in the last 5 minutes
 	// (the server's own userOnlineTTL).
 	onlineWindow = 5 * time.Minute
+)
+
+// clientExpr and osExpr classify an authorization row (alias a) for
+// server_stats_active_clients. The platform the app reports in initConnection
+// names the app; the web client's device model is the browser's user agent
+// and its system version navigator.platform, which tell a phone's browser
+// from a computer's.
+const (
+	clientExpr = `CASE
+  WHEN a.platform = 'android' OR a.app_version LIKE '%(%' THEN 'android'
+  WHEN a.platform = 'tdesktop' OR a.app_version ~ ' (x64|x86|arm64)$' THEN 'desktop'
+  WHEN a.platform IN ('tweb', 'web', 'webk', 'weba') THEN 'web'
+  WHEN a.platform = 'ios' THEN 'ios'
+  ELSE 'other' END`
+	osExpr = `CASE
+  WHEN a.platform = 'android' OR a.app_version LIKE '%(%' THEN 'android'
+  WHEN a.platform = 'ios' THEN 'ios'
+  WHEN a.system_version IN ('iPhone', 'iPad', 'iPod') OR a.system_version ILIKE 'ios%' OR a.device_model ~ '\((iPhone|iPad|iPod)' THEN 'ios'
+  WHEN a.device_model ~ 'Android' THEN 'android'
+  WHEN a.system_version ILIKE 'windows%' OR a.system_version = 'Win32' OR a.device_model ~ '\(Windows' THEN 'windows'
+  WHEN a.system_version ILIKE 'macos%' OR a.system_version = 'MacIntel' OR a.device_model ~ '\(Macintosh' THEN 'macos'
+  WHEN a.system_version ILIKE 'linux%' OR a.device_model ~ '\(X11' THEN 'linux'
+  ELSE 'other' END`
 )
 
 // Call counters, bumped by the RPC layer and flushed by the collector. Phone
@@ -136,6 +160,33 @@ FROM users
 WHERE NOT is_bot
   AND id <> ALL($1::bigint[])
   AND last_seen_at >= $2
+ON CONFLICT DO NOTHING`, c.systemIDs, today.AddDate(0, 0, -1).Unix())
+	// The same accounts by the app they used: every authorization that
+	// connected on the day the account was last seen. A connection that stays
+	// open past midnight does not reconnect, so an account with none that day
+	// counts under the app it connected from most recently.
+	batch.Queue(`
+INSERT INTO server_stats_active_clients (day, user_id, client, os)
+SELECT DISTINCT u.day, u.id, `+clientExpr+`, `+osExpr+`
+FROM (
+  SELECT (to_timestamp(last_seen_at) AT TIME ZONE 'UTC')::date AS day, id
+  FROM users
+  WHERE NOT is_bot
+    AND id <> ALL($1::bigint[])
+    AND last_seen_at >= $2
+) u
+JOIN LATERAL (
+  SELECT z.platform, z.system_version, z.device_model, z.app_version
+  FROM authorizations z
+  WHERE z.user_id = u.id AND NOT z.password_pending
+    AND z.active_at >= (u.day::timestamp AT TIME ZONE 'UTC')
+  UNION ALL
+  (SELECT z.platform, z.system_version, z.device_model, z.app_version
+   FROM authorizations z
+   WHERE z.user_id = u.id AND NOT z.password_pending
+   ORDER BY z.active_at DESC
+   LIMIT 1)
+) a ON true
 ON CONFLICT DO NOTHING`, c.systemIDs, today.AddDate(0, 0, -1).Unix())
 	batch.Queue(`
 UPDATE server_stats_daily d

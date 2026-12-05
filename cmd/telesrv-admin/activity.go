@@ -34,6 +34,9 @@ type DayActivity struct {
 	ActiveUsers     *int64 `json:"active_users"`
 	Calls           *int64 `json:"calls"`
 	CallsAnswered   *int64 `json:"calls_answered"`
+	// Apps counts the day's active accounts by "client/os" (android/android,
+	// desktop/windows, web/ios, ...); an account on two apps counts in both.
+	Apps map[string]int64 `json:"apps,omitempty"`
 }
 
 // DashboardActivity is the overview's history for the requested range, the

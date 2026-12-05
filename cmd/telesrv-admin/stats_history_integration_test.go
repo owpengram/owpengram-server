@@ -11,7 +11,7 @@ import (
 func TestDashboardActivityRangeReadsStatsHistory(t *testing.T) {
 	read, pool := verificationReadStore(t)
 	ctx := context.Background()
-	for _, table := range []string{"server_stats_daily", "server_stats_online_samples"} {
+	for _, table := range []string{"server_stats_daily", "server_stats_active_clients", "server_stats_online_samples"} {
 		if _, err := pool.Exec(ctx, "DELETE FROM "+table); err != nil {
 			t.Fatal(err)
 		}
@@ -32,6 +32,7 @@ func TestDashboardActivityRangeReadsStatsHistory(t *testing.T) {
 VALUES ($1, 2, 7, 3, 1, 150, $2, 400, 9)`, day(3), day(3).Add(19*time.Hour))
 	exec(`INSERT INTO server_stats_daily (day, new_accounts, private_messages, peak_online, peak_online_at, active_users)
 VALUES ($1, 1, 4, 120, $2, 300)`, day(0), day(0).Add(time.Hour))
+	exec(`INSERT INTO server_stats_active_clients (day, user_id, client, os) VALUES ($1, 1, 'android', 'android'), ($1, 2, 'android', 'android'), ($1, 2, 'web', 'ios'), ($2, 3, 'desktop', 'windows')`, day(0), day(3))
 	exec(`INSERT INTO server_stats_online_samples (sampled_at, online) VALUES (now() - interval '10 minutes', 80), (now() - interval '2 days', 999)`)
 
 	month, err := read.DashboardActivityRange(ctx, 30)
@@ -44,6 +45,12 @@ VALUES ($1, 1, 4, 120, $2, 300)`, day(0), day(0).Add(time.Hour))
 	last := month.Days[len(month.Days)-1]
 	if last.Date != today.Format("2006-01-02") || last.PeakOnline == nil || *last.PeakOnline != 120 || last.ActiveUsers == nil || *last.ActiveUsers != 300 {
 		t.Fatalf("today: %+v", last)
+	}
+	if len(last.Apps) != 2 || last.Apps["android/android"] != 2 || last.Apps["web/ios"] != 1 {
+		t.Fatalf("today apps: %v", last.Apps)
+	}
+	if apps := month.Days[len(month.Days)-4].Apps; len(apps) != 1 || apps["desktop/windows"] != 1 {
+		t.Fatalf("3 days ago apps: %v", apps)
 	}
 	if hole := month.Days[len(month.Days)-2]; hole.PeakOnline != nil || hole.Messages != 0 {
 		t.Fatalf("filled hole should be empty: %+v", hole)
