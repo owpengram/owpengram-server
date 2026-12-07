@@ -1000,6 +1000,15 @@ func (s *Server) decodeInboundLayerRPCWithOptions(state LayerProfileSnapshot, bo
 		request tlprofile.Admission
 		err     error
 	)
+	if state.Origin == LayerProfileUnknown && isNakedImportAuthorization(body) {
+		// Telegram accepts a naked auth.importAuthorization on a fresh key (no
+		// initConnection yet), and Telegram-iOS relies on it: it moves the login
+		// to a file DC with exportAuthorization on the home key and a bare
+		// importAuthorization on the new one. Admit it at the canonical profile
+		// as inherited (not explicit) evidence, so the session still picks its
+		// Layer with invokeWithLayer later.
+		state = LayerProfileSnapshot{Profile: tlprofile.ProfileCanonical, Origin: LayerProfileInherited}
+	}
 	if state.Origin != LayerProfileUnknown {
 		if admitter, ok := s.layerRPC.(LayerRPCDefaultProfileOptionsAdmitter); ok {
 			request, err = admitter.AdmitDefaultLayerWithOptions(state.Profile, b, options)
@@ -1200,6 +1209,17 @@ func isExactSessionProfileCapacityError(err error) bool {
 func isLayerEvidenceDurabilityUnavailable(err error) bool {
 	var marker layerEvidenceDurabilityUnavailableMarker
 	return errors.As(err, &marker)
+}
+
+// isNakedImportAuthorization reports whether body is an auth.importAuthorization
+// request not wrapped in invokeWithLayer/initConnection.
+func isNakedImportAuthorization(body []byte) bool {
+	if len(body) < bin.Word {
+		return false
+	}
+	b := &bin.Buffer{Buf: body}
+	id, err := b.PeekID()
+	return err == nil && id == tg.AuthImportAuthorizationRequestTypeID
 }
 
 func layerRPCAdmissionError(err error) *mt.RPCError {

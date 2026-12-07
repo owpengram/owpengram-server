@@ -1383,6 +1383,9 @@ func TestTDesktopStartupRPCsEncode(t *testing.T) {
 		{name: "langpack.getDifference", req: &tg.LangpackGetDifferenceRequest{LangPack: "tdesktop", LangCode: "en", FromVersion: 1}},
 		{name: "langpack.getStrings", req: &tg.LangpackGetStringsRequest{LangPack: "tdesktop", LangCode: "en", Keys: []string{"lng_intro_about"}}},
 		{name: "help.getDeepLinkInfo", req: &tg.HelpGetDeepLinkInfoRequest{Path: "join?invite=abc"}},
+		{name: "wallet.getState", req: &tg.WalletGetStateRequest{}},
+		{name: "wallet.tonConnectGetSessions", req: &tg.WalletTonConnectGetSessionsRequest{}},
+		{name: "payments.getCurrencyRates", req: &tg.PaymentsGetCurrencyRatesRequest{}},
 	}
 
 	for _, tt := range tests {
