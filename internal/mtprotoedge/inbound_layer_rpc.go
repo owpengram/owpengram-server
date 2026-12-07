@@ -1000,14 +1000,15 @@ func (s *Server) decodeInboundLayerRPCWithOptions(state LayerProfileSnapshot, bo
 		request tlprofile.Admission
 		err     error
 	)
-	if state.Origin == LayerProfileUnknown && isNakedImportAuthorization(body) {
-		// Telegram accepts a naked auth.importAuthorization on a fresh key (no
-		// initConnection yet), and Telegram-iOS relies on it: it moves the login
-		// to a file DC with exportAuthorization on the home key and a bare
-		// importAuthorization on the new one. Admit it at the canonical profile
-		// as inherited (not explicit) evidence, so the session still picks its
-		// Layer with invokeWithLayer later.
-		state = LayerProfileSnapshot{Profile: tlprofile.ProfileCanonical, Origin: LayerProfileInherited}
+	if state.Origin == LayerProfileUnknown {
+		if profile, ok := layerSelectorBehindTransparentWrappers(body); ok {
+			// Unprofiled admission only finds invokeWithLayer at the top, but
+			// Telegram-iOS opens media connections with disableUpdates and puts
+			// invokeWithoutUpdates outside it. Default admission at the selector's
+			// own profile decodes the wrapper and still takes the profile evidence
+			// from the explicit invokeWithLayer inside.
+			state = LayerProfileSnapshot{Profile: profile, Origin: LayerProfileInherited}
+		}
 	}
 	if state.Origin != LayerProfileUnknown {
 		if admitter, ok := s.layerRPC.(LayerRPCDefaultProfileOptionsAdmitter); ok {
@@ -1211,30 +1212,43 @@ func isLayerEvidenceDurabilityUnavailable(err error) bool {
 	return errors.As(err, &marker)
 }
 
-// isNakedImportAuthorization reports whether body is an auth.importAuthorization
-// request not wrapped in invokeWithLayer/initConnection. Layer-free wrappers
-// (invokeWithoutUpdates, invokeAfterMsg) are looked through: Telegram-iOS sends
-// invokeWithoutUpdates(auth.importAuthorization).
-func isNakedImportAuthorization(body []byte) bool {
-	b := &bin.Buffer{Buf: body}
-	for depth := 0; depth < 4; depth++ {
-		id, err := b.ID()
+// layerSelectorBehindTransparentWrappers returns the profile of an
+// invokeWithLayer that follows one or more layer-free wrappers
+// (invokeWithoutUpdates, invokeAfterMsg, invokeAfterMsgs). A selector at the top
+// is left to the unprofiled path; so is an unsupported layer.
+func layerSelectorBehindTransparentWrappers(body []byte) (tlprofile.Profile, bool) {
+	probe := &bin.Buffer{Buf: body}
+	for depth := 0; depth < inboundLayerDecodeLimits.MaxDepth; depth++ {
+		id, err := probe.ID()
 		if err != nil {
-			return false
+			return 0, false
 		}
 		switch id {
-		case tg.AuthImportAuthorizationRequestTypeID:
-			return true
+		case tg.InvokeWithLayerRequestTypeID:
+			if depth == 0 {
+				return 0, false
+			}
+			layer, err := probe.Int()
+			if err != nil {
+				return 0, false
+			}
+			return tlprofile.ResolveProfile(layer)
 		case tg.InvokeWithoutUpdatesRequestTypeID:
 		case tg.InvokeAfterMsgRequestTypeID:
-			if _, err := b.Long(); err != nil {
-				return false
+			if _, err := probe.Long(); err != nil {
+				return 0, false
 			}
+		case tg.InvokeAfterMsgsRequestTypeID:
+			count, err := probe.VectorHeader()
+			if err != nil || count < 0 || count > probe.Len()/8 {
+				return 0, false
+			}
+			probe.Buf = probe.Buf[count*8:]
 		default:
-			return false
+			return 0, false
 		}
 	}
-	return false
+	return 0, false
 }
 
 func layerRPCAdmissionError(err error) *mt.RPCError {

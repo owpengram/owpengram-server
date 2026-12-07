@@ -13,51 +13,61 @@ import (
 	"telesrv/internal/rpc"
 )
 
-// Telegram-iOS moves its login to a file DC with exportAuthorization on the home
-// key and invokeWithoutUpdates(auth.importAuthorization) on a brand-new key,
-// before any initConnection. Rejecting it with CONNECTION_NOT_INITED left every
-// avatar, photo and gift on the iOS client unloaded.
-func TestNakedImportAuthorizationAdmittedOnUnprofiledSession(t *testing.T) {
-	importReq := &tg.AuthImportAuthorizationRequest{ID: 42, Bytes: []byte("exported")}
+// Telegram-iOS opens its media connections with disableUpdates, so the first
+// request on a fresh file-DC key is
+// invokeWithoutUpdates(invokeWithLayer(L, initConnection(auth.importAuthorization))):
+// the layer selector sits behind a transparent wrapper. Rejecting it with
+// CONNECTION_NOT_INITED left every avatar, photo and gift on iOS unloaded.
+func TestLayerSelectorBehindTransparentWrapperOnUnprofiledSession(t *testing.T) {
+	withLayer := func(layer int) bin.Object {
+		return &tg.InvokeWithLayerRequest{
+			Layer: layer,
+			Query: &tg.InitConnectionRequest{
+				APIID: 8, DeviceModel: "iPhone", SystemVersion: "26.0",
+				AppVersion: "13.2 (1)", SystemLangCode: "en", LangCode: "en",
+				Query: &tg.AuthImportAuthorizationRequest{ID: 42, Bytes: []byte("exported")},
+			},
+		}
+	}
 	cases := []struct {
 		name    string
 		request bin.Encoder
 	}{
-		{name: "naked", request: importReq},
-		{name: "invokeWithoutUpdates", request: &tg.InvokeWithoutUpdatesRequest{Query: importReq}},
-		{name: "invokeAfterMsg+invokeWithoutUpdates", request: &tg.InvokeAfterMsgRequest{MsgID: 7, Query: &tg.InvokeWithoutUpdatesRequest{Query: importReq}}},
+		{name: "invokeWithoutUpdates", request: &tg.InvokeWithoutUpdatesRequest{Query: withLayer(233)}},
+		{name: "invokeAfterMsg+invokeWithoutUpdates", request: &tg.InvokeAfterMsgRequest{MsgID: 7, Query: &tg.InvokeWithoutUpdatesRequest{Query: withLayer(232)}}},
 	}
 	for i, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			router := rpc.New(rpc.Config{DC: 2}, rpc.Deps{}, zaptest.NewLogger(t), clock.System)
 			s := New(Options{DC: 2, LayerRPC: router})
-			authKeyID := [8]byte{0x1a, 0x57, 0x7d, byte(i)}
-			const sessionID = int64(57)
-			c := &Conn{authKeyID: authKeyID, sessionID: sessionID, metrics: NopMetrics{}}
+			c := &Conn{authKeyID: [8]byte{0x1a, 0x57, 0x7d, byte(i)}, sessionID: 57, metrics: NopMetrics{}}
 
-			_, method, err := s.admitInboundLayerRPC(c, exactLayerRPCBody(t, tc.request))
+			request, method, err := s.admitInboundLayerRPC(c, exactLayerRPCBody(t, tc.request))
 			if err != nil {
-				t.Fatalf("importAuthorization rejected: %v", err)
+				t.Fatalf("wrapped invokeWithLayer rejected: %v", err)
 			}
 			if method != "auth.importAuthorization" {
 				t.Fatalf("method = %q", method)
 			}
-			if profile, ok := c.LayerProfile(); ok || profile != 0 {
-				t.Fatalf("importAuthorization froze Conn profile = (%d,%v)", profile, ok)
-			}
-			if layer, ok := router.NegotiatedSessionLayer(authKeyID, sessionID); ok || layer != 0 {
-				t.Fatalf("importAuthorization froze session registry = (%d,%v)", layer, ok)
-			}
-
-			// Other layer-dependent RPCs still need initConnection on such a session.
-			for _, other := range []bin.Encoder{
-				&tg.UsersGetFullUserRequest{ID: &tg.InputUserSelf{}},
-				&tg.InvokeWithoutUpdatesRequest{Query: &tg.UsersGetFullUserRequest{ID: &tg.InputUserSelf{}}},
-			} {
-				if _, _, err := s.admitInboundLayerRPC(c, exactLayerRPCBody(t, other)); !errors.Is(err, tlprofile.ErrProfileRequired) {
-					t.Fatalf("unprofiled users.getFullUser error = %v, want ErrProfileRequired", err)
-				}
+			if profile, ok := request.ProfileEvidence(); !ok {
+				t.Fatalf("no profile evidence from the wrapped selector (profile %d)", profile)
 			}
 		})
+	}
+}
+
+// Without a selector anywhere, an unprofiled session still has to initConnection.
+func TestTransparentWrapperWithoutSelectorStillNeedsProfile(t *testing.T) {
+	router := rpc.New(rpc.Config{DC: 2}, rpc.Deps{}, zaptest.NewLogger(t), clock.System)
+	s := New(Options{DC: 2, LayerRPC: router})
+	c := &Conn{authKeyID: [8]byte{0x1a, 0x57, 0x7e}, sessionID: 58, metrics: NopMetrics{}}
+	for _, req := range []bin.Encoder{
+		&tg.UsersGetFullUserRequest{ID: &tg.InputUserSelf{}},
+		&tg.InvokeWithoutUpdatesRequest{Query: &tg.UsersGetFullUserRequest{ID: &tg.InputUserSelf{}}},
+		&tg.InvokeWithoutUpdatesRequest{Query: &tg.AuthImportAuthorizationRequest{ID: 42, Bytes: []byte("exported")}},
+	} {
+		if _, _, err := s.admitInboundLayerRPC(c, exactLayerRPCBody(t, req)); !errors.Is(err, tlprofile.ErrProfileRequired) {
+			t.Fatalf("unprofiled %T error = %v, want ErrProfileRequired", req, err)
+		}
 	}
 }
