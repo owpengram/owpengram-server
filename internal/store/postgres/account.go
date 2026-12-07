@@ -234,7 +234,8 @@ SELECT archive_and_mute_new_noncontact_peers, keep_archived_unmuted, keep_archiv
        hide_read_marks, new_noncontact_peers_require_premium, display_gifts_button,
        noncontact_peers_paid_stars, disallow_unlimited_stargifts, disallow_limited_stargifts,
        disallow_unique_stargifts, disallow_premium_gifts, disallow_stargifts_from_channels,
-       account_ttl_days, sensitive_content_enabled, contact_signup_silent
+       account_ttl_days, sensitive_content_enabled, contact_signup_silent,
+       authorization_ttl_days
 FROM account_settings
 WHERE user_id = $1`, userID)
 	settings := domain.DefaultAccountSettings()
@@ -247,6 +248,7 @@ WHERE user_id = $1`, userID)
 		&gp.DisallowedGifts.UniqueStargifts, &gp.DisallowedGifts.PremiumGifts,
 		&gp.DisallowedGifts.StargiftsFromChannel,
 		&settings.AccountTTLDays, &settings.SensitiveContentEnabled, &settings.ContactSignUpSilent,
+		&settings.AuthorizationTTLDays,
 	); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return domain.AccountSettings{}, false, nil
@@ -266,7 +268,8 @@ SELECT user_id, archive_and_mute_new_noncontact_peers, keep_archived_unmuted, ke
        hide_read_marks, new_noncontact_peers_require_premium, display_gifts_button,
        noncontact_peers_paid_stars, disallow_unlimited_stargifts, disallow_limited_stargifts,
        disallow_unique_stargifts, disallow_premium_gifts, disallow_stargifts_from_channels,
-       account_ttl_days, sensitive_content_enabled, contact_signup_silent
+       account_ttl_days, sensitive_content_enabled, contact_signup_silent,
+       authorization_ttl_days
 FROM account_settings
 WHERE user_id = ANY($1::bigint[])`, userIDs)
 	if err != nil {
@@ -286,6 +289,7 @@ WHERE user_id = ANY($1::bigint[])`, userIDs)
 			&gp.DisallowedGifts.UniqueStargifts, &gp.DisallowedGifts.PremiumGifts,
 			&gp.DisallowedGifts.StargiftsFromChannel,
 			&settings.AccountTTLDays, &settings.SensitiveContentEnabled, &settings.ContactSignUpSilent,
+			&settings.AuthorizationTTLDays,
 		); err != nil {
 			return nil, fmt.Errorf("scan account settings batch: %w", err)
 		}
@@ -305,8 +309,9 @@ INSERT INTO account_settings (
     hide_read_marks, new_noncontact_peers_require_premium, display_gifts_button,
     noncontact_peers_paid_stars, disallow_unlimited_stargifts, disallow_limited_stargifts,
     disallow_unique_stargifts, disallow_premium_gifts, disallow_stargifts_from_channels,
-    account_ttl_days, sensitive_content_enabled, contact_signup_silent
-) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
+    account_ttl_days, sensitive_content_enabled, contact_signup_silent,
+    authorization_ttl_days
+) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
 ON CONFLICT (user_id) DO UPDATE SET
     archive_and_mute_new_noncontact_peers = EXCLUDED.archive_and_mute_new_noncontact_peers,
     keep_archived_unmuted = EXCLUDED.keep_archived_unmuted,
@@ -323,6 +328,7 @@ ON CONFLICT (user_id) DO UPDATE SET
     account_ttl_days = EXCLUDED.account_ttl_days,
     sensitive_content_enabled = EXCLUDED.sensitive_content_enabled,
     contact_signup_silent = EXCLUDED.contact_signup_silent,
+    authorization_ttl_days = EXCLUDED.authorization_ttl_days,
     updated_at = now()`,
 		userID,
 		gp.ArchiveAndMuteNewNoncontactPeers, gp.KeepArchivedUnmuted, gp.KeepArchivedFolders,
@@ -332,6 +338,7 @@ ON CONFLICT (user_id) DO UPDATE SET
 		gp.DisallowedGifts.UniqueStargifts, gp.DisallowedGifts.PremiumGifts,
 		gp.DisallowedGifts.StargiftsFromChannel,
 		settings.NormalizedTTLDays(), settings.SensitiveContentEnabled, settings.ContactSignUpSilent,
+		settings.NormalizedAuthorizationTTLDays(),
 	); err != nil {
 		return fmt.Errorf("save account settings: %w", err)
 	}

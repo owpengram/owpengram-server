@@ -1198,6 +1198,7 @@ func (s *Service) GetAccountSettings(ctx context.Context, userID int64) (domain.
 		return domain.DefaultAccountSettings(), nil
 	}
 	settings.AccountTTLDays = settings.NormalizedTTLDays()
+	settings.AuthorizationTTLDays = settings.NormalizedAuthorizationTTLDays()
 	return settings, nil
 }
 
@@ -1260,6 +1261,18 @@ func (s *Service) SetAccountTTL(ctx context.Context, userID int64, days int) (do
 	return s.saveAccountSettings(ctx, userID, settings)
 }
 
+// SetAuthorizationTTL persists after how many days of inactivity sessions are
+// terminated (account.setAuthorizationTTL); out-of-range values fall back to
+// the default.
+func (s *Service) SetAuthorizationTTL(ctx context.Context, userID int64, days int) (domain.AccountSettings, error) {
+	settings, err := s.GetAccountSettings(ctx, userID)
+	if err != nil {
+		return domain.AccountSettings{}, err
+	}
+	settings.AuthorizationTTLDays = days
+	return s.saveAccountSettings(ctx, userID, settings)
+}
+
 // SetSensitiveContent 持久化敏感内容查看开关。
 func (s *Service) SetSensitiveContent(ctx context.Context, userID int64, enabled bool) (domain.AccountSettings, error) {
 	settings, err := s.GetAccountSettings(ctx, userID)
@@ -1282,6 +1295,7 @@ func (s *Service) SetContactSignUpSilent(ctx context.Context, userID int64, sile
 
 func (s *Service) saveAccountSettings(ctx context.Context, userID int64, settings domain.AccountSettings) (domain.AccountSettings, error) {
 	settings.AccountTTLDays = settings.NormalizedTTLDays()
+	settings.AuthorizationTTLDays = settings.NormalizedAuthorizationTTLDays()
 	if settings.GlobalPrivacy.NoncontactPeersPaidStars < 0 {
 		settings.GlobalPrivacy.NoncontactPeersPaidStars = 0
 	}

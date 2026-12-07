@@ -1672,6 +1672,37 @@ func (s *Service) ResetAuthorization(ctx context.Context, userID, hash int64) (d
 	return s.auths.DeleteByHash(ctx, userID, hash)
 }
 
+// inactiveAuthorizationStore is the optional store side of the inactive-session
+// sweep (account.setAuthorizationTTL).
+type inactiveAuthorizationStore interface {
+	ListInactiveAuthorizations(ctx context.Context, now time.Time, limit int) ([]domain.Authorization, error)
+	TouchAuthorization(ctx context.Context, authKeyID [8]byte) error
+}
+
+// ListInactiveAuthorizations returns sessions inactive for longer than their
+// owner's authorization TTL; nil when the store cannot tell.
+func (s *Service) ListInactiveAuthorizations(ctx context.Context, now time.Time, limit int) ([]domain.Authorization, error) {
+	if s == nil || s.auths == nil {
+		return nil, nil
+	}
+	lister, ok := s.auths.(inactiveAuthorizationStore)
+	if !ok {
+		return nil, nil
+	}
+	return lister.ListInactiveAuthorizations(ctx, now, limit)
+}
+
+// TouchAuthorization marks a session active now.
+func (s *Service) TouchAuthorization(ctx context.Context, authKeyID [8]byte) error {
+	if s == nil || s.auths == nil {
+		return nil
+	}
+	if toucher, ok := s.auths.(inactiveAuthorizationStore); ok {
+		return toucher.TouchAuthorization(ctx, authKeyID)
+	}
+	return nil
+}
+
 func (s *Service) ResetAuthorizations(ctx context.Context, userID int64, keepAuthKeyID [8]byte) ([]domain.Authorization, error) {
 	if s == nil || s.auths == nil || userID == 0 {
 		return nil, nil

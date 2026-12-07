@@ -219,6 +219,13 @@ const (
 	// MaxAccountTTLDays prevents an untrusted int32 TL value from producing an
 	// out-of-range PostgreSQL interval/timestamp during deadline maintenance.
 	MaxAccountTTLDays = 3650
+
+	// DefaultAuthorizationTTLDays is how long a session may stay inactive
+	// before it is terminated (account.authorizations.authorization_ttl_days),
+	// Telegram's default of six months.
+	DefaultAuthorizationTTLDays = 180
+	// MaxAuthorizationTTLDays bounds the untrusted account.setAuthorizationTTL value.
+	MaxAuthorizationTTLDays = 3650
 )
 
 // DisallowedGifts stores the Layer 228 global gift-reception switches.
@@ -253,8 +260,11 @@ type GlobalPrivacy struct {
 // 敏感内容开关、联系人注册通知静音。对应 account.get/set GlobalPrivacySettings、
 // get/set AccountTTL、get/set ContentSettings、get/set ContactSignUpNotification。
 type AccountSettings struct {
-	GlobalPrivacy           GlobalPrivacy
-	AccountTTLDays          int
+	GlobalPrivacy  GlobalPrivacy
+	AccountTTLDays int
+	// AuthorizationTTLDays: sessions inactive for longer are terminated
+	// (account.setAuthorizationTTL).
+	AuthorizationTTLDays    int
 	SensitiveContentEnabled bool
 	// ContactSignUpSilent 对应 account.setContactSignUpNotification 的 silent 形参：
 	// true=联系人注册时不通知本人。getContactSignUpNotification 直接返回该值。
@@ -265,8 +275,18 @@ type AccountSettings struct {
 // 全局隐私全关、TTL 365 天、敏感内容关、联系人注册通知开启）。
 func DefaultAccountSettings() AccountSettings {
 	return AccountSettings{
-		AccountTTLDays: DefaultAccountTTLDays,
+		AccountTTLDays:       DefaultAccountTTLDays,
+		AuthorizationTTLDays: DefaultAuthorizationTTLDays,
 	}
+}
+
+// NormalizedAuthorizationTTLDays returns the clamped session TTL (0 or out of
+// range falls back to the default).
+func (s AccountSettings) NormalizedAuthorizationTTLDays() int {
+	if s.AuthorizationTTLDays <= 0 || s.AuthorizationTTLDays > MaxAuthorizationTTLDays {
+		return DefaultAuthorizationTTLDays
+	}
+	return s.AuthorizationTTLDays
 }
 
 // NormalizedTTLDays 返回钳制后的账号自毁期限（0/越界回落默认）。

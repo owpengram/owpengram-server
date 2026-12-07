@@ -456,11 +456,7 @@ func (r *Router) registerAccount(d *tlprofile.Dispatcher) {
 			TTL)
 	})
 	registerRPC[*tg.AccountSetAuthorizationTTLRequest](d, tlprofile.SemanticMethodAccountSetAuthorizationTTL, func(ctx context.Context, layerRequest *tg.AccountSetAuthorizationTTLRequest) (any, error) {
-		authorizationttldays := layerRequest.
-			AuthorizationTTLDays
-		_ = authorizationttldays
-
-		return true, nil
+		return r.onAccountSetAuthorizationTTL(ctx, layerRequest.AuthorizationTTLDays)
 	})
 	registerRPC[*tg.AccountChangeAuthorizationSettingsRequest](d, tlprofile.SemanticMethodAccountChangeAuthorizationSettings, func(ctx context.Context, req *tg.AccountChangeAuthorizationSettingsRequest) (any, error) {
 		return true, nil
@@ -687,11 +683,43 @@ func (r *Router) onAccountGetAuthorizations(ctx context.Context) (*tg.AccountAut
 	if err != nil {
 		return nil, internalErr()
 	}
-	out := &tg.AccountAuthorizations{Authorizations: make([]tg.Authorization, 0, len(items))}
+	ttlDays := domain.DefaultAuthorizationTTLDays
+	if settings, err := r.cachedAccountSettings(ctx, userID); err == nil {
+		ttlDays = settings.NormalizedAuthorizationTTLDays()
+	}
+	out := &tg.AccountAuthorizations{
+		AuthorizationTTLDays: ttlDays,
+		Authorizations:       make([]tg.Authorization, 0, len(items)),
+	}
 	for _, item := range items {
 		out.Authorizations = append(out.Authorizations, tgAuthorization(item, authKeyID, int(r.clock.Now().Unix())))
 	}
 	return out, nil
+}
+
+// authorizationTTLSettingsService persists account.setAuthorizationTTL.
+type authorizationTTLSettingsService interface {
+	SetAuthorizationTTL(ctx context.Context, userID int64, days int) (domain.AccountSettings, error)
+}
+
+// onAccountSetAuthorizationTTL stores after how many days of inactivity the
+// user's sessions are terminated; RunAuthorizationTTLSweeper enforces it.
+func (r *Router) onAccountSetAuthorizationTTL(ctx context.Context, days int) (bool, error) {
+	userID, _, err := r.currentUserID(ctx)
+	if err != nil {
+		return false, internalErr()
+	}
+	if days <= 0 || days > domain.MaxAuthorizationTTLDays {
+		return false, tgerr400("TTL_DAYS_INVALID")
+	}
+	if svc, ok := r.deps.Account.(authorizationTTLSettingsService); ok {
+		saved, err := svc.SetAuthorizationTTL(ctx, userID, days)
+		if err != nil {
+			return false, internalErr()
+		}
+		r.accountSettings.Store(userID, saved)
+	}
+	return true, nil
 }
 
 func (r *Router) onAccountResetAuthorization(ctx context.Context, hash int64) (bool, error) {

@@ -1961,6 +1961,7 @@ func run(logger *zap.Logger) error {
 	go activeSessions.RunPendingSweeper(ctx, time.Minute)
 	go router.RunPremiumSweeper(ctx, cfg.PremiumSweepInterval, cfg.PremiumSweepBatch)
 	go router.RunAccountLifecycle(ctx, time.Minute, 500)
+	go router.RunAuthorizationTTLSweeper(ctx, 10*time.Minute, 500)
 	go router.RunAccountFreezeNotifications(ctx, time.Minute, 500)
 	go router.RunAccountDeletionNotifications(ctx, time.Minute, 500)
 	if telegramLoginService != nil {

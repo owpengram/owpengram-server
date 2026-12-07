@@ -1330,6 +1330,20 @@ func closeConnBatch(conns []*Conn, timeout time.Duration, waitInbound bool) bool
 	return true
 }
 
+// HasSessionsForBusinessAuthKey reports whether any live connection uses the
+// business auth key. The inactive-session sweep keeps such sessions: a device
+// that is connected right now is active, however old its recorded activity.
+func (m *SessionManager) HasSessionsForBusinessAuthKey(authKeyID [8]byte) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, c := range m.businessAuthKeyCandidatesLocked(authKeyID) {
+		if connUsesBusinessAuthKey(c, authKeyID) {
+			return true
+		}
+	}
+	return false
+}
+
 // UnbindAuthKey 清理某业务 auth_key 下所有活跃连接的登录用户缓存。
 func (m *SessionManager) UnbindAuthKey(authKeyID [8]byte) int {
 	m.mu.Lock()
