@@ -2058,10 +2058,19 @@ func tgAuthorization(a domain.Authorization, currentAuthKeyID [8]byte, now int) 
 	if active == 0 {
 		active = created
 	}
+	current := a.AuthKeyID == currentAuthKeyID
+	hash := a.Hash
+	if current {
+		// Telegram sends the current authorization with hash 0, and clients rely
+		// on it: iOS finds "This device" by hash == 0 (no session was shown
+		// there), tdesktop zeroes it itself. It also can't be passed to
+		// account.resetAuthorization.
+		hash = 0
+	}
 	return tg.Authorization{
-		Current:       a.AuthKeyID == currentAuthKeyID,
+		Current:       current,
 		OfficialApp:   true,
-		Hash:          a.Hash,
+		Hash:          hash,
 		DeviceModel:   branding.UserVisibleText(a.DeviceModel, ""),
 		Platform:      branding.UserVisibleClientPlatform(a.Platform),
 		SystemVersion: branding.UserVisibleText(a.SystemVersion, ""),
