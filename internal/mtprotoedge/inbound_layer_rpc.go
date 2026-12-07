@@ -1212,14 +1212,29 @@ func isLayerEvidenceDurabilityUnavailable(err error) bool {
 }
 
 // isNakedImportAuthorization reports whether body is an auth.importAuthorization
-// request not wrapped in invokeWithLayer/initConnection.
+// request not wrapped in invokeWithLayer/initConnection. Layer-free wrappers
+// (invokeWithoutUpdates, invokeAfterMsg) are looked through: Telegram-iOS sends
+// invokeWithoutUpdates(auth.importAuthorization).
 func isNakedImportAuthorization(body []byte) bool {
-	if len(body) < bin.Word {
-		return false
-	}
 	b := &bin.Buffer{Buf: body}
-	id, err := b.PeekID()
-	return err == nil && id == tg.AuthImportAuthorizationRequestTypeID
+	for depth := 0; depth < 4; depth++ {
+		id, err := b.ID()
+		if err != nil {
+			return false
+		}
+		switch id {
+		case tg.AuthImportAuthorizationRequestTypeID:
+			return true
+		case tg.InvokeWithoutUpdatesRequestTypeID:
+		case tg.InvokeAfterMsgRequestTypeID:
+			if _, err := b.Long(); err != nil {
+				return false
+			}
+		default:
+			return false
+		}
+	}
+	return false
 }
 
 func layerRPCAdmissionError(err error) *mt.RPCError {
