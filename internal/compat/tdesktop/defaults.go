@@ -69,6 +69,10 @@ func readMarkAppConfig(mapboxToken string) *tg.JSONObject {
 		// can_edit_factcheck: without it tdesktop/WebK never show "Add Fact-Check".
 		{Key: "can_edit_factcheck", Value: &tg.JSONBool{Value: true}},
 		{Key: "factcheck_length_limit", Value: &tg.JSONNumber{Value: float64(domain.MaxFactCheckTextLength)}},
+		// wallet_available=false: tdesktop shows the "Money" TON wallet unless this
+		// is false (Android only in debug builds). The server runs no wallet; the
+		// wallet.* stubs only answer the probes.
+		{Key: "wallet_available", Value: &tg.JSONBool{Value: false}},
 		{Key: "chatlist_update_period", Value: &tg.JSONNumber{Value: 3600}},
 		{Key: "chatlist_invites_limit_default", Value: &tg.JSONNumber{Value: 3}},
 		{Key: "chatlist_invites_limit_premium", Value: &tg.JSONNumber{Value: 20}},
