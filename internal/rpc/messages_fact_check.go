@@ -61,12 +61,26 @@ func (r *Router) onMessagesEditFactCheck(ctx context.Context, req *tg.MessagesEd
 		MessageID: req.MsgID,
 		Text:      text,
 		Entities:  entities,
-		Date:      int(r.clock.Now().Unix()),
+		// factCheck carries country and text under one flag, and clients name
+		// the checker's country from it (tweb fails to draw the box without
+		// one). The checker here is this server, so its default country is used.
+		Country: r.factCheckCountry(),
+		Date:    int(r.clock.Now().Unix()),
 	})
 	if err != nil {
 		return nil, factCheckErr(err)
 	}
 	return r.factCheckUpdates(ctx, userID, res), nil
+}
+
+// factCheckCountry is the ISO 3166-1 alpha-2 country fact checks are attributed
+// to: the server's default country code, or US when that is not a valid code.
+func (r *Router) factCheckCountry() string {
+	country := strings.ToUpper(strings.TrimSpace(r.cfg.DefaultCountryCode))
+	if len(country) != 2 || country[0] < 'A' || country[0] > 'Z' || country[1] < 'A' || country[1] > 'Z' {
+		return "US"
+	}
+	return country
 }
 
 // onMessagesDeleteFactCheck 处理 messages.deleteFactCheck：撤掉事实核查标签。
