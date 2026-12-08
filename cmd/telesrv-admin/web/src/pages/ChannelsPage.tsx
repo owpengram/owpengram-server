@@ -3,10 +3,13 @@ import { useEffect, useRef, useState } from "react";
 import { api, errorMessage } from "../api";
 import { Avatar } from "../components/Avatar";
 import { DataTable, FilterChip, type Column } from "../components/DataTable";
+import { ActionButton } from "../components/ActionButton";
+import { Users } from "../components/icons";
 import { Alert, Badge, PageFrame } from "../components/ui";
 import { ScamFakeBadges } from "../components/flags";
 import { channelKind, displayUsername, formatDate, formatRelative } from "../lib/format";
 import { useDebounced } from "../lib/useDebounced";
+import { permissionChannelsManage, useCan } from "../permissions";
 import type { Navigate } from "../routing";
 import type { ChannelListResponse, ChannelRow } from "../types";
 
@@ -35,6 +38,7 @@ export function ChannelsPage({ navigate }: { navigate: Navigate }) {
   const [history, setHistory] = useState<Cursor[]>([]);
   const [cursor, setCursor] = useState<Cursor>(zeroCursor);
   const [busy, setBusy] = useState(false);
+  const canManage = useCan(permissionChannelsManage);
   const [error, setError] = useState("");
   const [filters, setFilters] = useState<Set<ChannelFilter>>(new Set());
   // Responses can land out of order while typing; only the latest counts.
@@ -147,9 +151,24 @@ export function ChannelsPage({ navigate }: { navigate: Navigate }) {
     <PageFrame
       title={"Groups and channels"}
       actions={
-        <button className="icon-btn" type="button" aria-label={"Refresh"} title={"Refresh"} onClick={() => void loadFresh()} disabled={busy}>
-          <ArrowsRotateRight className={busy ? "spin" : undefined} />
-        </button>
+        <>
+          {canManage && (
+            // Joins every existing real account into the server's configured
+            // auto-subscribe channels (AUTO_SUBSCRIBE_CHANNELS). Idempotent:
+            // members are skipped; the dry-run shows how many accounts it reaches.
+            <ActionButton
+              label={"Join existing users to auto-subscribe channels"}
+              icon={<Users size={15} />}
+              tone="warn"
+              path="/api/actions/auto-subscribe-backfill"
+              payload={() => ({})}
+              onDone={() => void loadFresh()}
+            />
+          )}
+          <button className="icon-btn" type="button" aria-label={"Refresh"} title={"Refresh"} onClick={() => void loadFresh()} disabled={busy}>
+            <ArrowsRotateRight className={busy ? "spin" : undefined} />
+          </button>
+        </>
       }
     >
       {error && <Alert>{error}</Alert>}

@@ -126,6 +126,11 @@ func (l *LocalFS) PutReader(ctx context.Context, r io.Reader) (string, int64, []
 	if _, err := os.Stat(path); err == nil {
 		committed = true
 		_ = os.Remove(tmpPath)
+		// Deduplicated onto an existing object: refresh its mtime so the
+		// orphan purge's minimum age (blob_maintenance.go) also protects a
+		// re-upload whose file_blobs row is not written yet.
+		now := time.Now()
+		_ = os.Chtimes(path, now, now)
 		return key, size, append([]byte(nil), sum...), nil
 	} else if err != nil && !os.IsNotExist(err) {
 		return "", 0, nil, fmt.Errorf("stat blob: %w", err)

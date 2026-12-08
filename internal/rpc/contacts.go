@@ -456,13 +456,18 @@ func (r *Router) onContactsGetBlocked(ctx context.Context, req *tg.ContactsGetBl
 	if err != nil {
 		return nil, internalErr()
 	}
-	if req.Limit > 100 || req.Offset < 0 {
-		return nil, limitInvalidErr()
+	// Out-of-range pagination is clamped instead of failing the whole list.
+	offset, limit := req.Offset, req.Limit
+	if offset < 0 {
+		offset = 0
+	}
+	if limit > 100 {
+		limit = 100
 	}
 	if r.deps.Contacts == nil {
 		return tdesktop.BlockedContacts(), nil
 	}
-	list, err := r.deps.Contacts.GetBlocked(ctx, userID, req.Offset, req.Limit)
+	list, err := r.deps.Contacts.GetBlocked(ctx, userID, offset, limit)
 	if err != nil {
 		return nil, internalErr()
 	}
@@ -479,7 +484,7 @@ func (r *Router) onContactsGetBlocked(ctx context.Context, req *tg.ContactsGetBl
 		users = append(users, r.tgUser(item.User))
 	}
 	r.applyUsernamesToPeerObjects(ctx, users, nil)
-	if list.Count > len(blocked)+req.Offset {
+	if list.Count > len(blocked)+offset {
 		return &tg.ContactsBlockedSlice{Count: list.Count, Blocked: blocked, Chats: []tg.ChatClass{}, Users: users}, nil
 	}
 	return &tg.ContactsBlocked{Blocked: blocked, Chats: []tg.ChatClass{}, Users: users}, nil

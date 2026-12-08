@@ -39,6 +39,8 @@ type server struct {
 	hostStats *hoststats.Poller
 	web       fs.FS
 	webServer http.Handler
+	// indexHTML is the dist's index.html with the base-path tag filled in.
+	indexHTML []byte
 	identity  *identity.Store
 	serverCtl *procctl.Manager
 	// updates remembers whether GitHub has a newer server release; see
@@ -54,12 +56,17 @@ func newServer(cfg uiConfig, read *readStore, hostStats *hoststats.Poller) (*ser
 	if err != nil {
 		return nil, err
 	}
+	indexHTML, err := renderIndexHTML(web, cfg.BasePath)
+	if err != nil {
+		return nil, err
+	}
 	return &server{
 		cfg:       cfg,
 		read:      read,
 		hostStats: hostStats,
 		web:       web,
 		webServer: http.FileServer(http.FS(web)),
+		indexHTML: indexHTML,
 		identity:  identity.NewStore(cfg.IdentityDir),
 		serverCtl: procctl.NewManager(cfg.RepoRoot),
 		updates:   updatecheck.New(cfg.UpdateCheckEnabled, version.Release, ""),
@@ -126,6 +133,8 @@ func (s *server) routes() http.Handler {
 	mux.Handle("GET /api/collectible-usernames/{id}", s.scopedRoute(permissionUsernamesRead, http.HandlerFunc(s.handleCollectibleUsernameDetailAPI)))
 	mux.Handle("GET /api/storage/stats", s.scopedRoute(permissionStorageRead, http.HandlerFunc(s.handleStorageStatsAPI)))
 	mux.Handle("GET /api/storage/accounts", s.scopedRoute(permissionStorageRead, http.HandlerFunc(s.handleStorageAccountsAPI)))
+	mux.Handle("GET /api/storage/objects", s.scopedRoute(permissionStorageRead, http.HandlerFunc(s.handleStorageObjectsAPI)))
+	mux.Handle("GET /api/storage/orphans", s.scopedRoute(permissionStorageRead, http.HandlerFunc(s.handleStorageOrphansAPI)))
 	mux.Handle("GET /api/moderation/cases", s.scopedRoute(permissionModerationReview, http.HandlerFunc(s.handleModerationCasesAPI)))
 	mux.Handle("GET /api/moderation/cases/{id}", s.scopedRoute(permissionModerationReview, http.HandlerFunc(s.handleModerationCaseAPI)))
 	mux.Handle("GET /api/moderation/reports/{id}", s.scopedRoute(permissionModerationReview, http.HandlerFunc(s.handleModerationReportAPI)))
@@ -137,6 +146,12 @@ func (s *server) routes() http.Handler {
 	mux.Handle("POST /api/actions/set-frozen", s.scopedRoute(permissionAccountsManage, http.HandlerFunc(s.handleSetAccountFrozenAPI)))
 	mux.Handle("POST /api/actions/grant-premium", s.scopedRoute(permissionPremiumManage, http.HandlerFunc(s.handleGrantPremiumAPI)))
 	mux.Handle("POST /api/actions/grant-stars", s.scopedRoute(permissionPremiumManage, http.HandlerFunc(s.handleGrantStarsAPI)))
+	mux.Handle("POST /api/actions/debit-stars", s.scopedRoute(permissionPremiumManage, http.HandlerFunc(s.handleDebitStarsAPI)))
+	mux.Handle("POST /api/actions/grant-stars-all", s.scopedRoute(permissionPremiumManage, http.HandlerFunc(s.handleGrantStarsAllAPI)))
+	mux.Handle("POST /api/actions/delete-account", s.scopedRoute(permissionAccountsManage, http.HandlerFunc(s.handleDeleteAccountAPI)))
+	mux.Handle("POST /api/actions/auto-subscribe-backfill", s.scopedRoute(permissionChannelsManage, http.HandlerFunc(s.handleAutoSubscribeBackfillAPI)))
+	mux.Handle("GET /api/stars/top", s.scopedRoute(permissionStarsRead, http.HandlerFunc(s.handleStarsTopAPI)))
+	mux.Handle("GET /api/stars/ledger/{user_id}", s.scopedRoute(permissionStarsRead, http.HandlerFunc(s.handleStarsLedgerAPI)))
 	mux.Handle("GET /api/premium/plans", s.scopedRoute(permissionPremiumManage, http.HandlerFunc(s.handlePremiumPlansAPI)))
 	mux.Handle("GET /api/premium/payments/{id}", s.scopedRoute(permissionPremiumManage, http.HandlerFunc(s.handlePremiumPaymentAPI)))
 	mux.Handle("POST /api/actions/premium-upsert-plan", s.scopedRoute(permissionPremiumManage, http.HandlerFunc(s.handleUpsertPremiumPlanAPI)))
@@ -195,6 +210,7 @@ func (s *server) routes() http.Handler {
 	mux.Handle("POST /api/actions/auto-categorize-gif-catalog", s.scopedRoute(permissionContentManage, http.HandlerFunc(s.handleAutoCategorizeGifCatalogAPI)))
 	mux.Handle("POST /api/actions/delete-uncategorized-gifs", s.scopedRoute(permissionContentManage, http.HandlerFunc(s.handleDeleteUncategorizedGifsAPI)))
 	mux.Handle("POST /api/actions/storage-manual-purge", s.scopedRoute(permissionStorageManage, http.HandlerFunc(s.handleStorageManualPurgeAPI)))
+	mux.Handle("POST /api/actions/purge-storage-orphans", s.scopedRoute(permissionStorageManage, http.HandlerFunc(s.handlePurgeStorageOrphansAPI)))
 	mux.Handle("POST /api/actions/delete-gif-catalog-entry", s.scopedRoute(permissionContentManage, http.HandlerFunc(s.handleDeleteGifCatalogEntryAPI)))
 	mux.Handle("POST /api/actions/mint-collectible-username", s.scopedRoute(permissionUsernamesManage, http.HandlerFunc(s.handleMintCollectibleUsernameAPI)))
 	mux.Handle("POST /api/actions/transfer-collectible-username", s.scopedRoute(permissionUsernamesManage, http.HandlerFunc(s.handleTransferCollectibleUsernameAPI)))
@@ -257,7 +273,7 @@ func (s *server) routes() http.Handler {
 		writeAPIError(w, http.StatusNotFound, "api route not found")
 	})
 	mux.HandleFunc("/", s.handleApp)
-	return mux
+	return withBasePath(s.cfg.BasePath, mux)
 }
 
 type actorKey struct{}
@@ -275,15 +291,14 @@ func actorFromContext(ctx context.Context) string {
 
 func (s *server) handleApp(w http.ResponseWriter, r *http.Request) {
 	clean := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
-	if clean != "." && clean != "" {
+	if clean != "." && clean != "" && clean != "index.html" {
 		if info, err := fs.Stat(s.web, clean); err == nil && !info.IsDir() {
 			s.webServer.ServeHTTP(w, r)
 			return
 		}
 	}
-	r2 := r.Clone(r.Context())
-	r2.URL.Path = "/"
-	s.webServer.ServeHTTP(w, r2)
+	// Every other path is a client-side route: the SPA shell, with the base tag.
+	s.serveIndex(w)
 }
 
 type loginRequest struct {
@@ -1403,6 +1418,80 @@ type grantStarsAPIRequest struct {
 	Confirm   bool   `json:"confirm"`
 	UserID    int64  `json:"user_id"`
 	Amount    int64  `json:"amount"`
+}
+
+func (s *server) handleDebitStarsAPI(w http.ResponseWriter, r *http.Request) {
+	var body grantStarsAPIRequest
+	if !decodeAction(w, r, &body) {
+		return
+	}
+	req := admin.DebitStarsRequest{
+		CommandMeta: s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "debit-stars"),
+		UserID:      body.UserID,
+		Amount:      body.Amount,
+	}
+	result, err := s.callAdminAPI(r.Context(), "/v1/accounts/debit-stars", req)
+	writeCommandResultAPI(w, result, err)
+}
+
+type grantStarsAllAPIRequest struct {
+	CommandID string `json:"command_id"`
+	Reason    string `json:"reason"`
+	Confirm   bool   `json:"confirm"`
+	Amount    int64  `json:"amount"`
+}
+
+func (s *server) handleGrantStarsAllAPI(w http.ResponseWriter, r *http.Request) {
+	var body grantStarsAllAPIRequest
+	if !decodeAction(w, r, &body) {
+		return
+	}
+	req := admin.GrantStarsAllRequest{
+		CommandMeta: s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "grant-stars-all"),
+		Amount:      body.Amount,
+	}
+	result, err := s.callAdminAPI(r.Context(), "/v1/accounts/grant-stars-all", req)
+	writeCommandResultAPI(w, result, err)
+}
+
+type deleteAccountAPIRequest struct {
+	CommandID string `json:"command_id"`
+	Reason    string `json:"reason"`
+	Confirm   bool   `json:"confirm"`
+	UserID    int64  `json:"user_id"`
+}
+
+func (s *server) handleDeleteAccountAPI(w http.ResponseWriter, r *http.Request) {
+	var body deleteAccountAPIRequest
+	if !decodeAction(w, r, &body) {
+		return
+	}
+	req := admin.DeleteAccountRequest{
+		CommandMeta: s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "delete-account"),
+		UserID:      body.UserID,
+	}
+	result, err := s.callAdminAPI(r.Context(), "/v1/accounts/delete", req)
+	writeCommandResultAPI(w, result, err)
+}
+
+type autoSubscribeBackfillAPIRequest struct {
+	CommandID  string  `json:"command_id"`
+	Reason     string  `json:"reason"`
+	Confirm    bool    `json:"confirm"`
+	ChannelIDs []int64 `json:"channel_ids"`
+}
+
+func (s *server) handleAutoSubscribeBackfillAPI(w http.ResponseWriter, r *http.Request) {
+	var body autoSubscribeBackfillAPIRequest
+	if !decodeAction(w, r, &body) {
+		return
+	}
+	req := admin.AutoSubscribeBackfillRequest{
+		CommandMeta: s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "auto-subscribe-backfill"),
+		ChannelIDs:  body.ChannelIDs,
+	}
+	result, err := s.callAdminAPI(r.Context(), "/v1/channels/auto-subscribe-backfill", req)
+	writeCommandResultAPI(w, result, err)
 }
 
 func (s *server) handleGrantStarsAPI(w http.ResponseWriter, r *http.Request) {

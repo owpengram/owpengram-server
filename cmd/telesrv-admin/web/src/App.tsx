@@ -6,6 +6,7 @@ import { LoginPage } from "./pages/LoginPage";
 import { permissionAll, permissionServerManage, PermissionsProvider } from "./permissions";
 import { Routes } from "./pages/Routes";
 import { currentRoute, type RouteState } from "./routing";
+import { withBase } from "./lib/base";
 import type { AdminSession } from "./types";
 
 export function App() {
@@ -29,7 +30,7 @@ export function App() {
   }, []);
 
   const navigate = (href: string) => {
-    window.history.pushState(null, "", href);
+    window.history.pushState(null, "", withBase(href));
     setRoute(currentRoute());
   };
 
@@ -48,7 +49,7 @@ export function App() {
           // doesn't leave a "login" entry in browser history to land back on
           // via Back. Every login opens on the dashboard, not wherever the
           // expired session happened to be.
-          window.history.replaceState(null, "", "/");
+          window.history.replaceState(null, "", withBase("/"));
           setRoute(currentRoute());
           setSession(next);
         }}

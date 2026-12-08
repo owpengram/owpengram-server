@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	appConfigHash     = 19 // app config 内容变更时必须递增，否则缓存端只会收到 notModified。
+	appConfigHash     = 20 // app config 内容变更时必须递增，否则缓存端只会收到 notModified。
 	countriesListHash = 1
 	timezonesListHash = 1
 )
@@ -57,6 +57,18 @@ func readMarkAppConfig(mapboxToken string) *tg.JSONObject {
 		{Key: "ephemeral_welcome_messages_max", Value: &tg.JSONNumber{Value: float64(domain.MaxWelcomeMessagesPerPeer)}},
 		// dialog_filters_enabled=true：TDesktop 据此(或已有文件夹)才显示 Settings→Folders 入口。
 		{Key: "dialog_filters_enabled", Value: &tg.JSONBool{Value: true}},
+		// settings_display_passkeys=true: per core.telegram.org/api/passkeys the
+		// client only shows Settings→Privacy→Passkeys when this key is true; with
+		// it absent nobody can register a passkey (gramsrv defaults.go).
+		{Key: "settings_display_passkeys", Value: &tg.JSONBool{Value: true}},
+		// gift_text_length_max: limit of the text attached to a Premium gift.
+		{Key: "gift_text_length_max", Value: &tg.JSONNumber{Value: 128}},
+		// stars_paid_reaction_amount_max: per-request cap of messages.sendPaidReaction
+		// (domain.MaxPaidReactionStarsPerRequest).
+		{Key: "stars_paid_reaction_amount_max", Value: &tg.JSONNumber{Value: 10000}},
+		// can_edit_factcheck: without it tdesktop/WebK never show "Add Fact-Check".
+		{Key: "can_edit_factcheck", Value: &tg.JSONBool{Value: true}},
+		{Key: "factcheck_length_limit", Value: &tg.JSONNumber{Value: float64(domain.MaxFactCheckTextLength)}},
 		{Key: "chatlist_update_period", Value: &tg.JSONNumber{Value: 3600}},
 		{Key: "chatlist_invites_limit_default", Value: &tg.JSONNumber{Value: 3}},
 		{Key: "chatlist_invites_limit_premium", Value: &tg.JSONNumber{Value: 20}},

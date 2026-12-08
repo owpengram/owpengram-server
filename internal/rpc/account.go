@@ -6,6 +6,7 @@ import (
 	"errors"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/owpengram/owpengram-td/tg"
 	"go.uber.org/zap"
@@ -15,6 +16,7 @@ import (
 	ioscompat "telesrv/internal/compat/ios"
 	"telesrv/internal/compat/tdesktop"
 	"telesrv/internal/domain"
+	"telesrv/internal/geoip"
 )
 
 // mtprotoPushTokenType 是 account.registerDevice/unregisterDevice 的 token_type=7：
@@ -289,9 +291,18 @@ func (r *Router) registerAccount(d *tlprofile.Dispatcher) {
 		if len(wallpapers) > 100 {
 			return nil, tgerr400("WALLPAPER_INVALID")
 		}
-		found, ok := tdesktop.LookupWallPapers(wallpapers)
-		if !ok {
-			return nil, tgerr400("WALLPAPER_INVALID")
+		// Return the wallpapers that exist and skip unknown ones. Android asks
+		// for every theme-accent pattern slug at once, and one slug from the
+		// official catalog that this server lacks used to fail the whole call,
+		// so none of the patterns loaded.
+		found := make([]tg.WallPaperClass, 0, len(wallpapers))
+		for _, input := range wallpapers {
+			wallpaper, ok := tdesktop.LookupWallPaper(input)
+			if !ok {
+				r.log.Debug("wallpaper reference skipped", wallpaperReferenceLogFields("account.getMultiWallPapers", input)...)
+				continue
+			}
+			found = append(found, wallpaper)
 		}
 		return found, nil
 	})
@@ -691,8 +702,10 @@ func (r *Router) onAccountGetAuthorizations(ctx context.Context) (*tg.AccountAut
 		AuthorizationTTLDays: ttlDays,
 		Authorizations:       make([]tg.Authorization, 0, len(items)),
 	}
+	locations := r.resolveAuthorizationLocations(ctx, items)
+	now := int(r.clock.Now().Unix())
 	for _, item := range items {
-		out.Authorizations = append(out.Authorizations, tgAuthorization(item, authKeyID, int(r.clock.Now().Unix())))
+		out.Authorizations = append(out.Authorizations, tgAuthorization(item, authKeyID, now, locations[item.IP]))
 	}
 	return out, nil
 }
@@ -1940,7 +1953,7 @@ func (r *Router) onAccountUpdateColor(ctx context.Context, req *tg.AccountUpdate
 	if err != nil {
 		return false, internalErr()
 	}
-	color, err := domainPeerColorFromAccountUpdate(req)
+	color, err := r.resolveAccountColor(ctx, userID, req)
 	if err != nil {
 		return false, err
 	}
@@ -1959,6 +1972,38 @@ func (r *Router) onAccountUpdateColor(ctx context.Context, req *tg.AccountUpdate
 		Date:    int(r.clock.Now().Unix()),
 	})
 	return true, nil
+}
+
+// resolveAccountColor accepts inputPeerColorCollectible for the name color when
+// the caller owns (or hosts, if exported) the collectible and its gift allows a
+// peer color (ported from gramsrv 8a03b65b/197ac4b3); everything else goes
+// through domainPeerColorFromAccountUpdate as before.
+func (r *Router) resolveAccountColor(ctx context.Context, userID int64, req *tg.AccountUpdateColorRequest) (domain.PeerColor, error) {
+	input, _ := req.GetColor()
+	selected, ok := input.(*tg.InputPeerColorCollectible)
+	if !ok {
+		return domainPeerColorFromAccountUpdate(req)
+	}
+	if req.GetForProfile() || selected.CollectibleID <= 0 || r.deps.Gifts == nil {
+		return domain.PeerColor{}, colorInvalidErr()
+	}
+	gift, found, err := r.deps.Gifts.UniqueByID(ctx, selected.CollectibleID)
+	if err != nil {
+		return domain.PeerColor{}, internalErr()
+	}
+	owner := domain.Peer{Type: domain.PeerTypeUser, ID: userID}
+	if !found || (gift.OwnerAddress == "" && gift.Owner != owner) || (gift.OwnerAddress != "" && gift.Host != owner) {
+		return domain.PeerColor{}, colorInvalidErr()
+	}
+	saved, found, err := r.deps.Gifts.GiftByID(ctx, gift.GiftID)
+	if err != nil {
+		return domain.PeerColor{}, internalErr()
+	}
+	palette := domain.GiftPeerColor(gift)
+	if !found || !saved.PeerColorAvailable || !palette.Valid() {
+		return domain.PeerColor{}, colorInvalidErr()
+	}
+	return domain.PeerColor{Collectible: palette}, nil
 }
 
 func domainPeerColorFromAccountUpdate(req *tg.AccountUpdateColorRequest) (domain.PeerColor, error) {
@@ -2077,7 +2122,47 @@ func (r *Router) pushSelfUserChangedUpdate(ctx context.Context, u domain.User) {
 	})
 }
 
-func tgAuthorization(a domain.Authorization, currentAuthKeyID [8]byte, now int) tg.Authorization {
+// authorizationLocationUnknown is the country/region text when GeoIP is off,
+// failed, or has no answer for the address.
+const authorizationLocationUnknown = "Unknown"
+
+// authorizationLocationLookupTimeout caps the whole GeoIP lookup of one session
+// list: it is display sugar and must never stall the RPC.
+const authorizationLocationLookupTimeout = 3 * time.Second
+
+// resolveAuthorizationLocations resolves every session IP of the list in one
+// batch (providers are slow and rate limited). nil without a resolver.
+func (r *Router) resolveAuthorizationLocations(ctx context.Context, items []domain.Authorization) map[string]geoip.Location {
+	if r.deps.GeoIP == nil || len(items) == 0 {
+		return nil
+	}
+	ips := make([]string, 0, len(items))
+	for _, item := range items {
+		if strings.TrimSpace(item.IP) != "" {
+			ips = append(ips, item.IP)
+		}
+	}
+	if len(ips) == 0 {
+		return nil
+	}
+	lookupCtx, cancel := context.WithTimeout(ctx, authorizationLocationLookupTimeout)
+	defer cancel()
+	return r.deps.GeoIP.Resolve(lookupCtx, ips)
+}
+
+// authorizationLocationText maps an empty answer to the placeholder.
+func authorizationLocationText(value string) string {
+	if trimmed := strings.TrimSpace(value); trimmed != "" {
+		return trimmed
+	}
+	return authorizationLocationUnknown
+}
+
+func tgAuthorization(a domain.Authorization, currentAuthKeyID [8]byte, now int, loc ...geoip.Location) tg.Authorization {
+	var where geoip.Location
+	if len(loc) > 0 {
+		where = loc[0]
+	}
 	created := int(a.CreatedAt.Unix())
 	if created == 0 {
 		created = now
@@ -2096,20 +2181,21 @@ func tgAuthorization(a domain.Authorization, currentAuthKeyID [8]byte, now int) 
 		hash = 0
 	}
 	return tg.Authorization{
-		Current:       current,
-		OfficialApp:   true,
-		Hash:          hash,
-		DeviceModel:   branding.UserVisibleText(a.DeviceModel, ""),
-		Platform:      branding.UserVisibleClientPlatform(a.Platform),
-		SystemVersion: branding.UserVisibleText(a.SystemVersion, ""),
-		APIID:         a.APIID,
-		AppName:       branding.ClientAppName(a.Platform),
-		AppVersion:    branding.UserVisibleText(a.AppVersion, ""),
-		DateCreated:   created,
-		DateActive:    active,
-		IP:            a.IP,
-		Country:       "Unknown",
-		Region:        "Unknown",
+		Current:         current,
+		OfficialApp:     true,
+		PasswordPending: a.PasswordPending,
+		Hash:            hash,
+		DeviceModel:     branding.UserVisibleText(a.DeviceModel, ""),
+		Platform:        branding.UserVisibleClientPlatform(a.Platform),
+		SystemVersion:   branding.UserVisibleText(a.SystemVersion, ""),
+		APIID:           a.APIID,
+		AppName:         branding.ClientAppName(a.Platform),
+		AppVersion:      branding.UserVisibleText(a.AppVersion, ""),
+		DateCreated:     created,
+		DateActive:      active,
+		IP:              a.IP,
+		Country:         authorizationLocationText(where.Country),
+		Region:          authorizationLocationText(where.Region),
 	}
 }
 

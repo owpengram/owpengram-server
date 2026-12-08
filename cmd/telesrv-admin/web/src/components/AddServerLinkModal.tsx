@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { api, errorMessage } from "../api";
 import { copyToClipboard } from "../clipboard";
 import { Alert, LoadingSurface } from "./ui";
+import { withBase } from "../lib/base";
 
 // AddServerLinkModal hands out this server: the https address of its public
 // page (internal/web serverlanding.go), which carries the owpg://addserver
@@ -178,7 +179,7 @@ export function AddServerLinkModal({ onClose }: { onClose: () => void }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const logo = useMemo(() => (identity?.hasIcon ? api.serverIconURL() : "/logo.png"), [identity?.hasIcon]);
+  const logo = useMemo(() => (identity?.hasIcon ? api.serverIconURL() : withBase("/logo.png")), [identity?.hasIcon]);
   const name = identity?.name.trim() || "OwpenGram";
   const address = useMemo(() => {
     if (!appLink) return "";

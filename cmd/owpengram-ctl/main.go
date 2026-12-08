@@ -36,6 +36,9 @@ func main() {
 		fmt.Fprintln(os.Stderr, "owpengram-ctl:", err)
 		os.Exit(1)
 	}
+	// Paths given on the command line (backup --out, verify/restore BUNDLE)
+	// are relative to where the operator typed them, not to the root.
+	startDir, _ = os.Getwd()
 	// Relative paths in .env (data/..., logs/...) are meant against the root,
 	// for this process and for the ones it starts.
 	if err := os.Chdir(absRoot); err != nil {
@@ -60,6 +63,12 @@ func main() {
 		err = cmdLogs(m)
 	case "update":
 		err = cmdUpdate(ctx, m)
+	case "backup":
+		err = cmdBackup(ctx, m, args[1:])
+	case "verify":
+		err = cmdVerify(args[1:])
+	case "restore":
+		err = cmdRestore(ctx, m, args[1:])
 	default:
 		fmt.Fprintf(os.Stderr, "owpengram-ctl: unknown command %q\n\n", command)
 		usage()
@@ -88,6 +97,16 @@ Commands:
   logs     print the current run's startup log
   update   git pull, rebuild, and restart the server and admin panel of a
            running owpengram-ctl
+  backup [--out DIR] [--no-media]
+           write a backup bundle (database, media, data/, .env and keys) to
+           DIR (default <root>/backups). With the built-in PostgreSQL the server is
+           paused for the database copy and started again right after.
+  verify BUNDLE
+           re-check every checksum and archive of a backup bundle
+  restore BUNDLE [--force]
+           put a backup bundle back; owpengram-ctl must be stopped. Without
+           --force only an empty install is restored; with it, whatever would
+           be replaced is renamed to *.pre-restore-<time>, never deleted.
 `)
 }
 

@@ -145,6 +145,28 @@ func (s *Service) Debit(ctx context.Context, userID, amount int64, reason domain
 }
 
 // ListTransactions 按方向与顺序做 keyset 分页，首读时惰性授予。
+// CountStarsAllUsers counts the accounts GrantStarsAll would credit.
+func (s *Service) CountStarsAllUsers(ctx context.Context) (int64, error) {
+	airdrop, ok := s.store.(store.StarsAirdropStore)
+	if !ok {
+		return 0, domain.ErrStarsAirdropUnsupported
+	}
+	return airdrop.CountCreditAllUsers(ctx)
+}
+
+// GrantStarsAll credits amount to every real account in one transaction and
+// returns how many were credited (admin "grant to everyone").
+func (s *Service) GrantStarsAll(ctx context.Context, amount int64, title, desc string) (int64, error) {
+	if amount <= 0 {
+		return 0, domain.ErrStarsInvalidAmount
+	}
+	airdrop, ok := s.store.(store.StarsAirdropStore)
+	if !ok {
+		return 0, domain.ErrStarsAirdropUnsupported
+	}
+	return airdrop.CreditAll(ctx, amount, domain.StarsReasonAdjust, int(s.now().Unix()), title, desc)
+}
+
 func (s *Service) ListTransactions(ctx context.Context, userID int64, query domain.StarsTransactionQuery) (domain.StarsTransactionPage, error) {
 	query, err := domain.NormalizeStarsTransactionQuery(query)
 	if err != nil {

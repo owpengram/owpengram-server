@@ -770,48 +770,70 @@ func uploadedFileRef(ownerUserID int64, file tg.InputFileClass) (domain.Uploaded
 
 // resolveInputChatPhoto 把 tg.InputChatPhoto 解析为 *domain.Photo（nil=清除头像）。
 // 支持新上传（InputChatUploadedPhoto）与引用已有照片（InputChatPhoto{InputPhoto}）。
-func (r *Router) resolveInputChatPhoto(ctx context.Context, userID int64, input tg.InputChatPhotoClass) (*domain.Photo, error) {
+// An existing photo is only looked up and its access_hash checked here; it comes
+// back with existing set because it may still lack the avatar sizes, which
+// chatAvatarPhoto adds once the caller is known to be allowed to change the chat
+// info (ported from gramsrv 51f0df82/94ec305c/46eedee4).
+func (r *Router) resolveInputChatPhoto(ctx context.Context, userID int64, input tg.InputChatPhotoClass) (photo *domain.Photo, existing bool, err error) {
 	switch in := input.(type) {
 	case *tg.InputChatPhotoEmpty:
-		return nil, nil
+		return nil, false, nil
 	case *tg.InputChatUploadedPhoto:
 		file, ok := in.GetFile()
 		if !ok {
-			return nil, photoInvalidErr()
+			return nil, false, photoInvalidErr()
 		}
 		if r.deps.Files == nil {
-			return nil, photoInvalidErr()
+			return nil, false, photoInvalidErr()
 		}
 		ref, ok := uploadedFileRef(userID, file)
 		if !ok {
-			return nil, fileReferenceInvalidErr()
+			return nil, false, fileReferenceInvalidErr()
 		}
 		// 频道/群头像用 avatar 尺寸（'a'/'c'），匹配 InputPeerPhotoFileLocation 下载路径。
 		photo, err := r.deps.Files.CreateAvatarFromUpload(ctx, ref)
 		if err != nil {
-			return nil, photoUploadErr(err)
+			return nil, false, photoUploadErr(err)
 		}
-		return &photo, nil
+		return &photo, false, nil
 	case *tg.InputChatPhoto:
 		switch id := in.ID.(type) {
 		case *tg.InputPhoto:
 			if r.deps.Files == nil {
-				return nil, photoInvalidErr()
+				return nil, false, photoInvalidErr()
 			}
 			photo, found, err := r.deps.Files.GetPhoto(ctx, id.ID)
 			if err != nil {
-				return nil, internalErr()
+				return nil, false, internalErr()
 			}
 			if !found {
-				return nil, photoInvalidErr()
+				return nil, false, photoInvalidErr()
 			}
-			return &photo, nil
+			// Without this anyone could set any photo id on the server as a
+			// chat avatar.
+			if id.AccessHash != 0 && photo.AccessHash != 0 && id.AccessHash != photo.AccessHash {
+				return nil, false, photoInvalidErr()
+			}
+			return &photo, true, nil
 		default:
-			return nil, nil // InputPhotoEmpty → 清除
+			return nil, false, nil // InputPhotoEmpty → 清除
 		}
 	default:
-		return nil, photoInvalidErr()
+		return nil, false, photoInvalidErr()
 	}
+}
+
+// chatAvatarPhoto returns an existing photo from resolveInputChatPhoto as a chat
+// avatar. A photo without avatar sizes, such as a message photo, is replaced by
+// a separate avatar photo (Files.EnsureAvatarPhoto). That creates a photo, so
+// callers run it only after the chat is resolved and the caller's change-info
+// right is checked: a rejected call must leave none behind.
+func (r *Router) chatAvatarPhoto(ctx context.Context, userID int64, photo *domain.Photo) (*domain.Photo, error) {
+	avatar, err := r.deps.Files.EnsureAvatarPhoto(ctx, *photo, userID)
+	if err != nil {
+		return nil, photoUploadErr(err)
+	}
+	return &avatar, nil
 }
 
 func photoUploadErr(err error) error {

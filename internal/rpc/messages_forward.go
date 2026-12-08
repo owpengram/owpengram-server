@@ -149,11 +149,13 @@ func (r *Router) onMessagesForwardMessages(ctx context.Context, req *tg.Messages
 	if err != nil {
 		return nil, err
 	}
+	var forwardCharged int64
 	if toPeer.Type == domain.PeerTypeUser {
 		if req.AllowPaidFloodskip {
 			return nil, paymentUnsupportedErr()
 		}
-		if err := r.ensurePrivateContactAllowed(ctx, userID, toPeer.ID, req.AllowPaidStars, len(absentIndexes)); err != nil {
+		forwardCharged, err = r.privatePaidStarsCharge(ctx, userID, toPeer.ID, req.AllowPaidStars, len(absentIndexes))
+		if err != nil {
 			return nil, err
 		}
 	}
@@ -194,6 +196,9 @@ func (r *Router) onMessagesForwardMessages(ctx context.Context, req *tg.Messages
 	if req.ScheduleDate != 0 && !scheduleDateIsImmediate(req.ScheduleDate, int(r.clock.Now().Unix())) {
 		return r.scheduleForwardMessages(ctx, userID, fromPeer, toPeer, req, replyTo, sendAs, preloadedSources)
 	}
+	if err := r.ensurePaidStarsBalance(ctx, userID, forwardCharged, len(absentIndexes)); err != nil {
+		return nil, err
+	}
 	absentSources, err := r.forwardSourcesForRequest(ctx, userID, fromPeer, absentIDs, preloadedSources)
 	if err != nil {
 		return nil, messageForwardErr(err)
@@ -201,6 +206,14 @@ func (r *Router) onMessagesForwardMessages(ctx context.Context, req *tg.Messages
 	sources := make([]forwardSource, len(req.ID))
 	for i, originalIndex := range absentIndexes {
 		sources[originalIndex] = absentSources[i]
+	}
+	// Forwarding copies the original body verbatim, so it is another way to move
+	// a key or an encryption-tool marker into a chat; apply the text policy here
+	// too instead of trusting that the source predates it.
+	for _, source := range sources {
+		if err := r.checkMessageTextPolicy(ctx, "messages.forwardMessages", source.body); err != nil {
+			return nil, err
+		}
 	}
 	if toPeer.Type == domain.PeerTypeChannel {
 		if r.deps.Channels == nil {
@@ -289,6 +302,7 @@ func (r *Router) onMessagesForwardMessages(ctx context.Context, req *tg.Messages
 		sessionID, _ := SessionIDFrom(ctx)
 		authKeyID := rawAuthKeyIDForOrigin(ctx)
 		res := domain.ForwardPrivateMessagesResult{OwnerUserID: userID}
+		var paid *domain.PaidStarsCharge
 		for i, source := range sources {
 			if replays[i].found {
 				sent := replays[i].private
@@ -327,12 +341,16 @@ func (r *Router) onMessagesForwardMessages(ctx context.Context, req *tg.Messages
 				RecipientBlocked:       recipientBlocked,
 				IdempotencyFingerprint: idempotencyFingerprints[i],
 				IdempotencyPreflighted: replays[i].checked,
+				PaidStars:              forwardCharged,
 			})
 			if err != nil {
 				return nil, messageForwardErr(err)
 			}
 			if !sent.Duplicate {
 				r.enqueueBotAPIPrivateMessageUpdateAsync(ctx, sent)
+				if sent.PaidStars != nil {
+					paid = sent.PaidStars
+				}
 			}
 			res.SenderMessages = append(res.SenderMessages, sent.SenderMessage)
 			res.RecipientMessages = append(res.RecipientMessages, sent.RecipientMessage)
@@ -341,7 +359,13 @@ func (r *Router) onMessagesForwardMessages(ctx context.Context, req *tg.Messages
 			res.Duplicates = append(res.Duplicates, sent.Duplicate)
 			res.ReplayDeleteEvents = append(res.ReplayDeleteEvents, sent.ReplayDeleteEvent)
 		}
-		return tgForwardMessagesUpdates(res, req.RandomID, r.usersForMessageUpdates(ctx, userID, res.SenderMessages), r.chatsForMessageUpdates(ctx, userID, res.SenderMessages)), nil
+		updates := tgForwardMessagesUpdates(res, req.RandomID, r.usersForMessageUpdates(ctx, userID, res.SenderMessages), r.chatsForMessageUpdates(ctx, userID, res.SenderMessages))
+		if paid != nil {
+			// Balances after the last charged message; sendOutgoing reports single sends the same way.
+			updates.Updates = append(updates.Updates, &tg.UpdateStarsBalance{Balance: &tg.StarsAmount{Amount: paid.SenderBalance}})
+			r.pushUserUpdates(ctx, toPeer.ID, &tg.Updates{Updates: []tg.UpdateClass{&tg.UpdateStarsBalance{Balance: &tg.StarsAmount{Amount: paid.RecipientBalance}}}})
+		}
+		return updates, nil
 	}
 	return nil, peerIDInvalidErr()
 }
@@ -441,6 +465,14 @@ func (r *Router) forwardMessagesToMonoforum(
 	sources := make([]forwardSource, len(req.ID))
 	for i, originalIndex := range absentIndexes {
 		sources[originalIndex] = absentSources[i]
+	}
+	// Forwarding copies the original body verbatim, so it is another way to move
+	// a key or an encryption-tool marker into a chat; apply the text policy here
+	// too instead of trusting that the source predates it.
+	for _, source := range sources {
+		if err := r.checkMessageTextPolicy(ctx, "messages.forwardMessages", source.body); err != nil {
+			return nil, err
+		}
 	}
 
 	results := make([]tg.UpdatesClass, 0, len(req.ID))
@@ -785,6 +817,8 @@ func messageForwardErr(err error) error {
 		return replyMessageIDInvalidErr()
 	case errors.Is(err, domain.ErrMessageRandomIDDuplicate):
 		return randomIDDuplicateErr()
+	case errors.Is(err, domain.ErrStarsInsufficient):
+		return balanceTooLowErr()
 	default:
 		return internalErr()
 	}

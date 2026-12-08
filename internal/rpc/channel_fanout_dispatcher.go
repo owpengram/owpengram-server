@@ -1165,7 +1165,11 @@ func channelEditMessageFanoutPeerRefs(res domain.EditChannelMessageResult) (map[
 // nudge 须带 channel 当前最高 pts 才能让 >cap 在线成员的 getChannelDifference 拉齐到末尾——用 Event.Pts
 // 会在 Event.Pts==0 时漏发 nudge、或低于真实 pts。max() 在三种形态（仅 Event/仅 ServiceEvent/两者）都正确。
 func (r *Router) enqueueChannelEditMessageFanout(ctx context.Context, originUserID int64, res domain.EditChannelMessageResult) {
-	r.enqueueBotAPIChannelEditMessageUpdate(ctx, originUserID, res)
+	// A widget-data patch is not a content edit: it must not surface as a Bot API
+	// edited_channel_post (no text/media/entities changed).
+	if res.Event.Type != domain.ChannelUpdateWidgetData {
+		r.enqueueBotAPIChannelEditMessageUpdate(ctx, originUserID, res)
+	}
 	fanoutCache := newViewerPeerCache(r)
 	ownerIDs := channelEditMessageFanoutOwnerIDs(res)
 	usernamePeers := channelEditMessageFanoutUsernamePeers(res)

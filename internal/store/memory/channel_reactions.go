@@ -722,7 +722,7 @@ func (s *ChannelStore) populateChannelMessageReactionsLocked(viewerUserID int64,
 		// poll 与 reaction 同点位 enrich：所有频道消息读路径经此填充 viewer 态。
 		messages[i].Media = enrichPollMediaForViewer(s.polls, messages[i].Media, viewerUserID, now)
 		reactions := s.channelMessageReactionsLocked(viewerUserID, channel, messages[i].ID)
-		if len(reactions.Results) == 0 && len(reactions.Recent) == 0 {
+		if len(reactions.Results) == 0 && len(reactions.Recent) == 0 && reactions.Paid == nil {
 			continue
 		}
 		messages[i].Reactions = cloneChannelMessageReactionsPtr(&reactions)
@@ -751,7 +751,7 @@ func (s *ChannelStore) populateChannelMessagesReactionsLocked(viewerUserID int64
 			continue
 		}
 		reactions := s.channelMessageReactionsLocked(viewerUserID, ch, messages[i].ID)
-		if len(reactions.Results) == 0 && len(reactions.Recent) == 0 {
+		if len(reactions.Results) == 0 && len(reactions.Recent) == 0 && reactions.Paid == nil {
 			continue
 		}
 		messages[i].Reactions = cloneChannelMessageReactionsPtr(&reactions)
@@ -772,6 +772,11 @@ func (s *ChannelStore) channelMessageReactionsLocked(viewerUserID int64, channel
 		CanSeeList: !channel.Broadcast || channel.Megagroup,
 		Results:    []domain.ChannelMessageReactionCount{},
 		Recent:     []domain.ChannelMessagePeerReaction{},
+	}
+	// Paid reactions are stored apart from ordinary ones: ReactionPaid must be
+	// echoed even when there is no ordinary reaction.
+	if paid := s.aggregatePaidReactionsLocked(channel.ID, messageID, viewerUserID); paid.TotalStars > 0 {
+		out.Paid = &paid
 	}
 	if len(rows) == 0 {
 		return out
@@ -914,6 +919,11 @@ func cloneChannelMessageReactionsPtr(in *domain.ChannelMessageReactions) *domain
 func cloneChannelMessageReactions(in domain.ChannelMessageReactions) domain.ChannelMessageReactions {
 	in.Results = append([]domain.ChannelMessageReactionCount(nil), in.Results...)
 	in.Recent = cloneChannelPeerReactions(in.Recent)
+	if in.Paid != nil {
+		paid := *in.Paid
+		paid.TopReactors = append([]domain.PaidReactor(nil), in.Paid.TopReactors...)
+		in.Paid = &paid
+	}
 	return in
 }
 

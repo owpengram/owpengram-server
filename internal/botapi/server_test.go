@@ -972,6 +972,16 @@ func TestSetWebhookPersistsConfigReportsInfoAndConflictsWithPolling(t *testing.T
 	if poll.Code != http.StatusConflict || !strings.Contains(poll.Body.String(), "webhook is active") {
 		t.Fatalf("getUpdates status=%d body=%s", poll.Code, poll.Body.String())
 	}
+	// Assert on the effect, not on ok:true: several methods answer ok:true and a
+	// status-only check would pass while the queue was left untouched.
+	gateway.dropPending = false
+	dropOnly := performBotAPIRequest(t, h, bots.profile, "dropPendingUpdates", `{}`)
+	if dropOnly.Code != http.StatusOK || !strings.Contains(dropOnly.Body.String(), `"ok":true`) ||
+		!gateway.dropPending {
+		t.Fatalf("dropPendingUpdates status=%d body=%s drop=%v",
+			dropOnly.Code, dropOnly.Body.String(), gateway.dropPending)
+	}
+
 	del := performBotAPIRequest(t, h, bots.profile, "deleteWebhook", `{}`)
 	if del.Code != http.StatusOK || !gateway.webhookDeleted || gateway.webhookFound {
 		t.Fatalf("deleteWebhook status=%d body=%s deleted=%v", del.Code, del.Body.String(), gateway.webhookDeleted)
@@ -1442,6 +1452,29 @@ func (f *fakeWebAppService) SavePreparedInlineMessageFromBotAPI(_ context.Contex
 type fakeBotAPIGateway struct {
 	self domain.User
 
+	availableGifts    []domain.StarGift
+	availableGiftsErr error
+
+	starGiftCalled        bool
+	starGiftBotID         int64
+	starGiftID            int64
+	starGiftUserID        int64
+	starGiftChatID        int64
+	starGiftPayForUpgrade bool
+	starGiftMessage       domain.PremiumGiftMessage
+	starGiftRequestID     string
+	starGiftResult        bool
+	starGiftErr           error
+
+	premiumGiftCalled    bool
+	premiumGiftBotID     int64
+	premiumGiftUserID    int64
+	premiumGiftMonths    int
+	premiumGiftStars     int64
+	premiumGiftMessage   domain.PremiumGiftMessage
+	premiumGiftRequestID string
+	premiumGiftResult    bool
+
 	updates      []domain.UpdateEvent
 	updateBotID  int64
 	updateOffset int64
@@ -1635,6 +1668,10 @@ func (f *fakeBotAPIGateway) BotAPIDeleteMessage(context.Context, int64, int64, i
 	return true, nil
 }
 
+func (f *fakeBotAPIGateway) BotAPIAnswerPreCheckoutQuery(_ context.Context, _ int64, _ string, _ bool, _ string) (bool, error) {
+	return true, nil
+}
+
 func (f *fakeBotAPIGateway) BotAPIAnswerCallbackQuery(_ context.Context, _ int64, callbackQueryID, text, url string, showAlert bool, cacheTime int) (bool, error) {
 	f.callbackCalled = true
 	f.callbackID = callbackQueryID
@@ -1673,4 +1710,47 @@ func (f *fakeBotAPIGateway) BotAPIDeleteEphemeral(_ context.Context, _ int64, _ 
 	f.ephemeralDeleteCalled = true
 	f.ephemeralDeleteMessageID = messageID
 	return true, nil
+}
+
+func (f *fakeBotAPIGateway) BotAPISendStarGift(
+	_ context.Context,
+	botID, giftID, userID, chatID int64,
+	payForUpgrade bool,
+	message domain.PremiumGiftMessage,
+	requestID string,
+) (bool, error) {
+	f.starGiftCalled = true
+	f.starGiftBotID = botID
+	f.starGiftID = giftID
+	f.starGiftUserID = userID
+	f.starGiftChatID = chatID
+	f.starGiftPayForUpgrade = payForUpgrade
+	f.starGiftMessage = message
+	f.starGiftRequestID = requestID
+	return f.starGiftResult, f.starGiftErr
+}
+
+func (f *fakeBotAPIGateway) BotAPIGiftPremiumSubscription(
+	_ context.Context,
+	botID, userID int64,
+	monthCount int,
+	starCount int64,
+	message domain.PremiumGiftMessage,
+	requestID string,
+) (bool, error) {
+	f.premiumGiftCalled = true
+	f.premiumGiftBotID = botID
+	f.premiumGiftUserID = userID
+	f.premiumGiftMonths = monthCount
+	f.premiumGiftStars = starCount
+	f.premiumGiftMessage = message
+	f.premiumGiftRequestID = requestID
+	return f.premiumGiftResult, nil
+}
+
+func (f *fakeBotAPIGateway) BotAPIAvailableGifts(context.Context) ([]domain.StarGift, error) {
+	if f.availableGiftsErr != nil {
+		return nil, f.availableGiftsErr
+	}
+	return append([]domain.StarGift(nil), f.availableGifts...), nil
 }

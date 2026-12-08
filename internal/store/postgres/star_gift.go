@@ -577,7 +577,7 @@ LEFT JOIN star_gift_collectible_revisions acr
 	if filter.ExcludeUnlimited {
 		conditions = append(conditions, "p.unique_gift_id IS NOT NULL")
 	}
-	upgradable := `(p.unique_gift_id IS NULL AND acr.id IS NOT NULL AND acr.upgrade_stars > 0 AND acr.issued < acr.supply_total)`
+	upgradable := `(p.unique_gift_id IS NULL AND acr.id IS NOT NULL AND acr.upgrade_stars >= 0 AND acr.issued < acr.supply_total)`
 	if filter.ExcludeUpgradable {
 		conditions = append(conditions, "NOT "+upgradable)
 	}

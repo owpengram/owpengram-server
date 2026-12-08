@@ -61,6 +61,7 @@ import (
 	storiesapp "telesrv/internal/app/stories"
 	telegramloginapp "telesrv/internal/app/telegramlogin"
 	themesapp "telesrv/internal/app/themes"
+	transcriptionapp "telesrv/internal/app/transcription"
 	translationapp "telesrv/internal/app/translation"
 	"telesrv/internal/app/updates"
 	usernamesapp "telesrv/internal/app/usernames"
@@ -72,6 +73,7 @@ import (
 	"telesrv/internal/branding"
 	"telesrv/internal/config"
 	"telesrv/internal/domain"
+	"telesrv/internal/geoip"
 	"telesrv/internal/identity"
 	"telesrv/internal/mtprotoedge"
 	obsmetrics "telesrv/internal/observability/metrics"
@@ -630,6 +632,10 @@ func run(logger *zap.Logger) error {
 
 	// tg.Layer 由当前导入的 canonical schema 生成；纳入未来 Layer 后无需
 	// 在 telesrv 另维护一份常量。
+	if len(cfg.UnknownEnvKeys) > 0 {
+		logger.Warn("config: these TELESRV_* settings are not used by anything (typo?) and are ignored",
+			zap.Strings("keys", cfg.UnknownEnvKeys))
+	}
 	logger.Info("telesrv starting",
 		zap.String("listen", cfg.ListenAddr),
 		zap.Int("dc", cfg.DC),
@@ -1139,6 +1145,7 @@ func run(logger *zap.Logger) error {
 	aiComposeStore := postgres.NewAIComposeStore(pool)
 	tempAuthKeyStore := postgres.NewTempAuthKeyBindingStore(pool)
 	inlineRegistryStore := memory.NewInlineRegistryStore()
+	widgetStore := postgres.NewWidgetStore(pool)
 	codeStore := memory.NewCodeStore()
 	sweeper.Register(inlineRegistryStore)
 	authDeliveryReportService := authdiagnosticsapp.NewService(codeStore, authDeliveryReportStore)
@@ -1315,6 +1322,7 @@ func run(logger *zap.Logger) error {
 		botsapp.WithTelegramLogin(telegramLoginService),
 		botsapp.WithDialogRateLimiter(rateLimiter, cfg.VerificationBotRateLimit, cfg.VerificationBotRateWindow),
 		botsapp.WithPublicBaseURL(cfg.PublicBaseURL),
+		botsapp.WithBotAPIURL(cfg.BotAPIPublicURL),
 		botsapp.WithHideThirdPartyVerification(cfg.HideThirdPartyVerification),
 		botsapp.WithStarsMonthlyClaim(cfg.StarsMonthlyClaimAmount, cfg.StarsMonthlyClaimInterval))
 	// The built-in ChatBot, StickersBot and PremiumBot are seeded with the
@@ -1584,7 +1592,30 @@ func run(logger *zap.Logger) error {
 		dialogStore,
 		newTranslationOptions(cfg, rateLimiter, logger)...,
 	)
+	// Session geolocation: country/region in account.getAuthorizations and
+	// {{location}} in login notices. Without endpoints the resolver is nil and
+	// both keep their placeholders.
+	geoIPResolver, err := geoip.New(geoip.Config{
+		Endpoints:          cfg.GeoIPEndpoints,
+		Timeout:            cfg.GeoIPTimeout,
+		Concurrency:        cfg.GeoIPConcurrency,
+		CacheTTL:           cfg.GeoIPCacheTTL,
+		NegativeTTL:        cfg.GeoIPNegativeTTL,
+		CacheSize:          cfg.GeoIPCacheSize,
+		RateLimitThreshold: cfg.GeoIPRateLimitThreshold,
+		RateLimitCooldown:  cfg.GeoIPRateLimitCooldown,
+		DownThreshold:      cfg.GeoIPDownThreshold,
+		DownCooldown:       cfg.GeoIPDownCooldown,
+	}, logger.Named("geoip"))
+	if err != nil {
+		return fmt.Errorf("init geoip resolver: %w", err)
+	}
+	if geoIPResolver != nil {
+		defer func() { _ = geoIPResolver.Close() }()
+		logger.Info("session geolocation enabled", zap.Strings("backends", geoip.EndpointNames(cfg.GeoIPEndpoints)))
+	}
 	authService := auth.NewService(userStore, authzStore, codeStore, authKeyGetBatchStore, tempAuthKeyStore, cfg.DevAuthCode,
+		auth.WithGeoIP(geoIPResolver),
 		auth.WithLoginMessages(messageStore, dialogStore),
 		auth.WithLoginWelcomeMessages(identityStore, cfg.WelcomeMessagePhoneTemplate, cfg.WelcomeMessageEmailTemplate),
 		auth.WithLoginCodeMessageTemplate(identityStore, cfg.LoginCodeMessageTemplate),
@@ -1592,6 +1623,7 @@ func run(logger *zap.Logger) error {
 		auth.WithPasswords(passwordStore),
 		auth.WithBotLogin(botStore),
 		auth.WithPremiumGrant(cfg.PremiumGrantMonths),
+		auth.WithAutoSubscribe(channelsService, cfg.AutoSubscribeChannels),
 		auth.WithStarsGrantGuard(starsService),
 		auth.WithDefaultStickerSet(passwordStore, cfg.DefaultStickerSetID),
 		auth.WithCodeTTL(cfg.AuthCodeTTL),
@@ -1690,6 +1722,15 @@ func run(logger *zap.Logger) error {
 		}
 		appUpdateResolver = client
 	}
+	// Voice transcription; without TELESRV_ASR_URL every request fails with
+	// TRANSCRIPTION_FAILED, exactly as before.
+	transcriptionService := transcriptionapp.NewService(
+		postgres.NewMessageTranscriptionStore(pool),
+		filesService,
+		cfg.ASRURL,
+		cfg.ASRTimeout,
+		logger.Named("transcription"),
+	)
 	router := rpc.New(rpc.Config{
 		DC:                       cfg.DC,
 		DefaultCountryCode:       cfg.DefaultCountryCode,
@@ -1703,6 +1744,12 @@ func run(logger *zap.Logger) error {
 		AuthCodeRateWindow:       cfg.AuthCodeRateWindow,
 		CatchupRateLimit:         cfg.CatchupRateLimit,
 		CatchupRateWindow:        cfg.CatchupRateWindow,
+		SRPRateLimit:             cfg.SRPRateLimit,
+		SRPRateWindow:            cfg.SRPRateWindow,
+		WithdrawalRateLimit:      cfg.WithdrawalRateLimit,
+		WithdrawalRateWindow:     cfg.WithdrawalRateWindow,
+		PaymentRateLimit:         cfg.PaymentRateLimit,
+		PaymentRateWindow:        cfg.PaymentRateWindow,
 		ChannelNudgeMaxTargets:   cfg.ChannelNudgeMaxTargets,
 		CallSignalingMaxBytes:    cfg.CallSignalingMaxBytes,
 		CallForceRelay:           cfg.CallForceRelay,
@@ -1780,8 +1827,11 @@ func run(logger *zap.Logger) error {
 		Premium:                      premiumService,
 		Gifts:                        starGiftsService,
 		AccountRatings:               ratingService,
+		MainTabs:                     postgres.NewPeerMainTabStore(pool),
+		Transcriptions:               transcriptionService,
 		Passkey:                      passkeyService,
 		Themes:                       themeService,
+		GeoIP:                        geoIPResolver,
 		GroupCalls:                   groupCallsService,
 		LiveStreams:                  liveStreamDep(liveStreamService),
 		SFU:                          sfuService,
@@ -1790,6 +1840,7 @@ func run(logger *zap.Logger) error {
 		Sessions:                     activeSessions,
 		Metrics:                      metricRegistry,
 		Inline:                       inlineRegistryStore,
+		Widgets:                      widgetStore,
 		Limiter:                      rateLimiter,
 	}, logger.Named("rpc"), clock.System)
 	readModelListener := postgres.NewReadModelChangeListener(cfg.PostgresDSN, postgres.ReadModelCacheSet{
@@ -1848,6 +1899,13 @@ func run(logger *zap.Logger) error {
 		Rating:                 ratingService,
 		StarGifts:              starGiftsService,
 		GiftPacks:              giftPackLibrary,
+		// Admin "Delete account" reuses the moderation deletion boundary.
+		AccountDeletion:         accountLifecycleStore,
+		AccountDeletionNotifier: router,
+		// Auto-subscribe backfill (TELESRV_AUTOSUBSCRIBE_CHANNELS).
+		ChannelJoiner:           channelsService,
+		AutoSubscribeCandidates: postgres.NewAutoSubscribeCandidateStore(pool),
+		AutoSubscribeChannels:   cfg.AutoSubscribeChannels,
 	})
 	// The RPC edge owns the tg.* projection cache and the standard non-PTS
 	// updateUser/updateChannel refresh, so committed registry mutations are
@@ -1953,6 +2011,8 @@ func run(logger *zap.Logger) error {
 	go rpc.NewExpiryDispatcher(router, logger.Named("rpc").Named("expiry")).Run(ctx)
 	go rpc.NewPhoneExpiryDispatcher(router, logger.Named("rpc").Named("phone-expiry"), cfg.CallExpiryInterval).Run(ctx)
 	go rpc.NewGroupCallSweepDispatcher(router, logger.Named("rpc").Named("groupcall-sweep"), cfg.GroupCallSweepInterval, cfg.GroupCallCheckTTL).Run(ctx)
+	transcriptionService.SetCompletionHandler(router.PushTranscribedAudioUpdate)
+	transcriptionService.SetFileCompletionHandler(router.PushTranscribedAudioFileUpdate)
 	go router.RunChannelFanout(ctx)
 	go router.RunBotAPIEnqueue(ctx)
 	go router.RunPresenceLastSeenBatch(ctx)
@@ -1970,7 +2030,7 @@ func run(logger *zap.Logger) error {
 	go router.RunInlineBotPushSubscriber(ctx)
 	go router.RunBotCallbackAnswerSubscriber(ctx)
 	go router.RunEphemeralPushSubscriber(ctx)
-	if _, err := botapi.Start(ctx, cfg.BotAPIAddr, botsService, usersService, router, router, logger.Named("botapi")); err != nil {
+	if _, err := botapi.Start(ctx, cfg.BotAPIAddr, botsService, usersService, router, router, logger.Named("botapi"), botapi.WithPrivateWebhookNetworks(cfg.BotAPIWebhookAllowPrivateNetworks)); err != nil {
 		return fmt.Errorf("start bot api: %w", err)
 	}
 	// Scoped tokens carry a bounded permission set; the master token stays

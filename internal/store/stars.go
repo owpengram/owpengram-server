@@ -59,6 +59,19 @@ type StarsStore interface {
 	SkipStartingGrant(ctx context.Context, userID int64) error
 }
 
+// StarsAirdropStore is the optional bulk-credit capability behind the admin
+// "grant Stars to everyone" command. Only postgres implements it.
+type StarsAirdropStore interface {
+	// CountCreditAllUsers counts the accounts CreditAll would credit: real
+	// users only (not bots, not deleted, not system accounts).
+	CountCreditAllUsers(ctx context.Context) (int64, error)
+	// CreditAll credits amount to every such account and writes one ledger
+	// row each, all in one transaction; returns the number credited. The
+	// granted flag is left alone, so accounts that never read their balance
+	// still receive the starting grant afterwards.
+	CreditAll(ctx context.Context, amount int64, reason domain.StarsTransactionReason, date int, title, desc string) (int64, error)
+}
+
 // StarsPurchaseStore owns fiat self-topup, friend-gift and giveaway-launch
 // aggregates. Successful settlement commits the affected ledger/message box
 // atomically; exact form retries return the original receipt.

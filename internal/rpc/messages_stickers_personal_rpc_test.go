@@ -43,6 +43,26 @@ func inputDoc(id, accessHash int64) *tg.InputDocument {
 }
 
 // TestFavedStickersRoundTrip 回归：faveSticker/getFavedStickers 此前未注册/返空。
+// TestFavedStickersSkipMissingDocument: when a collection references a deleted
+// document, getFavedStickers skips it instead of failing with INTERNAL_SERVER_ERROR.
+func TestFavedStickersSkipMissingDocument(t *testing.T) {
+	r, _ := stickerCollectionRouter(t)
+	ctx := WithUserID(context.Background(), 1000000001)
+
+	if ok, err := r.onMessagesFaveSticker(ctx, &tg.MessagesFaveStickerRequest{ID: inputDoc(101, 11)}); err != nil || !ok {
+		t.Fatalf("fave 101 = ok %v err %v", ok, err)
+	}
+	if ok, err := r.onMessagesFaveSticker(ctx, &tg.MessagesFaveStickerRequest{ID: inputDoc(102, 12)}); err != nil || !ok {
+		t.Fatalf("fave 102 = ok %v err %v", ok, err)
+	}
+	files := r.deps.Files.(*fakeFiles)
+	delete(files.docs, 101) // the document was deleted later
+	ids := favedStickerIDs(t, r, ctx, 0)
+	if len(ids) != 1 || ids[0] != 102 {
+		t.Fatalf("faved after doc deletion = %v, want [102]", ids)
+	}
+}
+
 func TestFavedStickersRoundTrip(t *testing.T) {
 	r, _ := stickerCollectionRouter(t)
 	ctx := WithUserID(context.Background(), 1000000001)

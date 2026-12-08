@@ -160,6 +160,9 @@ type uiConfig struct {
 	// public page (internal/web serverlanding.go), the https form of the
 	// add-server link that Share hands out.
 	PublicBaseURL string
+	// BasePath is the URL path prefix the panel is served under ("" = the
+	// root), from TELESRV_ADMIN_UI_BASE_PATH; see basepath.go.
+	BasePath string
 }
 
 // loadConfig 通过 internal/config.Load() 加载 .env 配置文件与环境变量，
@@ -189,6 +192,10 @@ func loadConfig() (uiConfig, error) {
 	repoRoot, err := os.Getwd()
 	if err != nil {
 		return uiConfig{}, fmt.Errorf("resolve repo root: %w", err)
+	}
+	basePath, err := parseAdminBasePath(appCfg.AdminUIBasePath)
+	if err != nil {
+		return uiConfig{}, err
 	}
 
 	_, serverPortStr, err := net.SplitHostPort(appCfg.ListenAddr)
@@ -220,6 +227,7 @@ func loadConfig() (uiConfig, error) {
 		AdvertiseHost:              appCfg.AdvertiseIP,
 		ServerPort:                 serverPort,
 		PublicBaseURL:              appCfg.PublicBaseURL,
+		BasePath:                   basePath,
 	}, nil
 }
 

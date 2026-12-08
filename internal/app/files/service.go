@@ -808,6 +808,16 @@ func (s *Service) assembleUploadBlob(ctx context.Context, ownerUserID, fileID in
 	}, nil
 }
 
+// UploadedFileSize is the summed stored size of a completed upload, so a
+// caller can reject an oversized file before persisting a document from it.
+func (s *Service) UploadedFileSize(ctx context.Context, file domain.UploadedFileRef) (int64, error) {
+	if s == nil || file.OwnerUserID == 0 || file.FileID == 0 || file.Parts <= 0 {
+		return 0, domain.ErrFilePartsInvalid
+	}
+	_, total, err := s.loadAndValidateUploadParts(ctx, file.OwnerUserID, file.FileID, file.Parts)
+	return total, err
+}
+
 func (s *Service) loadAndValidateUploadParts(ctx context.Context, ownerUserID, fileID int64, expectedParts int) ([]domain.UploadPart, int64, error) {
 	parts, err := s.media.LoadFileParts(ctx, ownerUserID, fileID)
 	if err != nil {

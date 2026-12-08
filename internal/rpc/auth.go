@@ -416,7 +416,8 @@ func (r *Router) onAuthAcceptLoginToken(ctx context.Context, token []byte) (*tg.
 	r.setAuthUserCache(bound.AuthKeyID, userID, true)
 	r.bindLoginTokenTarget(accept.target, userID)
 	r.pushLoginTokenAccepted(ctx, accept.target)
-	out := tgAuthorization(bound, scannerAuthKeyID, int(now.Unix()))
+	locations := r.resolveAuthorizationLocations(ctx, []domain.Authorization{bound})
+	out := tgAuthorization(bound, scannerAuthKeyID, int(now.Unix()), locations[bound.IP])
 	return &out, nil
 }
 

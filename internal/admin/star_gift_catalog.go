@@ -512,7 +512,7 @@ func (s *Service) GiveStarGift(ctx context.Context, req GiveStarGiftRequest) (Co
 			if err != nil {
 				return CommandResult{}, err
 			}
-			if !ok || preview.UpgradeStars <= 0 {
+			if !ok || preview.UpgradeStars < 0 {
 				return CommandResult{}, fmt.Errorf("gift %d has no published collectible upgrade", req.GiftID)
 			}
 			if preview.Issued >= preview.SupplyTotal {

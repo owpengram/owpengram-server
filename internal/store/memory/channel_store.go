@@ -109,6 +109,11 @@ type ChannelStore struct {
 	// polls 是共享 poll 权威（与 MessageStore 同一实例）；nil 时 poll 链路按未接入处理。
 	polls            *PollStore
 	usernameRegistry *CollectibleUsernameStore
+
+	// paidReactions/paidReactionCommands back the paid reaction fake
+	// (channel_paid_reactions.go); lazily initialized.
+	paidReactions        map[int64]map[int]map[int64]memoryPaidReaction
+	paidReactionCommands map[paidReactionCommandKey]memoryPaidReactionReceipt
 }
 
 // AttachPollStore 注入共享 poll 权威。

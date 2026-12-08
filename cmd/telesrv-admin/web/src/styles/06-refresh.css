@@ -1835,3 +1835,7 @@
   min-width: 0;
   overflow: hidden;
 }
+
+/* Stars ledger: signed amounts. */
+.positive { color: var(--good, #3fb950); font-variant-numeric: tabular-nums; }
+.negative { color: var(--danger, #f85149); font-variant-numeric: tabular-nums; }

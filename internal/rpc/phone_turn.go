@@ -20,16 +20,21 @@ func (r *Router) phoneCallPrivacyP2P(ctx context.Context, callerID, calleeID int
 	if r.cfg.CallForceRelay {
 		return false
 	}
+	// Fail closed (as gramsrv b3ff8e93): P2P hands both sides' real IPs to each
+	// other, so when the privacy rules cannot be read the call goes through TURN.
+	// An explicit "Everybody" rule is still honoured, as on Telegram.
 	if r.deps.Privacy == nil {
-		return true
+		return false
 	}
 	calleeAllows, err := r.deps.Privacy.CanSee(ctx, calleeID, callerID, domain.PrivacyKeyPhoneP2P)
 	if err != nil {
-		return true
+		r.log.Warn("phone p2p denied: privacy lookup failed", zap.Error(err))
+		return false
 	}
 	callerAllows, err := r.deps.Privacy.CanSee(ctx, callerID, calleeID, domain.PrivacyKeyPhoneP2P)
 	if err != nil {
-		return true
+		r.log.Warn("phone p2p denied: privacy lookup failed", zap.Error(err))
+		return false
 	}
 	return calleeAllows && callerAllows
 }

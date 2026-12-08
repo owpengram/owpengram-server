@@ -313,9 +313,26 @@ func TestChannelsEditPhotoReturnsServiceMessageUpdatesRPC(t *testing.T) {
 	if !ok {
 		t.Fatalf("set action = %T, want MessageActionChatEditPhoto", setAction)
 	}
+	// The message photo has no avatar sizes, so the channel gets a separate avatar
+	// photo and the message photo row stays as it was.
 	tgPhoto, ok := editPhoto.Photo.(*tg.Photo)
-	if !ok || tgPhoto.ID != photo.ID {
-		t.Fatalf("set action photo = %#v, want tg.Photo id %d", editPhoto.Photo, photo.ID)
+	if !ok || tgPhoto.ID == photo.ID {
+		t.Fatalf("set action photo = %#v, want a new avatar photo instead of %d", editPhoto.Photo, photo.ID)
+	}
+	avatarTypes := map[string]bool{}
+	for _, size := range tgPhoto.Sizes {
+		if size, ok := size.(*tg.PhotoSize); ok {
+			avatarTypes[size.Type] = true
+		}
+	}
+	if !avatarTypes["a"] || !avatarTypes["c"] {
+		t.Fatalf("set action photo sizes = %#v, want avatar sizes 'a' and 'c'", tgPhoto.Sizes)
+	}
+	if _, err := r.onChannelsEditPhoto(WithUserID(ctx, owner.ID), &tg.ChannelsEditPhotoRequest{
+		Channel: input,
+		Photo:   &tg.InputChatPhoto{ID: &tg.InputPhoto{ID: photo.ID, AccessHash: 999999}},
+	}); err == nil || !strings.Contains(err.Error(), "PHOTO_INVALID") {
+		t.Fatalf("channels.editPhoto with a wrong access hash err = %v, want PHOTO_INVALID", err)
 	}
 
 	clearResult, err := r.onChannelsEditPhoto(WithUserID(ctx, owner.ID), &tg.ChannelsEditPhotoRequest{
@@ -642,6 +659,7 @@ func TestChannelUsernameAndManagementRPC(t *testing.T) {
 	userService := appusers.NewService(userStore)
 	channelService := appchannels.NewService(channelStore)
 	r := New(Config{}, Deps{
+		Account:  newForumNotifyTestAccount(),
 		Users:    userService,
 		Channels: channelService,
 		Moderation: appmoderation.NewService(
@@ -1665,8 +1683,8 @@ func TestChannelUsernameAndManagementRPC(t *testing.T) {
 	}
 	recommendationsReq := &tg.ChannelsGetChannelRecommendationsRequest{}
 	recommendationsReq.SetChannel(input)
-	if _, err := r.onChannelsGetChannelRecommendations(WithUserID(ctx, owner.ID), recommendationsReq); err == nil || !strings.Contains(err.Error(), "CHANNEL_INVALID") {
-		t.Fatalf("megagroup channel recommendations err = %v, want CHANNEL_INVALID", err)
+	if _, err := r.onChannelsGetChannelRecommendations(WithUserID(ctx, owner.ID), recommendationsReq); err != nil {
+		t.Fatalf("megagroup channel recommendations err = %v, want none", err)
 	}
 	if ok, err := r.onChannelsSetEmojiStickers(WithUserID(ctx, owner.ID), &tg.ChannelsSetEmojiStickersRequest{Channel: input, Stickerset: &tg.InputStickerSetEmpty{}}); err != nil || !ok {
 		t.Fatalf("set emoji stickers = ok %v err %v, want true", ok, err)

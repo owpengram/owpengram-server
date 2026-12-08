@@ -9,6 +9,7 @@ import (
 	"github.com/owpengram/owpengram-td/tlprofile"
 
 	"telesrv/internal/domain"
+	"telesrv/internal/geoip"
 	"telesrv/internal/sfu"
 	"telesrv/internal/store"
 	"telesrv/internal/turnsrv"
@@ -382,6 +383,13 @@ type BotsService interface {
 	DeleteRequestedWebViewButton(ctx context.Context, botUserID, userID int64, reqID string) error
 	SetBotEmojiStatusPermission(ctx context.Context, botUserID, userID int64, allowed bool) error
 	BotEmojiStatusPermission(ctx context.Context, botUserID, userID int64) (bool, error)
+
+	// Bot XTR invoices. The stored row is the settlement authority: in this
+	// layer payments.sendPaymentForm carries no purpose, so the price is
+	// resolved from the invoice instead of the request.
+	CreateBotInvoice(ctx context.Context, invoice domain.BotInvoice) (domain.BotInvoice, error)
+	BotInvoiceByMessage(ctx context.Context, botUserID, chatID int64, messageID int) (domain.BotInvoice, bool, error)
+	BotInvoiceByCharge(ctx context.Context, chargeID string) (domain.BotInvoice, bool, error)
 	PutWebViewCustomMethodQuery(ctx context.Context, botUserID, userID int64, method, paramsJSON string) (domain.BotWebViewCustomMethodQuery, error)
 }
 
@@ -781,6 +789,10 @@ type ChannelsService interface {
 	JoinChannel(ctx context.Context, userID, channelID int64, date int) (domain.CreateChannelResult, error)
 	LeaveChannel(ctx context.Context, userID, channelID int64, date int) (domain.CreateChannelResult, error)
 	EditTitle(ctx context.Context, userID int64, req domain.EditChannelTitleRequest) (domain.EditChannelTitleResult, error)
+	// EditFactCheck 写入/删除消息的 Layer 231 事实核查标签；空文本表示删除。
+	EditFactCheck(ctx context.Context, userID int64, req domain.EditFactCheckRequest) (domain.EditFactCheckResult, error)
+	// GetFactChecks 批量读取消息的事实核查标签。
+	GetFactChecks(ctx context.Context, userID, channelID int64, messageIDs []int) (domain.FactCheckList, error)
 	SetWallpaper(ctx context.Context, userID int64, req domain.SetChannelWallpaperRequest) (domain.SetChannelWallpaperResult, error)
 	EditAbout(ctx context.Context, userID int64, req domain.EditChannelAboutRequest) (domain.Channel, error)
 	EditAdmin(ctx context.Context, userID int64, req domain.EditChannelAdminRequest) (domain.EditChannelAdminResult, error)
@@ -994,10 +1006,15 @@ type FilesService interface {
 	// getWebPagePreview 已解析过，则 echo 直接带 done 卡片（与官方一致），不依赖异步换卡。
 	LookupWebPage(ctx context.Context, rawURL string) (domain.MessageWebPage, bool)
 	CreateAvatarFromUpload(ctx context.Context, file domain.UploadedFileRef) (domain.Photo, error)
+	// EnsureAvatarPhoto returns photo unchanged when it already has 'a'/'c'
+	// sizes, otherwise a new avatar photo rendered from it (owned by ownerUserID).
+	EnsureAvatarPhoto(ctx context.Context, photo domain.Photo, ownerUserID int64) (domain.Photo, error)
 	CreateAvatarVideoFromUpload(ctx context.Context, file domain.UploadedFileRef, videoStartTs float64) (domain.Photo, error)
 	CreateAvatarVideoMarkupFromUpload(ctx context.Context, file domain.UploadedFileRef, videoStartTs float64, markup domain.PhotoSize) (domain.Photo, error)
 	CreateAvatarMarkup(ctx context.Context, size domain.PhotoSize) (domain.Photo, error)
 	CreateDocumentFromUpload(ctx context.Context, file domain.UploadedFileRef, spec domain.DocumentSpec) (domain.Document, error)
+	// UploadedFileSize sums the stored parts of a completed upload.
+	UploadedFileSize(ctx context.Context, file domain.UploadedFileRef) (int64, error)
 	CreateDocumentFromBytes(ctx context.Context, data []byte, spec domain.DocumentSpec) (domain.Document, error)
 	GetPhoto(ctx context.Context, id int64) (domain.Photo, bool, error)
 	GetDocument(ctx context.Context, id int64) (domain.Document, bool, error)
@@ -1207,11 +1224,24 @@ type Deps struct {
 	LangPack                     LangPackService
 	Sessions                     SessionBinder
 	Inline                       store.InlineRegistryStore
-	Limiter                      RateLimiter
-	Metrics                      Metrics
-	SecretChats                  SecretChatService
-	Passkey                      PasskeyService
-	Themes                       ThemeService
+	// Widgets persists shared bot web-widget definitions (Layer 233). When nil,
+	// widget authoring and editWidgetData return NOT_IMPLEMENTED, while
+	// getWidgetPublicData and query routing fall back to per-message data.
+	// Widget queries use the process-local registry (single node, no Redis).
+	Widgets     store.WidgetStore
+	Limiter     RateLimiter
+	Metrics     Metrics
+	SecretChats SecretChatService
+	// MainTabs stores account/channel setMainProfileTab; nil keeps the default tab.
+	MainTabs MainTabStore
+	// Transcriptions runs voice-message speech-to-text (app/transcription);
+	// nil keeps messages.transcribeAudio failing with TRANSCRIPTION_FAILED.
+	Transcriptions TranscriptionService
+	Passkey        PasskeyService
+	Themes         ThemeService
+	// GeoIP resolves a session IP into the country/region text of
+	// account.getAuthorizations; nil keeps the "Unknown" placeholder.
+	GeoIP geoip.Resolver
 	// Stars is the local Stars ledger (grant/credit/debit/history). Nil is
 	// valid -- payments.go falls back to the zero-balance compatibility
 	// response when it is unset, same as before this ledger existed.
@@ -1311,10 +1341,16 @@ type GiftsService interface {
 	DropOriginalDetails(ctx context.Context, req domain.StarGiftDropOriginalDetailsRequest) (domain.StarGiftDropOriginalDetailsResult, error)
 	SetNotifications(ctx context.Context, userID, channelID int64, enabled bool) error
 	Withdraw(ctx context.Context, req domain.StarGiftWithdrawalRequest) (domain.StarGiftWithdrawal, error)
+	// DeleteStarGift removes a received gift from the owner's profile
+	// (payments.deleteStarGift, Layer 232).
+	DeleteStarGift(ctx context.Context, req domain.StarGiftDeleteRequest) (domain.StarGiftDeleteResult, error)
 	TonBalance(ctx context.Context, userID int64) (int64, error)
 	TonTransactions(ctx context.Context, userID int64, query domain.StarsTransactionQuery) (domain.TonTransactionPage, error)
 	IssuePurchaseForm(ctx context.Context, form domain.StarGiftPurchaseForm) (domain.StarGiftPurchaseForm, error)
 	ValidatePurchaseForm(ctx context.Context, req domain.StarGiftPurchaseRequest) error
+	// SettledStarGiftPurchase reports a purchase already committed for
+	// req.CommandKey, so a bot-initiated sendGift retry does not charge twice.
+	SettledStarGiftPurchase(ctx context.Context, req domain.StarGiftPurchaseRequest) (domain.StarGiftPurchaseResult, bool, error)
 	Purchase(ctx context.Context, req domain.StarGiftPurchaseRequest) (domain.StarGiftPurchaseResult, error)
 }
 
@@ -1436,4 +1472,14 @@ type PollsService interface {
 	CreatePoll(ctx context.Context, def domain.PollDefinition) error
 	GetPollDefinition(ctx context.Context, pollID int64) (domain.PollDefinition, bool, error)
 	ListPollVotes(ctx context.Context, req domain.PollVotesListRequest) (domain.PollVotesList, error)
+}
+
+// TranscriptionService hands a voice document to the ASR backend: a cached
+// result returns its text, otherwise a pending job is started and its
+// completion is pushed as updateTranscribedAudio(File).
+type TranscriptionService interface {
+	Transcribe(ctx context.Context, userID int64, peer domain.Peer, msgID int, document domain.Document) (domain.TranscriptionResult, error)
+	TranscribeFile(ctx context.Context, userID int64, document domain.Document) (domain.TranscriptionResult, error)
+	SetCompletionHandler(handler func(ctx context.Context, userID int64, peer domain.Peer, msgID int, transcriptionID int64, text string))
+	SetFileCompletionHandler(handler func(ctx context.Context, userID int64, transcriptionID int64, text string))
 }

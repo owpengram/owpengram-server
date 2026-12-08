@@ -98,6 +98,11 @@ func tgMessageMedia(m *domain.MessageMedia) tg.MessageMediaClass {
 			return &tg.MessageMediaEmpty{}
 		}
 		return tgTodoMedia(*m.Todo)
+	case domain.MessageMediaKindWidget:
+		if m.Widget == nil {
+			return &tg.MessageMediaEmpty{}
+		}
+		return tgWidgetMedia(*m.Widget)
 	case domain.MessageMediaKindGeoLive:
 		if m.GeoLive == nil {
 			return &tg.MessageMediaEmpty{}
@@ -154,6 +159,18 @@ func tgMessageMedia(m *domain.MessageMedia) tg.MessageMediaClass {
 		}
 		out.SetStars(m.Giveaway.Stars)
 		return out
+	case domain.MessageMediaKindInvoice:
+		// A bot's XTR product sale (Bot API sendInvoice).
+		if m.ProductInvoice == nil || !m.ProductInvoice.Valid() {
+			return &tg.MessageMediaEmpty{}
+		}
+		return &tg.MessageMediaInvoice{
+			Title:       m.ProductInvoice.Title,
+			Description: m.ProductInvoice.Description,
+			Currency:    domain.PremiumCurrencyStars,
+			TotalAmount: m.ProductInvoice.AmountStars,
+			StartParam:  m.ProductInvoice.StartParam,
+		}
 	default:
 		return &tg.MessageMediaEmpty{}
 	}
@@ -206,10 +223,28 @@ func tgWebPage(w domain.MessageWebPage) tg.WebPageClass {
 				}
 			}
 		}
+		var attrs []tg.WebPageAttributeClass
 		if w.ComposeToneEmojiID != 0 {
-			page.SetAttributes([]tg.WebPageAttributeClass{
-				&tg.WebPageAttributeAiComposeTone{EmojiID: w.ComposeToneEmojiID},
+			attrs = append(attrs, &tg.WebPageAttributeAiComposeTone{EmojiID: w.ComposeToneEmojiID})
+		}
+		if w.UniqueGift != nil {
+			attrs = append(attrs, &tg.WebPageAttributeUniqueStarGift{Gift: tgUniqueStarGift(*w.UniqueGift)})
+		}
+		if len(w.CollectionIcons) > 0 {
+			icons := make([]tg.DocumentClass, 0, len(w.CollectionIcons))
+			for _, d := range w.CollectionIcons {
+				icons = append(icons, tgDocument(d))
+			}
+			attrs = append(attrs, &tg.WebPageAttributeStarGiftCollection{Icons: icons})
+		}
+		if w.AuctionGift != nil {
+			attrs = append(attrs, &tg.WebPageAttributeStarGiftAuction{
+				Gift:    tgStarGift(*w.AuctionGift),
+				EndDate: w.AuctionEndDate,
 			})
+		}
+		if len(attrs) > 0 {
+			page.SetAttributes(attrs)
 		}
 		return page
 	case domain.MessageWebPageStateEmpty:

@@ -104,6 +104,9 @@ const (
 	StarGiftLifecycleConverted StarGiftLifecycleStatus = "converted"
 	StarGiftLifecycleBurned    StarGiftLifecycleStatus = "burned"
 	StarGiftLifecycleExported  StarGiftLifecycleStatus = "exported"
+	// StarGiftLifecycleDeleted 是 payments.deleteStarGift 的终态：礼物离开资料页，
+	// 但历史行仍然保留（升级命令、报价、转账记录都引用它，不能硬删）。
+	StarGiftLifecycleDeleted StarGiftLifecycleStatus = "deleted"
 )
 
 func (s StarGiftLifecycleStatus) Live() bool {
@@ -271,6 +274,17 @@ func CollectibleEmojiStatus(g UniqueStarGift) (EmojiStatusCollectible, bool) {
 	return status, status.Valid()
 }
 
+func GiftPeerColor(g UniqueStarGift) CollectiblePeerColor {
+	if g.ID <= 0 || g.Burned || g.Model.Document == nil || g.Model.Document.ID <= 0 || g.Pattern.Document == nil || g.Pattern.Document.ID <= 0 {
+		return CollectiblePeerColor{}
+	}
+	return CollectiblePeerColor{
+		ID: g.ID, GiftEmojiID: g.Model.Document.ID, BackgroundEmojiID: g.Pattern.Document.ID,
+		AccentColor:  g.Backdrop.CenterColor,
+		StripeColors: [3]int{g.Backdrop.CenterColor, g.Backdrop.PatternColor, g.Backdrop.EdgeColor},
+	}
+}
+
 type StarGiftCurrency string
 
 const (
@@ -403,8 +417,13 @@ type StarGiftPurchaseRequest struct {
 	Date             int
 	RecipientBlocked bool
 	RecipientUnsaved bool
-	OriginAuthKeyID  [8]byte
-	OriginSessionID  int64
+	// BuyerIsBot routes the charge to the bot's own Stars wallet
+	// (bot_stars_balances) instead of the personal stars_balances ledger. A bot's
+	// spendable money is the revenue it earned from settled invoices, and it has no
+	// personal Stars row, so the personal debit would always be refused.
+	BuyerIsBot      bool
+	OriginAuthKeyID [8]byte
+	OriginSessionID int64
 }
 
 // StarGiftPurchaseForm is the server-issued, short-lived payment intent that
@@ -751,6 +770,22 @@ type StarGiftWithdrawalRequest struct {
 	UserID int64
 	Ref    SavedStarGiftRef
 	Date   int
+}
+
+// StarGiftDeleteRequest 是 payments.deleteStarGift 的输入：调用者要删掉自己
+// 收到的那份礼物（普通礼物或已升级的藏品）。
+type StarGiftDeleteRequest struct {
+	UserID int64
+	Ref    SavedStarGiftRef
+	Date   int
+}
+
+// StarGiftDeleteResult 报告删除结果。UniqueGiftID 非 0 表示这份礼物同时被
+// 升级成了藏品，藏品也一并作废（burned），不能再上架或导出。
+type StarGiftDeleteResult struct {
+	SavedGiftID  int64
+	UniqueGiftID int64
+	Deleted      bool
 }
 
 type StarGiftWithdrawal struct {
@@ -1161,18 +1196,21 @@ var (
 	// ErrStarGiftCollectibleSlugTaken: collectible slugs are "<prefix>-<num>"
 	// with num counted per gift, so two gifts sharing a prefix would mint the
 	// same slug and every upgrade after the first would fail.
-	ErrStarGiftCollectibleSlugTaken        = errors.New("stargift: collectible slug prefix is already used by another gift")
-	ErrStarGiftCollectionNotFound          = errors.New("stargift: collection not found")
-	ErrStarGiftCollectionsFull             = errors.New("stargift: collections full")
-	ErrStarGiftUnavailable                 = errors.New("stargift: unavailable")
-	ErrStarGiftOwnerInvalid                = errors.New("stargift: owner invalid")
-	ErrStarGiftTransferUnavailable         = errors.New("stargift: transfer unavailable")
-	ErrStarGiftResaleUnavailable           = errors.New("stargift: resale unavailable")
-	ErrStarGiftOfferInvalid                = errors.New("stargift: offer invalid")
-	ErrStarGiftOfferExpired                = errors.New("stargift: offer expired")
+	ErrStarGiftCollectibleSlugTaken = errors.New("stargift: collectible slug prefix is already used by another gift")
+	ErrStarGiftCollectionNotFound   = errors.New("stargift: collection not found")
+	ErrStarGiftCollectionsFull      = errors.New("stargift: collections full")
+	ErrStarGiftUnavailable          = errors.New("stargift: unavailable")
+	ErrStarGiftOwnerInvalid         = errors.New("stargift: owner invalid")
+	ErrStarGiftTransferUnavailable  = errors.New("stargift: transfer unavailable")
+	ErrStarGiftResaleUnavailable    = errors.New("stargift: resale unavailable")
+	// ErrStarGiftDeleteUnavailable 表示这份礼物当前不可删除：已转换、已导出、
+	// 正在出售、有待处理报价或已被删除。
+	ErrStarGiftDeleteUnavailable = errors.New("stargift: delete unavailable")
+	ErrStarGiftOfferInvalid      = errors.New("stargift: offer invalid")
+	ErrStarGiftOfferExpired      = errors.New("stargift: offer expired")
 	// ErrStarGiftRecipientUnavailable 表示收礼人对其它用户呈 deleted 墓碑
 	// （冻结账号），礼物不能再被送出。
-	ErrStarGiftRecipientUnavailable = errors.New("stargift: recipient account unavailable")
+	ErrStarGiftRecipientUnavailable        = errors.New("stargift: recipient account unavailable")
 	ErrStarGiftCraftUnavailable            = errors.New("stargift: craft unavailable")
 	ErrStarGiftAuctionUnavailable          = errors.New("stargift: auction unavailable")
 	ErrStarGiftWithdrawalUnavailable       = errors.New("stargift: withdrawal provider unavailable")
@@ -1183,6 +1221,9 @@ var (
 	ErrStarGiftFormExpired                 = errors.New("stargift: payment form expired")
 	ErrStarGiftFormPurposeInvalid          = errors.New("stargift: payment form purpose invalid")
 	ErrStarGiftFormAmountMismatch          = errors.New("stargift: payment form amount mismatch")
+	// ErrStarGiftIdempotencyConflict 同一个 command_key 落在另一个礼物请求上（收礼人、
+	// 礼物、升级或文本任一不同）：这种重放必须报错，不能返回别人的成功结果。
+	ErrStarGiftIdempotencyConflict = errors.New("stargift: idempotency key conflict")
 )
 
 var starGiftCollectibleSlugPrefix = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,47}$`)
@@ -1191,7 +1232,7 @@ var starGiftCollectibleSlugPrefix = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,47}
 // blobs/documents are allocated. This is the validation boundary used by admin dry-runs.
 func ValidateStarGiftCollectibleDraft(write StarGiftCollectibleWrite) error {
 	write.SlugPrefix = strings.TrimSpace(strings.ToLower(write.SlugPrefix))
-	if write.GiftID <= 0 || write.UpgradeStars <= 0 || write.SupplyTotal <= 0 ||
+	if write.GiftID <= 0 || write.UpgradeStars < 0 || write.SupplyTotal <= 0 ||
 		!starGiftCollectibleSlugPrefix.MatchString(write.SlugPrefix) || strings.TrimSpace(write.CommandID) == "" {
 		return ErrStarGiftCollectibleInvalid
 	}

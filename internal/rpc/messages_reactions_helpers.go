@@ -177,6 +177,15 @@ func messageReactionErr(err error) error {
 
 func channelReactionErr(err error) error {
 	switch {
+	case errors.Is(err, domain.ErrPaidReactionCutoverAmbiguous):
+		// TDesktop resends the same charge with a new random_id on
+		// RANDOM_ID_EXPIRED; a cutover ambiguity must fail closed as a
+		// duplicate so a lost old-writer response never becomes a second debit.
+		return randomIDDuplicateErr()
+	case errors.Is(err, domain.ErrPaidReactionRandomIDExpired):
+		return randomIDExpiredErr()
+	case errors.Is(err, domain.ErrPaidReactionSendAsPeerInvalid):
+		return sendAsPeerInvalidErr()
 	case errors.Is(err, domain.ErrMessageRandomIDDuplicate):
 		return randomIDDuplicateErr()
 	case errors.Is(err, domain.ErrMessageIDInvalid):

@@ -174,6 +174,9 @@ func (s *PremiumStore) IssuePremiumPaymentForm(ctx context.Context, form domain.
 	if err != nil {
 		return domain.PremiumPaymentForm{}, domain.ErrPremiumGiftMessageInvalid
 	}
+	if existing, found, err := s.premiumFormByIdempotency(ctx, form); err != nil || found {
+		return existing, err
+	}
 	for attempt := 0; attempt < 8; attempt++ {
 		form.ID, err = newPremiumPaymentFormID()
 		if err != nil {
@@ -310,29 +313,44 @@ SELECT disallow_premium_gifts FROM account_settings WHERE user_id=$1
 			domain.PremiumSubscriptionActiveError{Until: int(premiumUntil.Unix())}
 	}
 
+	// A bot buyer (Bot API giftPremiumSubscription) pays from its own Stars
+	// wallet; the wallet journal row is the receipt, so no stars_transactions
+	// row exists and the entitlement carries no transaction id.
+	buyerIsBot, err := premiumBuyerIsBot(ctx, tx, form.BuyerUserID)
+	if err != nil {
+		return domain.PremiumPaymentForm{}, domain.PremiumEntitlement{}, domain.User{}, domain.StarsBalance{}, err
+	}
 	var balance int64
 	var granted bool
-	err = tx.QueryRow(ctx, `SELECT balance,granted FROM stars_balances WHERE user_id=$1 FOR UPDATE`,
-		form.BuyerUserID).Scan(&balance, &granted)
-	if errors.Is(err, pgx.ErrNoRows) || (err == nil && balance < form.AmountStars) {
-		return domain.PremiumPaymentForm{}, domain.PremiumEntitlement{}, domain.User{}, domain.StarsBalance{}, domain.ErrStarsInsufficient
-	}
-	if err != nil {
-		return domain.PremiumPaymentForm{}, domain.PremiumEntitlement{}, domain.User{}, domain.StarsBalance{}, fmt.Errorf("load premium buyer balance: %w", err)
-	}
 	var starsTransactionID int64
-	if err := tx.QueryRow(ctx, `UPDATE stars_balances SET balance=balance-$2,updated_at=now()
+	if buyerIsBot {
+		balance, err = debitBotStarsWallet(ctx, tx, form.BuyerUserID, form.AmountStars,
+			domain.StarsReasonBotSpend, domain.Peer{Type: domain.PeerTypeUser, ID: form.RecipientUserID}, req.Date)
+		if err != nil {
+			return domain.PremiumPaymentForm{}, domain.PremiumEntitlement{}, domain.User{}, domain.StarsBalance{}, err
+		}
+	} else {
+		err = tx.QueryRow(ctx, `SELECT balance,granted FROM stars_balances WHERE user_id=$1 FOR UPDATE`,
+			form.BuyerUserID).Scan(&balance, &granted)
+		if errors.Is(err, pgx.ErrNoRows) || (err == nil && balance < form.AmountStars) {
+			return domain.PremiumPaymentForm{}, domain.PremiumEntitlement{}, domain.User{}, domain.StarsBalance{}, domain.ErrStarsInsufficient
+		}
+		if err != nil {
+			return domain.PremiumPaymentForm{}, domain.PremiumEntitlement{}, domain.User{}, domain.StarsBalance{}, fmt.Errorf("load premium buyer balance: %w", err)
+		}
+		if err := tx.QueryRow(ctx, `UPDATE stars_balances SET balance=balance-$2,updated_at=now()
 WHERE user_id=$1 RETURNING balance`, form.BuyerUserID, form.AmountStars).Scan(&balance); err != nil {
-		return domain.PremiumPaymentForm{}, domain.PremiumEntitlement{}, domain.User{}, domain.StarsBalance{}, fmt.Errorf("debit premium stars: %w", err)
-	}
-	if err := tx.QueryRow(ctx, `INSERT INTO stars_transactions
+			return domain.PremiumPaymentForm{}, domain.PremiumEntitlement{}, domain.User{}, domain.StarsBalance{}, fmt.Errorf("debit premium stars: %w", err)
+		}
+		if err := tx.QueryRow(ctx, `INSERT INTO stars_transactions
 (user_id,peer_type,peer_id,amount,reason,title,description,date,premium_payment_intent_id,
 premium_recipient_user_id,premium_months)
 VALUES($1,'user',$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
-		form.BuyerUserID, s.botID, -form.AmountStars, string(domain.StarsReasonPremium),
-		"Telegram Premium", domain.PremiumPurchaseDescription(form.Kind, form.Months, form.RecipientUserID),
-		req.Date, intentID, form.RecipientUserID, form.Months).Scan(&starsTransactionID); err != nil {
-		return domain.PremiumPaymentForm{}, domain.PremiumEntitlement{}, domain.User{}, domain.StarsBalance{}, fmt.Errorf("insert premium stars transaction: %w", err)
+			form.BuyerUserID, s.botID, -form.AmountStars, string(domain.StarsReasonPremium),
+			"Telegram Premium", domain.PremiumPurchaseDescription(form.Kind, form.Months, form.RecipientUserID),
+			req.Date, intentID, form.RecipientUserID, form.Months).Scan(&starsTransactionID); err != nil {
+			return domain.PremiumPaymentForm{}, domain.PremiumEntitlement{}, domain.User{}, domain.StarsBalance{}, fmt.Errorf("insert premium stars transaction: %w", err)
+		}
 	}
 
 	startsAt := req.Date
@@ -354,7 +372,7 @@ VALUES($1,'user',$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
 (user_id,source,source_user_id,payment_intent_id,transaction_id,months,duration_days,starts_at,expires_at,status)
 VALUES($1,$2,$3,$4,$5,$6,$7,to_timestamp($8),to_timestamp($9),'active') RETURNING id`,
 		entitlement.UserID, string(entitlement.Source), entitlement.SourceUserID, intentID,
-		starsTransactionID, entitlement.Months, entitlement.DurationDays, startsAt, expiresAt).
+		nullableInt64(starsTransactionID), entitlement.Months, entitlement.DurationDays, startsAt, expiresAt).
 		Scan(&entitlement.ID); err != nil {
 		return domain.PremiumPaymentForm{}, domain.PremiumEntitlement{}, domain.User{}, domain.StarsBalance{}, fmt.Errorf("insert premium entitlement: %w", err)
 	}
@@ -365,7 +383,7 @@ WHERE id=$1`, form.RecipientUserID, expiresAt, req.Date); err != nil {
 	}
 	tag, err := tx.Exec(ctx, `UPDATE premium_payment_intents SET status='paid',paid_at=to_timestamp($2),
 stars_transaction_id=$3,updated_at=now() WHERE id=$1 AND status='pending'`,
-		intentID, req.Date, starsTransactionID)
+		intentID, req.Date, nullableInt64(starsTransactionID))
 	if err != nil {
 		return domain.PremiumPaymentForm{}, domain.PremiumEntitlement{}, domain.User{}, domain.StarsBalance{}, err
 	}
@@ -654,19 +672,31 @@ FROM premium_payment_intents WHERE id=$1 FOR UPDATE`, req.PaymentIntentID).
 		}
 		var balance int64
 		var granted bool
-		if err := tx.QueryRow(ctx, `INSERT INTO stars_balances(user_id,balance,updated_at)
+		buyerIsBot, err := premiumBuyerIsBot(ctx, tx, buyerID)
+		if err != nil {
+			return err
+		}
+		if buyerIsBot {
+			// A bot paid from its wallet, so the refund goes back there.
+			if balance, err = creditBotStarsWalletTx(ctx, tx, buyerID, amount, domain.StarsReasonPremium,
+				domain.Peer{Type: domain.PeerTypeUser, ID: recipientID}, req.Date); err != nil {
+				return err
+			}
+		} else if err := tx.QueryRow(ctx, `INSERT INTO stars_balances(user_id,balance,updated_at)
 VALUES($1,$2,now()) ON CONFLICT(user_id) DO UPDATE
 SET balance=stars_balances.balance+EXCLUDED.balance,updated_at=now()
 RETURNING balance,granted`, buyerID, amount).Scan(&balance, &granted); err != nil {
 			return err
 		}
-		var refundTransactionID int64
-		if err := tx.QueryRow(ctx, `INSERT INTO stars_transactions
+		if !buyerIsBot {
+			var refundTransactionID int64
+			if err := tx.QueryRow(ctx, `INSERT INTO stars_transactions
 (user_id,peer_type,peer_id,amount,reason,title,description,date,premium_recipient_user_id,premium_months)
 VALUES($1,'user',$2,$3,$4,'Telegram Premium refund',$5,$6,$7,$8) RETURNING id`,
-			buyerID, s.botID, amount, string(domain.StarsReasonPremium), req.Reason,
-			req.Date, recipientID, months).Scan(&refundTransactionID); err != nil {
-			return err
+				buyerID, s.botID, amount, string(domain.StarsReasonPremium), req.Reason,
+				req.Date, recipientID, months).Scan(&refundTransactionID); err != nil {
+				return err
+			}
 		}
 		if _, err := tx.Exec(ctx, `UPDATE premium_entitlements
 SET status='refunded',refunded_at=to_timestamp($2),reason=$3,updated_at=now()

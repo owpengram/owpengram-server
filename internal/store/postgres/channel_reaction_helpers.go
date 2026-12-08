@@ -216,6 +216,11 @@ ORDER BY channel_id ASC, message_id ASC, reaction_date DESC, reacted_user_id DES
 		recentRows.Close()
 	}
 
+	// 3) Paid reactions (Stars): total + viewer's own + top reactors, attached
+	// to Reactions.Paid (see channel_paid_reactions.go).
+	if err := populateChannelMessagesPaidReactions(ctx, db, viewerUserID, channelsByID, indexes, messages, pairChannels, pairMessages); err != nil {
+		return err
+	}
 	return nil
 }
 

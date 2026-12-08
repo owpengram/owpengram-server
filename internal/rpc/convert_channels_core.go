@@ -159,6 +159,11 @@ func tgChannelMessage(viewerUserID int64, m domain.ChannelMessage) tg.MessageCla
 	if m.PaidMessageStars > 0 {
 		msg.SetPaidMessageStars(m.PaidMessageStars)
 	}
+	// Layer 231 事实核查标签随消息下发；need_check 置位时只带 hash，
+	// 客户端滚动到该消息时用 messages.getFactCheck 懒加载结论文本。
+	if factCheck := tgFactCheck(m.FactCheck); factCheck != nil {
+		msg.SetFactcheck(*factCheck)
+	}
 	if m.Pinned {
 		msg.SetPinned(true)
 	}
@@ -656,6 +661,18 @@ func tgChannelFull(view domain.ChannelView, publicBaseURL ...string) *tg.Channel
 	}
 	if ch.ReactionPolicy.Limit > 0 {
 		full.SetReactionsLimit(ch.ReactionPolicy.Limit)
+	}
+	if ch.Broadcast && !ch.Megagroup {
+		// Android uses paid_media_allowed as the capability gate for showing
+		// the paid-reaction setting; paid_reactions_available below is the
+		// saved on/off state.
+		full.SetPaidMediaAllowed(true)
+	}
+	// paid_reactions_available reflects the saved chat policy, not mere
+	// broadcast capability: Android counts this flag as an extra available
+	// reaction in the settings row.
+	if ch.Broadcast && !ch.Megagroup && ch.ReactionPolicy.PaidEnabled {
+		full.SetPaidReactionsAvailable(true)
 	}
 	return full
 }

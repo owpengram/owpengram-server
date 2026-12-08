@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { withBase } from "../lib/base";
 import type { Navigate } from "../routing";
 
 export function AppLink({
@@ -17,7 +18,7 @@ export function AppLink({
   return (
     <a
       className={className}
-      href={href}
+      href={withBase(href)}
       title={title}
       onClick={(event) => {
         event.preventDefault();

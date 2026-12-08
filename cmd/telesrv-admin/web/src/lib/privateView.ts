@@ -1,4 +1,5 @@
 import { APIError, csrfToken } from "../api";
+import { withBase } from "./base";
 
 // Client for the private-content viewer (cmd/telesrv-admin/privateview.go).
 // Every call carries the view grant the password re-check returned; the grant
@@ -111,7 +112,7 @@ export function isViewLocked(err: unknown): boolean {
 }
 
 async function call<T>(url: string, grant: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(url, {
+  const response = await fetch(withBase(url), {
     credentials: "same-origin",
     cache: "no-store",
     ...init,
@@ -161,7 +162,7 @@ export const privateView = {
   channelComments: (channelID: number, postID: number, cursor: Cursor, grant: string) =>
     call<{ group_id: number; page: ChatPage }>(withCursor(`/api/private/channels/${channelID}/comments?post_id=${postID}`, cursor), grant),
   mediaURL: (key: string, grant: string, lottie = false) =>
-    `/api/private/media?key=${encodeURIComponent(key)}&grant=${encodeURIComponent(grant)}${lottie ? "&lottie=1" : ""}`
+    withBase(`/api/private/media?key=${encodeURIComponent(key)}&grant=${encodeURIComponent(grant)}${lottie ? "&lottie=1" : ""}`)
 };
 
 export function cursorAfter(page: ChatPage): Cursor {

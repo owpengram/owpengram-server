@@ -2,6 +2,9 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
 export default defineConfig({
+  // Relative asset URLs: one dist works at the root and under a path prefix
+  // (TELESRV_ADMIN_UI_BASE_PATH); the served <base href> anchors them.
+  base: "./",
   plugins: [react()],
   build: {
     outDir: "dist",

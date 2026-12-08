@@ -61,10 +61,55 @@ func ResolveWelcomeMessageTemplate(method LoginMethod, panelOverride, envDefault
 	return DefaultWelcomeMessagePhoneTemplate
 }
 
-// RenderWelcomeMessageTemplate substitutes the {{server_name}} placeholder
-// in template with the server's current effective display name. It is a
-// literal, single-placeholder replacement -- no templating engine, since
-// there's exactly one substitution to make.
-func RenderWelcomeMessageTemplate(template string) string {
-	return strings.ReplaceAll(template, "{{server_name}}", officialSystemDisplayName())
+// RenderWelcomeMessageTemplate fills the login-notice placeholders:
+// {{server_name}} (the server's current effective display name), {{name}},
+// {{device}}, {{os}}, {{app}}, {{ip}}, {{location}} and {{time}}. Every value
+// is optional and an unset one renders empty. The replacement is one pass, so
+// a client-supplied device string that itself contains "{{ip}}" is never
+// expanded again. Ported from gramsrv f4c9fd60.
+func RenderWelcomeMessageTemplate(template string, values ...WelcomeMessageValues) string {
+	var v WelcomeMessageValues
+	if len(values) > 0 {
+		v = values[0]
+	}
+	if strings.TrimSpace(v.ServerName) == "" {
+		v.ServerName = officialSystemDisplayName()
+	}
+	if v.Location == "" {
+		v.Location = v.IP
+	}
+	return strings.NewReplacer(
+		"{{server_name}}", v.ServerName,
+		"{{name}}", v.Name,
+		"{{device}}", v.Device,
+		"{{os}}", v.OS,
+		"{{app}}", v.App,
+		"{{ip}}", v.IP,
+		"{{location}}", v.Location,
+		"{{time}}", v.Time,
+	).Replace(template)
+}
+
+// WelcomeMessageValues are the per-login values a login-notice template may
+// use. Location falls back to the client IP when no resolved country/region is
+// supplied.
+type WelcomeMessageValues struct {
+	ServerName string
+	Name       string
+	Device     string
+	OS         string
+	App        string
+	IP         string
+	Location   string
+	Time       string
+}
+
+// LoginClientInfo is the per-login device metadata the auth service threads
+// into the login notice; it mirrors the wire fields of an Authorization.
+type LoginClientInfo struct {
+	Device   string
+	OS       string
+	App      string
+	IP       string
+	Location string
 }

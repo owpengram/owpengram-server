@@ -216,6 +216,10 @@ RETURNING balance, granted`, userID, amount).Scan(&out.Balance, &out.Granted); e
 // one that earned the flag in the first place) would look like a repeat
 // offender and get blocked forever, including from claiming again next
 // month on their own account. Only a real credit counts as evidence.
+//
+// The IP is compared through telesrv_ip_lock_key: the host for IPv4, the /56
+// network for IPv6, so rotating addresses inside one delegated IPv6 prefix
+// does not dodge the guard.
 func (s *StarsStore) DeviceFingerprintGranted(ctx context.Context, excludeUserID int64, deviceModel, systemVersion, platform, ip string, threshold int) (bool, error) {
 	if threshold < 1 {
 		threshold = 1
@@ -224,7 +228,8 @@ func (s *StarsStore) DeviceFingerprintGranted(ctx context.Context, excludeUserID
 	err := s.db.QueryRow(ctx, `
 SELECT COUNT(DISTINCT a.user_id) FROM authorizations a
 WHERE a.user_id <> $1
-  AND a.device_model = $2 AND a.system_version = $3 AND a.platform = $4 AND a.ip = $5
+  AND a.device_model = $2 AND a.system_version = $3 AND a.platform = $4
+  AND public.telesrv_ip_lock_key(a.ip) = public.telesrv_ip_lock_key($5)
   AND EXISTS (
     SELECT 1 FROM stars_transactions st
     WHERE st.user_id = a.user_id AND st.reason IN ('grant', 'monthly_claim')
@@ -331,6 +336,89 @@ func starsTransactionQueryParts(ownerColumn, amountColumn string, ownerID int64,
 }
 
 // insertStarsTxn writes one signed-amount transaction within a transaction.
+func chargePaidMessageStarsTx(ctx context.Context, tx pgx.Tx, senderUserID, recipientUserID, amount int64) (domain.PaidStarsCharge, error) {
+	if senderUserID == 0 || recipientUserID == 0 || senderUserID == recipientUserID || amount <= 0 {
+		return domain.PaidStarsCharge{}, domain.ErrStarsInvalidAmount
+	}
+	date := int(time.Now().Unix())
+	var balance int64
+	err := tx.QueryRow(ctx, `SELECT balance FROM stars_balances WHERE user_id = $1 FOR UPDATE`, senderUserID).Scan(&balance)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && balance < amount) {
+		return domain.PaidStarsCharge{}, domain.ErrStarsInsufficient
+	}
+	if err != nil {
+		return domain.PaidStarsCharge{}, fmt.Errorf("select stars balance for paid message: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `UPDATE stars_balances SET balance = balance - $2, updated_at = now() WHERE user_id = $1`, senderUserID, amount); err != nil {
+		return domain.PaidStarsCharge{}, fmt.Errorf("debit stars balance for paid message: %w", err)
+	}
+	if err := insertStarsTxn(ctx, tx, senderUserID, -amount, domain.StarsReasonPaidMessage, domain.Peer{Type: domain.PeerTypeUser, ID: recipientUserID}, date, "Paid message", ""); err != nil {
+		return domain.PaidStarsCharge{}, err
+	}
+	credited := amount * paidMessageChannelCommissionPermille / 1000
+	var recipientBalance int64
+	if err := tx.QueryRow(ctx, `
+INSERT INTO stars_balances (user_id, balance, updated_at) VALUES ($1, $2, now())
+ON CONFLICT (user_id) DO UPDATE SET balance = stars_balances.balance + EXCLUDED.balance, updated_at = now()
+RETURNING balance`, recipientUserID, credited).Scan(&recipientBalance); err != nil {
+		return domain.PaidStarsCharge{}, fmt.Errorf("credit stars balance for paid message: %w", err)
+	}
+	if credited > 0 {
+		if err := insertStarsTxn(ctx, tx, recipientUserID, credited, domain.StarsReasonPaidMessage, domain.Peer{Type: domain.PeerTypeUser, ID: senderUserID}, date, "Paid message", ""); err != nil {
+			return domain.PaidStarsCharge{}, err
+		}
+	}
+	return domain.PaidStarsCharge{Amount: amount, SenderBalance: balance - amount, RecipientBalance: recipientBalance}, nil
+}
+
+// CountCreditAllUsers see store.StarsAirdropStore.
+func (s *StarsStore) CountCreditAllUsers(ctx context.Context) (int64, error) {
+	var count int64
+	if err := s.db.QueryRow(ctx, `
+SELECT count(*) FROM users
+WHERE is_bot = false AND deleted_at IS NULL AND id <> ALL($1::bigint[])`, domain.SystemUserIDs()).Scan(&count); err != nil {
+		return 0, fmt.Errorf("count stars credit-all users: %w", err)
+	}
+	return count, nil
+}
+
+// CreditAll see store.StarsAirdropStore. Ported from gramsrv a808e55e, except
+// that granted is not forced to true: a bulk credit is a gift, not the
+// starting grant, so new accounts keep receiving theirs.
+func (s *StarsStore) CreditAll(ctx context.Context, amount int64, reason domain.StarsTransactionReason, date int, title, desc string) (int64, error) {
+	if amount <= 0 {
+		return 0, domain.ErrStarsInvalidAmount
+	}
+	var affected int64
+	err := withTx(ctx, s.db, "credit all stars", func(tx pgx.Tx) error {
+		if err := tx.QueryRow(ctx, `
+WITH credited AS (
+	INSERT INTO stars_balances (user_id, balance, updated_at)
+	SELECT id, $1::bigint, now()
+	FROM users
+	WHERE is_bot = false AND deleted_at IS NULL AND id <> ALL($2::bigint[])
+	ON CONFLICT (user_id) DO UPDATE SET
+		balance = stars_balances.balance + EXCLUDED.balance,
+		updated_at = now()
+	RETURNING user_id
+),
+ledger AS (
+	INSERT INTO stars_transactions (user_id, peer_type, peer_id, amount, reason, title, description, date)
+	SELECT user_id, '', 0, $1::bigint, $3::text, $4::text, $5::text, $6::int
+	FROM credited
+	RETURNING 1
+)
+SELECT count(*) FROM ledger`, amount, domain.SystemUserIDs(), string(reason), title, desc, date).Scan(&affected); err != nil {
+			return fmt.Errorf("credit all stars: %w", err)
+		}
+		return nil
+	})
+	if err != nil {
+		return 0, err
+	}
+	return affected, nil
+}
+
 func insertStarsTxn(ctx context.Context, tx pgx.Tx, userID, amount int64, reason domain.StarsTransactionReason, peer domain.Peer, date int, title, desc string) error {
 	if _, err := tx.Exec(ctx, `
 INSERT INTO stars_transactions (user_id, peer_type, peer_id, amount, reason, title, description, date)

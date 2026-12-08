@@ -152,6 +152,7 @@ type AccountSetting struct {
 	DisallowUniqueStargifts          bool
 	DisallowPremiumGifts             bool
 	DisallowStargiftsFromChannels    bool
+	AuthorizationTtlDays             int32
 }
 
 type AccountTmpPassword struct {
@@ -530,6 +531,21 @@ type BotVerifierSetting struct {
 	CreatedAt                  pgtype.Timestamptz
 	UpdatedAt                  pgtype.Timestamptz
 	Version                    int64
+}
+
+type BotWidget struct {
+	WidgetID       int64
+	BotUserID      int64
+	Html           string
+	Payload        []byte
+	Width          int32
+	Height         int32
+	AllowQueries   bool
+	PublicData     string
+	PublicDataHash int64
+	CacheTime      int32
+	CreatedAt      pgtype.Timestamptz
+	UpdatedAt      pgtype.Timestamptz
 }
 
 type Broadcast struct {
@@ -1316,6 +1332,70 @@ type Document struct {
 	Category      int16
 }
 
+type DonationAddress struct {
+	UserID          int64
+	DerivationIndex int64
+	Address         string
+	CreatedAt       pgtype.Timestamptz
+}
+
+type DonationChain struct {
+	ChainKey              string
+	Name                  string
+	ChainID               int64
+	RpcUrl                string
+	WsUrl                 string
+	NativeSymbol          string
+	NativeDecimals        int32
+	ConfirmationsRequired int32
+	PriceFeedAddress      string
+	ManualUsdRateMicros   int64
+	Enabled               bool
+	CreatedAt             pgtype.Timestamptz
+	UpdatedAt             pgtype.Timestamptz
+	ExplorerUrl           string
+	PriceSource           string
+	PriceSourceID         string
+	PriceUpdatedAt        pgtype.Timestamptz
+}
+
+type DonationChainCursor struct {
+	ChainKey         string
+	LastScannedBlock int64
+	UpdatedAt        pgtype.Timestamptz
+}
+
+type DonationDeposit struct {
+	ID             int64
+	UserID         int64
+	ChainKey       string
+	TokenSymbol    string
+	TxHash         string
+	LogIndex       int32
+	BlockNumber    int64
+	AmountRaw      pgtype.Numeric
+	UsdValueMicros int64
+	StarsCredited  int64
+	Status         string
+	Confirmations  int32
+	DetectedAt     pgtype.Timestamptz
+	CreditedAt     pgtype.Timestamptz
+}
+
+type DonationToken struct {
+	ChainKey        string
+	Symbol          string
+	ContractAddress string
+	Decimals        int32
+}
+
+type DonationWallet struct {
+	ID            int16
+	EncryptedSeed []byte
+	Nonce         []byte
+	CreatedAt     pgtype.Timestamptz
+}
+
 type EncryptedFile struct {
 	ID             int64
 	AccessHash     int64
@@ -1396,6 +1476,20 @@ type GifCatalog struct {
 	UpdatedAt      pgtype.Timestamptz
 	SourceFilename string
 	Category       string
+}
+
+type GiftPack struct {
+	PackID      string
+	Name        string
+	Author      string
+	Description string
+	FileName    string
+	GiftCount   int32
+	SizeBytes   int32
+	Manifest    []byte
+	Archive     []byte
+	UploadedBy  string
+	UploadedAt  pgtype.Timestamptz
 }
 
 type GroupCall struct {
@@ -1574,6 +1668,7 @@ type MessageBox struct {
 	Effect               int64
 	HideEdited           bool
 	ReplyExternal        []byte
+	PaidMessageStars     int64
 }
 
 type MessageBoxMedium struct {
@@ -1730,6 +1825,13 @@ type PasskeyCredential struct {
 	LastUsedAt   pgtype.Timestamptz
 }
 
+type PeerMainTab struct {
+	PeerType  string
+	PeerID    int64
+	Tab       string
+	UpdatedAt pgtype.Timestamptz
+}
+
 type PeerStarGift struct {
 	ID                       int64
 	OwnerPeerID              int64
@@ -1758,6 +1860,8 @@ type PeerStarGift struct {
 	CanResellAt              int32
 	DropOriginalDetailsStars int64
 	CanCraftAt               int32
+	MessageEntities          []byte
+	PaidStars                int64
 }
 
 type PeerTranslationSetting struct {
@@ -1819,6 +1923,61 @@ type PollVote struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type PremiumEntitlement struct {
+	ID              int64
+	UserID          int64
+	Source          string
+	SourceUserID    int64
+	PaymentIntentID *int64
+	TransactionID   *int64
+	Months          int32
+	DurationDays    int32
+	StartsAt        pgtype.Timestamptz
+	ExpiresAt       pgtype.Timestamptz
+	Status          string
+	CommandKey      string
+	RevokedAt       pgtype.Timestamptz
+	RefundedAt      pgtype.Timestamptz
+	Reason          string
+	CreatedAt       pgtype.Timestamptz
+	UpdatedAt       pgtype.Timestamptz
+}
+
+type PremiumPaymentIntent struct {
+	ID                 int64
+	FormID             int64
+	IdempotencyKey     string
+	BuyerUserID        int64
+	PurchaseKind       string
+	RecipientUserID    int64
+	Months             int32
+	DurationDays       int32
+	AmountStars        int64
+	PlanVersion        int64
+	GiftMessage        string
+	GiftEntities       []byte
+	Status             string
+	IssuedAt           pgtype.Timestamptz
+	ExpiresAt          pgtype.Timestamptz
+	PaidAt             pgtype.Timestamptz
+	RefundedAt         pgtype.Timestamptz
+	StarsTransactionID *int64
+	CreatedAt          pgtype.Timestamptz
+	UpdatedAt          pgtype.Timestamptz
+}
+
+type PremiumPlan struct {
+	Months       int32
+	DurationDays int32
+	AmountStars  int64
+	Enabled      bool
+	SortOrder    int32
+	Label        string
+	ManagedBy    string
+	Version      int64
+	UpdatedAt    pgtype.Timestamptz
+}
+
 type PrivateMediaCategoryCount struct {
 	OwnerUserID int64
 	PeerID      int64
@@ -1872,6 +2031,7 @@ type PrivateMessage struct {
 	SenderDeleteDate       int32
 	SenderDeleteMessageIds []byte
 	ReplyExternal          []byte
+	PaidMessageStars       int64
 }
 
 type PrivateMessageReaction struct {
@@ -2007,6 +2167,7 @@ type ScheduledMessage struct {
 	LastError            string
 	CreatedAt            int32
 	UpdatedAt            int32
+	PaidStars            int64
 }
 
 type SecretChat struct {
@@ -2040,6 +2201,44 @@ type SeedState struct {
 	Key         string
 	ContentHash string
 	UpdatedAt   pgtype.Timestamptz
+}
+
+type ServerStatsActiveClient struct {
+	Day    pgtype.Date
+	UserID int64
+	Client string
+	Os     string
+}
+
+type ServerStatsActiveUser struct {
+	Day    pgtype.Date
+	UserID int64
+}
+
+type ServerStatsDaily struct {
+	Day             pgtype.Date
+	PeakOnline      *int32
+	PeakOnlineAt    pgtype.Timestamptz
+	ActiveUsers     *int32
+	NewAccounts     int32
+	NewBots         int32
+	NewGroups       int32
+	NewChannels     int32
+	PrivateMessages int32
+	GroupMessages   int32
+	ChannelPosts    int32
+	Photos          int32
+	Documents       int32
+	MediaBytes      int64
+	Calls           *int32
+	CallsAnswered   *int32
+	GroupCalls      int32
+	UpdatedAt       pgtype.Timestamptz
+}
+
+type ServerStatsOnlineSample struct {
+	SampledAt pgtype.Timestamptz
+	Online    int32
 }
 
 type SponsoredMessageImpression struct {
@@ -2191,6 +2390,8 @@ type StarGiftCatalogRevision struct {
 	BackgroundCenterColor *int32
 	BackgroundEdgeColor   *int32
 	BackgroundTextColor   *int32
+	AuctionRoundDuration  int32
+	SupportOnly           bool
 }
 
 // Purchase-time snapshot of per-admin channel gift notification intents; delivery uses deterministic private-message replay.
@@ -2358,6 +2559,7 @@ type StarGiftListing struct {
 	ListedAt       int32
 	UpdatedAt      int32
 	Version        int64
+	Suspended      bool
 }
 
 type StarGiftNotificationSetting struct {
@@ -2442,6 +2644,7 @@ type StarGiftPurchaseCommand struct {
 	ChargeStars       int64
 	BalanceAfter      int64
 	CreatedAt         int32
+	IncludeUpgrade    bool
 }
 
 type StarGiftPurchaseForm struct {
@@ -2457,6 +2660,7 @@ type StarGiftPurchaseForm struct {
 	ChargeStars       int64
 	IssuedAt          int32
 	ExpiresAt         int32
+	MessageEntities   []byte
 }
 
 type StarGiftSale struct {
@@ -2560,6 +2764,11 @@ type StarsGiveaway struct {
 	CreatedAt       int32
 }
 
+type StarsMonthlyClaim struct {
+	UserID    int64
+	ClaimedAt pgtype.Timestamptz
+}
+
 type StarsPurchaseCommand struct {
 	BuyerUserID        int64
 	FormID             int64
@@ -2593,15 +2802,18 @@ type StarsPurchaseForm struct {
 }
 
 type StarsTransaction struct {
-	ID          int64
-	UserID      int64
-	PeerType    string
-	PeerID      int64
-	Amount      int64
-	Reason      string
-	Title       string
-	Description string
-	Date        int32
+	ID                     int64
+	UserID                 int64
+	PeerType               string
+	PeerID                 int64
+	Amount                 int64
+	Reason                 string
+	Title                  string
+	Description            string
+	Date                   int32
+	PremiumPaymentIntentID *int64
+	PremiumRecipientUserID *int64
+	PremiumMonths          *int32
 }
 
 type StickerSet struct {
@@ -2975,6 +3187,8 @@ type User struct {
 	LinkedCommunityID             int64
 	Scam                          bool
 	Fake                          bool
+	PremiumUpdatedAt              pgtype.Timestamptz
+	ColorCollectible              []byte
 }
 
 type UserBusinessProfile struct {

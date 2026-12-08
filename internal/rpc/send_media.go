@@ -49,6 +49,10 @@ type outgoingSend struct {
 	// 频道侧忽略（官方群/频道不渲染特效）。
 	effect         int64
 	allowPaidStars int64
+	paidStars      int64
+	// paidStarsReady means a batch caller already gated paidStars for every item,
+	// so the per-message price is not read again.
+	paidStarsReady bool
 }
 
 // sendOutgoing 把一条出站消息落地到私聊或频道，返回 *tg.Updates、是否重复、错误。
@@ -128,8 +132,12 @@ func (r *Router) sendOutgoing(ctx context.Context, userID int64, peer domain.Pee
 	if r.deps.Messages == nil {
 		return nil, false, peerIDInvalidErr()
 	}
-	if err := r.ensurePrivateContactAllowed(ctx, userID, peer.ID, p.allowPaidStars, 1); err != nil {
-		return nil, false, err
+	if !p.paidStarsReady {
+		charged, err := r.privatePaidStarsCharge(ctx, userID, peer.ID, p.allowPaidStars, 1)
+		if err != nil {
+			return nil, false, err
+		}
+		p.paidStars = charged
 	}
 	if err := r.ensureVoiceMessagesAllowed(ctx, userID, peer, p.media != nil && p.media.HasUnreadPayload()); err != nil {
 		return nil, false, err
@@ -190,6 +198,7 @@ func (r *Router) sendOutgoing(ctx context.Context, userID int64, peer domain.Pee
 		ViaBotID:               p.viaBotID,
 		GroupedID:              p.groupedID,
 		Effect:                 p.effect,
+		PaidStars:              p.paidStars,
 	})
 	if err != nil {
 		fields := append(r.contextLogFields(ctx),
@@ -221,7 +230,12 @@ func (r *Router) sendOutgoing(ctx context.Context, userID int64, peer domain.Pee
 		r.maybeEnqueueWebPageResolve(userID, peer, res.SenderMessage.ID, res.SenderMessage.Media)
 		r.enqueueBotAPIPrivateMessageUpdateAsync(ctx, res)
 	}
-	return tgPrivateSendResultUpdates(res, p.randomID, true, users, chats), res.Duplicate, nil
+	out := tgPrivateSendResultUpdates(res, p.randomID, true, users, chats)
+	if !res.Duplicate && res.PaidStars != nil {
+		out.Updates = append(out.Updates, &tg.UpdateStarsBalance{Balance: &tg.StarsAmount{Amount: res.PaidStars.SenderBalance}})
+		r.pushUserUpdates(ctx, peer.ID, &tg.Updates{Updates: []tg.UpdateClass{&tg.UpdateStarsBalance{Balance: &tg.StarsAmount{Amount: res.PaidStars.RecipientBalance}}}})
+	}
+	return out, res.Duplicate, nil
 }
 
 // onMessagesUploadMedia 解析 InputMedia（上传或引用），返回可复用的 tg.MessageMedia。
@@ -543,12 +557,22 @@ func (r *Router) onMessagesSendMultiMedia(ctx context.Context, req *tg.MessagesS
 	if err != nil {
 		return nil, err
 	}
+	scheduled := req.ScheduleDate != 0 && !scheduleDateIsImmediate(req.ScheduleDate, int(r.clock.Now().Unix()))
+	var albumPaidStars int64
 	if peer.Type == domain.PeerTypeUser {
 		if req.AllowPaidFloodskip {
 			return nil, paymentUnsupportedErr()
 		}
-		if err := r.ensurePrivateContactAllowed(ctx, userID, peer.ID, req.AllowPaidStars, absentCount); err != nil {
+		// Gate the album once and charge every item this price: reading the price
+		// again per item could exceed the allowance if the recipient raises it mid-album.
+		albumPaidStars, err = r.privatePaidStarsCharge(ctx, userID, peer.ID, req.AllowPaidStars, absentCount)
+		if err != nil {
 			return nil, err
+		}
+		if !scheduled {
+			if err := r.ensurePaidStarsBalance(ctx, userID, albumPaidStars, absentCount); err != nil {
+				return nil, err
+			}
 		}
 	}
 	pendingMedia := make([]tg.InputMediaClass, 0, absentCount)
@@ -612,10 +636,12 @@ func (r *Router) onMessagesSendMultiMedia(ctx context.Context, req *tg.MessagesS
 			clearDraft:             clearDraftPending,
 			groupedID:              groupedID,
 			allowPaidStars:         req.AllowPaidStars,
+			paidStars:              albumPaidStars,
+			paidStarsReady:         peer.Type == domain.PeerTypeUser,
 		}
 		var result tg.UpdatesClass
 		duplicate := false
-		if req.ScheduleDate != 0 && !scheduleDateIsImmediate(req.ScheduleDate, int(r.clock.Now().Unix())) {
+		if scheduled {
 			result, err = r.scheduleOutgoing(ctx, userID, peer, p, req.ScheduleDate, 0)
 		} else {
 			result, duplicate, err = r.sendOutgoing(ctx, userID, peer, p)
@@ -900,6 +926,10 @@ func (r *Router) resolveInputMedia(ctx context.Context, userID int64, input tg.I
 		return &domain.MessageMedia{Kind: domain.MessageMediaKindTodo, Todo: todo}, nil
 	case *tg.InputMediaStory:
 		return r.domainMessageStoryFromInput(ctx, userID, in)
+	case *tg.InputMediaWidget:
+		return r.domainWidgetFromInline(ctx, userID, in)
+	case *tg.InputMediaWidgetID:
+		return r.domainWidgetFromID(ctx, userID, in)
 	default:
 		// poll（独立链路见 messages_polls.go）/ geoLive / todo / game / invoice /
 		// paid media / external 等未接入；范围与 stub 决策见 docs/compatibility-matrix.md。

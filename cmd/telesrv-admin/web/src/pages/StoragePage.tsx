@@ -8,6 +8,7 @@ import { ActionButton } from "../components/ActionButton";
 import { Avatar } from "../components/Avatar";
 import { DataTable, type Column, type SortState } from "../components/DataTable";
 import { StorageSettings, isStorageGroup } from "../components/StorageSettings";
+import { StorageObjectsTab } from "./StorageObjectsTab";
 import { Alert, LoadingSurface, Metric, PageFrame } from "../components/ui";
 import { displayUsername, formatBytes, formatQuantity } from "../lib/format";
 import { useDebounced } from "../lib/useDebounced";
@@ -200,18 +201,21 @@ function StorageOverviewTab({ navigate }: { navigate: Navigate }) {
 }
 
 export function StoragePage({ navigate }: { navigate: Navigate }) {
-  const [tab, setTab] = useState<"overview" | "limits">("overview");
+  const [tab, setTab] = useState<"overview" | "objects" | "limits">("overview");
   return (
     <PageFrame title={"Storage"}>
       <div className="tab-bar" role="tablist" aria-label={"Storage sections"}>
         <button className={`tab-btn ${tab === "overview" ? "active" : ""}`} type="button" role="tab" aria-selected={tab === "overview"} onClick={() => setTab("overview")}>
           {"Usage"}
         </button>
+        <button className={`tab-btn ${tab === "objects" ? "active" : ""}`} type="button" role="tab" aria-selected={tab === "objects"} onClick={() => setTab("objects")}>
+          {"Objects"}
+        </button>
         <button className={`tab-btn ${tab === "limits" ? "active" : ""}`} type="button" role="tab" aria-selected={tab === "limits"} onClick={() => setTab("limits")}>
           {"Limits and retention"}
         </button>
       </div>
-      {tab === "overview" ? <StorageOverviewTab navigate={navigate} /> : <LimitsRetentionSection />}
+      {tab === "overview" ? <StorageOverviewTab navigate={navigate} /> : tab === "objects" ? <StorageObjectsTab /> : <LimitsRetentionSection />}
     </PageFrame>
   );
 }

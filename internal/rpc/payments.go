@@ -24,6 +24,9 @@ func (r *Router) registerPayments(d *tlprofile.Dispatcher) {
 	registerRPC[*tg.PaymentsCanPurchaseStoreRequest](d, tlprofile.SemanticMethodPaymentsCanPurchaseStore, func(ctx context.Context, req *tg.PaymentsCanPurchaseStoreRequest) (any, error) {
 		return r.onPaymentsCanPurchaseStore(ctx, req)
 	})
+	registerRPC[*tg.PaymentsGetBankCardDataRequest](d, tlprofile.SemanticMethodPaymentsGetBankCardData, func(ctx context.Context, req *tg.PaymentsGetBankCardDataRequest) (any, error) {
+		return bankCardData(req.Number)
+	})
 	registerRPC[*tg.PaymentsAssignPlayMarketTransactionRequest](d, tlprofile.SemanticMethodPaymentsAssignPlayMarketTransaction, func(ctx context.Context, req *tg.PaymentsAssignPlayMarketTransactionRequest) (any, error) {
 		return r.onPaymentsAssignPlayMarketTransaction(ctx, req)
 	})
@@ -35,6 +38,11 @@ func (r *Router) registerPayments(d *tlprofile.Dispatcher) {
 	})
 	registerRPC[*tg.PaymentsSendStarsFormRequest](d, tlprofile.SemanticMethodPaymentsSendStarsForm, func(ctx context.Context, req *tg.PaymentsSendStarsFormRequest) (any, error) {
 		return r.onPaymentsSendStarsForm(ctx, req)
+	})
+	// payments.sendPaymentForm is served only for a bot's XTR invoice; every
+	// other (fiat) checkout keeps answering NOT_IMPLEMENTED.
+	registerRPC[*tg.PaymentsSendPaymentFormRequest](d, tlprofile.SemanticMethodPaymentsSendPaymentForm, func(ctx context.Context, req *tg.PaymentsSendPaymentFormRequest) (any, error) {
+		return r.onPaymentsSendBotInvoicePaymentForm(ctx, req)
 	})
 	registerRPC[*tg.PaymentsGetStarsStatusRequest](d, tlprofile.SemanticMethodPaymentsGetStarsStatus, func(ctx context.Context, layerRequest *tg.PaymentsGetStarsStatusRequest) (any, error) {
 		return r.onPaymentsGetStarsStatus(ctx, layerRequest)
@@ -126,6 +134,9 @@ func (r *Router) registerStarGiftLifecycle(d *tlprofile.Dispatcher) {
 	registerRPC[*tg.PaymentsGetStarGiftWithdrawalURLLegacyRequest](d, tlprofile.SemanticMethodPaymentsGetStarGiftWithdrawalURLLegacy, func(ctx context.Context, req *tg.PaymentsGetStarGiftWithdrawalURLLegacyRequest) (any, error) {
 		return r.onPaymentsGetStarGiftWithdrawalURLLegacy(ctx, req)
 	})
+	registerRPC[*tg.PaymentsDeleteStarGiftRequest](d, tlprofile.SemanticMethodPaymentsDeleteStarGift, func(ctx context.Context, req *tg.PaymentsDeleteStarGiftRequest) (any, error) {
+		return r.onPaymentsDeleteStarGift(ctx, req)
+	})
 	registerRPC[*tg.PaymentsSendStarGiftOfferRequest](d, tlprofile.SemanticMethodPaymentsSendStarGiftOffer, func(ctx context.Context, req *tg.PaymentsSendStarGiftOfferRequest) (any, error) {
 		return r.onPaymentsSendStarGiftOffer(ctx, req)
 	})
@@ -183,8 +194,9 @@ func (r *Router) onPaymentsAssignPlayMarketTransaction(ctx context.Context, _ *t
 }
 
 // onPaymentsGetStarsRevenueStats: telesrv has no channel Star Gift economy, so
-// every peer gets the same zero-balance compatibility response (no channel
-// ledger branch left to read from).
+// a channel or personal peer gets the zero-balance compatibility response. A
+// bot peer owned by the viewer reports the bot Stars wallet (XTR invoice
+// proceeds).
 func (r *Router) onPaymentsGetStarsRevenueStats(ctx context.Context, req *tg.PaymentsGetStarsRevenueStatsRequest) (*tg.PaymentsStarsRevenueStats, error) {
 	userID, _, err := r.currentUserID(ctx)
 	if err != nil {
@@ -193,16 +205,37 @@ func (r *Router) onPaymentsGetStarsRevenueStats(ctx context.Context, req *tg.Pay
 	if req == nil {
 		return nil, peerIDInvalidErr()
 	}
-	if _, err := r.checkedDomainPeerFromInputPeer(ctx, userID, req.Peer); err != nil {
+	owner, err := r.checkedDomainPeerFromInputPeer(ctx, userID, req.Peer)
+	if err != nil {
 		return nil, err
 	}
-	return tdesktop.StarsRevenueStats(req.GetTon()), nil
+	ton := req.GetTon()
+	// The bot wallet is XTR-only: there is no TON variant of bot invoice
+	// proceeds, so a ton=true request keeps the bounded stub.
+	if !ton && owner.Type == domain.PeerTypeUser {
+		botID, createdAt, ok, err := r.botStarsWalletOwner(ctx, userID, req.Peer)
+		if err != nil {
+			return nil, err
+		}
+		if ok {
+			return r.botStarsRevenueStats(ctx, userID, botID, createdAt, ton)
+		}
+	}
+	return tdesktop.StarsRevenueStats(ton), nil
 }
 
 // onPaymentsGetStarsStatus resolves the caller's own Stars balance from the
 // real ledger. A channel-owned or TON peer falls back to the fixed
 // zero-balance response -- neither ledger exists yet.
 func (r *Router) onPaymentsGetStarsStatus(ctx context.Context, req *tg.PaymentsGetStarsStatusRequest) (*tg.PaymentsStarsStatus, error) {
+	// A bot wallet is addressed by the bot peer, which the personal ledger
+	// owner check rejects. TDesktop reaches the bot earn screen through this
+	// method and hides the balance section while it reads zero.
+	if req != nil {
+		if status, handled, err := r.botStarsWalletStatus(ctx, req); handled {
+			return status, err
+		}
+	}
 	userID, owner, err := r.starsLedgerOwnerForPeer(ctx, req.GetPeer())
 	if err != nil {
 		return nil, err
@@ -251,6 +284,13 @@ func (r *Router) onPaymentsGetStarsSubscriptions(ctx context.Context, req *tg.Pa
 // omit next_offset (flag unset), or DrKLO paginates forever. A channel-owned
 // or TON peer falls back to the fixed zero-balance, empty-history response.
 func (r *Router) onPaymentsGetStarsTransactions(ctx context.Context, req *tg.PaymentsGetStarsTransactionsRequest) (*tg.PaymentsStarsStatus, error) {
+	// Bot wallet history is addressed by the bot peer itself; resolve it
+	// before the personal ledger owner check, which rejects foreign users.
+	if req != nil {
+		if status, handled, err := r.botStarsWalletTransactions(ctx, req); handled {
+			return status, err
+		}
+	}
 	var peer tg.InputPeerClass
 	if req != nil {
 		peer = req.Peer

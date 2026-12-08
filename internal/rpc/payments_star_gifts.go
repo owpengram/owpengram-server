@@ -376,7 +376,26 @@ func (r *Router) onPaymentsGetPaymentForm(ctx context.Context, req *tg.PaymentsG
 	}
 
 	switch inv := req.Invoice.(type) {
-	case *tg.InputInvoicePremiumGiftStars, *tg.InputInvoicePremiumGiftCode, *tg.InputInvoiceMessage:
+	case *tg.InputInvoiceMessage:
+		// A bot's own invoice wins over the Premium path: the premium handler
+		// only accepts the built-in Premium bot, so a third-party bot invoice
+		// would otherwise be rejected as an unknown invoice.
+		if form, err := r.botInvoicePaymentForm(ctx, userID, inv.Peer, inv.MsgID); err == nil {
+			return form, nil
+		} else if !isInvoiceLookupMiss(err) {
+			// Logged as well, so a failure here is distinguishable from the
+			// miss path above when reading the server log.
+			if r.log != nil {
+				r.log.Warn("bot invoice form error",
+					zap.Int64("viewer_id", userID),
+					zap.Int("msg_id", inv.MsgID),
+					zap.Error(err),
+				)
+			}
+			return nil, err
+		}
+		return r.premiumPaymentForm(ctx, userID, inv)
+	case *tg.InputInvoicePremiumGiftStars, *tg.InputInvoicePremiumGiftCode:
 		return r.premiumPaymentForm(ctx, userID, inv)
 	case *tg.InputInvoiceStars:
 		if inv != nil {
@@ -444,7 +463,7 @@ func (r *Router) onPaymentsGetPaymentForm(ctx context.Context, req *tg.PaymentsG
 	}
 	upgradeStars := int64(0)
 	if inv.IncludeUpgrade {
-		if gift.UpgradeStars <= 0 || gift.UpgradeIssued >= gift.UpgradeTotal {
+		if gift.UpgradeStars < 0 || gift.UpgradeIssued >= gift.UpgradeTotal {
 			return nil, starGiftInvalidErr()
 		}
 		upgradeStars = gift.UpgradeStars
@@ -574,8 +593,23 @@ func (r *Router) onPaymentsSendStarsForm(ctx context.Context, req *tg.PaymentsSe
 		return nil, internalErr()
 	}
 
+	if msgInv, ok := req.Invoice.(*tg.InputInvoiceMessage); ok {
+		// A bot invoice is settled here too, not only over sendPaymentForm:
+		// TDesktop pays a stars invoice with sendStarsForm, so routing this
+		// straight to the Premium handler answered INVOICE_INVALID for every
+		// bot invoice. A miss falls through so Premium invoices still work.
+		res, handled, err := r.botInvoiceSettle(ctx, userID, &tg.PaymentsSendPaymentFormRequest{
+			FormID:  req.FormID,
+			Invoice: msgInv,
+		}, msgInv)
+		if handled {
+			return res, err
+		}
+		return r.sendPremiumStarsForm(ctx, userID, req.FormID, msgInv)
+	}
+
 	switch inv := req.Invoice.(type) {
-	case *tg.InputInvoicePremiumGiftStars, *tg.InputInvoiceMessage:
+	case *tg.InputInvoicePremiumGiftStars:
 		return r.sendPremiumStarsForm(ctx, userID, req.FormID, inv)
 	case *tg.InputInvoiceStars:
 		if inv != nil {
@@ -640,7 +674,7 @@ func (r *Router) onPaymentsSendStarsForm(ctx context.Context, req *tg.PaymentsSe
 	}
 	upgradeStars := int64(0)
 	if inv.IncludeUpgrade {
-		if gift.UpgradeStars <= 0 || gift.UpgradeIssued >= gift.UpgradeTotal {
+		if gift.UpgradeStars < 0 || gift.UpgradeIssued >= gift.UpgradeTotal {
 			return nil, starGiftInvalidErr()
 		}
 		upgradeStars = gift.UpgradeStars
@@ -707,6 +741,14 @@ func (r *Router) onPaymentsSendPaymentForm(ctx context.Context, req *tg.Payments
 	userID, _, err := r.currentUserID(ctx)
 	if err != nil {
 		return nil, internalErr()
+	}
+	// A bot invoice is settled for real Stars, so it is handled before the
+	// dev-payment gates below: those require form-bound credentials, which an
+	// XTR purchase never carries.
+	if inv, ok := req.Invoice.(*tg.InputInvoiceMessage); ok {
+		if result, settled, err := r.botInvoiceSettle(ctx, userID, req, inv); settled {
+			return result, err
+		}
 	}
 	if !validDevStarsPaymentCredentials(req.Credentials, req.FormID) {
 		return nil, tgerr.New(400, "PAYMENT_CREDENTIALS_INVALID")
@@ -996,7 +1038,7 @@ func (r *Router) sendStarGiftToChannel(ctx context.Context, senderID, channelID 
 			FromUserID:        senderID,
 			NameHidden:        hideName,
 			Saved:             true,
-			CanUpgrade:        gift.UpgradeStars > 0,
+			CanUpgrade:        gift.UpgradeStars >= 0 && gift.UpgradeIssued < gift.UpgradeTotal,
 			PrepaidUpgrade:    prepaidUpgradeStars > 0,
 			UpgradePriceStars: gift.UpgradeStars,
 			UpgradeStars:      prepaidUpgradeStars,
@@ -1059,7 +1101,7 @@ func (r *Router) deliverStarGift(ctx context.Context, senderID, recipientID int6
 				PeerUserID:         recipientID,
 				NameHidden:         hideName,
 				Saved:              true,
-				CanUpgrade:         gift.UpgradeStars > 0,
+				CanUpgrade:         gift.UpgradeStars >= 0 && gift.UpgradeIssued < gift.UpgradeTotal,
 				PrepaidUpgrade:     prepaidUpgradeStars > 0,
 				PrepaidUpgradeHash: prepaidUpgradeHash,
 				UpgradePriceStars:  gift.UpgradeStars,
@@ -1462,8 +1504,10 @@ func (r *Router) tgSavedStarGiftsResponse(ctx context.Context, viewerUserID int6
 			}
 		}
 	}
+	uniques := make(map[int64]domain.UniqueStarGift)
 	if len(uniqueIDs) > 0 {
-		uniques, err := r.deps.Gifts.UniqueByIDs(ctx, uniqueIDs)
+		var err error
+		uniques, err = r.deps.Gifts.UniqueByIDs(ctx, uniqueIDs)
 		if err != nil {
 			return nil, err
 		}
@@ -1483,6 +1527,29 @@ func (r *Router) tgSavedStarGiftsResponse(ctx context.Context, viewerUserID int6
 		return nil, err
 	}
 	projected := tgSavedStarGifts(viewerUserID, gifts, catalog, availability)
+	// Collectibles whose gift allows it advertise their palette, so clients
+	// offer "use as name color" (account.updateColor inputPeerColorCollectible).
+	eligible := make(map[int64]bool)
+	for _, item := range projected {
+		gift, ok := item.Gift.(*tg.StarGiftUnique)
+		if !ok {
+			continue
+		}
+		allowed, checked := eligible[gift.GiftID]
+		if !checked {
+			entry, found, err := r.deps.Gifts.GiftByID(ctx, gift.GiftID)
+			if err != nil {
+				return nil, err
+			}
+			allowed = found && entry.PeerColorAvailable
+			eligible[gift.GiftID] = allowed
+		}
+		if allowed {
+			if palette := domain.GiftPeerColor(uniques[gift.ID]); palette.Valid() {
+				gift.SetPeerColor(tgCollectiblePeerColor(palette))
+			}
+		}
+	}
 	out := &tg.PaymentsSavedStarGifts{
 		Count: count,
 		Gifts: projected,
@@ -1564,7 +1631,7 @@ func tgStarGift(g domain.StarGift) *tg.StarGift {
 	if g.Title != "" {
 		gift.SetTitle(g.Title)
 	}
-	if g.UpgradeStars > 0 && g.UpgradeIssued < g.UpgradeTotal {
+	if g.UpgradeStars >= 0 && g.UpgradeIssued < g.UpgradeTotal {
 		gift.SetUpgradeStars(g.UpgradeStars)
 	}
 	if g.ResellMinStars > 0 {
@@ -1637,7 +1704,7 @@ func tgMessageActionStarGift(in *domain.MessageStarGiftAction) tg.MessageActionC
 	if in.Title != "" {
 		gift.SetTitle(in.Title)
 	}
-	if in.UpgradePriceStars > 0 {
+	if in.UpgradePriceStars > 0 || in.CanUpgrade && in.UpgradePriceStars == 0 {
 		gift.SetUpgradeStars(in.UpgradePriceStars)
 	}
 	action := &tg.MessageActionStarGift{Gift: gift}
@@ -1748,7 +1815,7 @@ func tgSavedStarGifts(viewerUserID int64, gifts []domain.SavedStarGift, catalog 
 		}
 		if g.UniqueGiftID == 0 {
 			current, available := availability[g.GiftID]
-			canIssue := available && current.UpgradeStars > 0 && current.Issued < current.SupplyTotal
+			canIssue := available && current.UpgradeStars >= 0 && current.Issued < current.SupplyTotal
 			if canIssue {
 				item.CanUpgrade = true
 			}

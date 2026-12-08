@@ -84,6 +84,10 @@ type StarGiftUpgradeStore interface {
 type StarGiftLifecycleStore interface {
 	IssueStarGiftPurchaseForm(ctx context.Context, form domain.StarGiftPurchaseForm) (domain.StarGiftPurchaseForm, error)
 	ValidateStarGiftPurchaseForm(ctx context.Context, req domain.StarGiftPurchaseRequest) error
+	// SettledStarGiftPurchase 读取某个 command_key 已结算的礼物购买。它刻意不放
+	// form_id 进比对范围：Bot API 的重试会签发一张全新的支付表单，付款命令表才是
+	// 唯一稳定的锚点。请求指纹不一致时返回 domain.ErrStarGiftIdempotencyConflict。
+	SettledStarGiftPurchase(ctx context.Context, req domain.StarGiftPurchaseRequest) (domain.StarGiftPurchaseResult, bool, error)
 	PurchaseStarGift(ctx context.Context, req domain.StarGiftPurchaseRequest) (domain.StarGiftPurchaseResult, error)
 	ConvertStarGift(ctx context.Context, req domain.StarGiftConvertRequest) (domain.StarGiftConvertResult, error)
 	ListResaleStarGifts(ctx context.Context, filter domain.StarGiftResaleFilter) (domain.StarGiftResalePage, error)
@@ -105,6 +109,11 @@ type StarGiftLifecycleStore interface {
 	SetStarGiftNotifications(ctx context.Context, userID, channelID int64, enabled bool) error
 	StarGiftNotificationsEnabled(ctx context.Context, userID, channelID int64) (bool, error)
 	RecordStarGiftWithdrawal(ctx context.Context, req domain.StarGiftWithdrawalRequest, provider, providerRequestID, url string, expiresAt int) (domain.StarGiftWithdrawal, error)
+	// DeleteStarGift implements payments.deleteStarGift: it moves the saved
+	// gift into the deleted lifecycle state, drops it from every collection
+	// and burns the collectible it was upgraded into. A gift that is converted,
+	// exported, listed for resale or under a pending offer is refused.
+	DeleteStarGift(ctx context.Context, req domain.StarGiftDeleteRequest) (domain.StarGiftDeleteResult, error)
 	ResolveStarGiftWithdrawal(ctx context.Context, providerRequestID string) (domain.StarGiftWithdrawal, bool, error)
 	CompleteStarGiftWithdrawal(ctx context.Context, providerRequestID string, date int) (domain.StarGiftWithdrawal, error)
 	IssueChannelRevenueWithdrawal(ctx context.Context, req domain.ChannelRevenueWithdrawalRequest) (domain.ChannelRevenueWithdrawal, error)
@@ -118,6 +127,21 @@ type StarGiftLifecycleStore interface {
 	ChannelTonBalance(ctx context.Context, channelID int64) (int64, error)
 	ChannelTonOverallRevenue(ctx context.Context, channelID int64) (int64, error)
 	ChannelTonTransactions(ctx context.Context, channelID int64, query domain.StarsTransactionQuery) (domain.TonTransactionPage, error)
+	// BotStarsBalance reads a bot's own revenue wallet, which is deliberately
+	// separate from the bot user identity's personal Stars balance.
+	BotStarsBalance(ctx context.Context, botUserID int64) (int64, error)
+	// BotStarsOverallRevenue sums only positive entries: it is lifetime revenue
+	// and stays monotonic across refunds and spends.
+	BotStarsOverallRevenue(ctx context.Context, botUserID int64) (int64, error)
+	BotStarsTransactions(ctx context.Context, botUserID int64, query domain.StarsTransactionQuery) (domain.StarsTransactionPage, error)
+	// CreditBotStarsWallet applies one settled invoice atomically and reports
+	// whether the credit was new. A replay of the same InvoiceKey returns the
+	// stored balance with false instead of minting a second credit.
+	CreditBotStarsWallet(ctx context.Context, credit domain.BotStarsCredit) (balance int64, credited bool, err error)
+	// BotStarsRevenueSeries aggregates the bot wallet journal into one row per
+	// UTC day over [fromUnix, toUnix] so the revenue chart can be rendered
+	// without pulling the whole history into memory.
+	BotStarsRevenueSeries(ctx context.Context, botUserID int64, fromUnix, toUnix int) ([]domain.BotStarsRevenuePoint, error)
 	// SweepStarGiftLifecycle advances time-driven offer/auction aggregates and
 	// drains their durable notification/delivery outboxes in bounded batches.
 	SweepStarGiftLifecycle(ctx context.Context, now, limit int) error

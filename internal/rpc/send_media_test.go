@@ -558,6 +558,21 @@ func (f *fakeFiles) CreateAvatarFromUpload(_ context.Context, _ domain.UploadedF
 	photo := domain.Photo{ID: 778, AccessHash: 7, DCID: 2, Sizes: fakeAvatarStaticSizes()}
 	return f.putPhoto(photo), nil
 }
+func (f *fakeFiles) EnsureAvatarPhoto(_ context.Context, photo domain.Photo, _ int64) (domain.Photo, error) {
+	hasA, hasC := false, false
+	for _, s := range photo.Sizes {
+		switch s.Type {
+		case "a":
+			hasA = true
+		case "c":
+			hasC = true
+		}
+	}
+	if hasA && hasC {
+		return photo, nil
+	}
+	return f.putPhoto(domain.Photo{ID: 782, AccessHash: 7, DCID: 2, Sizes: fakeAvatarStaticSizes()}), nil
+}
 func (f *fakeFiles) CreateAvatarVideoFromUpload(_ context.Context, _ domain.UploadedFileRef, videoStartTs float64) (domain.Photo, error) {
 	photo := domain.Photo{ID: 779, AccessHash: 7, DCID: 2, Sizes: append(fakeAvatarStaticSizes(), domain.PhotoSize{Kind: domain.PhotoSizeKindVideo, Type: "u", W: 640, H: 640, Size: 1024, VideoStartTs: videoStartTs})}
 	return f.putPhoto(photo), nil
@@ -580,6 +595,13 @@ func fakeAvatarStaticSizes() []domain.PhotoSize {
 		{Kind: domain.PhotoSizeKindDefault, Type: "c", W: 640, H: 640, Size: 1024},
 	}
 }
+func (f *fakeFiles) UploadedFileSize(_ context.Context, file domain.UploadedFileRef) (int64, error) {
+	if file.Parts <= 0 {
+		return 0, nil
+	}
+	return int64(file.Parts) * (64 << 10), nil
+}
+
 func (f *fakeFiles) CreateDocumentFromUpload(_ context.Context, _ domain.UploadedFileRef, spec domain.DocumentSpec) (domain.Document, error) {
 	f.createUploadCalls++
 	f.lastDocumentSpec = spec

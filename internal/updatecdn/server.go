@@ -147,11 +147,9 @@ func (h *Handler) file(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	// No early 304 on If-None-Match: the file must be validated first, and
+	// http.ServeContent answers conditional requests itself afterwards.
 	etag := `"sha256-` + record.sha256 + `"`
-	if r.Header.Get("If-None-Match") == etag {
-		w.WriteHeader(http.StatusNotModified)
-		return
-	}
 	f, err := os.Open(record.path)
 	if err != nil {
 		writeJSONError(w, http.StatusServiceUnavailable, "package unavailable")

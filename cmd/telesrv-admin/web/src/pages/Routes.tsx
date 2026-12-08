@@ -17,6 +17,8 @@ import { GifCatalogPage } from "./GifCatalogPage";
 import { AdminUsersPage } from "./AdminUsersPage";
 import { AuditLogPage } from "./AuditLogPage";
 import { PremiumPlansPage } from "./PremiumPlansPage";
+import { StarsDetailPage } from "./StarsDetailPage";
+import { StarsPage } from "./StarsPage";
 import { AccountRatingDetailPage } from "./AccountRatingDetailPage";
 import { AccountRatingsPage } from "./AccountRatingsPage";
 import { StarGiftCatalogPage } from "./StarGiftCatalogPage";
@@ -48,6 +50,7 @@ import {
   permissionServerManage,
   permissionStarGiftsRead,
   permissionStarGiftsManage,
+  permissionStarsRead,
   permissionStorageRead,
   permissionUsernamesRead,
   permissionVerificationReview
@@ -69,6 +72,7 @@ export function Routes({ route, navigate }: { route: RouteState; navigate: Navig
   const collectibleUsernameID = route.path.match(/^\/collectible-usernames\/(\d+)$/)?.[1];
   const verificationID = route.path.match(/^\/verification\/(\d+)$/)?.[1];
   const accountRatingUserID = route.path.match(/^\/account-ratings\/(\d+)$/)?.[1];
+  const starsUserID = route.path.match(/^\/stars\/(\d+)$/)?.[1];
   // Third-party verification: a separate section with its own rights, matched before
   // the official one so neither prefix can shadow the other.
   const botVerificationRequestID = route.path.match(/^\/bot-verification\/(\d+)$/)?.[1];
@@ -167,6 +171,12 @@ export function Routes({ route, navigate }: { route: RouteState; navigate: Navig
   }
   if (route.path === "/premium") {
     return gate(permissionPremiumManage, <PremiumPlansPage />);
+  }
+  if (starsUserID) {
+    return gate(permissionStarsRead, <StarsDetailPage userID={starsUserID} navigate={navigate} />);
+  }
+  if (route.path === "/stars") {
+    return gate(permissionStarsRead, <StarsPage navigate={navigate} />);
   }
   if (accountRatingUserID) {
     return gate(permissionRatingsRead, <AccountRatingDetailPage userID={accountRatingUserID} navigate={navigate} />);

@@ -44,6 +44,10 @@ type Service interface {
 	SetAccountFrozen(ctx context.Context, req admin.SetAccountFrozenRequest) (admin.CommandResult, error)
 	GrantPremium(ctx context.Context, req admin.GrantPremiumRequest) (admin.CommandResult, error)
 	GrantStars(ctx context.Context, req admin.GrantStarsRequest) (admin.CommandResult, error)
+	DebitStars(ctx context.Context, req admin.DebitStarsRequest) (admin.CommandResult, error)
+	GrantStarsAll(ctx context.Context, req admin.GrantStarsAllRequest) (admin.CommandResult, error)
+	DeleteAccount(ctx context.Context, req admin.DeleteAccountRequest) (admin.CommandResult, error)
+	AutoSubscribeBackfill(ctx context.Context, req admin.AutoSubscribeBackfillRequest) (admin.CommandResult, error)
 	UpsertPremiumPlan(ctx context.Context, req admin.UpsertPremiumPlanRequest) (admin.CommandResult, error)
 	RefundPremium(ctx context.Context, req admin.RefundPremiumRequest) (admin.CommandResult, error)
 	SetVerified(ctx context.Context, req admin.SetVerifiedRequest) (admin.CommandResult, error)
@@ -104,6 +108,8 @@ type Service interface {
 	DeleteUncategorizedGifs(ctx context.Context, req admin.DeleteUncategorizedGifsRequest) (admin.CommandResult, error)
 	DeleteGifCatalogEntry(ctx context.Context, req admin.DeleteGifCatalogEntryRequest) (admin.CommandResult, error)
 	ManualPurgeStorage(ctx context.Context, req admin.ManualPurgeStorageRequest) (admin.CommandResult, error)
+	StorageOrphans(ctx context.Context, limit int) (domain.StorageOrphanReport, error)
+	PurgeStorageOrphans(ctx context.Context, req admin.PurgeStorageOrphansRequest) (admin.CommandResult, error)
 	EmojiAnimation(ctx context.Context, documentID int64) ([]byte, bool, error)
 	ModerationCases(ctx context.Context, filter domain.ModerationCaseFilter) ([]domain.ModerationCase, error)
 	ModerationCase(ctx context.Context, caseID int64) (domain.ModerationCaseDetail, bool, error)
@@ -206,6 +212,10 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("GET /v1/accounts/{id}/avatar", s.authenticated(s.handleAccountAvatar))
 	mux.HandleFunc("POST /v1/accounts/grant-premium", s.authenticated(s.handleGrantPremium))
 	mux.HandleFunc("POST /v1/accounts/grant-stars", s.authenticated(s.handleGrantStars))
+	mux.HandleFunc("POST /v1/accounts/debit-stars", s.authenticated(s.handleDebitStars))
+	mux.HandleFunc("POST /v1/accounts/grant-stars-all", s.authenticated(s.handleGrantStarsAll))
+	mux.HandleFunc("POST /v1/accounts/delete", s.authenticated(s.handleDeleteAccount))
+	mux.HandleFunc("POST /v1/channels/auto-subscribe-backfill", s.authenticated(s.handleAutoSubscribeBackfill))
 	mux.HandleFunc("POST /v1/premium/plans/upsert", s.authorized(PermissionPremiumManage, s.handleUpsertPremiumPlan))
 	mux.HandleFunc("POST /v1/premium/refund", s.authorized(PermissionPremiumManage, s.handleRefundPremium))
 	mux.HandleFunc("POST /v1/accounts/set-verified", s.authenticated(s.handleSetVerified))
@@ -252,6 +262,8 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("POST /v1/gif-catalog/delete-uncategorized", s.authenticated(s.handleDeleteUncategorizedGifs))
 	mux.HandleFunc("POST /v1/gif-catalog/delete", s.authenticated(s.handleDeleteGifCatalogEntry))
 	mux.HandleFunc("POST /v1/storage/manual-purge", s.authenticated(s.handleManualPurgeStorage))
+	mux.HandleFunc("GET /v1/storage/orphans", s.authenticated(s.handleStorageOrphans))
+	mux.HandleFunc("POST /v1/storage/purge-orphans", s.authenticated(s.handlePurgeStorageOrphans))
 	mux.HandleFunc("GET /v1/stickers/documents/{id}/animation", s.authenticated(s.handleStickerDocumentAnimation))
 	mux.HandleFunc("GET /v1/gif-catalog/documents/{id}/preview", s.authenticated(s.handleGifCatalogDocumentPreview))
 	mux.HandleFunc("GET /v1/private-media", s.authenticated(s.handlePrivateMediaFile))
@@ -364,6 +376,42 @@ func (s *Server) handleGrantStars(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	result, err := s.svc.GrantStars(r.Context(), req)
+	writeCommandResult(w, result, err)
+}
+
+func (s *Server) handleDebitStars(w http.ResponseWriter, r *http.Request) {
+	var req admin.DebitStarsRequest
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	result, err := s.svc.DebitStars(r.Context(), req)
+	writeCommandResult(w, result, err)
+}
+
+func (s *Server) handleGrantStarsAll(w http.ResponseWriter, r *http.Request) {
+	var req admin.GrantStarsAllRequest
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	result, err := s.svc.GrantStarsAll(r.Context(), req)
+	writeCommandResult(w, result, err)
+}
+
+func (s *Server) handleDeleteAccount(w http.ResponseWriter, r *http.Request) {
+	var req admin.DeleteAccountRequest
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	result, err := s.svc.DeleteAccount(r.Context(), req)
+	writeCommandResult(w, result, err)
+}
+
+func (s *Server) handleAutoSubscribeBackfill(w http.ResponseWriter, r *http.Request) {
+	var req admin.AutoSubscribeBackfillRequest
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	result, err := s.svc.AutoSubscribeBackfill(r.Context(), req)
 	writeCommandResult(w, result, err)
 }
 
@@ -932,6 +980,26 @@ func (s *Server) handleManualPurgeStorage(w http.ResponseWriter, r *http.Request
 		return
 	}
 	result, err := s.svc.ManualPurgeStorage(r.Context(), req)
+	writeCommandResult(w, result, err)
+}
+
+// handleStorageOrphans is the read-only orphan report; ?limit bounds the list.
+func (s *Server) handleStorageOrphans(w http.ResponseWriter, r *http.Request) {
+	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
+	report, err := s.svc.StorageOrphans(r.Context(), limit)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, report)
+}
+
+func (s *Server) handlePurgeStorageOrphans(w http.ResponseWriter, r *http.Request) {
+	var req admin.PurgeStorageOrphansRequest
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	result, err := s.svc.PurgeStorageOrphans(r.Context(), req)
 	writeCommandResult(w, result, err)
 }
 

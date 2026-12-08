@@ -32,7 +32,9 @@ func augmentAutoEntities(message string, entities []tg.MessageEntityClass, appLi
 	// 跳过下面各检测器对全文的扫描与区间分配(纯文本发送零额外开销)。裸域名 URL 只需
 	// 一个 '.' 即可触发（如 github.com），进入检测后仍会做 TLD/边界校验；email/phone
 	// 未实现故不在触发集内。
-	if message == "" || !strings.ContainsAny(message, "@#$/.") {
+	// A bank card number only triggers at 13+ digits (the official server sends
+	// messageEntityBankCard; TDLib does not detect cards in received messages).
+	if message == "" || (!strings.ContainsAny(message, "@#$/.") && !domain.MayContainBankCardNumber(message)) {
 		return entities
 	}
 	type interval struct{ start, end int }

@@ -42,7 +42,9 @@ func (r *Router) onUpdatesGetState(ctx context.Context) (*tg.UpdatesState, error
 	if getStateEstablishesObservedBaseline(ctx) {
 		mode = domain.UpdateStateCommitDeliveredAndObservedBaseline
 	} else if err == nil {
-		r.log.Warn("updates.getState returned current snapshot without advancing observed baseline for client without audited baseline policy",
+		// Clients without the audited baseline policy (iOS and others) are
+		// served the plain snapshot by design; this is debug noise, not a warn.
+		r.log.Debug("updates.getState returned current snapshot without advancing observed baseline for client without audited baseline policy",
 			r.contextLogFields(ctx)...)
 	}
 	if err != nil {

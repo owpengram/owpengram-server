@@ -6,6 +6,7 @@ import { AppBackground } from "../components/AppBackground";
 import { LoginHeroFoliage } from "../components/LoginHeroFoliage";
 import { LoginMonkey } from "../components/LoginMonkey";
 import { Alert } from "../components/ui";
+import { withBase } from "../lib/base";
 import type { AdminSession, PublicBranding } from "../types";
 
 export function LoginPage({ onLogin }: { onLogin: (session: AdminSession) => void }) {
@@ -44,7 +45,7 @@ export function LoginPage({ onLogin }: { onLogin: (session: AdminSession) => voi
   }, [step]);
 
   const serverName = branding?.name?.trim() || "OwpenGram";
-  const iconSrc = branding?.has_icon && !iconFailed ? api.publicIconURL() : "/logo.png";
+  const iconSrc = branding?.has_icon && !iconFailed ? api.publicIconURL() : withBase("/logo.png");
 
   function goToPassword() {
     if (!username.trim()) return;

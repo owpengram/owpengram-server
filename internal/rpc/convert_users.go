@@ -193,6 +193,9 @@ func tgUserPeerColor(color domain.PeerColor) tg.PeerColorClass {
 	if color.Empty() {
 		return nil
 	}
+	if color.Collectible.Valid() {
+		return tgCollectiblePeerColor(color.Collectible)
+	}
 	out := &tg.PeerColor{}
 	if color.HasColor {
 		out.SetColor(color.Color)
@@ -471,4 +474,11 @@ func tgChannelEmojiStatus(status domain.ChannelEmojiStatus) tg.EmojiStatusClass 
 		out.SetUntil(status.Until)
 	}
 	return out
+}
+
+func tgCollectiblePeerColor(color domain.CollectiblePeerColor) *tg.PeerColorCollectible {
+	return &tg.PeerColorCollectible{
+		CollectibleID: color.ID, GiftEmojiID: color.GiftEmojiID, BackgroundEmojiID: color.BackgroundEmojiID,
+		AccentColor: color.AccentColor, Colors: color.StripeColors[:],
+	}
 }

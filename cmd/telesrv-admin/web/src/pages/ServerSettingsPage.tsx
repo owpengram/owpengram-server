@@ -33,6 +33,7 @@ import { useServerUpdate } from "../components/pageHeader";
 import { Alert, LoadingSurface, PageFrame, SectionHead } from "../components/ui";
 import { formatBytes } from "../lib/format";
 import type { DashboardResponse, EnvGroup, ServerIdentity, ServerStatus } from "../types";
+import { withBase } from "../lib/base";
 
 // Server Settings: identity, login messages, every .env group and the live
 // status/restart/update controls. See cmd/telesrv-admin/serversettings.go for
@@ -399,7 +400,14 @@ function LoginNotificationsSection() {
           <p style={{ color: "var(--muted)", marginTop: 0 }}>
             {"Sent from the official system account on every completed sign-in. Use "}
             <code>{"{{server_name}}"}</code>
-            {" to insert the server's configured name."}
+            {" to insert the server's configured name. Per-login placeholders: "}
+            <code>{"{{name}}"}</code>{", "}
+            <code>{"{{device}}"}</code>{", "}
+            <code>{"{{os}}"}</code>{", "}
+            <code>{"{{app}}"}</code>{", "}
+            <code>{"{{ip}}"}</code>{", "}
+            <code>{"{{location}}"}</code>{" (country when GeoIP is on, else the IP), "}
+            <code>{"{{time}}"}</code>{" (UTC)."}
           </p>
           <label className="form-field">
             <span>
@@ -705,7 +713,7 @@ export function useAdminRestartWatcher() {
           // LoginPage's onLogin uses for the same reason. replaceState
           // (not pushState) so this doesn't add a "the tab that was open
           // before the restart" entry to browser history either.
-          window.history.replaceState(null, "", "/");
+          window.history.replaceState(null, "", withBase("/"));
           window.location.reload();
           return;
         }
@@ -796,7 +804,7 @@ export function RestartOverlay({ timedOut, onDismiss, logLines }: { timedOut: bo
                 className="btn primary"
                 type="button"
                 onClick={() => {
-                  window.history.replaceState(null, "", "/");
+                  window.history.replaceState(null, "", withBase("/"));
                   window.location.reload();
                 }}
               >

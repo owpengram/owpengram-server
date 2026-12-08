@@ -730,6 +730,8 @@ type ChannelMessage struct {
 	Media       *MessageMedia
 	// RichMessage 是 Layer 228 富文本消息（richMessage）快照，可选；普通消息恒 nil。
 	RichMessage *MessageRichMessage
+	// FactCheck 是 Layer 231 事实核查标签快照，可选；无标签的消息恒 nil。
+	FactCheck *FactCheck
 	// FromBoostsApplied 是发送时的 sender boost 数快照（message.from_boosts_applied）。
 	FromBoostsApplied int
 	TTLPeriod         int
@@ -875,6 +877,10 @@ type ChannelMessageReactions struct {
 	AsTags  bool
 	Results []ChannelMessageReactionCount
 	Recent  []ChannelMessagePeerReaction
+	// Paid is the paid reaction (Stars) aggregate (nil = none); the read path
+	// fills it from channel_message_paid_reactions and the tg conversion
+	// injects the ReactionPaid count + top reactors.
+	Paid *ChannelMessagePaidReactions
 }
 
 // SetChannelMessageReactionsRequest replaces the current user's reactions for one message.
@@ -1041,7 +1047,13 @@ const (
 	// 就地替换为已解析卡片（按 webPage id 关联，不标记「已编辑」）。与 edit_channel_message
 	// 同构（携频道 pts + 消息快照），difference/fan-out 复用，仅 tg 投影构造器不同。
 	ChannelUpdateWebPage ChannelUpdateEventType = "channel_web_page"
-	ChannelUpdateNoop    ChannelUpdateEventType = "noop"
+	// ChannelUpdateWidgetData maps updateMessageWidgetData for a channel message: a
+	// bot web widget's public/chat data is patched in place (body/entities/edit_date
+	// untouched, so the message is not marked edited). Like channel_web_page it is
+	// isomorphic to edit_channel_message (channel pts + message snapshot) and reuses
+	// difference/fan-out, differing only in the tg projection constructor.
+	ChannelUpdateWidgetData ChannelUpdateEventType = "channel_widget_data"
+	ChannelUpdateNoop       ChannelUpdateEventType = "noop"
 )
 
 // ChannelUpdateEvent is the channel-scoped durable update log entry.
@@ -1067,7 +1079,7 @@ func FilterChannelUpdateEventForAvailableMinID(event ChannelUpdateEvent, availab
 		return event, true
 	}
 	switch event.Type {
-	case ChannelUpdateNewMessage, ChannelUpdateEditMessage:
+	case ChannelUpdateNewMessage, ChannelUpdateEditMessage, ChannelUpdateWidgetData:
 		if event.Message.ID != 0 && event.Message.ID <= availableMinID {
 			return event, false
 		}
@@ -1987,6 +1999,10 @@ type EditChannelMessageRequest struct {
 	// 仅当目标当前 media 仍是 ID==ExpectedWebPageID 的 pending 链接预览才替换。
 	WebPageResolve    bool
 	ExpectedWebPageID int64
+	// WidgetData patches only a bot widget's public/chat data in place
+	// (messages.editMessageWidgetData) without marking the message edited; a
+	// ChannelUpdateWidgetData event is generated instead of edit_channel_message.
+	WidgetData *MessageWidgetDataPatch
 	// RetentionPurge 置位时为存储 retention 硬回收/主动淘汰的服务端内部编辑：
 	// 绕过普通的发送者/管理员编辑权限校验，仅由 internal/app/files 的
 	// retention purge 通知路径设置。见 EditMessageRequest.RetentionPurge。

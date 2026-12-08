@@ -27,6 +27,10 @@ const (
 	ActionSetAccountFrozen         = "account.set_frozen"
 	ActionGrantPremium             = "account.grant_premium"
 	ActionGrantStars               = "account.grant_stars"
+	ActionGrantStarsAll            = "account.grant_stars_all"
+	ActionDebitStars               = "account.debit_stars"
+	ActionDeleteAccount            = "account.delete"
+	ActionAutoSubscribeBackfill    = "channel.auto_subscribe_backfill"
 	ActionUpsertPremiumPlan        = "premium.upsert_plan"
 	ActionRefundPremium            = "premium.refund"
 	ActionSetVerified              = "account.set_verified"
@@ -81,7 +85,8 @@ const (
 	// Manual storage purge: admin-chosen categories + optional age cutoff,
 	// independent of the automatic retention sweep's config-derived
 	// selection. See StorageService's doc comment.
-	ActionManualPurgeStorage = "storage.manual_purge"
+	ActionManualPurgeStorage  = "storage.manual_purge"
+	ActionPurgeStorageOrphans = "storage.purge_orphans"
 	// Collectible (Fragment-style) username lifecycle.
 	ActionMintCollectibleUsername     = "usernames.collectible.mint"
 	ActionTransferCollectibleUsername = "usernames.collectible.transfer"
@@ -372,6 +377,34 @@ type PremiumService interface {
 // so the new balance reaches the client on its next Stars/Wallet read.
 type StarsService interface {
 	Credit(ctx context.Context, userID, amount int64, reason domain.StarsTransactionReason, peer domain.Peer, title, desc string) (domain.StarsBalance, error)
+	Debit(ctx context.Context, userID, amount int64, reason domain.StarsTransactionReason, peer domain.Peer, title, desc string) (domain.StarsBalance, error)
+	// CountStarsAllUsers counts the accounts GrantStarsAll would credit.
+	CountStarsAllUsers(ctx context.Context) (int64, error)
+	// GrantStarsAll credits every real account in one transaction.
+	GrantStarsAll(ctx context.Context, amount int64, title, desc string) (int64, error)
+}
+
+// AccountDeletionService executes the logical account tombstone (the same
+// store path moderation and the scheduled deletions use).
+type AccountDeletionService interface {
+	ExecuteAccountDeletion(ctx context.Context, userID int64, source domain.AccountDeletionSource, reason string, now time.Time) (domain.AccountDeletionResult, error)
+}
+
+// AccountDeletionNotifier runs the post-commit half of an account deletion:
+// closing the revoked sessions and invalidating cached projections.
+type AccountDeletionNotifier interface {
+	NotifyModerationAccountDeletion(ctx context.Context, result domain.AccountDeletionResult)
+}
+
+// ChannelJoiner joins one account into one channel (channels.Service).
+type ChannelJoiner interface {
+	JoinChannel(ctx context.Context, userID, channelID int64, date int) (domain.CreateChannelResult, error)
+}
+
+// AutoSubscribeCandidates lists the accounts the auto-subscribe backfill
+// joins: real users only (not bots, not deleted, not system accounts).
+type AutoSubscribeCandidates interface {
+	AutoSubscribeCandidateUserIDs(ctx context.Context) ([]int64, error)
 }
 
 type GifCatalogService interface {
@@ -455,6 +488,14 @@ type StarGiftCatalogService interface {
 // automatic retention sweep's config-derived categories/age. See
 // internal/app/files.Service.ManualPurge's doc comment for the exact
 // deletion semantics (identical to "hard" retention mode).
+// StorageMaintenance is the optional orphan-reclaim half of the files
+// service: blob objects no file_blobs row references. The Storage dependency
+// is asserted to it, so no extra wiring is needed.
+type StorageMaintenance interface {
+	StorageOrphanReport(ctx context.Context, limit int) (domain.StorageOrphanReport, error)
+	PurgeStorageOrphans(ctx context.Context, dryRun bool, limit int) (domain.PurgeStorageOrphansResult, error)
+}
+
 type StorageService interface {
 	// CountManualPurgeCandidates is the dry-run preview: an exact count of
 	// how many documents/photos the selection would purge. before == nil
@@ -566,7 +607,16 @@ type Dependencies struct {
 	// GiftPacks is the operator's uploaded-pack shelf, which holds archives
 	// and never touches the catalog by itself.
 	GiftPacks GiftPackLibrary
-	Now       func() time.Time
+	// AccountDeletion + AccountDeletionNotifier back the admin "Delete
+	// account" command; both are required for it.
+	AccountDeletion         AccountDeletionService
+	AccountDeletionNotifier AccountDeletionNotifier
+	// ChannelJoiner, AutoSubscribeCandidates and AutoSubscribeChannels back
+	// the auto-subscribe backfill (TELESRV_AUTOSUBSCRIBE_CHANNELS).
+	ChannelJoiner           ChannelJoiner
+	AutoSubscribeCandidates AutoSubscribeCandidates
+	AutoSubscribeChannels   []int64
+	Now                     func() time.Time
 }
 
 type Service struct {
@@ -598,6 +648,11 @@ type Service struct {
 	rating                 AccountRatingService
 	starGifts              StarGiftCatalogService
 	giftPacks              GiftPackLibrary
+	accountDeletion        AccountDeletionService
+	accountDeletionNotify  AccountDeletionNotifier
+	channelJoiner          ChannelJoiner
+	autoSubscribeUsers     AutoSubscribeCandidates
+	autoSubscribeChannels  []int64
 	now                    func() time.Time
 }
 
@@ -690,6 +745,21 @@ func (s *Service) Configure(deps Dependencies) *Service {
 	}
 	if deps.GiftPacks != nil {
 		s.giftPacks = deps.GiftPacks
+	}
+	if deps.AccountDeletion != nil {
+		s.accountDeletion = deps.AccountDeletion
+	}
+	if deps.AccountDeletionNotifier != nil {
+		s.accountDeletionNotify = deps.AccountDeletionNotifier
+	}
+	if deps.ChannelJoiner != nil {
+		s.channelJoiner = deps.ChannelJoiner
+	}
+	if deps.AutoSubscribeCandidates != nil {
+		s.autoSubscribeUsers = deps.AutoSubscribeCandidates
+	}
+	if deps.AutoSubscribeChannels != nil {
+		s.autoSubscribeChannels = append([]int64(nil), deps.AutoSubscribeChannels...)
 	}
 	if deps.Now != nil {
 		s.now = deps.Now
@@ -958,6 +1028,33 @@ type GrantStarsRequest struct {
 	CommandMeta
 	UserID int64 `json:"user_id"`
 	Amount int64 `json:"amount"`
+}
+
+// DebitStarsRequest takes Stars away from one account; the balance never
+// goes negative.
+type DebitStarsRequest struct {
+	CommandMeta
+	UserID int64 `json:"user_id"`
+	Amount int64 `json:"amount"`
+}
+
+// GrantStarsAllRequest credits Amount to every real account (no user_id:
+// the store resolves the audience in one statement).
+type GrantStarsAllRequest struct {
+	CommandMeta
+	Amount int64 `json:"amount"`
+}
+
+type DeleteAccountRequest struct {
+	CommandMeta
+	UserID int64 `json:"user_id"`
+}
+
+// AutoSubscribeBackfillRequest joins every existing real account into
+// ChannelIDs, or the configured TELESRV_AUTOSUBSCRIBE_CHANNELS when empty.
+type AutoSubscribeBackfillRequest struct {
+	CommandMeta
+	ChannelIDs []int64 `json:"channel_ids,omitempty"`
 }
 
 type UpsertPremiumPlanRequest struct {
@@ -1501,6 +1598,198 @@ func (s *Service) GrantStars(ctx context.Context, req GrantStarsRequest) (Comman
 		return CommandResult{Message: "stars credited", Details: map[string]any{
 			"user_id": req.UserID, "amount": req.Amount, "balance": balance.Balance,
 		}}, nil
+	})
+}
+
+// DebitStars takes Amount Stars from one account (ported from gramsrv
+// dbe38ec4/8338e210). An insufficient balance fails with
+// domain.ErrStarsInsufficient; the balance never goes negative.
+func (s *Service) DebitStars(ctx context.Context, req DebitStarsRequest) (CommandResult, error) {
+	if req.UserID <= 0 {
+		return CommandResult{}, fmt.Errorf("user_id is required")
+	}
+	if req.Amount <= 0 || req.Amount > maxStarsGrant {
+		return CommandResult{}, fmt.Errorf("amount must be between 1 and %d", maxStarsGrant)
+	}
+	if s == nil || s.stars == nil || s.users == nil {
+		return CommandResult{}, fmt.Errorf("stars dependency is not configured")
+	}
+	return s.runCommand(ctx, req.CommandMeta, ActionDebitStars, req.UserID, domain.Peer{}, req, func() (CommandResult, error) {
+		_, found, err := s.users.AdminUser(ctx, req.UserID)
+		if err != nil {
+			return CommandResult{}, err
+		}
+		if !found {
+			return CommandResult{}, domain.ErrUserNotFound
+		}
+		details := map[string]any{"user_id": req.UserID, "amount": req.Amount}
+		if req.DryRun {
+			return CommandResult{Message: "dry-run completed", Details: details}, nil
+		}
+		balance, err := s.stars.Debit(ctx, req.UserID, req.Amount, domain.StarsReasonAdjust, domain.Peer{},
+			"Admin debit", strings.TrimSpace(req.CommandMeta.Reason))
+		if err != nil {
+			if errors.Is(err, domain.ErrStarsInsufficient) {
+				return CommandResult{}, fmt.Errorf("balance is lower than %d Stars", req.Amount)
+			}
+			return CommandResult{}, err
+		}
+		details["balance"] = balance.Balance
+		return CommandResult{Message: "stars debited", Details: details}, nil
+	})
+}
+
+// GrantStarsAll credits Amount to every real account in one transaction
+// (gramsrv a808e55e). Dry-run only counts the audience. Clients are not
+// pushed one by one -- they see the new balance on their next Stars read.
+func (s *Service) GrantStarsAll(ctx context.Context, req GrantStarsAllRequest) (CommandResult, error) {
+	if req.Amount <= 0 || req.Amount > maxStarsGrant {
+		return CommandResult{}, fmt.Errorf("amount must be between 1 and %d", maxStarsGrant)
+	}
+	if s == nil || s.stars == nil {
+		return CommandResult{}, fmt.Errorf("stars dependency is not configured")
+	}
+	return s.runCommand(ctx, req.CommandMeta, ActionGrantStarsAll, 0, domain.Peer{}, req, func() (CommandResult, error) {
+		details := map[string]any{"amount": req.Amount}
+		if req.DryRun {
+			count, err := s.stars.CountStarsAllUsers(ctx)
+			if err != nil {
+				return CommandResult{}, err
+			}
+			details["eligible_users"] = count
+			return CommandResult{Message: "dry-run completed", Details: details}, nil
+		}
+		count, err := s.stars.GrantStarsAll(ctx, req.Amount, "Admin grant", strings.TrimSpace(req.CommandMeta.Reason))
+		if err != nil {
+			return CommandResult{}, err
+		}
+		details["users_credited"] = count
+		return CommandResult{Message: fmt.Sprintf("stars credited to %d accounts", count), Details: details}, nil
+	})
+}
+
+// DeleteAccount tombstones one account through the same store path as a
+// moderation deletion (gramsrv a32a3138): username retired, NFT usernames
+// vaulted, photos deactivated, sessions revoked. The post-commit notifier
+// closes the live sessions and drops cached projections.
+func (s *Service) DeleteAccount(ctx context.Context, req DeleteAccountRequest) (CommandResult, error) {
+	if req.UserID <= 0 {
+		return CommandResult{}, fmt.Errorf("user_id is required")
+	}
+	if domain.IsSystemUserID(req.UserID) {
+		return CommandResult{}, fmt.Errorf("system accounts cannot be deleted")
+	}
+	if s == nil || s.users == nil || s.accountDeletion == nil || s.accountDeletionNotify == nil {
+		return CommandResult{}, fmt.Errorf("admin account deletion is not configured")
+	}
+	return s.runCommand(ctx, req.CommandMeta, ActionDeleteAccount, req.UserID, domain.Peer{}, req, func() (CommandResult, error) {
+		u, found, err := s.users.AdminUser(ctx, req.UserID)
+		if err != nil {
+			return CommandResult{}, err
+		}
+		if !found {
+			return CommandResult{}, domain.ErrUserNotFound
+		}
+		if u.Bot {
+			return CommandResult{}, fmt.Errorf("bots are deleted from the Bots page")
+		}
+		details := map[string]any{
+			"previous_deleted": u.Deleted,
+			"username":         u.Username,
+			"would_change":     !u.Deleted,
+		}
+		if req.DryRun {
+			return CommandResult{Message: "dry-run completed", Details: details}, nil
+		}
+		reason := "admin account deletion"
+		if r := strings.TrimSpace(req.Reason); r != "" {
+			reason = "admin: " + r
+		}
+		result, err := s.accountDeletion.ExecuteAccountDeletion(ctx, req.UserID, domain.AccountDeletionManual, reason, s.now().UTC())
+		if err != nil {
+			return CommandResult{}, err
+		}
+		details["revoked_authorizations"] = len(result.RevokedAuthorizations)
+		details["vaulted_collectible_usernames"] = result.VaultedCollectibleUsernames
+		if result.Changed {
+			s.accountDeletionNotify.NotifyModerationAccountDeletion(ctx, result)
+			return CommandResult{Message: "account deleted", Details: details}, nil
+		}
+		return CommandResult{Message: "account was already deleted", Details: details}, nil
+	})
+}
+
+// AutoSubscribeBackfill joins every existing real account into the
+// auto-subscribe channels, mirroring the sign-up hook for accounts created
+// before it was configured (gramsrv cmd/subscribebackfill). Joins are
+// idempotent: members are counted as already joined. It keeps running if the
+// operator closes the page, so the audit row always records the totals.
+func (s *Service) AutoSubscribeBackfill(ctx context.Context, req AutoSubscribeBackfillRequest) (CommandResult, error) {
+	if s == nil || s.channelJoiner == nil || s.autoSubscribeUsers == nil || s.channels == nil {
+		return CommandResult{}, fmt.Errorf("auto-subscribe backfill is not configured")
+	}
+	channelIDs := req.ChannelIDs
+	if len(channelIDs) == 0 {
+		channelIDs = s.autoSubscribeChannels
+	}
+	if len(channelIDs) == 0 {
+		return CommandResult{}, fmt.Errorf("no channels: set TELESRV_AUTOSUBSCRIBE_CHANNELS or pass channel_ids")
+	}
+	for _, id := range channelIDs {
+		if id <= 0 {
+			return CommandResult{}, fmt.Errorf("channel ids must be positive")
+		}
+	}
+	return s.runCommand(ctx, req.CommandMeta, ActionAutoSubscribeBackfill, 0, domain.Peer{}, req, func() (CommandResult, error) {
+		work := context.WithoutCancel(ctx)
+		channels := make([]map[string]any, 0, len(channelIDs))
+		for _, id := range channelIDs {
+			ch, err := s.channels.GetChannelByID(work, id)
+			if err != nil {
+				return CommandResult{}, fmt.Errorf("channel %d: %w", id, err)
+			}
+			if ch.Deleted {
+				return CommandResult{}, fmt.Errorf("channel %d is deleted", id)
+			}
+			channels = append(channels, map[string]any{"id": id, "title": ch.Title, "username": ch.Username})
+		}
+		users, err := s.autoSubscribeUsers.AutoSubscribeCandidateUserIDs(work)
+		if err != nil {
+			return CommandResult{}, err
+		}
+		details := map[string]any{"channels": channels, "accounts": len(users)}
+		if req.DryRun {
+			return CommandResult{Message: "dry-run completed", Details: details}, nil
+		}
+		now := int(s.now().Unix())
+		var joined, already, requested, failed int
+		var firstErr string
+		for _, channelID := range channelIDs {
+			for _, userID := range users {
+				_, err := s.channelJoiner.JoinChannel(work, userID, channelID, now)
+				switch {
+				case err == nil:
+					joined++
+				case errors.Is(err, domain.ErrUserAlreadyParticipant):
+					already++
+				case errors.Is(err, domain.ErrInviteRequestSent):
+					requested++
+				default:
+					failed++
+					if firstErr == "" {
+						firstErr = fmt.Sprintf("user %d channel %d: %v", userID, channelID, err)
+					}
+				}
+			}
+		}
+		details["joined"] = joined
+		details["already_member"] = already
+		details["join_requests"] = requested
+		details["failed"] = failed
+		if firstErr != "" {
+			details["first_error"] = firstErr
+		}
+		return CommandResult{Message: fmt.Sprintf("joined %d memberships (%d already members, %d failed)", joined, already, failed), Details: details}, nil
 	})
 }
 
@@ -3488,6 +3777,65 @@ func (s *Service) ManualPurgeStorage(ctx context.Context, req ManualPurgeStorage
 		details["purged_photos"] = purgedPhotos
 		details["bytes_reclaimed"] = bytesReclaimed
 		return CommandResult{Message: fmt.Sprintf("purged %d document(s) and %d photo(s)", purgedDocs, purgedPhotos), Details: details}, err
+	})
+}
+
+// PurgeStorageOrphansRequest reclaims up to Limit unreferenced blob objects
+// on the active backend (0 = the files service default).
+type PurgeStorageOrphansRequest struct {
+	CommandMeta
+	Limit int `json:"limit,omitempty"`
+}
+
+func (s *Service) storageMaintenance() (StorageMaintenance, error) {
+	if s == nil || s.storage == nil {
+		return nil, fmt.Errorf("storage service is not configured")
+	}
+	m, ok := s.storage.(StorageMaintenance)
+	if !ok {
+		return nil, fmt.Errorf("storage maintenance is not available")
+	}
+	return m, nil
+}
+
+// StorageOrphans is the read-only orphan report: what the active backend
+// holds that no file_blobs row references. Nothing is written or audited.
+func (s *Service) StorageOrphans(ctx context.Context, limit int) (domain.StorageOrphanReport, error) {
+	m, err := s.storageMaintenance()
+	if err != nil {
+		return domain.StorageOrphanReport{}, err
+	}
+	return m.StorageOrphanReport(ctx, limit)
+}
+
+// PurgeStorageOrphans deletes unreferenced blob bytes, re-checking every
+// object right before its delete. A dry run runs the same checks and deletes
+// nothing, so its counts are what the real run would do now.
+func (s *Service) PurgeStorageOrphans(ctx context.Context, req PurgeStorageOrphansRequest) (CommandResult, error) {
+	m, err := s.storageMaintenance()
+	if err != nil {
+		return CommandResult{}, err
+	}
+	if req.Limit < 0 {
+		return CommandResult{}, fmt.Errorf("limit must not be negative")
+	}
+	return s.runCommand(ctx, req.CommandMeta, ActionPurgeStorageOrphans, 0, domain.Peer{}, req, func() (CommandResult, error) {
+		res, err := m.PurgeStorageOrphans(ctx, req.DryRun, req.Limit)
+		details := map[string]any{
+			"scanned":     res.Scanned,
+			"deleted":     res.Deleted,
+			"skipped":     res.Skipped,
+			"failed":      res.Failed,
+			"freed_bytes": res.FreedBytes,
+		}
+		if res.FirstError != "" {
+			details["first_error"] = res.FirstError
+		}
+		verb := "deleted"
+		if req.DryRun {
+			verb = "would delete"
+		}
+		return CommandResult{Message: fmt.Sprintf("%s %d unreferenced object(s), %d skipped, %d failed", verb, res.Deleted, res.Skipped, res.Failed), Details: details}, err
 	})
 }
 

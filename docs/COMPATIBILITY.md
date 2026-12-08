@@ -13,14 +13,14 @@ Every TL method the server's protocol library knows for Layers 225–233, and wh
 | ❌ missing | no handler: the client gets `METHOD_NOT_FOUND`-style failure |
 | ⚪ not planned | missing or stubbed on purpose, see the note (docs/compat/decisions.yaml) |
 
-**Total: 870 methods** — ✅ works 650 · 🔵 static 32 · 🟡 partial 6 · 🟠 stub 0 · ❌ missing 112 · ⚪ not planned 70 · served 86%
+**Total: 870 methods** — ✅ works 666 · 🔵 static 33 · 🟡 partial 8 · 🟠 stub 0 · ❌ missing 93 · ⚪ not planned 70 · served 88%
 
 ## By namespace
 
 | Namespace | Methods | ✅ | 🔵 | 🟡 | 🟠 | ❌ | ⚪ | Served |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | [(core)](#core) | 11 | 11 | 0 | 0 | 0 | 0 | 0 | 100% |
-| [account](#account) | 128 | 93 | 10 | 0 | 0 | 16 | 9 | 86% |
+| [account](#account) | 128 | 95 | 9 | 0 | 0 | 15 | 9 | 87% |
 | [aicompose](#aicompose) | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 100% |
 | [auth](#auth) | 30 | 22 | 1 | 0 | 0 | 2 | 5 | 92% |
 | [bots](#bots) | 40 | 37 | 0 | 0 | 0 | 3 | 0 | 92% |
@@ -33,8 +33,8 @@ Every TL method the server's protocol library knows for Layers 225–233, and wh
 | [fragment](#fragment) | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 100% |
 | [help](#help) | 25 | 7 | 8 | 0 | 0 | 5 | 5 | 75% |
 | [langpack](#langpack) | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 100% |
-| [messages](#messages) | 269 | 224 | 6 | 2 | 0 | 34 | 3 | 87% |
-| [payments](#payments) | 77 | 37 | 0 | 3 | 0 | 30 | 7 | 57% |
+| [messages](#messages) | 269 | 237 | 6 | 3 | 0 | 20 | 3 | 92% |
+| [payments](#payments) | 77 | 38 | 2 | 4 | 0 | 26 | 7 | 62% |
 | [phone](#phone) | 43 | 32 | 3 | 1 | 0 | 7 | 0 | 83% |
 | [photos](#photos) | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 100% |
 | [premium](#premium) | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 100% |
@@ -58,12 +58,10 @@ Methods clients can call that the server does not fully serve, highest priority 
 | P1 | `account.deleteAutoSaveExceptions` | ❌ missing | all | Pair of account.getAutoSaveSettings. |
 | P1 | `account.getAutoSaveSettings` | ❌ missing | all | Settings > Data and storage > Save to gallery opens with an error. |
 | P1 | `account.saveAutoSaveSettings` | ❌ missing | all | Pair of account.getAutoSaveSettings. |
-| P1 | `account.setMainProfileTab` | ❌ missing | all | Profile tab chosen by the owner (posts / gifts / media). |
 | P1 | `contacts.getTopPeers` | 🔵 static | all | Static empty answer; frequent contacts and the share sheet stay empty. |
 | P1 | `messages.readFeaturedStickers` | ❌ missing | all | Sent whenever the sticker panel's trending section is seen. |
 | P1 | `messages.toggleNoForwards` | 🟡 partial | all | "Restrict saving content" switch in groups and channels. |
 | P1 | `payments.convertStarGift` | 🟡 partial | all | Convert a received gift to Stars. |
-| P1 | `payments.deleteStarGift` | ❌ missing | 232+ | Layer 232 "delete gift"; postponed in the 232 update. |
 | P2 | `account.invalidateSignInCodes` | ❌ missing | all | Sent when a login code was shared by mistake. |
 | P2 | `account.saveRingtone` | ❌ missing | all | Custom notification sounds. |
 | P2 | `account.uploadRingtone` | ❌ missing | all | Custom notification sounds. |
@@ -75,13 +73,9 @@ Methods clients can call that the server does not fully serve, highest priority 
 | P2 | `contacts.resetTopPeerRating` | ❌ missing | all | Pair of contacts.getTopPeers. |
 | P2 | `contacts.toggleTopPeers` | ❌ missing | all | Pair of contacts.getTopPeers. |
 | P2 | `help.getCdnConfig` | ❌ missing | all | Clients ask on start; an empty CDN config is the correct answer. |
-| P2 | `messages.getExtendedMedia` | ❌ missing | all | Paid media in channels. |
-| P2 | `messages.getTranscriptionLangs` | ❌ missing | 233+ | Layer 233 list of languages for audio transcription; pair of messages.transcribeAudioFile. |
 | P2 | `messages.searchSentMedia` | ❌ missing | all | "Recent media" when attaching. |
-| P2 | `messages.sendPaidReaction` | ❌ missing | all | Star reactions on channel posts. |
-| P2 | `messages.togglePaidReactionPrivacy` | ❌ missing | all | Pair of messages.sendPaidReaction. |
-| P2 | `messages.transcribeAudioFile` | ❌ missing | 233+ | Layer 233 transcription of an uploaded audio file; messages.transcribeAudio for voice messages already works. |
-| P2 | `payments.getPaymentForm` | 🟡 partial | all | Bot invoices (Stars); fiat providers are out of scope. |
+| P2 | `messages.sendPaidReaction` | 🟡 partial | all | Star reactions on channel posts (internal Stars); NOT_IMPLEMENTED only without the channel paid-reaction store. |
+| P2 | `payments.getPaymentForm` | 🟡 partial | all | Bot invoices in Stars work; fiat providers are out of scope. |
 | P2 | `payments.getPaymentReceipt` | ❌ missing | all | Receipt of a paid invoice. |
 | P2 | `payments.getStarsGiftOptions` | ❌ missing | all | Gift Stars screen. |
 | P2 | `payments.getStarsTopupOptions` | ❌ missing | all | Buy Stars screen; the Stars economy exists, the store options do not. |
@@ -96,27 +90,19 @@ Methods clients can call that the server does not fully serve, highest priority 
 | P3 | `messages.checkHistoryImport` | ❌ missing | all | History import. |
 | P3 | `messages.checkHistoryImportPeer` | ❌ missing | all | History import. |
 | P3 | `messages.composeRichMessageWithAI` | ❌ missing | 228+ | Needs an AI backend. |
-| P3 | `messages.deleteFactCheck` | ❌ missing | all | Fact checks. |
-| P3 | `messages.editFactCheck` | ❌ missing | all | Fact checks. |
-| P3 | `messages.editInlineBotMessageWidgetData` | ❌ missing | 233+ | Layer 233 bot message widgets in inline messages. |
-| P3 | `messages.editMessageWidgetData` | ❌ missing | 233+ | Layer 233 bot message widgets; updates a widget's data (emits updateMessageWidgetData, never to Layers 225-232). |
-| P3 | `messages.editWidgetData` | ❌ missing | 233+ | Layer 233 shared widget data by widget id. |
-| P3 | `messages.getBotWidgetQueryAnswer` | ❌ missing | 233+ | Layer 233 bot message widgets (HTML widgets in messages); a new bot platform feature, not used by the clients yet. |
-| P3 | `messages.getFactCheck` | ❌ missing | all | Fact checks on channel posts (gramsrv has an implementation to look at). |
-| P3 | `messages.getWidgetPublicData` | ❌ missing | 233+ | Layer 233 public data of a message widget. |
 | P3 | `messages.initHistoryImport` | ❌ missing | all | Import chats from WhatsApp and others. |
 | P3 | `messages.sendScreenshotNotification` | ❌ missing | all | Screenshot notice in secret chats. |
-| P3 | `messages.setBotWidgetQueryAnswer` | ❌ missing | 233+ | Layer 233 bot message widgets; bot side of messages.getBotWidgetQueryAnswer. |
 | P3 | `messages.startHistoryImport` | ❌ missing | all | History import. |
 | P3 | `messages.summarizeText` | ❌ missing | all | AI summary; needs an AI backend. |
 | P3 | `messages.translateRichMessage` | ❌ missing | 228+ | Needs the translation backend. |
 | P3 | `messages.uploadImportedMedia` | ❌ missing | all | History import. |
 | P3 | `payments.applyGiftCode` | ❌ missing | all | Premium gift codes and giveaways. |
 | P3 | `payments.checkGiftCode` | ❌ missing | all | Premium gift codes and giveaways. |
-| P3 | `payments.getBankCardData` | ❌ missing | all | Card number detection in messages. |
+| P3 | `payments.getBankCardData` | 🔵 static | all | Card brand detection from the number prefix, served locally. |
 | P3 | `payments.getGiveawayInfo` | ❌ missing | all | Giveaways. |
 | P3 | `payments.getStarsGiveawayOptions` | ❌ missing | all | Giveaways. |
 | P3 | `payments.launchPrepaidGiveaway` | ❌ missing | all | Giveaways. |
+| P3 | `payments.sendPaymentForm` | 🟡 partial | all | Settles bot Stars invoices only; fiat checkout answers NOT_IMPLEMENTED (out of scope). |
 | P3 | `users.suggestBirthday` | ❌ missing | all | Suggest a birthday to a contact. |
 | — | `account.confirmBotConnection` | ❌ missing | 226+ |  |
 | — | `account.deleteWebBrowserSettingsExceptions` | ❌ missing | 226+ |  |
@@ -159,13 +145,11 @@ Methods clients can call that the server does not fully serve, highest priority 
 | — | `payments.fulfillStarsSubscription` | ❌ missing | all |  |
 | — | `payments.getConnectedStarRefBot` | ❌ missing | all |  |
 | — | `payments.getConnectedStarRefBots` | ❌ missing | all |  |
-| — | `payments.getCurrencyRates` | ❌ missing | 230+ |  |
 | — | `payments.getSavedInfo` | ❌ missing | all |  |
 | — | `payments.getStarsRevenueWithdrawalUrl` | ❌ missing | all |  |
 | — | `payments.getStarsTransactionsByID` | ❌ missing | all |  |
 | — | `payments.getSuggestedStarRefBots` | ❌ missing | all |  |
 | — | `payments.refundStarsCharge` | ❌ missing | all |  |
-| — | `payments.sendPaymentForm` | ❌ missing | all |  |
 | — | `payments.validateRequestedInfo` | ❌ missing | all |  |
 | — | `payments.withdrawStarGift` | ❌ missing | 232+ |  |
 | — | `phone.deleteGroupCallMessages` | ❌ missing | all |  |
@@ -289,11 +273,11 @@ Methods clients can call that the server does not fully serve, highest priority 
 | `account.sendVerifyEmailCode` | ✅ works | all | `onAccountSendVerifyEmailCode` |  |
 | `account.sendVerifyPhoneCode` | ⚪ not planned | all | — | Telegram Passport phone verification. |
 | `account.setAccountTTL` | ✅ works | all | `onAccountSetAccountTTL` |  |
-| `account.setAuthorizationTTL` | 🔵 static | all | — |  |
+| `account.setAuthorizationTTL` | ✅ works | all | `onAccountSetAuthorizationTTL` |  |
 | `account.setContactSignUpNotification` | ✅ works | all | `onAccountSetContactSignUpNotification` |  |
 | `account.setContentSettings` | ✅ works | all | `onAccountSetContentSettings` |  |
 | `account.setGlobalPrivacySettings` | ✅ works | all | `onAccountSetGlobalPrivacySettings` |  |
-| `account.setMainProfileTab` | ❌ missing | all | — | Profile tab chosen by the owner (posts / gifts / media). |
+| `account.setMainProfileTab` | ✅ works | all | — |  |
 | `account.setPrivacy` | ✅ works | all | `onAccountSetPrivacy` |  |
 | `account.setReactionsNotifySettings` | ✅ works | all | `onAccountSetReactionsNotifySettings` |  |
 | `account.toggleConnectedBotPaused` | ✅ works | all | `onAccountToggleConnectedBotPaused` |  |
@@ -637,7 +621,7 @@ Methods clients can call that the server does not fully serve, highest priority 
 | `messages.deleteChat` | ✅ works | all | `onMessagesDeleteChat` |  |
 | `messages.deleteChatUser` | ✅ works | all | `onMessagesDeleteChatUser` |  |
 | `messages.deleteExportedChatInvite` | ✅ works | all | `onMessagesDeleteExportedChatInvite` |  |
-| `messages.deleteFactCheck` | ❌ missing | all | — | Fact checks. |
+| `messages.deleteFactCheck` | ✅ works | all | `onMessagesDeleteFactCheck` |  |
 | `messages.deleteHistory` | ✅ works | all | `onMessagesDeleteHistory` |  |
 | `messages.deleteMessages` | ✅ works | all | `onMessagesDeleteMessages` |  |
 | `messages.deleteParticipantReaction` | ✅ works | all | `onMessagesDeleteParticipantReaction` |  |
@@ -659,14 +643,14 @@ Methods clients can call that the server does not fully serve, highest priority 
 | `messages.editChatPhoto` | ✅ works | all | `onMessagesEditChatPhoto` |  |
 | `messages.editChatTitle` | ✅ works | all | `onMessagesEditChatTitle` |  |
 | `messages.editExportedChatInvite` | ✅ works | all | `onMessagesEditExportedChatInvite` |  |
-| `messages.editFactCheck` | ❌ missing | all | — | Fact checks. |
+| `messages.editFactCheck` | ✅ works | all | `onMessagesEditFactCheck` |  |
 | `messages.editForumTopic` | ✅ works | all | `onMessagesEditForumTopic` |  |
 | `messages.editInlineBotMessage` | ✅ works | all | `onMessagesEditInlineBotMessage` |  |
-| `messages.editInlineBotMessageWidgetData` | ❌ missing | 233+ | — | Layer 233 bot message widgets in inline messages. |
+| `messages.editInlineBotMessageWidgetData` | ✅ works | 233+ | `onMessagesEditInlineBotMessageWidgetData` |  |
 | `messages.editMessage` | ✅ works | all | `onMessagesEditMessage` |  |
-| `messages.editMessageWidgetData` | ❌ missing | 233+ | — | Layer 233 bot message widgets; updates a widget's data (emits updateMessageWidgetData, never to Layers 225-232). |
+| `messages.editMessageWidgetData` | ✅ works | 233+ | `onMessagesEditMessageWidgetData` |  |
 | `messages.editQuickReplyShortcut` | ✅ works | all | `onMessagesEditQuickReplyShortcut` |  |
-| `messages.editWidgetData` | ❌ missing | 233+ | — | Layer 233 shared widget data by widget id. |
+| `messages.editWidgetData` | ✅ works | 233+ | `onMessagesEditWidgetData` |  |
 | `messages.exportChatInvite` | ✅ works | all | `onMessagesExportChatInvite` |  |
 | `messages.faveSticker` | ✅ works | all | `onMessagesFaveSticker` |  |
 | `messages.forwardMessages` | ✅ works | all | `onMessagesForwardMessages` |  |
@@ -681,7 +665,7 @@ Methods clients can call that the server does not fully serve, highest priority 
 | `messages.getAvailableReactions` | ✅ works | all | `onMessagesGetAvailableReactions` |  |
 | `messages.getBotApp` | ✅ works | all | `onMessagesGetBotApp` |  |
 | `messages.getBotCallbackAnswer` | ✅ works | all | `onMessagesGetBotCallbackAnswer` |  |
-| `messages.getBotWidgetQueryAnswer` | ❌ missing | 233+ | — | Layer 233 bot message widgets (HTML widgets in messages); a new bot platform feature, not used by the clients yet. |
+| `messages.getBotWidgetQueryAnswer` | ✅ works | 233+ | `onMessagesGetBotWidgetQueryAnswer` |  |
 | `messages.getChatInviteImporters` | ✅ works | all | `onMessagesGetChatInviteImporters` |  |
 | `messages.getChats` | ✅ works | all | `onMessagesGetChats` |  |
 | `messages.getCommonChats` | ✅ works | all | `onMessagesGetCommonChats` |  |
@@ -706,8 +690,8 @@ Methods clients can call that the server does not fully serve, highest priority 
 | `messages.getEmojiURL` | ❌ missing | all | — |  |
 | `messages.getExportedChatInvite` | ✅ works | all | `onMessagesGetExportedChatInvite` |  |
 | `messages.getExportedChatInvites` | ✅ works | all | `onMessagesGetExportedChatInvites` |  |
-| `messages.getExtendedMedia` | ❌ missing | all | — | Paid media in channels. |
-| `messages.getFactCheck` | ❌ missing | all | — | Fact checks on channel posts (gramsrv has an implementation to look at). |
+| `messages.getExtendedMedia` | ✅ works | all | `onMessagesGetExtendedMedia` |  |
+| `messages.getFactCheck` | ✅ works | all | `onMessagesGetFactCheck` |  |
 | `messages.getFavedStickers` | ✅ works | all | `onMessagesGetFavedStickers` |  |
 | `messages.getFeaturedEmojiStickers` | ✅ works | all | `onMessagesGetFeaturedEmojiStickers` |  |
 | `messages.getFeaturedStickers` | ✅ works | all | `onMessagesGetFeaturedStickers` |  |
@@ -763,13 +747,13 @@ Methods clients can call that the server does not fully serve, highest priority 
 | `messages.getStickers` | ✅ works | all | `onMessagesGetStickers` |  |
 | `messages.getSuggestedDialogFilters` | 🔵 static | all | — |  |
 | `messages.getTopReactions` | ✅ works | all | `onMessagesGetTopReactions` |  |
-| `messages.getTranscriptionLangs` | ❌ missing | 233+ | — | Layer 233 list of languages for audio transcription; pair of messages.transcribeAudioFile. |
+| `messages.getTranscriptionLangs` | ✅ works | 233+ | `onMessagesGetTranscriptionLangs` |  |
 | `messages.getUnreadMentions` | ✅ works | all | `onMessagesGetUnreadMentions` |  |
 | `messages.getUnreadPollVotes` | ✅ works | all | `onMessagesGetUnreadPollVotes` |  |
 | `messages.getUnreadReactions` | ✅ works | all | `onMessagesGetUnreadReactions` |  |
 | `messages.getWebPage` | ✅ works | all | `onMessagesGetWebPage` |  |
 | `messages.getWebPagePreview` | ✅ works | all | `onMessagesGetWebPagePreview` |  |
-| `messages.getWidgetPublicData` | ❌ missing | 233+ | — | Layer 233 public data of a message widget. |
+| `messages.getWidgetPublicData` | ✅ works | 233+ | `onMessagesGetWidgetPublicData` |  |
 | `messages.hideAllChatJoinRequests` | ✅ works | all | `onMessagesHideAllChatJoinRequests` |  |
 | `messages.hideChatJoinRequest` | ✅ works | all | `onMessagesHideChatJoinRequest` |  |
 | `messages.hidePeerSettingsBar` | ✅ works | all | `onMessagesHidePeerSettingsBar` |  |
@@ -831,7 +815,7 @@ Methods clients can call that the server does not fully serve, highest priority 
 | `messages.sendMedia` | ✅ works | all | `onMessagesSendMedia` |  |
 | `messages.sendMessage` | ✅ works | all | `onMessagesSendMessage` |  |
 | `messages.sendMultiMedia` | ✅ works | all | `onMessagesSendMultiMedia` |  |
-| `messages.sendPaidReaction` | ❌ missing | all | — | Star reactions on channel posts. |
+| `messages.sendPaidReaction` | 🟡 partial | all | `onMessagesSendPaidReaction` | Star reactions on channel posts (internal Stars); NOT_IMPLEMENTED only without the channel paid-reaction store. |
 | `messages.sendQuickReplyMessages` | ✅ works | all | `onMessagesSendQuickReplyMessages` |  |
 | `messages.sendReaction` | ✅ works | all | `onMessagesSendReaction` |  |
 | `messages.sendScheduledMessages` | ✅ works | all | `onMessagesSendScheduledMessages` |  |
@@ -843,7 +827,7 @@ Methods clients can call that the server does not fully serve, highest priority 
 | `messages.setBotGuestChatResult` | ❌ missing | all | — |  |
 | `messages.setBotPrecheckoutResults` | ✅ works | all | `onMessagesSetBotPrecheckoutResults` |  |
 | `messages.setBotShippingResults` | ✅ works | all | `onMessagesSetBotShippingResults` |  |
-| `messages.setBotWidgetQueryAnswer` | ❌ missing | 233+ | — | Layer 233 bot message widgets; bot side of messages.getBotWidgetQueryAnswer. |
+| `messages.setBotWidgetQueryAnswer` | ✅ works | 233+ | `onMessagesSetBotWidgetQueryAnswer` |  |
 | `messages.setChatAvailableReactions` | ✅ works | all | `onMessagesSetChatAvailableReactions` |  |
 | `messages.setChatTheme` | ✅ works | all | `onMessagesSetChatTheme` |  |
 | `messages.setChatWallPaper` | ✅ works | all | `onMessagesSetChatWallPaper` |  |
@@ -863,14 +847,14 @@ Methods clients can call that the server does not fully serve, highest priority 
 | `messages.toggleDialogFilterTags` | ✅ works | all | `onMessagesToggleDialogFilterTags` |  |
 | `messages.toggleDialogPin` | ✅ works | all | `onMessagesToggleDialogPin` |  |
 | `messages.toggleNoForwards` | 🟡 partial | all | `onMessagesToggleNoForwards` | "Restrict saving content" switch in groups and channels. |
-| `messages.togglePaidReactionPrivacy` | ❌ missing | all | — | Pair of messages.sendPaidReaction. |
+| `messages.togglePaidReactionPrivacy` | ✅ works | all | `onMessagesTogglePaidReactionPrivacy` |  |
 | `messages.togglePeerTranslations` | ✅ works | all | `onMessagesTogglePeerTranslations` |  |
 | `messages.toggleSavedDialogPin` | ✅ works | all | `onMessagesToggleSavedDialogPin` |  |
 | `messages.toggleStickerSets` | ✅ works | all | `onMessagesToggleStickerSets` |  |
 | `messages.toggleSuggestedPostApproval` | 🟡 partial | all | `onMessagesToggleSuggestedPostApproval` |  |
 | `messages.toggleTodoCompleted` | ✅ works | all | `onMessagesToggleTodoCompleted` |  |
-| `messages.transcribeAudio` | ✅ works | all | — |  |
-| `messages.transcribeAudioFile` | ❌ missing | 233+ | — | Layer 233 transcription of an uploaded audio file; messages.transcribeAudio for voice messages already works. |
+| `messages.transcribeAudio` | ✅ works | all | `onMessagesTranscribeAudio` |  |
+| `messages.transcribeAudioFile` | ✅ works | 233+ | `onMessagesTranscribeAudioFile` |  |
 | `messages.translateRichMessage` | ❌ missing | 228+ | — | Needs the translation backend. |
 | `messages.translateText` | ✅ works | all | `onMessagesTranslateText` |  |
 | `messages.uninstallStickerSet` | ✅ works | all | `onMessagesUninstallStickerSet` |  |
@@ -903,25 +887,25 @@ Methods clients can call that the server does not fully serve, highest priority 
 | `payments.craftStarGift` | ✅ works | all | `onPaymentsCraftStarGift` |  |
 | `payments.createOnrampSession` | ⚪ not planned | 230+ | — | Fiat-to-crypto on-ramp through Telegram's partners. |
 | `payments.createStarGiftCollection` | ✅ works | all | `onPaymentsCreateStarGiftCollection` |  |
-| `payments.deleteStarGift` | ❌ missing | 232+ | — | Layer 232 "delete gift"; postponed in the 232 update. |
+| `payments.deleteStarGift` | ✅ works | 232+ | `onPaymentsDeleteStarGift` |  |
 | `payments.deleteStarGiftCollection` | ✅ works | all | `onPaymentsDeleteStarGiftCollection` |  |
 | `payments.depositStarGift` | ❌ missing | 232+ | — |  |
 | `payments.displayStarGift` | ❌ missing | 232+ | — |  |
 | `payments.editConnectedStarRefBot` | ❌ missing | all | — |  |
 | `payments.exportInvoice` | ❌ missing | all | — |  |
 | `payments.fulfillStarsSubscription` | ❌ missing | all | — |  |
-| `payments.getBankCardData` | ❌ missing | all | — | Card number detection in messages. |
+| `payments.getBankCardData` | 🔵 static | all | — | Card brand detection from the number prefix, served locally. |
 | `payments.getConnectedStarRefBot` | ❌ missing | all | — |  |
 | `payments.getConnectedStarRefBots` | ❌ missing | all | — |  |
 | `payments.getCraftStarGifts` | ✅ works | all | `onPaymentsGetCraftStarGifts` |  |
-| `payments.getCurrencyRates` | ❌ missing | 230+ | — |  |
+| `payments.getCurrencyRates` | 🔵 static | 230+ | — |  |
 | `payments.getGiveawayInfo` | ❌ missing | all | — | Giveaways. |
 | `payments.getOnrampAvailability` | ⚪ not planned | 230+ | — | Fiat-to-crypto on-ramp through Telegram's partners. |
 | `payments.getOnrampBaseCurrencies` | ⚪ not planned | 230+ | — | Fiat-to-crypto on-ramp through Telegram's partners. |
 | `payments.getOnrampLimits` | ⚪ not planned | 230+ | — | Fiat-to-crypto on-ramp through Telegram's partners. |
 | `payments.getOnrampProviders` | ⚪ not planned | 230+ | — | Fiat-to-crypto on-ramp through Telegram's partners. |
 | `payments.getOnrampQuote` | ⚪ not planned | 230+ | — | Fiat-to-crypto on-ramp through Telegram's partners. |
-| `payments.getPaymentForm` | 🟡 partial | all | `onPaymentsGetPaymentForm` | Bot invoices (Stars); fiat providers are out of scope. |
+| `payments.getPaymentForm` | 🟡 partial | all | `onPaymentsGetPaymentForm` | Bot invoices in Stars work; fiat providers are out of scope. |
 | `payments.getPaymentReceipt` | ❌ missing | all | — | Receipt of a paid invoice. |
 | `payments.getPremiumGiftCodeOptions` | ✅ works | all | `onPaymentsGetPremiumGiftCodeOptions` |  |
 | `payments.getResaleStarGifts` | ✅ works | all | `onPaymentsGetResaleStarGifts` |  |
@@ -955,7 +939,7 @@ Methods clients can call that the server does not fully serve, highest priority 
 | `payments.reorderStarGiftCollections` | ✅ works | all | `onPaymentsReorderStarGiftCollections` |  |
 | `payments.resolveStarGiftOffer` | ✅ works | all | `onPaymentsResolveStarGiftOffer` |  |
 | `payments.saveStarGift` | ✅ works | all | `onPaymentsSaveStarGift` |  |
-| `payments.sendPaymentForm` | ❌ missing | all | — |  |
+| `payments.sendPaymentForm` | 🟡 partial | all | `onPaymentsSendBotInvoicePaymentForm` | Settles bot Stars invoices only; fiat checkout answers NOT_IMPLEMENTED (out of scope). |
 | `payments.sendStarGiftOffer` | ✅ works | all | `onPaymentsSendStarGiftOffer` |  |
 | `payments.sendStarsForm` | 🟡 partial | all | `onPaymentsSendStarsForm` | Pay a bot invoice in Stars. |
 | `payments.toggleChatStarGiftNotifications` | ✅ works | all | `onPaymentsToggleChatStarGiftNotifications` |  |

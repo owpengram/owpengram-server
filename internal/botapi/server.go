@@ -34,6 +34,11 @@ type UsersService interface {
 	UpdateEmojiStatus(ctx context.Context, userID int64, status domain.UserEmojiStatus) (domain.User, error)
 }
 
+type InvoiceService interface {
+	BotAPISendInvoice(ctx context.Context, botID, chatID int64, title, description, payload string, amount int64) (domain.Message, error)
+	BotAPIRefundStarPayment(ctx context.Context, botID, userID int64, telegramPaymentChargeID string) (bool, error)
+}
+
 type WebAppService interface {
 	AnswerWebAppQueryFromBotAPI(ctx context.Context, botID int64, webAppQueryID string, result domain.BotInlineResult) (inlineMessageID string, err error)
 	SavePreparedInlineMessageFromBotAPI(ctx context.Context, botID, userID int64, result domain.BotInlineResult, peerTypes []string) (id string, expireDate int, err error)
@@ -41,6 +46,9 @@ type WebAppService interface {
 
 type GatewayService interface {
 	BotAPISelf(ctx context.Context, botID int64) (domain.User, error)
+	// BotAPIDropPendingUpdates discards the queue the bot has not confirmed, which
+	// is what dropPendingUpdates does in the Bot API.
+	BotAPIDropPendingUpdates(ctx context.Context, botID int64) error
 	BotAPIUpdates(ctx context.Context, botID int64, offset int64) ([]domain.UpdateEvent, error)
 	BotAPISendMessage(ctx context.Context, botID, chatID int64, text string, entities []domain.MessageEntity, replyMarkup *domain.MessageReplyMarkup, disableWebPagePreview, silent bool, replyToMessageID int) (domain.Message, error)
 	BotAPISendRichMessage(ctx context.Context, botID, chatID int64, rich domain.BotAPIRichMessageInput, replyMarkup *domain.MessageReplyMarkup, silent, noForwards bool, replyToMessageID int, effectID int64) (domain.Message, error)
@@ -51,13 +59,31 @@ type GatewayService interface {
 	BotAPIEditInlineRichMessage(ctx context.Context, botID int64, inlineMessageID domain.BotInlineMessageID, rich domain.BotAPIRichMessageInput, setReplyMarkup bool, replyMarkup *domain.MessageReplyMarkup) (bool, error)
 	BotAPIDeleteMessage(ctx context.Context, botID, chatID int64, messageID int) (bool, error)
 	BotAPIAnswerCallbackQuery(ctx context.Context, botID int64, callbackQueryID, text, url string, showAlert bool, cacheTime int) (bool, error)
+	BotAPIAnswerPreCheckoutQuery(ctx context.Context, botID int64, queryID string, ok bool, errorMessage string) (bool, error)
 	BotAPIGetFile(ctx context.Context, botID int64, locationKey string, offset int64, limit int) (domain.FileChunk, bool, error)
+}
+
+// MessageActionGatewayService carries the Bot API methods that act on an
+// existing chat or message instead of sending a new one: sendChatAction,
+// editMessageCaption and editMessageReplyMarkup (gramsrv#137). Like the other
+// optional surfaces it is reached by type assertion; gateway_contract_test
+// pins the production Router to it.
+type MessageActionGatewayService interface {
+	BotAPISendChatAction(ctx context.Context, botID, chatID int64, action domain.BotAPIChatAction, topMessageID int) (bool, error)
+	BotAPIEditMessageCaption(ctx context.Context, botID, chatID int64, messageID int, caption string, entities []domain.MessageEntity, setReplyMarkup bool, replyMarkup *domain.MessageReplyMarkup) (domain.Message, error)
+	BotAPIEditMessageReplyMarkup(ctx context.Context, botID, chatID int64, messageID int, replyMarkup *domain.MessageReplyMarkup) (domain.Message, error)
 }
 
 type EphemeralGatewayService interface {
 	BotAPISendEphemeral(ctx context.Context, input domain.BotAPIEphemeralSendInput) (domain.EphemeralMessage, error)
 	BotAPIEditEphemeral(ctx context.Context, input domain.BotAPIEphemeralEditInput) (bool, error)
 	BotAPIDeleteEphemeral(ctx context.Context, botUserID, chatID, receiverUserID int64, messageID int) (bool, error)
+}
+
+// StarGiftGatewayService exposes the Star Gift catalog to bots. Optional: a
+// gateway without it answers getAvailableGifts with METHOD_NOT_FOUND.
+type StarGiftGatewayService interface {
+	BotAPIAvailableGifts(ctx context.Context) ([]domain.StarGift, error)
 }
 
 type GatewayUpdateWaiter interface {
@@ -88,14 +114,29 @@ type GatewayWebhookControl interface {
 	ConfirmBotAPIWebhookDelivery(ctx context.Context, botID, updateID int64) error
 }
 
-func Start(ctx context.Context, addr string, bots BotsService, users UsersService, webapps WebAppService, gateway GatewayService, logger *zap.Logger) (*http.Server, error) {
+// Option configures the Bot API gateway.
+type Option func(*handler)
+
+// WithPrivateWebhookNetworks permits internal webhook destinations for trusted
+// self-hosted bots. It grants every bot access to the server's network.
+func WithPrivateWebhookNetworks(allow bool) Option {
+	return func(h *handler) { h.webhookClient = webhookHTTPClient(allow) }
+}
+
+func Start(ctx context.Context, addr string, bots BotsService, users UsersService, webapps WebAppService, gateway GatewayService, logger *zap.Logger, options ...Option) (*http.Server, error) {
 	if strings.TrimSpace(addr) == "" {
 		return nil, nil
 	}
 	if logger == nil {
 		logger = zap.NewNop()
 	}
-	handler := &handler{bots: bots, users: users, webapps: webapps, gateway: gateway, logger: logger, webhookClient: newWebhookHTTPClient()}
+	// Stars invoices are an optional gateway surface, reached by type assertion
+	// like the other optional services; a nil value answers METHOD_NOT_FOUND.
+	invoices, _ := gateway.(InvoiceService)
+	handler := &handler{bots: bots, users: users, webapps: webapps, invoices: invoices, gateway: gateway, logger: logger, webhookClient: newWebhookHTTPClient()}
+	for _, option := range options {
+		option(handler)
+	}
 	srv := &http.Server{
 		Addr:              addr,
 		Handler:           handler.routes(),
@@ -126,6 +167,7 @@ func Start(ctx context.Context, addr string, bots BotsService, users UsersServic
 }
 
 type handler struct {
+	invoices      InvoiceService
 	bots          BotsService
 	users         UsersService
 	webapps       WebAppService
@@ -238,6 +280,12 @@ func (h *handler) handle(w http.ResponseWriter, r *http.Request) {
 		h.sendEphemeralLocation(w, r, botID, true)
 	case "editmessagetext":
 		h.editMessageText(w, r, botID)
+	case "editmessagecaption":
+		h.editMessageCaption(w, r, botID)
+	case "editmessagereplymarkup":
+		h.editMessageReplyMarkup(w, r, botID)
+	case "sendchataction":
+		h.sendChatAction(w, r, botID)
 	case "deletemessage":
 		h.deleteMessage(w, r, botID)
 	case "editephemeralmessagetext":
@@ -254,6 +302,8 @@ func (h *handler) handle(w http.ResponseWriter, r *http.Request) {
 		h.answerCallbackQuery(w, r, botID)
 	case "getfile":
 		h.getFile(w, r, botID)
+	case "droppendingupdates":
+		h.dropPendingUpdates(w, r, botID)
 	case "deletewebhook":
 		h.deleteWebhook(w, r, botID)
 	case "getwebhookinfo":
@@ -270,8 +320,22 @@ func (h *handler) handle(w http.ResponseWriter, r *http.Request) {
 		h.answerWebAppQuery(w, r, botID)
 	case "savepreparedinlinemessage":
 		h.savePreparedInlineMessage(w, r, botID)
-	case "answershippingquery", "answerprecheckoutquery":
-		writeAPIError(w, http.StatusNotImplemented, "BLOCKED_DURABLE_QUERY_STATE_MISSING")
+	case "getavailablegifts":
+		h.getAvailableGifts(w, r)
+	case "sendgift":
+		h.sendGift(w, r, botID)
+	case "giftpremiumsubscription":
+		h.giftPremiumSubscription(w, r, botID)
+	case "sendinvoice":
+		h.sendInvoice(w, r, botID)
+	case "refundstarpayment":
+		h.refundStarPayment(w, r, botID)
+	case "answerprecheckoutquery":
+		h.answerPreCheckoutQuery(w, r, botID)
+	case "answershippingquery":
+		// Shipping never becomes part of a Stars purchase: telesrv settles XTR
+		// only, so there is no shipping step to answer.
+		writeAPIError(w, http.StatusNotImplemented, "METHOD_NOT_FOUND")
 	default:
 		writeAPIError(w, http.StatusNotFound, "METHOD_NOT_FOUND")
 	}
@@ -420,6 +484,56 @@ func randomBotAPIOwner() string {
 	return fmt.Sprintf("fallback-%d", time.Now().UnixNano())
 }
 
+// dropPendingUpdates implements the Bot API dropPendingUpdates. It discards the
+// queued updates the bot has not confirmed yet, which is how a bot that fell
+// behind stops trying to work through a backlog.
+func (h *handler) dropPendingUpdates(w http.ResponseWriter, r *http.Request, botID int64) {
+	if h.gateway == nil {
+		writeAPIError(w, http.StatusNotImplemented, "METHOD_NOT_FOUND")
+		return
+	}
+	if err := h.gateway.BotAPIDropPendingUpdates(r.Context(), botID); err != nil {
+		writeAPIError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR")
+		return
+	}
+	writeAPIOK(w, true)
+}
+
+// webhookLeaseWait bounds how long setWebhook/deleteWebhook wait for an
+// in-flight delivery. A delivery holds the lease for at most one webhook round
+// trip (webhookHTTPClient timeout), so this outlasts it with some slack.
+var webhookLeaseWait = 20 * time.Second
+
+// acquireWebhookLeaseWaiting takes the webhook lease for a config change,
+// waiting out a running delivery instead of failing: Telegram never rejects
+// setWebhook/deleteWebhook because an update is being delivered, and bots that
+// call deleteWebhook right after a delivery would otherwise keep a webhook and
+// get 409 from getUpdates (ported from gramsrv de0443d2).
+func acquireWebhookLeaseWaiting(ctx context.Context, control GatewayWebhookControl, botID int64, owner string) (bool, error) {
+	deadline := time.NewTimer(webhookLeaseWait)
+	defer deadline.Stop()
+	backoff := 25 * time.Millisecond
+	for {
+		acquired, err := control.AcquireBotAPIWebhookLease(ctx, botID, owner, webhookLeaseTTL)
+		if err != nil || acquired {
+			return acquired, err
+		}
+		retry := time.NewTimer(backoff)
+		select {
+		case <-retry.C:
+		case <-deadline.C:
+			retry.Stop()
+			return false, nil
+		case <-ctx.Done():
+			retry.Stop()
+			return false, ctx.Err()
+		}
+		if backoff < 500*time.Millisecond {
+			backoff *= 2
+		}
+	}
+}
+
 func (h *handler) deleteWebhook(w http.ResponseWriter, r *http.Request, botID int64) {
 	values, err := requestValues(r)
 	if err != nil {
@@ -436,7 +550,7 @@ func (h *handler) deleteWebhook(w http.ResponseWriter, r *http.Request, botID in
 		writeAPIError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR")
 		return
 	} else if found {
-		acquired, err := control.AcquireBotAPIWebhookLease(r.Context(), botID, leaseOwner, 30*time.Second)
+		acquired, err := acquireWebhookLeaseWaiting(r.Context(), control, botID, leaseOwner)
 		if err != nil {
 			writeAPIError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR")
 			return
@@ -865,6 +979,32 @@ func (h *handler) deleteMessage(w http.ResponseWriter, r *http.Request, botID in
 	writeAPIOK(w, ok)
 }
 
+// answerPreCheckoutQuery implements the Bot API answerPreCheckoutQuery. It is the
+// only thing that opens the payment gate: the payer waits up to 10 seconds for it.
+func (h *handler) answerPreCheckoutQuery(w http.ResponseWriter, r *http.Request, botID int64) {
+	if h.gateway == nil {
+		writeAPIError(w, http.StatusNotImplemented, "METHOD_NOT_FOUND")
+		return
+	}
+	values, err := requestValues(r)
+	if err != nil {
+		writeAPIError(w, http.StatusBadRequest, "BAD_REQUEST")
+		return
+	}
+	queryID := strings.TrimSpace(values["pre_checkout_query_id"])
+	if queryID == "" {
+		writeAPIError(w, http.StatusBadRequest, "QUERY_ID_INVALID")
+		return
+	}
+	ok, err := h.gateway.BotAPIAnswerPreCheckoutQuery(r.Context(), botID, queryID,
+		apiBool(values["ok"]), values["error_message"])
+	if err != nil {
+		writeAPIError(w, http.StatusBadRequest, apiErrorDescription(err))
+		return
+	}
+	writeAPIOK(w, ok)
+}
+
 func (h *handler) answerCallbackQuery(w http.ResponseWriter, r *http.Request, botID int64) {
 	if h.gateway == nil {
 		writeAPIError(w, http.StatusNotImplemented, "METHOD_NOT_FOUND")
@@ -1057,7 +1197,7 @@ func (h *handler) setWebhook(w http.ResponseWriter, r *http.Request, botID int64
 		writeAPIError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR")
 		return
 	} else if found {
-		acquired, err := control.AcquireBotAPIWebhookLease(r.Context(), botID, webhookOwner, 30*time.Second)
+		acquired, err := acquireWebhookLeaseWaiting(r.Context(), control, botID, webhookOwner)
 		if err != nil {
 			writeAPIError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR")
 			return
@@ -1499,6 +1639,10 @@ func apiErrorDescription(err error) string {
 		"MEDIA_INVALID",
 		"USER_BOT_REQUIRED",
 		"QUERY_ID_INVALID",
+		"MESSAGE_THREAD_ID_INVALID",
+		"MESSAGE_HAS_NO_CAPTION",
+		"MESSAGE_AUTHOR_REQUIRED",
+		"ACTION_INVALID",
 		"MESSAGE_ID_INVALID",
 		"MESSAGE_NOT_MODIFIED",
 		"BOT_COMMAND_INVALID",
@@ -1508,6 +1652,31 @@ func apiErrorDescription(err error) string {
 		"CHAT_ADMIN_REQUIRED",
 		"REPLY_MESSAGE_ID_INVALID",
 		"WEBHOOK_NOT_IMPLEMENTED",
+		"PAYMENT_FORM_INVALID",
+		"INVOICE_INVALID",
+		"INVOICE_ALREADY_EXISTS",
+		"INVOICE_ALREADY_PAID",
+		"INVOICE_REFUNDED",
+		"INVOICE_AMOUNT_INVALID",
+		"CURRENCY_INVALID",
+		"AMOUNT_INVALID",
+		"TITLE_INVALID",
+		"DESCRIPTION_INVALID",
+		"PAYLOAD_INVALID",
+		"CHARGE_ID_INVALID",
+		"CHARGE_ID_NOT_FOUND",
+		"GIFT_ID_INVALID",
+		"MONTH_COUNT_INVALID",
+		"STAR_COUNT_INVALID",
+		"IDEMPOTENCY_KEY_INVALID",
+		"BALANCE_TOO_LOW",
+		"USER_PRIVACY_RESTRICTED",
+		"PREMIUM_GIFT_SELF_INVALID",
+		"PREMIUM_SUBSCRIPTION_ACTIVE",
+		"GIFT_NOT_AVAILABLE",
+		"GIFT_UPGRADE_UNAVAILABLE",
+		"PREMIUM_ACCOUNT_REQUIRED",
+		"STAR_GIFT_UNAVAILABLE",
 	} {
 		if strings.Contains(text, marker) {
 			return marker

@@ -313,6 +313,22 @@ func (fakeService) GrantStars(_ context.Context, req admin.GrantStarsRequest) (a
 	return admin.CommandResult{CommandID: req.CommandID, Status: "completed", DryRun: req.DryRun}, nil
 }
 
+func (fakeService) DebitStars(_ context.Context, req admin.DebitStarsRequest) (admin.CommandResult, error) {
+	return admin.CommandResult{CommandID: req.CommandID, Status: "completed", DryRun: req.DryRun}, nil
+}
+
+func (fakeService) GrantStarsAll(_ context.Context, req admin.GrantStarsAllRequest) (admin.CommandResult, error) {
+	return admin.CommandResult{CommandID: req.CommandID, Status: "completed", DryRun: req.DryRun}, nil
+}
+
+func (fakeService) DeleteAccount(_ context.Context, req admin.DeleteAccountRequest) (admin.CommandResult, error) {
+	return admin.CommandResult{CommandID: req.CommandID, Status: "completed", DryRun: req.DryRun}, nil
+}
+
+func (fakeService) AutoSubscribeBackfill(_ context.Context, req admin.AutoSubscribeBackfillRequest) (admin.CommandResult, error) {
+	return admin.CommandResult{CommandID: req.CommandID, Status: "completed", DryRun: req.DryRun}, nil
+}
+
 func (fakeService) UpsertPremiumPlan(_ context.Context, req admin.UpsertPremiumPlanRequest) (admin.CommandResult, error) {
 	return admin.CommandResult{CommandID: req.CommandID, Status: "completed", DryRun: req.DryRun}, nil
 }
@@ -549,6 +565,14 @@ func (fakeService) DeleteUncategorizedGifs(_ context.Context, req admin.DeleteUn
 
 func (fakeService) DeleteGifCatalogEntry(_ context.Context, req admin.DeleteGifCatalogEntryRequest) (admin.CommandResult, error) {
 	return admin.CommandResult{CommandID: req.CommandID, Status: "completed", DryRun: req.DryRun}, nil
+}
+
+func (fakeService) StorageOrphans(context.Context, int) (domain.StorageOrphanReport, error) {
+	return domain.StorageOrphanReport{Supported: true}, nil
+}
+
+func (fakeService) PurgeStorageOrphans(_ context.Context, req admin.PurgeStorageOrphansRequest) (admin.CommandResult, error) {
+	return admin.CommandResult{CommandID: req.CommandID, DryRun: req.DryRun}, nil
 }
 
 func (fakeService) ManualPurgeStorage(_ context.Context, req admin.ManualPurgeStorageRequest) (admin.CommandResult, error) {

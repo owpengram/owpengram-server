@@ -1,3 +1,5 @@
+import { stripBase } from "./lib/base";
+
 export type Navigate = (href: string) => void;
 
 export type RouteState = {
@@ -8,8 +10,8 @@ export type RouteState = {
 
 export function currentRoute(): RouteState {
   return {
-    href: `${window.location.pathname}${window.location.search}`,
-    path: window.location.pathname,
+    href: `${stripBase(window.location.pathname)}${window.location.search}`,
+    path: stripBase(window.location.pathname),
     search: new URLSearchParams(window.location.search)
   };
 }
@@ -32,6 +34,7 @@ export const ROUTES: { prefix: string; title: string; section: string }[] = [
   { prefix: "/emoji", title: "Emoji", section: "Content" },
   { prefix: "/gif-catalog", title: "GIFs", section: "Content" },
   { prefix: "/premium", title: "Premium", section: "Economy" },
+  { prefix: "/stars", title: "Stars", section: "Economy" },
   { prefix: "/account-ratings", title: "Ratings", section: "Economy" },
   { prefix: "/star-gift-catalog", title: "Gift catalog", section: "Economy" },
   { prefix: "/give-gifts", title: "Give gifts", section: "Economy" },

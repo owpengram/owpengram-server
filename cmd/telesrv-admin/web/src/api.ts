@@ -5,10 +5,14 @@ import type {
   AccountListResponse,
   AccountStatsResponse,
   AccountStorageListResponse,
+  StorageObjectListResponse,
+  StorageOrphanReport,
   AuditLogListResponse,
   PremiumPlanListResponse,
   PremiumPaymentIntent,
   AccountRatingListResponse,
+  StarsTopResponse,
+  StarsLedgerResponse,
   AccountRatingDetail,
   StarGiftCatalogListResponse,
   StarGiftCollectiblePreview,
@@ -54,6 +58,7 @@ import type {
   VerificationApplicationListResponse,
   VerificationCountsResponse
 } from "./types";
+import { withBase } from "./lib/base";
 
 export class APIError extends Error {
   status: number;
@@ -135,7 +140,7 @@ async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
       headers[csrfHeaderName] = token;
     }
   }
-  const response = await fetch(url, {
+  const response = await fetch(withBase(url), {
     credentials: "same-origin",
     // This is an operator console showing live server state -- GET /api/session
     // in particular is polled by the Restart/Update overlay specifically to
@@ -169,7 +174,7 @@ export const api = {
   session: () => request<AdminSession>("/api/session"),
   // Reachable before login: the sign-in screen says which server it belongs to.
   publicBranding: () => request<PublicBranding>("/api/public/branding"),
-  publicIconURL: () => `/api/public/icon?t=${Date.now()}`,
+  publicIconURL: () => withBase(`/api/public/icon?t=${Date.now()}`),
   // The built-in operator is named "owpengram" and is checked against the
   // configured TELESRV_ADMIN_UI_PASSWORD / _TOKEN -- the break-glass login
   // that still works when the database is unreachable. A blank username is
@@ -205,11 +210,16 @@ export const api = {
   auditLogs: (params: URLSearchParams) => request<AuditLogListResponse>(`/api/audit-logs?${params.toString()}`),
   premiumPlans: () => request<PremiumPlanListResponse>("/api/premium/plans"),
   premiumPayment: (id: string) => request<PremiumPaymentIntent>(`/api/premium/payments/${encodeURIComponent(id)}`),
+  starsTop: (params: URLSearchParams) => request<StarsTopResponse>(`/api/stars/top?${params.toString()}`),
+  starsLedger: (userID: string, params: URLSearchParams) =>
+    request<StarsLedgerResponse>(`/api/stars/ledger/${encodeURIComponent(userID)}?${params.toString()}`),
   accountRatings: (params: URLSearchParams) => request<AccountRatingListResponse>(`/api/account-ratings?${params.toString()}`),
   accountRating: (userID: string) => request<AccountRatingDetail>(`/api/account-ratings/${encodeURIComponent(userID)}`),
   storageStats: () => request<StorageStatsResponse>("/api/storage/stats"),
   storageAccounts: (params: URLSearchParams) =>
     request<AccountStorageListResponse>(`/api/storage/accounts?${params.toString()}`),
+  storageObjects: (params: URLSearchParams) => request<StorageObjectListResponse>(`/api/storage/objects?${params.toString()}`),
+  storageOrphans: (limit = 200) => request<StorageOrphanReport>(`/api/storage/orphans?limit=${limit}`),
   verificationApplications: (params: URLSearchParams) =>
     request<VerificationApplicationListResponse>(`/api/verification/applications?${params.toString()}`),
   // The application id is an int64 decimal string end to end, so it is never
@@ -267,8 +277,8 @@ export const api = {
     }),
 	stickerSets: (kind: string) => request<StickerSetListResponse>(`/api/stickers?kind=${encodeURIComponent(kind)}`),
 	stickerSetDocuments: (setID: string) => request<{ document_ids: string[] }>(`/api/stickers/${encodeURIComponent(setID)}/documents`),
-	stickerDocumentAnimationURL: (documentID: string) => `/api/stickers/documents/${encodeURIComponent(documentID)}/animation`,
-	gifCatalogDocumentPreviewURL: (documentID: string) => `/api/gif-catalog/documents/${encodeURIComponent(documentID)}/preview`,
+	stickerDocumentAnimationURL: (documentID: string) => withBase(`/api/stickers/documents/${encodeURIComponent(documentID)}/animation`),
+	gifCatalogDocumentPreviewURL: (documentID: string) => withBase(`/api/gif-catalog/documents/${encodeURIComponent(documentID)}/preview`),
 	createStickerSet: (form: FormData) => request<CommandResult>("/api/actions/create-sticker-set", { method: "POST", body: form }),
 	setAccountAvatar: (form: FormData) => request<CommandResult>("/api/actions/set-account-avatar", { method: "POST", body: form }),
 	setAccountAvatarVideo: (form: FormData) => request<CommandResult>("/api/actions/set-account-avatar-video", { method: "POST", body: form }),
@@ -277,7 +287,7 @@ export const api = {
 	gifCatalog: () => request<GifCatalogListResponse>("/api/gif-catalog"),
 	createGifCatalogEntry: (form: FormData) => request<CommandResult>("/api/actions/create-gif-catalog-entry", { method: "POST", body: form }),
 	starGiftCatalog: () => request<StarGiftCatalogListResponse>("/api/star-gift-catalog"),
-	starGiftCatalogAnimationURL: (giftID: string) => `/api/star-gift-catalog/${encodeURIComponent(giftID)}/animation`,
+	starGiftCatalogAnimationURL: (giftID: string) => withBase(`/api/star-gift-catalog/${encodeURIComponent(giftID)}/animation`),
 	giftAnimation: (giftID: string) => request<Record<string, unknown>>(`/api/star-gift-catalog/${encodeURIComponent(giftID)}/animation`),
 	createStarGiftCatalogEntry: (form: FormData) => request<CommandResult>("/api/actions/create-star-gift-catalog-entry", { method: "POST", body: form }),
 	giftCollectibles: (giftID: string) => request<StarGiftCollectiblePreview>(`/api/star-gift-catalog/${encodeURIComponent(giftID)}/collectibles`),
@@ -292,7 +302,7 @@ export const api = {
   // share_url is the https page carrying the same link; absent when no public URL is set.
   addServerLink: () => request<{ link: string; share_url?: string }>("/api/server/add-server-link"),
   uploadServerIcon: (form: FormData) => request<CommandResult>("/api/actions/upload-server-icon", { method: "POST", body: form }),
-  serverIconURL: () => `/api/server/icon?t=${Date.now()}`,
+  serverIconURL: () => withBase(`/api/server/icon?t=${Date.now()}`),
   serverEnv: () => request<EnvGroup[]>("/api/server/env"),
   serverStatus: () => request<ServerStatus>("/api/server/status"),
   serverStartupLog: () => request<ServerStartupLog>("/api/server/startup-log"),

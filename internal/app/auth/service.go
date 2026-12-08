@@ -18,6 +18,7 @@ import (
 	mtcrypto "github.com/owpengram/owpengram-td/crypto"
 
 	"telesrv/internal/domain"
+	"telesrv/internal/geoip"
 	"telesrv/internal/identity"
 	"telesrv/internal/otpdelivery"
 	"telesrv/internal/store"
@@ -148,6 +149,8 @@ type Service struct {
 	emailSignupPhonePrefixes []string
 	// premiumGrantMonths 是新注册账号默认赠送的会员月数；0 表示关闭赠送。
 	premiumGrantMonths int
+	// geo resolves {{location}} in login notices; nil leaves it as the IP.
+	geo geoip.Resolver
 	// starsGuard, when set (WithStarsGrantGuard), lets SignUp withhold the
 	// Stars starting grant for a device+IP fingerprint that already
 	// received one on a different account. nil skips the check entirely.
@@ -170,6 +173,10 @@ type Service struct {
 	// per-method) because the login-code message never varies by channel.
 	loginCodeMessageIdentity   *identity.Store
 	loginCodeMessageEnvDefault string
+	// autoSubscribeJoiner/IDs join every newly registered account into the
+	// configured channels (best effort). nil or empty disables it.
+	autoSubscribeJoiner AutoSubscribeJoiner
+	autoSubscribeIDs    []int64
 }
 
 type loginEmailStore interface {
@@ -196,6 +203,27 @@ type Option func(*Service)
 // WithLoginMessages 在新用户注册成功后写入官方系统账号的首条登录消息与会话摘要。
 // 已有账号的 app 验证码必须在 auth.sendCode/resendCode 阶段通过
 // WithLoginCodeDelivery 持久化，禁止在 signIn 成功后补发。
+// AutoSubscribeJoiner is the channel-join capability the sign-up
+// auto-subscribe hook needs; *channels.Service satisfies it.
+type AutoSubscribeJoiner interface {
+	JoinChannel(ctx context.Context, userID, channelID int64, date int) (domain.CreateChannelResult, error)
+}
+
+// WithAutoSubscribe joins every newly registered account into channelIDs
+// (TELESRV_AUTOSUBSCRIBE_CHANNELS). Ported from gramsrv e14c550d.
+func WithAutoSubscribe(joiner AutoSubscribeJoiner, channelIDs []int64) Option {
+	return func(s *Service) {
+		s.autoSubscribeJoiner = joiner
+		s.autoSubscribeIDs = channelIDs
+	}
+}
+
+// WithGeoIP lets login notices show a country/region for {{location}}. The
+// lookup only runs when the template actually uses {{location}}.
+func WithGeoIP(resolver geoip.Resolver) Option {
+	return func(s *Service) { s.geo = resolver }
+}
+
 func WithLoginMessages(messages store.MessageStore, dialogs store.DialogStore) Option {
 	return func(s *Service) {
 		s.messages = messages
@@ -519,7 +547,7 @@ func (s *Service) CompletePasswordSignIn(ctx context.Context, authKeyID [8]byte,
 	// deliberately skipped the welcome message while password_pending.
 	if a, found, err := s.auths.ByAuthKey(ctx, authKeyID); err == nil && found {
 		if u, found, err := s.users.ByID(ctx, a.UserID); err == nil && found {
-			s.recordWelcomeMessage(ctx, u)
+			s.recordWelcomeMessage(ctx, u, loginClientInfo(a))
 		}
 	}
 	return nil
@@ -1321,7 +1349,7 @@ func (s *Service) finishSignIn(ctx context.Context, auth domain.Authorization, e
 	// 2FA accounts only really finish authorizing in CompletePasswordSignIn;
 	// firing the welcome message here too would notify about an attempt that
 	// never actually got past the password check.
-	s.recordWelcomeMessage(ctx, existing)
+	s.recordWelcomeMessage(ctx, existing, loginClientInfo(auth))
 	return existing, domain.Message{}, false, nil
 }
 
@@ -1482,7 +1510,8 @@ func (s *Service) SignUp(ctx context.Context, auth domain.Authorization, phone, 
 			return domain.User{}, domain.Message{}, err
 		}
 	}
-	s.recordWelcomeMessage(ctx, u)
+	s.recordWelcomeMessage(ctx, u, loginClientInfo(auth))
+	s.autoSubscribe(ctx, u.ID)
 	return u, loginMessage, nil
 }
 
@@ -1802,7 +1831,7 @@ func (s *Service) recordLoginMessage(ctx context.Context, userID int64, code str
 // SignIn/SignInWithEmail), regardless of channel. Best-effort: a failure here
 // must never fail the sign-in itself, since unlike recordLoginMessage it
 // carries no secret the caller needs.
-func (s *Service) recordWelcomeMessage(ctx context.Context, u domain.User) {
+func (s *Service) recordWelcomeMessage(ctx context.Context, u domain.User, client domain.LoginClientInfo) {
 	if s == nil || s.messages == nil || s.dialogs == nil {
 		return
 	}
@@ -1822,7 +1851,18 @@ func (s *Service) recordWelcomeMessage(ctx context.Context, u domain.User) {
 		}
 	}
 	template := domain.ResolveWelcomeMessageTemplate(method, panelOverride, envDefault)
-	body := domain.RenderWelcomeMessageTemplate(template)
+	if client.Location == "" && strings.Contains(template, "{{location}}") {
+		client.Location = s.loginLocation(ctx, client.IP)
+	}
+	body := domain.RenderWelcomeMessageTemplate(template, domain.WelcomeMessageValues{
+		Name:     welcomeMessageName(u),
+		Device:   client.Device,
+		OS:       client.OS,
+		App:      client.App,
+		IP:       client.IP,
+		Location: client.Location,
+		Time:     time.Now().UTC().Format("2006-01-02 15:04:05 UTC"),
+	})
 	msg, err := domain.OfficialWelcomeMessage(u.ID, body, int(time.Now().Unix()))
 	if err != nil {
 		return
@@ -1836,6 +1876,57 @@ func (s *Service) recordWelcomeMessage(ctx context.Context, u domain.User) {
 		TopMessage:     created.ID,
 		TopMessageDate: created.Date,
 	})
+}
+
+// autoSubscribe joins a freshly registered account into the auto-subscribe
+// channels. Strictly best effort: an optional join must never fail sign-up,
+// and "already a participant" / "join request sent" are ordinary outcomes.
+func (s *Service) autoSubscribe(ctx context.Context, userID int64) {
+	if s == nil || s.autoSubscribeJoiner == nil || len(s.autoSubscribeIDs) == 0 || userID == 0 {
+		return
+	}
+	now := int(time.Now().Unix())
+	for _, channelID := range s.autoSubscribeIDs {
+		_, _ = s.autoSubscribeJoiner.JoinChannel(ctx, userID, channelID, now)
+	}
+}
+
+// loginLocationTimeout bounds the GeoIP lookup on the sign-in path.
+const loginLocationTimeout = 1500 * time.Millisecond
+
+// loginLocation is "Country, Region" for ip, or "" (the template then falls
+// back to the IP) when GeoIP is off or has no answer in time.
+func (s *Service) loginLocation(ctx context.Context, ip string) string {
+	ip = strings.TrimSpace(ip)
+	if s.geo == nil || ip == "" {
+		return ""
+	}
+	lookupCtx, cancel := context.WithTimeout(ctx, loginLocationTimeout)
+	defer cancel()
+	loc := s.geo.Resolve(lookupCtx, []string{ip})[ip]
+	parts := make([]string, 0, 2)
+	for _, part := range []string{loc.Country, loc.Region} {
+		if part = strings.TrimSpace(part); part != "" && (len(parts) == 0 || parts[0] != part) {
+			parts = append(parts, part)
+		}
+	}
+	return strings.Join(parts, ", ")
+}
+
+// welcomeMessageName is the {{name}} of a login notice: first + last name, or
+// empty when the account has neither.
+func welcomeMessageName(u domain.User) string {
+	return strings.TrimSpace(strings.TrimSpace(u.FirstName) + " " + strings.TrimSpace(u.LastName))
+}
+
+// loginClientInfo projects an authorization onto what a login notice shows.
+func loginClientInfo(auth domain.Authorization) domain.LoginClientInfo {
+	return domain.LoginClientInfo{
+		Device: auth.DeviceModel,
+		OS:     auth.SystemVersion,
+		App:    auth.AppVersion,
+		IP:     auth.IP,
+	}
 }
 
 func (s *Service) validateBindTempAuthKey(ctx context.Context, sessionID int64, binding domain.TempAuthKeyBinding) (mtcrypto.BindAuthKeyInner, int, domain.TempAuthKeyBindingResult, error) {

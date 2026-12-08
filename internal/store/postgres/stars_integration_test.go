@@ -215,6 +215,43 @@ func TestStarsDeviceFingerprintGuardPostgres(t *testing.T) {
 	}
 }
 
+// TestStarsDeviceFingerprintIPv6PrefixPostgres proves IPv6 is compared per
+// /56: an account rotating addresses inside one delegated prefix still matches,
+// another /56 does not.
+func TestStarsDeviceFingerprintIPv6PrefixPostgres(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	st := NewStarsStore(pool)
+	keys := NewAuthKeyStore(pool)
+	auths := NewAuthorizationStore(pool)
+
+	userA := createRevokeTestUser(t, ctx, pool, "fp6-a")
+	userB := createRevokeTestUser(t, ctx, pool, "fp6-b")
+	t.Cleanup(func() {
+		_, _ = pool.Exec(ctx, "DELETE FROM stars_transactions WHERE user_id IN ($1,$2)", userA, userB)
+		_, _ = pool.Exec(ctx, "DELETE FROM stars_balances WHERE user_id IN ($1,$2)", userA, userB)
+	})
+
+	const deviceModel, systemVersion, platform = "Pixel 9", "Android 16", "android"
+	keyA := saveTempIdentityTestAuthKey(t, ctx, pool, keys, 0)
+	if err := auths.Bind(ctx, domain.Authorization{
+		AuthKeyID: keyA, UserID: userA, DeviceModel: deviceModel, SystemVersion: systemVersion, Platform: platform, IP: "2001:db8:77:1a01::5",
+	}); err != nil {
+		t.Fatalf("bind userA authorization: %v", err)
+	}
+	if _, _, err := st.EnsureGrant(ctx, userA, 1000, 1700000000); err != nil {
+		t.Fatalf("grant userA: %v", err)
+	}
+	// Same /56, different /64 and host: a farm rotating addresses.
+	if dup, err := st.DeviceFingerprintGranted(ctx, userB, deviceModel, systemVersion, platform, "2001:db8:77:1aff:9:8:7:6", 1); err != nil || !dup {
+		t.Fatalf("same /56 DeviceFingerprintGranted = %v, %v, want true, nil", dup, err)
+	}
+	// A different /56 is a different subscriber.
+	if dup, err := st.DeviceFingerprintGranted(ctx, userB, deviceModel, systemVersion, platform, "2001:db8:77:1b00::5", 1); err != nil || dup {
+		t.Fatalf("other /56 DeviceFingerprintGranted = %v, %v, want false, nil", dup, err)
+	}
+}
+
 // TestStarsDeviceFingerprintThresholdPostgres proves threshold>1 tolerates
 // an isolated coincidence -- exactly the production scenario that motivated
 // raising the default: two unrelated real accounts sharing a fingerprint

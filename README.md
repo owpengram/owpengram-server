@@ -374,6 +374,17 @@ Destructive panel actions — purge, update, restart — all go through the same
 three-step flow: type a reason, run a **dry run** that reports exactly what
 would happen, then confirm. Nothing irreversible fires on a single click.
 
+### 🗄️ Backup and restore
+
+`owpengram-ctl backup` writes a backup folder with the database, local media,
+the rest of `data/`, `.env` and the server keys, plus a manifest and
+`SHA256SUMS`. `owpengram-ctl verify BUNDLE` re-checks it, and
+`owpengram-ctl restore BUNDLE [--force]` puts it back (with `--force`,
+whatever it replaces is renamed aside, never deleted). With the built-in
+PostgreSQL the server is offline only while the database folder is copied;
+media in S3 is not included. The bundle holds secrets: keep it private.
+Details: [docs/backup-restore.md](docs/backup-restore.md).
+
 ## 🔌 Ports to open
 
 When deploying on a public server, open the following according to the

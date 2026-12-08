@@ -110,6 +110,53 @@ export type AccountRatingRow = {
   Computed: boolean;
 };
 
+// Stars ledger audit (cmd/telesrv-admin/stars_ledger.go). int64 fields are
+// decimal strings so large values never pass through a float.
+export type StarsAccountRow = {
+  UserID: string;
+  Phone: string;
+  Username: string;
+  FirstName: string;
+  LastName: string;
+  Deleted: boolean;
+  Balance: string;
+  Granted: boolean;
+  UpdatedAt: string;
+  TxnCount: string;
+};
+
+export type StarsTotals = {
+  Accounts: string;
+  TotalBalance: string;
+  AdminCredited: string;
+  AdminDebited: string;
+};
+
+export type StarsTopResponse = {
+  rows: StarsAccountRow[];
+  has_more: boolean;
+  next_before_id: string;
+  totals?: StarsTotals;
+};
+
+export type StarsLedgerEntryRow = {
+  ID: string;
+  Amount: string;
+  Date: string;
+  Reason: string;
+  Title: string;
+  Description: string;
+  PeerType: string;
+  PeerID: string;
+};
+
+export type StarsLedgerResponse = {
+  account: StarsAccountRow;
+  entries: StarsLedgerEntryRow[];
+  has_more: boolean;
+  next_before_id: string;
+};
+
 export type AccountRatingListResponse = {
   rows: AccountRatingRow[];
   has_more: boolean;
@@ -165,6 +212,7 @@ export type AccountDetail = {
   Fake: boolean;
   Support: boolean;
   Bot: boolean;
+  Deleted?: boolean;
   Restriction: RestrictionRow;
   HasRestriction: boolean;
   Authorizations: AuthorizationRow[];
@@ -1023,6 +1071,36 @@ export type ActivityRange = "30" | "90" | "365" | "all";
 // "Online now" over the last 24 hours, one point per 5 minutes.
 export type OnlineCurve = {
   points: { t: number; online: number }[];
+};
+
+// One content-addressed object in the storage inventory (deduplicated across
+// the file_blobs rows that share it). MimeType is the stored uploader hint.
+export type StorageObjectRow = {
+  Backend: string;
+  ObjectKey: string;
+  SizeBytes: string;
+  ReferenceCount: string;
+  MimeType: string;
+  CreatedAt: string;
+};
+
+export type StorageObjectListResponse = {
+  rows: StorageObjectRow[] | null;
+  has_more: boolean;
+  next_offset: number;
+};
+
+// Read-only reconciliation of the active blob backend against file_blobs.
+export type StorageOrphanReport = {
+  Backend: string;
+  Supported: boolean;
+  OnDiskCount: number;
+  ReferencedCount: number;
+  OrphanCount: number;
+  OrphanBytes: number;
+  YoungCount: number;
+  Orphans: { ObjectKey: string; SizeBytes: number }[] | null;
+  Truncated: boolean;
 };
 
 export type AccountStorageRow = {

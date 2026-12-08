@@ -166,14 +166,6 @@
   note: Telegram Passport.
 
 # --- P1: clients call these in normal use -----------------------------------
-- match: payments.deleteStarGift
-  status: planned
-  priority: P1
-  note: Layer 232 "delete gift"; postponed in the 232 update.
-- match: account.setMainProfileTab
-  status: planned
-  priority: P1
-  note: Profile tab chosen by the owner (posts / gifts / media).
 - match: account.getAutoSaveSettings
   status: planned
   priority: P1
@@ -222,7 +214,11 @@
 - match: payments.getPaymentForm
   status: planned
   priority: P2
-  note: Bot invoices (Stars); fiat providers are out of scope.
+  note: Bot invoices in Stars work; fiat providers are out of scope.
+- match: payments.sendPaymentForm
+  status: planned
+  priority: P3
+  note: Settles bot Stars invoices only; fiat checkout answers NOT_IMPLEMENTED (out of scope).
 - match: payments.sendStarsForm
   status: planned
   priority: P2
@@ -231,18 +227,10 @@
   status: planned
   priority: P2
   note: Receipt of a paid invoice.
-- match: messages.getExtendedMedia
-  status: planned
-  priority: P2
-  note: Paid media in channels.
 - match: messages.sendPaidReaction
   status: planned
   priority: P2
-  note: Star reactions on channel posts.
-- match: messages.togglePaidReactionPrivacy
-  status: planned
-  priority: P2
-  note: Pair of messages.sendPaidReaction.
+  note: Star reactions on channel posts (internal Stars); NOT_IMPLEMENTED only without the channel paid-reaction store.
 - match: contacts.getSaved
   status: planned
   priority: P2
@@ -353,22 +341,10 @@
   status: planned
   priority: P3
   note: Giveaways.
-- match: messages.getFactCheck
-  status: planned
-  priority: P3
-  note: Fact checks on channel posts (gramsrv has an implementation to look at).
-- match: messages.editFactCheck
-  status: planned
-  priority: P3
-  note: Fact checks.
-- match: messages.deleteFactCheck
-  status: planned
-  priority: P3
-  note: Fact checks.
 - match: payments.getBankCardData
   status: planned
   priority: P3
-  note: Card number detection in messages.
+  note: Card brand detection from the number prefix, served locally.
 - match: messages.summarizeText
   status: planned
   priority: P3
@@ -391,35 +367,3 @@
   note: Screenshot notice in secret chats.
 
 # --- Layer 233 (2026-11-08) -------------------------------------------------
-- match: messages.transcribeAudioFile
-  status: planned
-  priority: P2
-  note: Layer 233 transcription of an uploaded audio file; messages.transcribeAudio for voice messages already works.
-- match: messages.getTranscriptionLangs
-  status: planned
-  priority: P2
-  note: Layer 233 list of languages for audio transcription; pair of messages.transcribeAudioFile.
-- match: messages.getBotWidgetQueryAnswer
-  status: planned
-  priority: P3
-  note: Layer 233 bot message widgets (HTML widgets in messages); a new bot platform feature, not used by the clients yet.
-- match: messages.setBotWidgetQueryAnswer
-  status: planned
-  priority: P3
-  note: Layer 233 bot message widgets; bot side of messages.getBotWidgetQueryAnswer.
-- match: messages.editMessageWidgetData
-  status: planned
-  priority: P3
-  note: Layer 233 bot message widgets; updates a widget's data (emits updateMessageWidgetData, never to Layers 225-232).
-- match: messages.editInlineBotMessageWidgetData
-  status: planned
-  priority: P3
-  note: Layer 233 bot message widgets in inline messages.
-- match: messages.editWidgetData
-  status: planned
-  priority: P3
-  note: Layer 233 shared widget data by widget id.
-- match: messages.getWidgetPublicData
-  status: planned
-  priority: P3
-  note: Layer 233 public data of a message widget.

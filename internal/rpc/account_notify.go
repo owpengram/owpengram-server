@@ -72,7 +72,7 @@ func (r *Router) onAccountGetNotifySettings(ctx context.Context, peer tg.InputNo
 	if err != nil {
 		return nil, internalErr()
 	}
-	return tgPeerNotifySettings(&settings), nil
+	return tgScopeNotifySettings(scope, &settings), nil
 }
 
 func (r *Router) onAccountUpdateNotifySettings(ctx context.Context, req *tg.AccountUpdateNotifySettingsRequest) (bool, error) {
@@ -113,7 +113,7 @@ func (r *Router) onAccountUpdateNotifySettings(ctx context.Context, req *tg.Acco
 	r.pushUserUpdates(ctx, userID, &tg.Updates{
 		Updates: []tg.UpdateClass{&tg.UpdateNotifySettings{
 			Peer:           tgNotifyPeer(scope),
-			NotifySettings: *tgPeerNotifySettings(&settings),
+			NotifySettings: *tgScopeNotifySettings(scope, &settings),
 		}},
 		Users: []tg.UserClass{},
 		Chats: []tg.ChatClass{},
@@ -178,7 +178,7 @@ func (r *Router) onAccountGetNotifyExceptions(ctx context.Context, req *tg.Accou
 		s := ex.Settings
 		updates = append(updates, &tg.UpdateNotifySettings{
 			Peer:           tgNotifyPeer(scope),
-			NotifySettings: *tgPeerNotifySettings(&s),
+			NotifySettings: *tgScopeNotifySettings(scope, &s),
 		})
 		switch ex.Peer.Type {
 		case domain.PeerTypeUser:
@@ -241,7 +241,17 @@ func (r *Router) tgChatsForChannelIDs(ctx context.Context, viewerUserID int64, c
 // 保留默认（声音=default、show_previews=true 等），已设置字段覆盖。nil=纯默认，
 // 与历史 tdesktop.NotifySettings() 行为一致。
 func tgPeerNotifySettings(s *domain.PeerNotifySettings) *tg.PeerNotifySettings {
-	out := tdesktop.NotifySettings()
+	return applyStoredNotifySettings(tdesktop.NotifySettings(), s)
+}
+
+func tgScopeNotifySettings(scope domain.NotifyScope, s *domain.PeerNotifySettings) *tg.PeerNotifySettings {
+	if scope.TopicID != 0 {
+		return applyStoredNotifySettings(&tg.PeerNotifySettings{}, s)
+	}
+	return tgPeerNotifySettings(s)
+}
+
+func applyStoredNotifySettings(out *tg.PeerNotifySettings, s *domain.PeerNotifySettings) *tg.PeerNotifySettings {
 	if s == nil {
 		return out
 	}

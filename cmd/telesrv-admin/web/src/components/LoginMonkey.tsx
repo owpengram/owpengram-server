@@ -1,5 +1,6 @@
 import lottie from "lottie-web/build/player/lottie_light_canvas";
 import { useEffect, useRef } from "react";
+import { withBase } from "../lib/base";
 
 type Player = ReturnType<typeof lottie.loadAnimation>;
 
@@ -20,7 +21,7 @@ function trackingFrame(length: number): number {
 }
 
 async function load(container: HTMLElement, name: string, loop: boolean): Promise<Player> {
-  const response = await fetch(`/monkey/${name}.json`);
+  const response = await fetch(withBase(`/monkey/${name}.json`));
   const data = await response.json();
   return lottie.loadAnimation({
     container,

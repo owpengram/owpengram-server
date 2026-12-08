@@ -153,6 +153,8 @@ func (m *Manager) Run(ctx context.Context, logf func(format string, args ...any)
 
 	pg := &postgresOwner{m: m, logf: logf}
 	defer pg.stop()
+	holds := newHoldState()
+	defer os.Remove(filepath.Join(m.Root, holdAckFileName))
 
 	var wg sync.WaitGroup
 	wg.Add(2)
@@ -167,8 +169,12 @@ func (m *Manager) Run(ctx context.Context, logf func(format string, args ...any)
 		defer wg.Done()
 		m.supervise(runCtx, logf, service{
 			name: "owpengram-server", exe: m.serverExe(), logPath: m.serverLog(),
-			setPID: func(pid int) { m.updateState(func(s *State) { s.ServerPID = pid }) },
+			setPID:  func(pid int) { m.updateState(func(s *State) { s.ServerPID = pid }) },
+			preempt: holds.preempt,
 			gate: func(ctx context.Context) (bool, string) {
+				if holds.active() {
+					return false, "paused for maintenance (backup)"
+				}
 				if !m.StorageConfigured() {
 					return false, "waiting for the first-run setup to choose where data is stored"
 				}
@@ -193,11 +199,43 @@ loop:
 				logf("stop requested")
 				break loop
 			}
+			m.serviceHold(logf, holds, pg)
 		}
 	}
 	cancel()
 	wg.Wait()
 	return nil
+}
+
+// serviceHold starts or ends a maintenance hold (see hold.go): on a new hold
+// it stops owpengram-server, waits for it to exit, stops the embedded
+// PostgreSQL and acknowledges; once the hold file is gone it lets both start
+// again.
+func (m *Manager) serviceHold(logf func(string, ...any), holds *holdState, pg *postgresOwner) {
+	ackPath := filepath.Join(m.Root, holdAckFileName)
+	requested := m.holdRequested()
+	switch {
+	case requested && !holds.active():
+		logf("maintenance hold: stopping owpengram-server and PostgreSQL")
+		holds.begin()
+		deadline := time.Now().Add(stopGrace + 5*time.Second)
+		for time.Now().Before(deadline) && pidAlive(m.loadState().ServerPID) {
+			time.Sleep(300 * time.Millisecond)
+		}
+		if pid := m.loadState().ServerPID; pidAlive(pid) {
+			killPID(pid)
+		}
+		pg.hold()
+		if err := os.WriteFile(ackPath, nil, 0o644); err != nil {
+			logf("maintenance hold: write acknowledgement: %v", err)
+		}
+		logf("maintenance hold: server and PostgreSQL are stopped")
+	case !requested && holds.active():
+		pg.release()
+		holds.end()
+		_ = os.Remove(ackPath)
+		logf("maintenance hold released: starting owpengram-server again")
+	}
 }
 
 // serverListenAddr returns TELESRV_LISTEN (the listener that carries MTProto
@@ -231,6 +269,9 @@ func listening(addr string) bool {
 type service struct {
 	name, exe, logPath string
 	setPID             func(int)
+	// preempt, when set, returns a channel that is closed when the running
+	// process must stop without the supervisor stopping (a maintenance hold).
+	preempt func() <-chan struct{}
 	// gate, when set, must report true before each (re)start; otherwise the
 	// reason is logged and it is asked again shortly.
 	gate func(ctx context.Context) (ok bool, why string)
@@ -256,9 +297,28 @@ func (m *Manager) supervise(ctx context.Context, logf func(string, ...any), svc 
 		}
 
 		started := time.Now()
-		err := m.runChild(ctx, logf, svc)
+		childCtx, cancelChild := context.WithCancel(ctx)
+		if svc.preempt != nil {
+			stopCh := svc.preempt()
+			go func() {
+				select {
+				case <-stopCh:
+					cancelChild()
+				case <-childCtx.Done():
+				}
+			}()
+		}
+		err := m.runChild(childCtx, logf, svc)
+		preempted := childCtx.Err() != nil
+		cancelChild()
 		if ctx.Err() != nil {
 			return
+		}
+		if preempted {
+			// Stopped for a maintenance hold: the gate keeps it down until
+			// the hold ends, so no crash back-off.
+			failures = 0
+			continue
 		}
 		if time.Since(started) >= healthyRunTime {
 			failures = 0
@@ -341,6 +401,7 @@ type postgresOwner struct {
 	logf func(string, ...any)
 
 	mu      sync.Mutex
+	held    bool // a maintenance hold keeps it stopped
 	srv     *embeddedpg.Server
 	logFile *os.File // the server writes to it until it is stopped
 }
@@ -364,6 +425,9 @@ func (p *postgresOwner) ensure(ctx context.Context) error {
 	if mode != config.PostgresModeEmbedded {
 		p.stopLocked()
 		return nil
+	}
+	if p.held {
+		return fmt.Errorf("paused for maintenance")
 	}
 	if p.srv != nil {
 		return nil
@@ -402,6 +466,20 @@ func (p *postgresOwner) ensure(ctx context.Context) error {
 	p.srv, p.logFile = srv, logFile
 	p.logf("embedded PostgreSQL is ready")
 	return nil
+}
+
+// hold stops PostgreSQL and keeps ensure from starting it until release.
+func (p *postgresOwner) hold() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.held = true
+	p.stopLocked()
+}
+
+func (p *postgresOwner) release() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.held = false
 }
 
 func (p *postgresOwner) stop() {

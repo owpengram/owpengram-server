@@ -11,6 +11,8 @@ export const permissionRatingsRead = "ratings.read";
 export const permissionRatingsManage = "ratings.manage";
 export const permissionStarGiftsRead = "stargifts.read";
 export const permissionStarGiftsManage = "stargifts.manage";
+// Stars ledger audit (top balances, per-account history). Read-only.
+export const permissionStarsRead = "stars.read";
 export const permissionBotTokenRead = "bots.token.read";
 export const permissionVerificationReview = "verification.review";
 export const permissionVerificationRevoke = "verification.revoke";
@@ -31,12 +33,14 @@ export const permissionAuditRead = "audit.read";
 // block in security.go, which these must match exactly.
 export const permissionAccountsRead = "accounts.read";
 export const permissionChannelsRead = "channels.read";
+export const permissionChannelsManage = "channels.manage";
 export const permissionBotsRead = "bots.read";
 export const permissionMessagesRead = "messages.read";
 export const permissionMessagesManage = "messages.manage";
 export const permissionModerationReview = "moderation.review";
 export const permissionBroadcastsRead = "broadcasts.read";
 export const permissionStorageRead = "storage.read";
+export const permissionStorageManage = "storage.manage";
 export const permissionContentRead = "content.read";
 export const permissionUsernamesRead = "usernames.read";
 export const permissionDashboardRead = "dashboard.read";
@@ -185,13 +189,14 @@ const permissionLabels: Record<string, { title: string; hint: string }> = {
   "usernames.read": { title: "View NFT usernames", hint: "Browse collectible usernames" },
   "usernames.manage": { title: "Manage NFT usernames", hint: "Mint, transfer and revoke collectible usernames" },
   "storage.read": { title: "View storage", hint: "See media usage per account" },
-  "storage.manage": { title: "Purge storage", hint: "Manually delete stored media" },
+  "storage.manage": { title: "Purge storage", hint: "Manually delete stored media and unreferenced objects" },
   "dashboard.read": { title: "View the dashboard", hint: "See the overview counters and server health" },
   "premium.manage": { title: "Manage Premium", hint: "Grant, revoke and refund Premium" },
   "ratings.read": { title: "View account ratings", hint: "Browse the account-rating leaderboard" },
   "ratings.manage": { title: "Adjust account ratings", hint: "Recompute ratings and apply manual corrections" },
   "stargifts.read": { title: "View StarGift catalog", hint: "Browse the gift storefront" },
   "stargifts.manage": { title: "Manage StarGift catalog", hint: "Add gifts and change storefront visibility/order" },
+  "stars.read": { title: "View the Stars ledger", hint: "Top balances and each account's Stars history" },
   "verification.review": { title: "Verify accounts", hint: "Work the verification queue and grant badges" },
   "verification.revoke": { title: "Remove verification", hint: "Take a granted badge away (needs the right above too)" },
   "botverification.review": { title: "Handle third-party marks", hint: "Work the third-party verification queue" },
@@ -250,7 +255,7 @@ export const permissionGroups: { title: string; hint: string; permissions: strin
   {
     title: "Economy",
     hint: "Premium grants/refunds, the account-rating leaderboard, the StarGift catalog, and collectible usernames",
-    permissions: ["premium.manage", "ratings.read", "ratings.manage", "stargifts.read", "stargifts.manage", "usernames.read", "usernames.manage"]
+    permissions: ["premium.manage", "stars.read", "ratings.read", "ratings.manage", "stargifts.read", "stargifts.manage", "usernames.read", "usernames.manage"]
   },
   {
     title: "The console itself",

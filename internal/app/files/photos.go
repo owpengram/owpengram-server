@@ -14,6 +14,7 @@ import (
 	"image/png"
 	"io"
 	"math"
+	"sort"
 	"strings"
 	"time"
 
@@ -144,11 +145,19 @@ func (s *Service) GetDocument(ctx context.Context, id int64) (domain.Document, b
 // dry-run preview can validate bytes before SetAccountAvatar/CreateAvatarFromBytes
 // actually renders and stores the avatar's s/a/c size set.
 func (s *Service) ValidateAvatarUpload(data []byte) bool {
-	if len(data) == 0 {
+	return avatarSourceDecodable(data)
+}
+
+// avatarSourceDecodable rejects avatar sources that are empty, larger than
+// avatarSourceMaxBytes, or whose header promises more than avatarSourceMaxPixels,
+// before image.Decode allocates a full frame for them.
+func avatarSourceDecodable(data []byte) bool {
+	if len(data) == 0 || int64(len(data)) > avatarSourceMaxBytes {
 		return false
 	}
 	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
-	return err == nil && cfg.Width > 0 && cfg.Height > 0
+	return err == nil && cfg.Width > 0 && cfg.Height > 0 &&
+		int64(cfg.Width)*int64(cfg.Height) <= avatarSourceMaxPixels
 }
 
 // CreateAvatarFromBytes stores already-in-hand image bytes as an avatar Photo
@@ -160,6 +169,80 @@ func (s *Service) CreateAvatarFromBytes(ctx context.Context, data []byte, ownerU
 		return domain.Photo{}, domain.ErrPhotoInvalid
 	}
 	return s.createAvatarPhoto(ctx, data, ownerUserID)
+}
+
+// EnsureAvatarPhoto returns a photo that can be set as a chat or channel avatar
+// (ported from gramsrv 94ec305c). A photo that already has the avatar sizes
+// ('a' and 'c'), such as a previous avatar, is returned unchanged. Any other
+// photo, such as a message photo with only 'm'/'x', gets a separate avatar photo
+// rendered from its largest stored size, owned by ownerUserID for storage
+// accounting. The original row is never rewritten: photo rows are immutable and
+// messages keep their own copy of the sizes.
+func (s *Service) EnsureAvatarPhoto(ctx context.Context, photo domain.Photo, ownerUserID int64) (domain.Photo, error) {
+	if hasAvatarSizes(photo) {
+		return photo, nil
+	}
+	data, err := s.avatarSourceBytes(ctx, photo)
+	if err != nil {
+		return domain.Photo{}, err
+	}
+	return s.createAvatarPhoto(ctx, data, ownerUserID)
+}
+
+func hasAvatarSizes(photo domain.Photo) bool {
+	hasA, hasC := false, false
+	for _, size := range photo.Sizes {
+		switch size.Type {
+		case "a":
+			hasA = true
+		case "c":
+			hasC = true
+		}
+	}
+	return hasA && hasC
+}
+
+// avatarSourceBytes reads the largest stored image size of a photo, falling
+// back to inline cached bytes. Stripped and path sizes are not decodable images
+// and are skipped. Message photo bytes are stored without decoding, so a blob
+// over avatarSourceMaxBytes is skipped before it is read and an image over
+// avatarSourceMaxPixels before it is decoded; the next smaller size is tried.
+func (s *Service) avatarSourceBytes(ctx context.Context, photo domain.Photo) ([]byte, error) {
+	sizes := make([]domain.PhotoSize, 0, len(photo.Sizes))
+	for _, size := range photo.Sizes {
+		if size.Kind == domain.PhotoSizeKindDefault || size.Kind == domain.PhotoSizeKindProgressive {
+			sizes = append(sizes, size)
+		}
+	}
+	sort.SliceStable(sizes, func(i, j int) bool {
+		return sizes[i].W*sizes[i].H > sizes[j].W*sizes[j].H
+	})
+	for _, size := range sizes {
+		blob, found, err := s.media.GetFileBlob(ctx, fmt.Sprintf("photo:%d:%s", photo.ID, size.Type))
+		if err != nil {
+			return nil, err
+		}
+		if !found || blob.ObjectKey == "" || blob.Size <= 0 || blob.Size > avatarSourceMaxBytes {
+			continue
+		}
+		backend, err := s.backendFor(blob.Backend)
+		if err != nil {
+			return nil, err
+		}
+		data, total, err := backend.GetRange(ctx, blob.ObjectKey, 0, blob.Size)
+		if err != nil {
+			return nil, err
+		}
+		if int64(len(data)) == blob.Size && total == blob.Size && avatarSourceDecodable(data) {
+			return data, nil
+		}
+	}
+	for _, size := range photo.Sizes {
+		if size.Kind == domain.PhotoSizeKindCached && avatarSourceDecodable(size.Bytes) {
+			return size.Bytes, nil
+		}
+	}
+	return nil, domain.ErrPhotoInvalid
 }
 
 // CreateAvatarFromUpload 把已上传文件组装成头像 Photo（'s'/'a'/'c' 尺寸，'a'/'c' 匹配
@@ -848,6 +931,9 @@ func (s *Service) putPhotoStaticSizes(ctx context.Context, photoID int64, data [
 // Keeping a real 's' rendition therefore gives those two states distinct keys and,
 // more importantly, keeps every advertised size backed by matching image bytes.
 func (s *Service) putAvatarStaticSizes(ctx context.Context, photoID int64, data []byte, specs []photoSizeSpec) ([]domain.PhotoSize, error) {
+	if !avatarSourceDecodable(data) {
+		return nil, domain.ErrPhotoInvalid
+	}
 	src, format, err := image.Decode(bytes.NewReader(data))
 	if err != nil || src.Bounds().Dx() <= 0 || src.Bounds().Dy() <= 0 {
 		return nil, domain.ErrPhotoInvalid
@@ -1089,6 +1175,13 @@ func scaleDown(w, h, max int) (int, int) {
 }
 
 const (
+	// avatarSourceMaxBytes and avatarSourceMaxPixels bound what an avatar
+	// source may cost to decode (a tiny PNG can declare a gigapixel canvas).
+	avatarSourceMaxBytes  = int64(10 << 20)
+	avatarSourceMaxPixels = int64(25_000_000)
+)
+
+const (
 	avatarStillSize            = 640
 	avatarMarkupScale          = 0.70
 	avatarMarkupMaxSourceBytes = 2 << 20 // emoji/sticker thumb 小对象保护线。
@@ -1198,7 +1291,7 @@ func (s *Service) avatarMarkupOverlay(ctx context.Context, markup domain.PhotoSi
 		return nil, false, false
 	}
 	data, ok := s.avatarMarkupBytes(ctx, doc)
-	if !ok {
+	if !ok || !avatarSourceDecodable(data) {
 		return nil, false, false
 	}
 	img, _, err := image.Decode(bytes.NewReader(data))

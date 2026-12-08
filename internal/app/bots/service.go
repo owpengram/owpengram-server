@@ -157,6 +157,8 @@ type Service struct {
 	now                       func() time.Time
 	chatBotStreamThrottle     time.Duration
 	publicBaseURL             string
+	// botAPIURL is the public Bot API base URL shown with every token.
+	botAPIURL string
 	// hideThirdPartyVerification mirrors config.HideThirdPartyVerification: while
 	// true, HandlesBot refuses VerifierBotUserID so @marksbot never answers a
 	// message. The feature is not fully finished and defaults to hidden; see the
@@ -380,6 +382,12 @@ func WithAIChatStreamThrottle(d time.Duration) Option {
 			s.chatBotStreamThrottle = d
 		}
 	}
+}
+
+// WithBotAPIURL makes BotFather show the public Bot API base URL next to a
+// token, so bot owners know where to send requests on this server.
+func WithBotAPIURL(url string) Option {
+	return func(s *Service) { s.botAPIURL = strings.TrimRight(strings.TrimSpace(url), "/") }
 }
 
 func WithPublicBaseURL(baseURL string) Option {
@@ -680,7 +688,7 @@ func (s *Service) DeleteBot(ctx context.Context, botUserID int64) (domain.User, 
 	}
 	deleter, ok := s.bots.(botAccountDeleter)
 	if !ok {
-		return domain.User{}, fmt.Errorf("bot deletion is not supported by the configured store")
+		return domain.User{}, domain.ErrBotDeletionUnsupported
 	}
 	// Session revocation is part of the deletion invariant: a deleted bot must
 	// never retain an authenticated connection. Fail closed before tombstoning

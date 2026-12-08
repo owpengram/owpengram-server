@@ -428,6 +428,8 @@ const (
 	MessageMediaKindStory    MessageMediaKind = "story"
 	MessageMediaKindWebPage  MessageMediaKind = "web_page"
 	MessageMediaKindGiveaway MessageMediaKind = "giveaway"
+	MessageMediaKindInvoice  MessageMediaKind = "invoice"
+	MessageMediaKindWidget   MessageMediaKind = "widget"
 )
 
 // MessageGiveaway is the immutable launch-card snapshot shown in the boost
@@ -548,6 +550,14 @@ type MessageWebPage struct {
 	// ComposeToneEmojiID 映射 webPageAttributeAiComposeTone，用于 TDesktop 渲染
 	// addstyle tone 分享卡片；0 表示普通网页。
 	ComposeToneEmojiID int64 `json:"compose_tone_emoji_id,omitempty"`
+	// UniqueGift maps webPageAttributeUniqueStarGift (type telegram_nft).
+	UniqueGift *UniqueStarGift `json:"unique_gift,omitempty"`
+	// CollectionIcons maps webPageAttributeStarGiftCollection (telegram_collection).
+	CollectionIcons []Document `json:"collection_icons,omitempty"`
+	// AuctionGift and AuctionEndDate map webPageAttributeStarGiftAuction
+	// (telegram_auction).
+	AuctionGift    *StarGift `json:"auction_gift,omitempty"`
+	AuctionEndDate int       `json:"auction_end_date,omitempty"`
 
 	ForceLargeMedia bool `json:"force_large_media,omitempty"`
 	ForceSmallMedia bool `json:"force_small_media,omitempty"`
@@ -611,6 +621,9 @@ const (
 	// MessageServiceActionGiftPremium maps messageActionGiftPremium. Not sent
 	// yet -- see internal/app/premium's package doc.
 	MessageServiceActionGiftPremium MessageServiceActionKind = "gift_premium"
+	// MessageServiceActionPayment is messageActionPaymentSentMe: a payer settled
+	// an invoice of ours.
+	MessageServiceActionPayment MessageServiceActionKind = "payment_sent_me"
 )
 
 // MessagePhoneCallAction 是 messageActionPhoneCall 的协议中立载荷。
@@ -699,6 +712,21 @@ type MessageServiceAction struct {
 	StarGiftOfferDeclined *MessageStarGiftOfferDeclinedAction `json:"star_gift_offer_declined,omitempty"`
 	// Text 承载 MessageServiceActionCustomText 的固定通知文案（messageActionCustomAction.message）。
 	Text string `json:"text,omitempty"`
+	// Payment is the bot's copy of a settled XTR invoice.
+	Payment *MessagePaymentAction `json:"payment,omitempty"`
+}
+
+// MessagePaymentAction is projected as messageActionPaymentSentMe, which is what
+// a bot receives once a payer settles an invoice. It is the only place a bot
+// learns the charge id, and therefore the only way it can later refund.
+type MessagePaymentAction struct {
+	Currency         string `json:"currency"`
+	TotalAmount      int64  `json:"total_amount"`
+	Payload          string `json:"payload,omitempty"`
+	ChargeID         string `json:"charge_id"`
+	ProviderChargeID string `json:"provider_charge_id"`
+	Title            string `json:"title,omitempty"`
+	Description      string `json:"description,omitempty"`
 }
 
 // MessageStarGiftOfferAction/OfferDeclined carry a resale price offer on a
@@ -793,6 +821,7 @@ type MessageMedia struct {
 	Story          *MessageStory         `json:"story,omitempty"`
 	WebPage        *MessageWebPage       `json:"web_page,omitempty"`
 	Giveaway       *MessageGiveaway      `json:"giveaway,omitempty"`
+	Widget         *MessageWidget        `json:"widget,omitempty"`
 	Spoiler        bool                  `json:"spoiler,omitempty"`
 	TTLSeconds     int                   `json:"ttl_seconds,omitempty"`
 	Nopremium      bool                  `json:"nopremium,omitempty"`
@@ -802,6 +831,8 @@ type MessageMedia struct {
 	// InvertMedia 映射 message.invert_media：媒体（典型为链接预览）渲染在文本上方。
 	// 存于媒体快照而非消息行，避免新增消息表列；读时投影为 tg.Message.invert_media。
 	InvertMedia bool `json:"invert_media,omitempty"`
+	// ProductInvoice is a bot's XTR product sale (Bot API sendInvoice).
+	ProductInvoice *Invoice `json:"product_invoice,omitempty"`
 }
 
 // IsMusic reports whether the message media is a music document rather than a

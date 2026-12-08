@@ -79,6 +79,9 @@ func tgMessage(m domain.Message) tg.MessageClass {
 	if m.NoForwards {
 		msg.SetNoforwards(true)
 	}
+	if m.PaidStars > 0 {
+		msg.SetPaidMessageStars(m.PaidStars)
+	}
 	if m.Pinned {
 		msg.SetPinned(true)
 	}
@@ -148,6 +151,22 @@ func tgMessageServiceAction(msg domain.Message) tg.MessageActionClass {
 		return &tg.MessageActionSuggestProfilePhoto{Photo: tgPhoto(*m.ServiceAction.Photo)}
 	case domain.MessageServiceActionPinMessage:
 		return &tg.MessageActionPinMessage{}
+	case domain.MessageServiceActionPayment:
+		payment := m.ServiceAction.Payment
+		if payment == nil || payment.ChargeID == "" {
+			return &tg.MessageActionEmpty{}
+		}
+		// messageActionPaymentSentMe is the bot's copy of a settled invoice;
+		// Charge.ID is the Bot API telegram_payment_charge_id.
+		return &tg.MessageActionPaymentSentMe{
+			Currency:    payment.Currency,
+			TotalAmount: payment.TotalAmount,
+			Payload:     []byte(payment.Payload),
+			Charge: tg.PaymentCharge{
+				ID:               payment.ChargeID,
+				ProviderChargeID: payment.ProviderChargeID,
+			},
+		}
 	case domain.MessageServiceActionStarGift:
 		return tgMessageActionStarGift(m.ServiceAction.StarGift)
 	case domain.MessageServiceActionStarGiftUnique:
@@ -549,6 +568,11 @@ func tgMessageReactions(viewerUserID int64, in *domain.ChannelMessageReactions) 
 		if len(recent) > 0 {
 			out.SetRecentReactions(recent)
 		}
+	}
+	// Paid reaction: ReactionPaid count first + top reactors. My/chosen come
+	// from the viewer-specific in.Paid (see messages_paid_reaction.go).
+	if in.Paid != nil {
+		injectPaidReaction(out, *in.Paid)
 	}
 	if out.Results == nil {
 		out.Results = []tg.ReactionCount{}

@@ -1,6 +1,7 @@
 import { ArrowShapeTurnUpRight, Megaphone, Person, Persons } from "@gravity-ui/icons";
 import { useEffect, useState } from "react";
 import { errorMessage } from "../../api";
+import { withBase } from "../../lib/base";
 import type { ChatMedia, ChatMessage, ChatPeer } from "../../lib/privateView";
 import type { Navigate } from "../../routing";
 import { Lightbox, MediaView, type MediaURLFor } from "./ChatMedia";
@@ -32,7 +33,7 @@ export function ReportEvidence({ reportID, navigate }: { reportID: number; navig
     let cancelled = false;
     setData(null);
     setError("");
-    fetch(`/api/moderation/reports/${reportID}/evidence`, { credentials: "same-origin", cache: "no-store" })
+    fetch(withBase(`/api/moderation/reports/${reportID}/evidence`), { credentials: "same-origin", cache: "no-store" })
       .then(async (r) => {
         const body = await r.json().catch(() => null);
         if (!r.ok) throw new Error(body?.error || r.statusText);
@@ -46,7 +47,7 @@ export function ReportEvidence({ reportID, navigate }: { reportID: number; navig
   }, [reportID]);
 
   const urlFor: MediaURLFor = (key, lottie) =>
-    `/api/moderation/reports/${reportID}/media?key=${encodeURIComponent(key)}${lottie ? "&lottie=1" : ""}`;
+    withBase(`/api/moderation/reports/${reportID}/media?key=${encodeURIComponent(key)}${lottie ? "&lottie=1" : ""}`);
   const name = (type?: string, id?: number) => (type && id ? data?.peers[`${type}:${id}`]?.name || `${type === "channel" ? "Channel" : "User"} ${id}` : "");
 
   if (error) return <div className="chat-error">{error}</div>;

@@ -1,4 +1,4 @@
-import { ArrowLeft, BadgeCheck, CircleAlert, ImagePlus, ScrollText, Sparkles, Star } from "../components/icons";
+import { ArrowLeft, BadgeCheck, CircleAlert, History, ImagePlus, ScrollText, Sparkles, Star, Trash2 } from "../components/icons";
 import { Comments, Display, Gear, Gift, Lock, Person, Picture, SquareListUl } from "@gravity-ui/icons";
 import { useEffect, useState, type ReactNode } from "react";
 import { api, errorMessage } from "../api";
@@ -247,6 +247,33 @@ export function AccountDetailPage({ id, navigate, initialTab }: { id: number; na
               </div>
             </section>
 
+            {!detail.Bot && (
+              <section className="section-block">
+                <SectionHead
+                  title={"Delete account"}
+                  text={
+                    detail.Deleted
+                      ? "This account is already deleted."
+                      : "Permanent. Signs out every device, retires the username, returns collectible usernames to the vault and removes the profile photos. Chats and history stay, shown as Deleted Account."
+                  }
+                />
+                {!detail.Deleted && (
+                  <div className="card-body">
+                    <div className="action-stack">
+                      <ActionButton
+                        label={"Delete account"}
+                        icon={<Trash2 size={15} />}
+                        tone="danger"
+                        path="/api/actions/delete-account"
+                        payload={() => ({ user_id: account.ID })}
+                        onDone={load}
+                      />
+                    </div>
+                  </div>
+                )}
+              </section>
+            )}
+
             <section className="section-block">
               <SectionHead title={"Premium"} />
               <div className="card-body">
@@ -289,9 +316,9 @@ export function AccountDetailPage({ id, navigate, initialTab }: { id: number; na
               <div className="card-body">
                 <div className="attr-block">
                   <label className="duration-field">
-                    <span>{"Amount to credit"}</span>
+                    <span>{"Amount"}</span>
                     <input
-                      aria-label={"Stars amount to credit"}
+                      aria-label={"Stars amount"}
                       value={starsAmount}
                       onChange={(event) => setStarsAmount(event.target.value)}
                       type="number"
@@ -308,6 +335,18 @@ export function AccountDetailPage({ id, navigate, initialTab }: { id: number; na
                       payload={() => ({ user_id: account.ID, amount: toInt(starsAmount) })}
                       onDone={load}
                     />
+                    <ActionButton
+                      label={"Debit stars"}
+                      icon={<Star size={15} />}
+                      tone="danger"
+                      path="/api/actions/debit-stars"
+                      payload={() => ({ user_id: account.ID, amount: toInt(starsAmount) })}
+                      onDone={load}
+                    />
+                    <button className="btn" type="button" onClick={() => navigate(`/stars/${account.ID}`)}>
+                      <History size={15} />
+                      {"Stars history"}
+                    </button>
                   </div>
                 </div>
               </div>

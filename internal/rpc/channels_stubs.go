@@ -71,14 +71,20 @@ func (r *Router) publicRecommendationSourceChannel(ctx context.Context, userID i
 	if !inputChannelAccessHashMatches(ref, channel) {
 		return 0, channelInvalidErr(domain.ErrChannelPrivate)
 	}
-	if channel.Deleted || !channel.Broadcast || channel.Megagroup || channel.Username == "" {
+	// Any joinable channel the viewer can see may be a recommendation source
+	// (gramsrv 00fd9248): clients also ask from private and group chats.
+	if channel.Deleted {
 		return 0, channelInvalidErr(domain.ErrChannelInvalid)
 	}
 	return channel.ID, nil
 }
 
 func (r *Router) onChannelsSetMainProfileTab(ctx context.Context, req *tg.ChannelsSetMainProfileTabRequest) (bool, error) {
-	if _, _, err := r.channelChangeInfoView(ctx, req.Channel); err != nil {
+	_, view, err := r.channelChangeInfoView(ctx, req.Channel)
+	if err != nil {
+		return false, err
+	}
+	if err := r.saveChannelMainTab(ctx, view.Channel.ID, req.Tab); err != nil {
 		return false, err
 	}
 	return true, nil

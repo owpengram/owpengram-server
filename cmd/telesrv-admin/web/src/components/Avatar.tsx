@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { withBase } from "../lib/base";
 
 // Mirrors internal/web/server.go's publicAvatarGradients + initials() exactly,
 // so admin-console avatars look identical to the public preview cards.
@@ -85,7 +86,7 @@ export function Avatar({
   return (
     <img
       className="avatar-photo-img"
-      src={`${basePath}${refreshKey !== undefined ? `?v=${encodeURIComponent(String(refreshKey))}` : ""}`}
+      src={withBase(`${basePath}${refreshKey !== undefined ? `?v=${encodeURIComponent(String(refreshKey))}` : ""}`)}
       alt=""
       loading="lazy"
       style={{ width: size, height: size }}

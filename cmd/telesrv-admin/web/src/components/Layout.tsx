@@ -30,6 +30,7 @@ import {
   Shield,
   ShieldExclamation,
   Sparkles,
+  Star,
   Sticker
 } from "@gravity-ui/icons";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -39,6 +40,7 @@ import { permissionBotVerificationReview, permissionServerManage, permissionAdmi
   permissionAuditRead,
   permissionPremiumManage,
   permissionRatingsRead,
+  permissionStarsRead,
   permissionStarGiftsRead,
   permissionStarGiftsManage,
   permissionAccountsRead,
@@ -56,6 +58,7 @@ import { AddServerLinkModal } from "./AddServerLinkModal";
 import { AppBackground } from "./AppBackground";
 import { AppLink } from "./AppLink";
 import { PageHeaderContext, ServerUpdateContext } from "./pageHeader";
+import { withBase } from "../lib/base";
 
 // Compresses a sorted (or unsorted) list of layer numbers into run-length
 // ranges for the compact sidebar label, e.g. [225,226,227,228,229] -> "225-229",
@@ -83,7 +86,7 @@ export function BootScreen() {
   return (
     <div className="boot-screen">
       <div className="brand compact brand-elevated">
-        <span className="brand-mark"><img src="/logo.png" alt="OwpenGram" /></span>
+        <span className="brand-mark"><img src={withBase("/logo.png")} alt="OwpenGram" /></span>
         <span>
           <strong>OwpenGram</strong>
           <small>{"Admin Console"}</small>
@@ -122,6 +125,7 @@ export function Shell({
   const canReadAuditLog = useCan(permissionAuditRead);
   const canManagePremium = useCan(permissionPremiumManage);
   const canReadRatings = useCan(permissionRatingsRead);
+  const canReadStars = useCan(permissionStarsRead);
   const canReadStarGifts = useCan(permissionStarGiftsRead);
   const canManageStarGifts = useCan(permissionStarGiftsManage);
   // Each section entry is hidden without the right to open it: the route is
@@ -223,7 +227,7 @@ export function Shell({
   }, [canManageServer]);
   const [brandIconFailed, setBrandIconFailed] = useState(false);
   const brandName = identity?.name?.trim() || "OwpenGram";
-  const brandIconSrc = identity?.iconExt && !brandIconFailed ? api.serverIconURL() : "/logo.png";
+  const brandIconSrc = identity?.iconExt && !brandIconFailed ? api.serverIconURL() : withBase("/logo.png");
 
   // The browser tab (title + favicon) follows the same custom-identity
   // override as the sidebar brand above, so a re-labeled server actually
@@ -239,7 +243,7 @@ export function Shell({
       document.head.appendChild(link);
     }
     const linkEl = link;
-    const src = identity?.iconExt && !brandIconFailed ? api.serverIconURL() : "/logo.png";
+    const src = identity?.iconExt && !brandIconFailed ? api.serverIconURL() : withBase("/logo.png");
     // Browsers render the favicon file as-is -- they don't apply the
     // sidebar's CSS border-radius to it, so a square-cornered source image
     // (the default logo, or whatever shape an operator's uploaded icon
@@ -363,11 +367,14 @@ export function Shell({
             </NavSection>
           )}
 
-          {(canManagePremium || canReadRatings || canReadStarGifts || canManageStarGifts || canReadUsernames) && (
+          {(canManagePremium || canReadStars || canReadRatings || canReadStarGifts || canManageStarGifts || canReadUsernames) && (
             <NavSection title={"Economy"} icon={<Gem />} route={route} collapsed={navCollapsed}
-              paths={["/premium", "/account-ratings", "/star-gift-catalog", "/give-gifts", "/collectible-usernames"]}>
+              paths={["/premium", "/stars", "/account-ratings", "/star-gift-catalog", "/give-gifts", "/collectible-usernames"]}>
               {canManagePremium && (
                 <NavLink icon={<Sparkles />} href="/premium" route={route} navigate={navigate}>{"Premium"}</NavLink>
+              )}
+              {canReadStars && (
+                <NavLink icon={<Star />} href="/stars" route={route} navigate={navigate}>{"Stars"}</NavLink>
               )}
               {canReadRatings && (
                 <NavLink icon={<Medal />} href="/account-ratings" route={route} navigate={navigate}>{"Ratings"}</NavLink>

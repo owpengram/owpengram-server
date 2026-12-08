@@ -36,6 +36,10 @@ const (
 
 // Config 是 telesrv 的运行配置。
 type Config struct {
+	// UnknownEnvKeys lists TELESRV_* keys from the environment or config file
+	// that no code reads (usually typos), with a "did you mean" hint. Startup
+	// logs them as a warning; they never fail the load.
+	UnknownEnvKeys []string
 	// ListenAddr 是 MTProto TCP 监听地址。
 	// 需与 TDesktop patch 指向的自建 DC 地址/端口一致（记录于 docs/tdesktop-patch-notes.md）。
 	ListenAddr string
@@ -105,6 +109,12 @@ type Config struct {
 	// BotAPIAddr 是最小 HTTP Bot API 网关监听地址；为空关闭。该网关复用 MTProto
 	// app/store 事实源，不维护独立 bot 状态。
 	BotAPIAddr string
+	// BotAPIWebhookAllowPrivateNetworks lets bot webhooks reach loopback and
+	// private addresses. Off by default: it gives every bot the server's network.
+	BotAPIWebhookAllowPrivateNetworks bool
+	// BotAPIPublicURL is the client-reachable Bot API base URL that BotFather
+	// shows next to a token; empty shows none.
+	BotAPIPublicURL string
 	// AdminAPIAddr 是 telesrv 进程内管理写 API 监听地址；为空关闭。
 	AdminAPIAddr string
 	// AdminAPIToken 是 Admin API bearer token；开启 AdminAPIAddr 时必须显式配置。
@@ -171,6 +181,7 @@ type Config struct {
 	TelegramLoginSweepBatch        int
 	// Admin UI 独立进程配置项保留在统一配置中，cmd/telesrv-admin 也按同名 env 读取。
 	AdminUIAddr     string
+	AdminUIBasePath string // TELESRV_ADMIN_UI_BASE_PATH: serve the panel under a URL prefix
 	AdminUIPassword string
 	AdminUIToken    string
 	AdminSessionKey string
@@ -187,6 +198,23 @@ type Config struct {
 	// duplicate name or a duplicate token fails startup rather than silently
 	// granting or dropping rights.
 	AdminScopedTokens []AdminScopedToken
+
+	// GeoIP* resolves the country/region text of sessions in
+	// account.getAuthorizations (and {{location}} in login notices). Each
+	// endpoint is a URL template with an {ip} placeholder; the list is an
+	// ordered failover chain. Empty = disabled ("Unknown", as before). Only
+	// public routable peer addresses are ever sent to a provider. Ported from
+	// gramsrv f2d738de/a1b72d74/d5682dc3.
+	GeoIPEndpoints          []string
+	GeoIPTimeout            time.Duration
+	GeoIPConcurrency        int
+	GeoIPCacheTTL           time.Duration
+	GeoIPNegativeTTL        time.Duration
+	GeoIPCacheSize          int
+	GeoIPRateLimitThreshold int
+	GeoIPRateLimitCooldown  time.Duration
+	GeoIPDownThreshold      int
+	GeoIPDownCooldown       time.Duration
 
 	// PostgresMode is "embedded" (a PostgreSQL that owpengram-ctl starts and stops
 	// itself, see internal/embeddedpg) or "external" (the server in PostgresDSN,
@@ -245,6 +273,15 @@ type Config struct {
 	AuthCodePhoneRateLimit   int
 	AuthCodeAuthKeyRateLimit int
 	AuthCodeRateWindow       time.Duration
+	// SRPRateLimit bounds 2FA password verification RPCs per user (per auth key while pre-auth); <=0 disables.
+	SRPRateLimit  int
+	SRPRateWindow time.Duration
+	// WithdrawalRateLimit bounds star-gift and Stars revenue withdrawal RPCs per user; <=0 disables.
+	WithdrawalRateLimit  int
+	WithdrawalRateWindow time.Duration
+	// PaymentRateLimit bounds money-moving payments.* RPCs per user; <=0 disables.
+	PaymentRateLimit  int
+	PaymentRateWindow time.Duration
 	// LoginEmailEnable 启用手机号登录流程中的邮箱验证码投递。
 	LoginEmailEnable bool
 	// LoginEmailRequireSetup 为 true 时，没有登录邮箱的账号/新手机号会要求先设置邮箱。
@@ -666,6 +703,15 @@ type Config struct {
 	// PremiumGrantMonths 是新注册账号默认赠送的会员月数；0 关闭赠送。
 	// 存量账号的一次性赠送由迁移 0094 backfill，不受该配置影响。
 	PremiumGrantMonths int
+	// AutoSubscribeChannels lists the channel ids every newly registered
+	// account joins (TELESRV_AUTOSUBSCRIBE_CHANNELS, comma-separated). Empty
+	// disables it. Existing accounts are joined from the admin panel.
+	AutoSubscribeChannels []int64
+	// ASRURL/ASRTimeout point at a speech-to-text HTTP backend that speaks
+	// whisper.cpp server's POST /inference (multipart "file" -> {"text"}).
+	// Empty = voice transcription unavailable (TRANSCRIPTION_FAILED).
+	ASRURL     string
+	ASRTimeout time.Duration
 
 	// DefaultStickerSetID 是新注册账号自动安装的默认贴纸集 id；<=0 关闭（默认关闭）。
 	// 曾经默认指向 UtyaDuck（Telegram 版权素材），迁移 20260721202007 backfill 过存量账号；
@@ -1015,6 +1061,10 @@ func Load() (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
+	autoSubscribeChannels, err := parsePositiveInt64List(envListOr("TELESRV_AUTOSUBSCRIBE_CHANNELS", nil))
+	if err != nil {
+		return Config{}, fmt.Errorf("TELESRV_AUTOSUBSCRIBE_CHANNELS: %w", err)
+	}
 	cfg := Config{
 		ListenAddr:      envOr("TELESRV_LISTEN", "0.0.0.0:2398"),
 		WebSocketEnable: envBoolOr("TELESRV_WEBSOCKET_ENABLE", true),
@@ -1064,6 +1114,18 @@ func Load() (Config, error) {
 		MTProtoOutboundWriteGlobalMaxBytes:   envInt64Or("TELESRV_MTPROTO_OUTBOUND_WRITE_GLOBAL_MAX_BYTES", 512<<20),
 		DebugAddr:                            envAllowEmptyOr("TELESRV_DEBUG_ADDR", "127.0.0.1:6060"),
 		BotAPIAddr:                           envAllowEmptyOr("TELESRV_BOT_API_ADDR", ""),
+		BotAPIWebhookAllowPrivateNetworks:    envBoolOr("TELESRV_BOT_API_WEBHOOK_ALLOW_PRIVATE_NETWORKS", false),
+		BotAPIPublicURL:                      strings.TrimSpace(envOr("TELESRV_BOT_API_PUBLIC_URL", "")),
+		GeoIPEndpoints:                       envListOr("TELESRV_GEOIP_ENDPOINTS", nil),
+		GeoIPTimeout:                         envDurationOr("TELESRV_GEOIP_TIMEOUT", 2*time.Second),
+		GeoIPConcurrency:                     envIntOr("TELESRV_GEOIP_CONCURRENCY", 4),
+		GeoIPCacheTTL:                        envDurationOr("TELESRV_GEOIP_CACHE_TTL", 24*time.Hour),
+		GeoIPNegativeTTL:                     envDurationOr("TELESRV_GEOIP_NEGATIVE_TTL", 5*time.Minute),
+		GeoIPCacheSize:                       envIntOr("TELESRV_GEOIP_CACHE_SIZE", 4096),
+		GeoIPRateLimitThreshold:              envIntOr("TELESRV_GEOIP_RATE_LIMIT_THRESHOLD", 3),
+		GeoIPRateLimitCooldown:               envDurationOr("TELESRV_GEOIP_RATE_LIMIT_COOLDOWN", 2*time.Minute),
+		GeoIPDownThreshold:                   envIntOr("TELESRV_GEOIP_DOWN_THRESHOLD", 2),
+		GeoIPDownCooldown:                    envDurationOr("TELESRV_GEOIP_DOWN_COOLDOWN", 30*time.Second),
 		AdminAPIAddr:                         envAllowEmptyOr("TELESRV_ADMIN_API_ADDR", ""),
 		AdminAPIToken:                        envOr("TELESRV_ADMIN_API_TOKEN", ""),
 		PublicBaseURL:                        publicBaseURL,
@@ -1097,6 +1159,7 @@ func Load() (Config, error) {
 		AdminUIPermissions:             envListOr("TELESRV_ADMIN_UI_PERMISSIONS", []string{adminPermissionAll}),
 		AdminScopedTokens:              adminScopedTokens,
 		AdminUIAddr:                    envOr("TELESRV_ADMIN_UI_ADDR", "127.0.0.1:2600"),
+		AdminUIBasePath:                envOr("TELESRV_ADMIN_UI_BASE_PATH", ""),
 		AdminUIPassword:                envOr("TELESRV_ADMIN_UI_PASSWORD", ""),
 		AdminUIToken:                   envOr("TELESRV_ADMIN_UI_TOKEN", ""),
 		AdminSessionKey:                envOr("TELESRV_ADMIN_SESSION_KEY", ""),
@@ -1122,6 +1185,12 @@ func Load() (Config, error) {
 		AuthCodePhoneRateLimit:      envIntOr("TELESRV_AUTH_CODE_PHONE_RATE_LIMIT", 5),
 		AuthCodeAuthKeyRateLimit:    envIntOr("TELESRV_AUTH_CODE_AUTH_KEY_RATE_LIMIT", 20),
 		AuthCodeRateWindow:          envDurationOr("TELESRV_AUTH_CODE_RATE_WINDOW", 10*time.Minute),
+		SRPRateLimit:                envIntOr("TELESRV_SRP_RATE_LIMIT", 10),
+		SRPRateWindow:               envDurationOr("TELESRV_SRP_RATE_WINDOW", time.Minute),
+		WithdrawalRateLimit:         envIntOr("TELESRV_WITHDRAWAL_RATE_LIMIT", 5),
+		WithdrawalRateWindow:        envDurationOr("TELESRV_WITHDRAWAL_RATE_WINDOW", time.Minute),
+		PaymentRateLimit:            envIntOr("TELESRV_PAYMENT_RATE_LIMIT", 30),
+		PaymentRateWindow:           envDurationOr("TELESRV_PAYMENT_RATE_WINDOW", time.Minute),
 		LoginEmailEnable:            envBoolOr("TELESRV_LOGIN_EMAIL_ENABLE", false),
 		LoginEmailRequireSetup:      envBoolOr("TELESRV_LOGIN_EMAIL_REQUIRE_SETUP", false),
 		EmailSignupEnable:           envBoolOr("TELESRV_EMAIL_SIGNUP_ENABLE", false),
@@ -1291,6 +1360,9 @@ func Load() (Config, error) {
 		CallExpiryInterval:     envDurationOr("TELESRV_CALL_EXPIRY_INTERVAL", time.Second),
 
 		PremiumGrantMonths:          envIntOr("TELESRV_PREMIUM_GRANT_MONTHS", 3),
+		AutoSubscribeChannels:       autoSubscribeChannels,
+		ASRURL:                      strings.TrimSpace(envOr("TELESRV_ASR_URL", "")),
+		ASRTimeout:                  envDurationOr("TELESRV_ASR_TIMEOUT", 120*time.Second),
 		DefaultStickerSetID:         envInt64Or("TELESRV_DEFAULT_STICKER_SET_ID", 0),
 		PasskeyRPID:                 envOr("TELESRV_PASSKEY_RP_ID", "owpengram.org"),
 		PasskeyAllowedOrigins:       envListOr("TELESRV_PASSKEY_ALLOWED_ORIGINS", nil),
@@ -1429,6 +1501,12 @@ func Load() (Config, error) {
 	if err := validateTelegramLoginConfig(cfg); err != nil {
 		return Config{}, err
 	}
+	if err := validateGeoIPConfig(cfg); err != nil {
+		return Config{}, err
+	}
+	if err := validateASRConfig(cfg); err != nil {
+		return Config{}, err
+	}
 	if err := validateStorageConfig(cfg); err != nil {
 		return Config{}, err
 	}
@@ -1556,6 +1634,7 @@ func Load() (Config, error) {
 	if cfg.PresenceLastSeenDrainTimeout <= 0 || cfg.PresenceLastSeenDrainTimeout > time.Minute {
 		return Config{}, fmt.Errorf("TELESRV_PRESENCE_LAST_SEEN_DRAIN_TIMEOUT must be greater than zero and at most 1m")
 	}
+	cfg.UnknownEnvKeys = unknownEnvKeys(fileEnv)
 	return cfg, nil
 }
 
@@ -2495,4 +2574,107 @@ func isLoopbackHostPort(hostPort string) bool {
 		return false
 	}
 	return addr.IsLoopback()
+}
+
+// validateGeoIPConfig validates the session geo-attribution backend chain. When no endpoint is configured
+// everything is allowed -- the session list keeps returning the "Unknown" placeholder text, which is the
+// expected behavior when disabled and should not keep the service from starting.
+func validateGeoIPConfig(cfg Config) error {
+	configured := 0
+	for index, endpoint := range cfg.GeoIPEndpoints {
+		if strings.TrimSpace(endpoint) == "" {
+			continue
+		}
+		configured++
+		if !strings.Contains(endpoint, "{ip}") {
+			return fmt.Errorf("TELESRV_GEOIP_ENDPOINTS entry %d must contain the {ip} placeholder", index+1)
+		}
+		parsed, err := url.Parse(strings.TrimSpace(endpoint))
+		if err != nil {
+			return fmt.Errorf("TELESRV_GEOIP_ENDPOINTS entry %d is not a valid URL", index+1)
+		}
+		if parsed.Scheme != "http" && parsed.Scheme != "https" {
+			return fmt.Errorf("TELESRV_GEOIP_ENDPOINTS entry %d must use http or https", index+1)
+		}
+		if parsed.Host == "" {
+			return fmt.Errorf("TELESRV_GEOIP_ENDPOINTS entry %d must include a host", index+1)
+		}
+	}
+	// An all-blank list is equivalent to disabled and should not drag in all the numeric checks below.
+	if configured == 0 {
+		return nil
+	}
+	// Upstreams respond normally in 0.6~1.3s. Allowing 10s or more indicates a mis-set value (e.g. mistakenly
+	// parsed as a duration string); in that case every resolution batch burns the whole budget before falling
+	// back to Unknown.
+	if cfg.GeoIPTimeout <= 0 || cfg.GeoIPTimeout > 10*time.Second {
+		return fmt.Errorf("TELESRV_GEOIP_TIMEOUT must be greater than zero and at most 10s")
+	}
+	if cfg.GeoIPConcurrency <= 0 || cfg.GeoIPConcurrency > 32 {
+		return fmt.Errorf("TELESRV_GEOIP_CONCURRENCY must be 1..32")
+	}
+	// The negative cache must be markedly shorter than the positive cache: after a negative entry expires only
+	// the failed resolution should be retried, whereas matching the positive cache equals freezing that IP until
+	// the next day on a single rate limit.
+	if cfg.GeoIPNegativeTTL <= 0 || cfg.GeoIPCacheTTL <= 0 || cfg.GeoIPNegativeTTL >= cfg.GeoIPCacheTTL {
+		return fmt.Errorf("TELESRV_GEOIP_NEGATIVE_TTL must be greater than zero and shorter than TELESRV_GEOIP_CACHE_TTL")
+	}
+	if cfg.GeoIPCacheSize <= 0 || cfg.GeoIPCacheSize > 1_000_000 {
+		return fmt.Errorf("TELESRV_GEOIP_CACHE_SIZE must be 1..1000000")
+	}
+	if cfg.GeoIPRateLimitThreshold <= 0 || cfg.GeoIPRateLimitThreshold > 100 {
+		return fmt.Errorf("TELESRV_GEOIP_RATE_LIMIT_THRESHOLD must be 1..100")
+	}
+	if cfg.GeoIPRateLimitCooldown <= 0 || cfg.GeoIPRateLimitCooldown > time.Hour {
+		return fmt.Errorf("TELESRV_GEOIP_RATE_LIMIT_COOLDOWN must be greater than zero and at most 1h")
+	}
+	// The down/unreachable window must be shorter than the rate-limit window: a backend merely flickering should
+	// not stay offline longer than the quota window.
+	if cfg.GeoIPDownThreshold <= 0 || cfg.GeoIPDownThreshold > 100 {
+		return fmt.Errorf("TELESRV_GEOIP_DOWN_THRESHOLD must be 1..100")
+	}
+	if cfg.GeoIPDownCooldown <= 0 || cfg.GeoIPDownCooldown > cfg.GeoIPRateLimitCooldown {
+		return fmt.Errorf("TELESRV_GEOIP_DOWN_COOLDOWN must be greater than zero and at most TELESRV_GEOIP_RATE_LIMIT_COOLDOWN")
+	}
+	return nil
+}
+
+// parsePositiveInt64List parses a list of positive decimal ids, dropping
+// blanks and duplicates while keeping order.
+func parsePositiveInt64List(values []string) ([]int64, error) {
+	out := make([]int64, 0, len(values))
+	seen := make(map[int64]struct{}, len(values))
+	for _, raw := range values {
+		raw = strings.TrimSpace(raw)
+		if raw == "" {
+			continue
+		}
+		id, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil || id <= 0 {
+			return nil, fmt.Errorf("%q is not a positive numeric id", raw)
+		}
+		if _, dup := seen[id]; dup {
+			continue
+		}
+		seen[id] = struct{}{}
+		out = append(out, id)
+	}
+	if len(out) == 0 {
+		return nil, nil
+	}
+	return out, nil
+}
+
+func validateASRConfig(cfg Config) error {
+	if cfg.ASRURL == "" {
+		return nil
+	}
+	if cfg.ASRTimeout <= 0 {
+		return fmt.Errorf("TELESRV_ASR_TIMEOUT must be positive")
+	}
+	u, err := url.Parse(cfg.ASRURL)
+	if err != nil || u.Host == "" || u.User != nil || (u.Scheme != "http" && u.Scheme != "https") {
+		return fmt.Errorf("TELESRV_ASR_URL must be an absolute http(s) URL without userinfo")
+	}
+	return nil
 }

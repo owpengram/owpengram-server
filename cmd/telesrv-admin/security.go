@@ -102,6 +102,9 @@ const (
 	// deliberately does not cover yet).
 	permissionStarGiftsRead   = "stargifts.read"
 	permissionStarGiftsManage = "stargifts.manage"
+	// The Stars ledger audit: top balances and one account's signed history.
+	// Read-only; grants and debits stay under premium.manage.
+	permissionStarsRead = "stars.read"
 
 	// permissionSessionOnly marks the handful of routes that need a session but
 	// no right: reading who you are, and signing out. It is not a grantable
@@ -150,6 +153,7 @@ func assignablePermissions() []string {
 		permissionRatingsManage,
 		permissionStarGiftsRead,
 		permissionStarGiftsManage,
+		permissionStarsRead,
 	}
 }
 

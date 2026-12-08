@@ -14,6 +14,7 @@ import (
 	"go.uber.org/zap"
 
 	"telesrv/internal/domain"
+	"telesrv/internal/safehttp"
 )
 
 const (
@@ -35,9 +36,20 @@ type webhookDispatcher struct {
 }
 
 func newWebhookHTTPClient() *http.Client {
+	return webhookHTTPClient(false)
+}
+
+// webhookHTTPClient never uses a proxy (it would hide the real destination from
+// the dial check) and, unless allowPrivateNetworks is set, only dials public
+// addresses, so a bot cannot point its webhook at the server's own network.
+func webhookHTTPClient(allowPrivateNetworks bool) *http.Client {
+	dial := safehttp.DialContext
+	if allowPrivateNetworks {
+		dial = (&net.Dialer{Timeout: 5 * time.Second, KeepAlive: 30 * time.Second}).DialContext
+	}
 	transport := &http.Transport{
-		Proxy:                 http.ProxyFromEnvironment,
-		DialContext:           (&net.Dialer{Timeout: 5 * time.Second, KeepAlive: 30 * time.Second}).DialContext,
+		Proxy:                 nil,
+		DialContext:           dial,
 		ForceAttemptHTTP2:     true,
 		MaxIdleConns:          256,
 		MaxIdleConnsPerHost:   100,

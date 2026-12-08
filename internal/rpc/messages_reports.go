@@ -188,8 +188,9 @@ func (r *Router) onMessagesReportReadMetrics(ctx context.Context, req *tg.Messag
 	ids := make([]int, 0, len(req.Metrics))
 	payload := make([]readMetricTelemetry, 0, len(req.Metrics))
 	for _, metric := range req.Metrics {
+		// A local (unsent) message id is stale telemetry, not an error.
 		if metric.MsgID <= 0 || metric.MsgID > domain.MaxMessageBoxID {
-			return false, messageIDInvalidErr()
+			continue
 		}
 		if metric.ViewID == 0 || metric.TimeInViewMs < 0 ||
 			metric.TimeInViewMs > 24*60*60*1000 ||
@@ -210,22 +211,39 @@ func (r *Router) onMessagesReportReadMetrics(ctx context.Context, req *tg.Messag
 			SeenRangeRatioPermille:        metric.SeenRangeRatioPermille,
 		})
 	}
-	sort.Slice(payload, func(i, j int) bool {
-		return payload[i].MessageID < payload[j].MessageID
-	})
 	peer, err := r.checkedDomainPeerFromInputPeer(ctx, userID, req.Peer)
 	if err != nil {
 		return false, err
 	}
-	if err := r.validateTelemetryMessageIDs(ctx, userID, peer, ids); err != nil {
+	// The client reports views for messages it has already cached locally, so
+	// some ids can point at messages this server has since deleted or trimmed.
+	// That is stale telemetry, not a protocol error: drop them instead of
+	// answering MESSAGE_ID_INVALID, which makes the client treat a routine stats
+	// flush as a failure (ported from gramsrv 00fd9248 + b699ce6b).
+	ids, payload, err = r.resolveTelemetryMessageIDs(ctx, userID, peer, ids, payload)
+	if err != nil {
 		return false, err
 	}
+	if len(ids) == 0 {
+		return true, nil
+	}
+	sort.Slice(payload, func(i, j int) bool {
+		return payload[i].MessageID < payload[j].MessageID
+	})
+	sort.Ints(ids)
 	if r.deps.ClientTelemetry == nil {
 		return false, internalErr()
 	}
+	// One message can be reported once per view; the record keys distinct ids.
+	distinct := make([]int, 0, len(ids))
+	for i, id := range ids {
+		if i == 0 || id != ids[i-1] {
+			distinct = append(distinct, id)
+		}
+	}
 	if _, _, err := r.deps.ClientTelemetry.Record(
 		ctx, userID, domain.ClientTelemetryReadMetrics, peer,
-		messageIDs64(ids),
+		messageIDs64(distinct),
 		struct {
 			Metrics []readMetricTelemetry `json:"metrics"`
 		}{Metrics: payload},
@@ -319,52 +337,98 @@ func (r *Router) onMessagesReportSponsoredMessage(ctx context.Context, req *tg.M
 	return &tg.ChannelsSponsoredMessageReportResultReported{}, nil
 }
 
+// validateTelemetryMessageIDs is the strict variant used by delivery reports:
+// every id must resolve to a message this server actually holds for the peer.
 func (r *Router) validateTelemetryMessageIDs(ctx context.Context, userID int64, peer domain.Peer, ids []int) error {
+	existing, err := r.telemetryExistingMessageIDs(ctx, userID, peer, ids)
+	if err != nil {
+		return err
+	}
+	if len(existing) != len(ids) {
+		return messageIDInvalidErr()
+	}
+	return nil
+}
+
+// resolveTelemetryMessageIDs is the lenient variant used by read metrics: ids
+// the server no longer holds (deleted/trimmed history) are dropped.
+func (r *Router) resolveTelemetryMessageIDs(ctx context.Context, userID int64, peer domain.Peer, ids []int, payload []readMetricTelemetry) ([]int, []readMetricTelemetry, error) {
+	if len(ids) == 0 {
+		return nil, []readMetricTelemetry{}, nil
+	}
+	// One message can be reported several times (one metric per view), so the
+	// existence check runs on the distinct ids.
+	unique := make([]int, 0, len(ids))
+	seen := make(map[int]struct{}, len(ids))
+	for _, id := range ids {
+		if _, dup := seen[id]; !dup {
+			seen[id] = struct{}{}
+			unique = append(unique, id)
+		}
+	}
+	existing, err := r.telemetryExistingMessageIDs(ctx, userID, peer, unique)
+	if err != nil {
+		return nil, nil, err
+	}
+	filteredIDs := make([]int, 0, len(ids))
+	filteredPayload := make([]readMetricTelemetry, 0, len(payload))
+	for i, id := range ids {
+		if _, ok := existing[id]; !ok {
+			continue
+		}
+		filteredIDs = append(filteredIDs, id)
+		filteredPayload = append(filteredPayload, payload[i])
+	}
+	if len(filteredIDs) == 0 {
+		return nil, []readMetricTelemetry{}, nil
+	}
+	return filteredIDs, filteredPayload, nil
+}
+
+func (r *Router) telemetryExistingMessageIDs(ctx context.Context, userID int64, peer domain.Peer, ids []int) (map[int]struct{}, error) {
 	if len(ids) == 0 || len(ids) > domain.MaxGetMessageIDs {
-		return limitInvalidErr()
+		return nil, limitInvalidErr()
 	}
 	needed := make(map[int]struct{}, len(ids))
 	for _, id := range ids {
 		if id <= 0 || id > domain.MaxMessageBoxID {
-			return messageIDInvalidErr()
+			return nil, messageIDInvalidErr()
 		}
 		if _, duplicate := needed[id]; duplicate {
-			return messageIDInvalidErr()
+			return nil, messageIDInvalidErr()
 		}
 		needed[id] = struct{}{}
 	}
+	existing := make(map[int]struct{}, len(ids))
 	switch peer.Type {
 	case domain.PeerTypeUser:
 		if r.deps.Messages == nil {
-			return internalErr()
+			return nil, internalErr()
 		}
 		list, err := r.deps.Messages.GetMessages(ctx, userID, ids)
 		if err != nil {
-			return internalErr()
+			return nil, internalErr()
 		}
 		for _, message := range list.Messages {
 			if message.Peer == peer {
-				delete(needed, message.ID)
+				existing[message.ID] = struct{}{}
 			}
 		}
 	case domain.PeerTypeChannel:
 		if r.deps.Channels == nil {
-			return internalErr()
+			return nil, internalErr()
 		}
 		history, err := r.deps.Channels.GetMessages(ctx, userID, peer.ID, ids)
 		if err != nil {
-			return internalErr()
+			return nil, internalErr()
 		}
 		for _, message := range history.Messages {
-			delete(needed, message.ID)
+			existing[message.ID] = struct{}{}
 		}
 	default:
-		return peerIDInvalidErr()
+		return nil, peerIDInvalidErr()
 	}
-	if len(needed) != 0 {
-		return messageIDInvalidErr()
-	}
-	return nil
+	return existing, nil
 }
 
 func messageIDs64(ids []int) []int64 {
