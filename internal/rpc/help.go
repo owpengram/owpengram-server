@@ -10,6 +10,7 @@ import (
 	"telesrv/internal/branding"
 	androidcompat "telesrv/internal/compat/android"
 	"telesrv/internal/compat/tdesktop"
+	"telesrv/internal/domain"
 )
 
 // registerHelp 注册 help.* RPC handler（DC 配置、最近 DC）。
@@ -208,6 +209,22 @@ func (r *Router) onHelpGetPremiumPromo(ctx context.Context) (*tg.HelpPremiumProm
 	if u.PremiumActiveAt(r.clock.Now().Unix()) {
 		until := time.Unix(int64(u.PremiumUntil), 0)
 		promo.StatusText = branding.PremiumName() + " is active until " + until.Format("2006-01-02") + "."
+	}
+	if r.deps.Premium != nil {
+		// The Subscribe button opens the built-in Premium bot (appconfig
+		// premium_bot_username), so ship it with the promo.
+		botID := r.deps.Premium.BotUserID()
+		botUsers := r.domainUsersForIDs(ctx, userID, []int64{botID})
+		if len(botUsers) == 0 && botID == domain.PremiumBotUserID {
+			botUsers = []domain.User{domain.PremiumBotUser()}
+		}
+		promo.Users = tgUsersForViewer(userID, botUsers)
+		// TDesktop leaves the Subscribe button blank without period options.
+		// It renders XTR as a star amount and, with an empty bot_url, opens
+		// the Premium bot on click. Other clients expect fiat currencies only.
+		if ClientTypeFrom(ctx) == ClientTypeTDesktop {
+			promo.PeriodOptions = r.premiumStarsPeriodOptions(ctx)
+		}
 	}
 	if r.deps.PremiumPromo != nil {
 		catalog, found, err := r.deps.PremiumPromo.PremiumPromo(ctx)

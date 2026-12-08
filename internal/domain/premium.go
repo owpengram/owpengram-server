@@ -181,6 +181,9 @@ type PremiumInvoice struct {
 	Title           string
 	Description     string
 	Message         PremiumGiftMessage
+	// StartParam is the deep-link payload of an invoice the built-in Premium
+	// bot posts in its chat (messageMediaInvoice.start_param).
+	StartParam string `json:",omitempty"`
 }
 
 func (i PremiumInvoice) Valid() bool {

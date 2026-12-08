@@ -136,6 +136,10 @@ func (r *Router) botInvoiceForMessage(ctx context.Context, viewerID int64, peer 
 	// Private message identifiers are scoped to the buyer's box, not the bot's.
 	chatKey := viewerID
 	botUserID := owner.ID
+	// The built-in Premium bot's invoices belong to the Premium checkout.
+	if botUserID == domain.PremiumBotUserID {
+		return domain.BotInvoice{}, errBotInvoiceNotFound
+	}
 
 	invoice, found, err := r.deps.Bots.BotInvoiceByMessage(ctx, botUserID, chatKey, msgID)
 	if err != nil {

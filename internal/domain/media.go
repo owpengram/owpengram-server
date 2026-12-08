@@ -833,6 +833,9 @@ type MessageMedia struct {
 	InvertMedia bool `json:"invert_media,omitempty"`
 	// ProductInvoice is a bot's XTR product sale (Bot API sendInvoice).
 	ProductInvoice *Invoice `json:"product_invoice,omitempty"`
+	// PremiumInvoice is a Premium plan offered by the built-in Premium bot.
+	// Paying it goes through the Premium checkout, never the bot's wallet.
+	PremiumInvoice *PremiumInvoice `json:"premium_invoice,omitempty"`
 }
 
 // IsMusic reports whether the message media is a music document rather than a

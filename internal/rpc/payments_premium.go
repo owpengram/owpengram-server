@@ -3,10 +3,12 @@ package rpc
 import (
 	"context"
 	"fmt"
+	"sort"
 
 	"github.com/owpengram/owpengram-td/tg"
 	"github.com/owpengram/owpengram-td/tgerr"
 
+	"telesrv/internal/branding"
 	"telesrv/internal/domain"
 )
 
@@ -225,6 +227,37 @@ func (r *Router) resolvePremiumInvoice(
 			return domain.PremiumInvoice{}, premiumPaymentErr(domain.ErrPremiumPlanUnavailable)
 		}
 		return premiumInvoiceFromPlan(domain.PremiumPurchaseSelf, 0, plan, domain.PremiumGiftMessage{}), nil
+
+	case *tg.InputInvoiceMessage:
+		// An invoice the built-in Premium bot posted in its chat. Only the
+		// plan length is taken from the message; the price and version come
+		// from the current catalog.
+		if invoice == nil || invoice.MsgID <= 0 || r.deps.Messages == nil {
+			return domain.PremiumInvoice{}, messageIDInvalidErr()
+		}
+		peer, err := r.checkedDomainPeerFromInputPeer(ctx, userID, invoice.Peer)
+		if err != nil {
+			return domain.PremiumInvoice{}, err
+		}
+		if peer.Type != domain.PeerTypeUser || peer.ID != r.deps.Premium.BotUserID() {
+			return domain.PremiumInvoice{}, tgerr.New(400, "INVOICE_INVALID")
+		}
+		list, err := r.deps.Messages.GetMessages(ctx, userID, []int{invoice.MsgID})
+		if err != nil || len(list.Messages) != 1 {
+			return domain.PremiumInvoice{}, messageIDInvalidErr()
+		}
+		message := list.Messages[0]
+		if message.Peer != peer || message.Out || message.Media == nil ||
+			message.Media.Kind != domain.MessageMediaKindInvoice ||
+			message.Media.PremiumInvoice == nil ||
+			message.Media.PremiumInvoice.Kind != domain.PremiumPurchaseSelf {
+			return domain.PremiumInvoice{}, tgerr.New(400, "INVOICE_INVALID")
+		}
+		plan, err := r.deps.Premium.Plan(ctx, message.Media.PremiumInvoice.Months)
+		if err != nil {
+			return domain.PremiumInvoice{}, premiumPaymentErr(err)
+		}
+		return premiumInvoiceFromPlan(domain.PremiumPurchaseSelf, 0, plan, domain.PremiumGiftMessage{}), nil
 	default:
 		return domain.PremiumInvoice{}, notImplementedErr()
 	}
@@ -252,9 +285,36 @@ func premiumInvoiceFromPlan(kind domain.PremiumPurchaseKind, recipientID int64, 
 		Kind: kind, RecipientUserID: recipientID,
 		Months: plan.Months, DurationDays: plan.DurationDays, AmountStars: plan.AmountStars,
 		PlanVersion: plan.Version, Message: message,
-		Title:       fmt.Sprintf("Telegram Premium (%d months)", plan.Months),
+		Title:       fmt.Sprintf("%s (%d months)", branding.PremiumName(), plan.Months),
 		Description: domain.PremiumPurchaseDescription(kind, plan.Months, recipientID),
 	}
+}
+
+// premiumStarsPeriodOptions lists the enabled plans as XTR subscription
+// options, shortest first, for TDesktop's Premium page. bot_url stays empty so
+// the Subscribe button falls back to the premium_bot_username flow.
+func (r *Router) premiumStarsPeriodOptions(ctx context.Context) []tg.PremiumSubscriptionOption {
+	plans, err := r.deps.Premium.Plans(ctx)
+	if err != nil {
+		return []tg.PremiumSubscriptionOption{}
+	}
+	byMonths := map[int]domain.PremiumPlan{}
+	for _, plan := range plans {
+		if !plan.Enabled || !plan.Valid() {
+			continue
+		}
+		if prev, ok := byMonths[plan.Months]; !ok || plan.Version > prev.Version {
+			byMonths[plan.Months] = plan
+		}
+	}
+	out := make([]tg.PremiumSubscriptionOption, 0, len(byMonths))
+	for _, plan := range byMonths {
+		out = append(out, tg.PremiumSubscriptionOption{
+			Months: plan.Months, Currency: domain.PremiumCurrencyStars, Amount: plan.AmountStars,
+		})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Months < out[j].Months })
+	return out
 }
 
 func premiumPaymentErr(err error) error {

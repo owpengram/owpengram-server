@@ -73,6 +73,9 @@ func readMarkAppConfig(mapboxToken string) *tg.JSONObject {
 		// is false (Android only in debug builds). The server runs no wallet; the
 		// wallet.* stubs only answer the probes.
 		{Key: "wallet_available", Value: &tg.JSONBool{Value: false}},
+		// premium_bot_username: with no fiat period_options, Settings → Premium
+		// → Subscribe opens this bot with /start <ref>; it posts Stars invoices.
+		{Key: "premium_bot_username", Value: &tg.JSONString{Value: domain.PremiumBotUser().Username}},
 		{Key: "chatlist_update_period", Value: &tg.JSONNumber{Value: 3600}},
 		{Key: "chatlist_invites_limit_default", Value: &tg.JSONNumber{Value: 3}},
 		{Key: "chatlist_invites_limit_premium", Value: &tg.JSONNumber{Value: 20}},

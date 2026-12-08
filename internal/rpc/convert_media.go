@@ -160,6 +160,19 @@ func tgMessageMedia(m *domain.MessageMedia) tg.MessageMediaClass {
 		out.SetStars(m.Giveaway.Stars)
 		return out
 	case domain.MessageMediaKindInvoice:
+		// A Premium plan from the built-in Premium bot.
+		if m.ProductInvoice == nil && m.PremiumInvoice != nil {
+			if !m.PremiumInvoice.Valid() {
+				return &tg.MessageMediaEmpty{}
+			}
+			return &tg.MessageMediaInvoice{
+				Title:       m.PremiumInvoice.Title,
+				Description: m.PremiumInvoice.Description,
+				Currency:    domain.PremiumCurrencyStars,
+				TotalAmount: m.PremiumInvoice.AmountStars,
+				StartParam:  m.PremiumInvoice.StartParam,
+			}
+		}
 		// A bot's XTR product sale (Bot API sendInvoice).
 		if m.ProductInvoice == nil || !m.ProductInvoice.Valid() {
 			return &tg.MessageMediaEmpty{}
