@@ -541,22 +541,22 @@ func (r *Router) onPaymentsGetResaleStarGifts(ctx context.Context, req *tg.Payme
 		if previewErr != nil {
 			return nil, internalErr()
 		}
-		if found {
-			hash := int64(preview.Revision)
-			out.SetAttributesHash(hash)
-			if attributesHash != hash {
-				attributes := make([]tg.StarGiftAttributeClass, 0, len(preview.Models)+len(preview.Patterns)+len(preview.Backdrops))
-				for _, attribute := range preview.Models {
-					attributes = append(attributes, tgStarGiftAttribute(attribute))
-				}
-				for _, attribute := range preview.Patterns {
-					attributes = append(attributes, tgStarGiftAttribute(attribute))
-				}
-				for _, attribute := range preview.Backdrops {
-					attributes = append(attributes, tgStarGiftAttribute(attribute))
-				}
-				out.SetAttributes(attributes)
+		// attributes and attributes_hash share flags.1: both go out together
+		// when the client's hash is stale, and neither when it is current
+		// (a hash without the vector fails to encode).
+		if hash := int64(preview.Revision); found && attributesHash != hash {
+			attributes := make([]tg.StarGiftAttributeClass, 0, len(preview.Models)+len(preview.Patterns)+len(preview.Backdrops))
+			for _, attribute := range preview.Models {
+				attributes = append(attributes, tgStarGiftAttribute(attribute))
 			}
+			for _, attribute := range preview.Patterns {
+				attributes = append(attributes, tgStarGiftAttribute(attribute))
+			}
+			for _, attribute := range preview.Backdrops {
+				attributes = append(attributes, tgStarGiftAttribute(attribute))
+			}
+			out.SetAttributesHash(hash)
+			out.SetAttributes(attributes)
 		}
 	}
 	return out, nil
