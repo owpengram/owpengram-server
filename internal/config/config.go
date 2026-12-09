@@ -1228,7 +1228,7 @@ func Load() (Config, error) {
 		BlobBackendKind:                   strings.ToLower(strings.TrimSpace(envOr("TELESRV_BLOB_BACKEND", ""))),
 		BlobDir:                           envOr("TELESRV_BLOB_DIR", "data/blobs"),
 		BlobStagingDir:                    envOr("TELESRV_BLOB_STAGING_DIR", "data/blob-staging"),
-		S3Endpoint:                        envOr("TELESRV_S3_ENDPOINT", "127.0.0.1:9000"), // 同理避开 localhost→IPv6 回退延迟
+		S3Endpoint:                        envOr("TELESRV_S3_ENDPOINT", ""), // default applied below, s3 backend only
 		S3Region:                          envOr("TELESRV_S3_REGION", "us-east-1"),
 		S3Bucket:                          envOr("TELESRV_S3_BUCKET", "owpengram-media"),
 		S3AccessKeyID:                     envOr("TELESRV_S3_ACCESS_KEY_ID", "owpengram"),
@@ -1477,6 +1477,13 @@ func Load() (Config, error) {
 		} else {
 			cfg.BlobBackendKind = "localfs"
 		}
+	}
+	// The MinIO default endpoint only applies to an s3 backend. On localfs an
+	// unset endpoint means no S3 at all: cmd/telesrv dials any configured
+	// endpoint as a legacy read path, so the default bought a failed dial and
+	// a warning on every start of every localfs server.
+	if cfg.BlobBackendKind == "s3" && strings.TrimSpace(cfg.S3Endpoint) == "" {
+		cfg.S3Endpoint = "127.0.0.1:9000" // not localhost: avoids the IPv6 fallback delay
 	}
 	if legacyPortable {
 		cfg.BlobBackendKind = "localfs"
