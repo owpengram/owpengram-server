@@ -61,6 +61,10 @@ func escapeLikePattern(value string) string {
 
 type readStore struct {
 	pool *pgxpool.Pool
+	// blobBackendKind is config.Config.BlobBackendKind (localfs or s3). The
+	// panel process does not export .env into its environment, so it cannot
+	// be read back with os.Getenv.
+	blobBackendKind string
 }
 
 func newReadStore(pool *pgxpool.Pool) *readStore {
@@ -2970,9 +2974,13 @@ SELECT count(DISTINCT owner_user_id)::bigint FROM (`+perOwnerMediaSizeSQL+`) x W
 		return StorageStatsRow{}, err
 	}
 
-	stats.BackendKind = strings.ToLower(strings.TrimSpace(os.Getenv("TELESRV_BLOB_BACKEND")))
+	stats.BackendKind = strings.ToLower(strings.TrimSpace(s.blobBackendKind))
 	if stats.BackendKind == "" {
-		stats.BackendKind = "s3"
+		// Same default as config.Load: localfs unless an S3 endpoint is set.
+		stats.BackendKind = "localfs"
+		if strings.TrimSpace(os.Getenv("TELESRV_S3_ENDPOINT")) != "" {
+			stats.BackendKind = "s3"
+		}
 	}
 	return stats, nil
 }

@@ -70,7 +70,9 @@ func run() error {
 	hs := hoststats.NewPoller(cfg.DiskStatsPath)
 	go hs.Run(ctx, hostStatsPollInterval)
 
-	srv, err := newServer(cfg, newReadStore(pool), hs)
+	read := newReadStore(pool)
+	read.blobBackendKind = cfg.BlobBackendKind
+	srv, err := newServer(cfg, read, hs)
 	if err != nil {
 		return err
 	}
@@ -106,6 +108,10 @@ type uiConfig struct {
 	// that matters for the selected blob backend: permanent localfs storage or
 	// the S3 upload spool.
 	DiskStatsPath string
+	// BlobBackendKind is the resolved permanent blob backend (localfs or s3)
+	// from config.Load -- the .env value, else s3 only when an S3 endpoint is
+	// set -- shown as "Backend" on the dashboard and storage pages.
+	BlobBackendKind string
 	// Permissions is the right set a panel session is issued with, from
 	// TELESRV_ADMIN_UI_PERMISSIONS. The shipped default is the single wildcard
 	// entry, so introducing the permission model never locks an operator out of a
@@ -216,6 +222,7 @@ func loadConfig() (uiConfig, error) {
 		Token:                      appCfg.AdminUIToken,
 		SessionKey:                 sum[:],
 		DiskStatsPath:              dashboardDiskPath(appCfg),
+		BlobBackendKind:            appCfg.BlobBackendKind,
 		Permissions:                appCfg.AdminUIPermissions,
 		HideThirdPartyVerification: appCfg.HideThirdPartyVerification,
 		UpdateCheckEnabled:         appCfg.UpdateCheckEnabled,
