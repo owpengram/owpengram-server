@@ -13,6 +13,27 @@ import (
 
 const premiumBotHistoryLimit = 10
 
+// premiumBotInvoicePause spaces out the invoice burst. Desktop clients that
+// receive several bot messages within a few milliseconds can leave one of them
+// out of the open chat until restart (the message is stored and delivered, but
+// tdesktop skips it as "already in blocks"). A short pause avoids that race.
+var premiumBotInvoicePause = 400 * time.Millisecond
+
+// pausePremiumBotReply waits premiumBotInvoicePause unless ctx ends first.
+func pausePremiumBotReply(ctx context.Context) bool {
+	if premiumBotInvoicePause <= 0 {
+		return true
+	}
+	t := time.NewTimer(premiumBotInvoicePause)
+	defer t.Stop()
+	select {
+	case <-ctx.Done():
+		return false
+	case <-t.C:
+		return true
+	}
+}
+
 func premiumBotHelpText() string {
 	return "Buy " + branding.ProductName() + " Premium for yourself or as a gift. All prices are in " + branding.StarsName() + ".\n\n" +
 		"/premium - buy Premium for yourself\n" +
@@ -107,6 +128,9 @@ func (s *Service) sendPremiumBotInvoices(ctx context.Context, userID int64, mont
 	for _, plan := range plans {
 		if !plan.Enabled || !plan.Valid() || (months > 0 && plan.Months != months) {
 			continue
+		}
+		if !pausePremiumBotReply(ctx) {
+			return
 		}
 		s.sendServiceBotReply(ctx, domain.PremiumBotUserID, userID, premiumBotInvoice(plan))
 		sent++
