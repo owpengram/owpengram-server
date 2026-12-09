@@ -13,9 +13,9 @@ import (
 // reaches an older client as an unsupported-media placeholder, not empty text.
 func TestLayer233WidgetMediaProjectsToUnsupportedForHistoricalProfiles(t *testing.T) {
 	// The 225-232 messageMediaWidget -> messageMediaUnsupported projection lives
-	// in the TL library (upstream td v1.9.0 "widget media projection"); our
-	// owpengram-td v1.8.0 still drops the media for those profiles.
-	t.Skip("needs the td v1.9.0 widget media projection in owpengram-td")
+	// in the TL library (iamxvbaba td v1.9.0+ "widget media projection");
+	// owpengram-td (v1.9.0 included) still drops the media for those profiles.
+	t.Skip("needs the widget media projection hook ported into owpengram-td")
 	widget := &tg.MessageMediaWidget{Width: 320, Height: 200, Payload: []byte("<b>x</b>"), CanQuery: true}
 	widget.SetWidgetID(7)
 	message := func() *tg.Message {

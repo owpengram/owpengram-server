@@ -134,7 +134,9 @@ func androidPrivateLayerFixtures() []androidPrivateLayerFixture {
 			semantic: tlprofile.SemanticMethodChannelsJoinChannel, method: "channels.joinChannel",
 			currentJoinResult: true,
 			wire: func(t *testing.T) []byte {
-				return androidPrivateAliasWire(t, 0x24b524c5, &tg.ChannelsJoinChannelRequest{
+				// The private alias keeps the pre-235 body (no flags word):
+				// encode the Layer 233 wire, not the retagged canonical one.
+				return androidPrivateAliasWireAt(t, tlprofile.Profile233, 0x24b524c5, &tg.ChannelsJoinChannelRequest{
 					Channel: &tg.InputChannel{ChannelID: 45, AccessHash: 46},
 				})
 			},
@@ -293,6 +295,19 @@ func androidPrivateAliasWire(t *testing.T, privateID uint32, request bin.Encoder
 	var body bin.Buffer
 	if err := request.Encode(&body); err != nil {
 		t.Fatalf("encode private alias body: %v", err)
+	}
+	if body.Len() < 4 {
+		t.Fatal("encoded private alias body has no constructor id")
+	}
+	binary.LittleEndian.PutUint32(body.Buf[:4], privateID)
+	return body.Copy()
+}
+
+func androidPrivateAliasWireAt(t *testing.T, profile tlprofile.Profile, privateID uint32, request bin.Object) []byte {
+	t.Helper()
+	var body bin.Buffer
+	if err := tlprofile.EncodeObject(profile, request, &body); err != nil {
+		t.Fatalf("encode private alias body at layer %d: %v", profile, err)
 	}
 	if body.Len() < 4 {
 		t.Fatal("encoded private alias body has no constructor id")

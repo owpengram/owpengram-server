@@ -125,7 +125,8 @@ func TestBotVerificationConstructorIDs(t *testing.T) {
 	if tg.UserTypeID != 0xb1b8cc83 || tg.ChannelTypeID != 0x7ad15240 {
 		t.Fatalf("peer constructor ids = user %#x / channel %#x", tg.UserTypeID, tg.ChannelTypeID)
 	}
-	if tg.UserFullTypeID != 0xb90c2afd || tg.ChannelFullTypeID != 0xc4c4dd40 {
+	// userFull is retagged in Layer 235 (bot_profile_widget).
+	if tg.UserFullTypeID != 0x12c774ad || tg.ChannelFullTypeID != 0xc4c4dd40 {
 		t.Fatalf("full constructor ids = userFull %#x / channelFull %#x", tg.UserFullTypeID, tg.ChannelFullTypeID)
 	}
 	if tg.ChatInviteTypeID != 0x5c9d3702 || tg.BotInfoTypeID != 0x4d8a0299 {

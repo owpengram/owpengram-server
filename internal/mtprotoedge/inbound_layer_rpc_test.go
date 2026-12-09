@@ -1884,7 +1884,13 @@ func TestRestoredExplicitProfileNakedFailureRequestsLayerCorrection(t *testing.T
 		t.Fatalf("failed naked admission changed profile = %#v", got)
 	}
 
-	wrapped := exactLayerRPCBody(t, &tg.InvokeWithLayerRequest{Layer: 227, Query: request})
+	// A Layer 227 client wraps the Layer 227 wire of the query; the canonical
+	// encoder would emit a newer ID (joinChannel is retagged in Layer 235).
+	var wrappedBuf bin.Buffer
+	wrappedBuf.PutID(tg.InvokeWithLayerRequestTypeID)
+	wrappedBuf.PutInt(227)
+	wrappedBuf.Put(naked227)
+	wrapped := wrappedBuf.Copy()
 	admitted, _, err := s.admitInboundLayerRPC(c, wrapped)
 	if err != nil {
 		t.Fatalf("explicit correction retry: %v", err)

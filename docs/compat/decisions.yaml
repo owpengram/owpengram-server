@@ -366,4 +366,163 @@
   priority: P3
   note: Screenshot notice in secret chats.
 
+# --- Layers 234-237 (2026-12-09, owpengram-td v1.9.0) --------------------------
+- match: feed.getFeed
+  status: planned
+  priority: P1
+  note: 'News tab (tdesktop 7.5): posts from the user''s channels.'
+- match: feed.readFeed
+  status: planned
+  priority: P1
+  note: News tab read position.
+- match: feed.getForYou
+  status: planned
+  priority: P1
+  note: 'News For You: recommended posts.'
+- match: feed.getSettings
+  status: planned
+  priority: P1
+  note: News settings (tabs, folders, translation).
+- match: feed.setSelectedTab
+  status: planned
+  priority: P1
+  note: 'News settings: remember the open tab.'
+- match: feed.setExpandedView
+  status: planned
+  priority: P1
+  note: 'News settings: expanded view.'
+- match: feed.setForYouSettings
+  status: planned
+  priority: P1
+  note: 'News settings: For You translation languages.'
+- match: feed.getHiddenChannels
+  status: planned
+  priority: P1
+  note: Channels hidden from For You.
+- match: feed.setChannelHidden
+  status: planned
+  priority: P1
+  note: Hide a channel from For You.
+- match: feed.getInterestCategories
+  status: planned
+  priority: P1
+  note: For You interest categories.
+- match: feed.setInterestCategories
+  status: planned
+  priority: P1
+  note: For You interest categories.
+- match: feed.likePost
+  status: planned
+  priority: P1
+  note: For You like.
+- match: feed.dislikePost
+  status: planned
+  priority: P1
+  note: For You dislike.
+- match: messages.reportFeedEvents
+  status: planned
+  priority: P1
+  note: Feed view/scroll telemetry; an acknowledging no-op is enough.
+- match: feed.translatePosts
+  status: planned
+  priority: P3
+  note: Needs the translation backend.
+- match: feed.getSponsoredMessages
+  status: planned
+  priority: P3
+  note: Ads in News; answer with no sponsored messages.
+- match: channels.editChannelNews
+  status: planned
+  priority: P2
+  note: Channel admin toggle for News.
+- match: messages.getTranscriptionModels
+  status: planned
+  priority: P1
+  note: Dictation (tdesktop 7.5) asks for the speech models list.
+- match: messages.getVoipModels
+  status: planned
+  priority: P3
+  note: Call quality models; an empty list is enough.
+- match: messages.reportNotSpam
+  status: planned
+  priority: P1
+  note: 'Spam flag on dialogs/peerSettings: "not spam" button.'
+- match: bots.getProfileWidgetPublicData
+  status: planned
+  priority: P1
+  note: HTML bot profile pages (tdesktop 7.5).
+- match: bots.getProfileWidgetQueryAnswer
+  status: planned
+  priority: P1
+  note: 'HTML bot profile pages: widget queries.'
+- match: bots.editProfileWidgetData
+  status: planned
+  priority: P1
+  note: 'HTML bot profile pages: bot edits its widget.'
+- match: bots.editProfileWidgetChatData
+  status: planned
+  priority: P1
+  note: 'HTML bot profile pages: per-chat widget data.'
+- match: bots.setBotSettings
+  status: planned
+  priority: P2
+  note: Bot settings from the bot profile.
+- match: messages.inviteUsersToBot
+  status: planned
+  priority: P2
+  note: Invite users to a bot (NOT_IMPLEMENTED in gramsrv too).
+- match: aicompose.setChatStyle
+  status: planned
+  priority: P3
+  note: AI writing style per chat; needs an AI backend.
+- match: payments.getResaleStarGiftsMerged
+  status: planned
+  priority: P2
+  note: Resale gifts across collections.
+- match: payments.buyStarGiftOnchain
+  status: skip
+  note: TON decision pending (on-chain gifts).
+- match: payments.sendStarGiftOnchainOffer
+  status: skip
+  note: TON decision pending (on-chain gifts).
+- match: payments.acceptStarGiftOnchainOffer
+  status: skip
+  note: TON decision pending (on-chain gifts).
+- match: payments.declineStarGiftOnchainOffer
+  status: skip
+  note: TON decision pending (on-chain gifts).
+- match: payments.cancelStarGiftOnchainOffer
+  status: skip
+  note: TON decision pending (on-chain gifts).
+- match: payments.cancelStarGiftOnchainSale
+  status: skip
+  note: TON decision pending (on-chain gifts).
+- match: payments.updateStarGiftOnchainPrice
+  status: skip
+  note: TON decision pending (on-chain gifts).
+- match: payments.withdrawStarsRevenueToWallet
+  status: skip
+  note: TON decision pending (Stars revenue to a TON wallet).
+- match: account.requestSimBind
+  status: skip
+  note: SIM binding (mobile carrier check); our servers sign in by email, no SMS.
+- match: account.confirmSimBind
+  status: skip
+  note: SIM binding (mobile carrier check); our servers sign in by email, no SMS.
+- match: account.requestSimBindOutbound
+  status: skip
+  note: SIM binding (mobile carrier check); our servers sign in by email, no SMS.
+- match: account.confirmSimBindOutbound
+  status: skip
+  note: SIM binding (mobile carrier check); our servers sign in by email, no SMS.
+- match: account.getSimBindState
+  status: skip
+  note: SIM binding (mobile carrier check); our servers sign in by email, no SMS.
+- match: account.reportSimState
+  status: skip
+  note: SIM binding (mobile carrier check); our servers sign in by email, no SMS.
+- match: account.reportSimBindDiagnostics
+  status: skip
+  note: SIM binding (mobile carrier check); our servers sign in by email, no SMS.
+
 # --- Layer 233 (2026-11-08) -------------------------------------------------
