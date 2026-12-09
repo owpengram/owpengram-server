@@ -290,9 +290,19 @@ func premiumInvoiceFromPlan(kind domain.PremiumPurchaseKind, recipientID int64, 
 	}
 }
 
-// premiumStarsPeriodOptions lists the enabled plans as XTR subscription
-// options, shortest first, for TDesktop's Premium page. bot_url stays empty so
-// the Subscribe button falls back to the premium_bot_username flow.
+// tdesktopPremiumPromoCurrency is the currency code of the Premium page
+// options. TDesktop only ever sees fiat there from Telegram; for any price
+// text starting with U+2B50 (what it prints for "XTR") it swaps the star for
+// a drawn icon by replacing it with a NUL char, which paints as a
+// missing-glyph box. An unknown code is printed verbatim before the amount
+// (two decimals, like cents), so a WORD JOINER (U+2060, invisible) before the
+// star keeps that path off and amount*100 reads ⭐250.00. The page only shows
+// prices: Subscribe opens the premium bot either way.
+const tdesktopPremiumPromoCurrency = "\u2060⭐"
+
+// premiumStarsPeriodOptions lists the enabled plans as subscription options,
+// shortest first, for TDesktop's Premium page. bot_url stays empty so the
+// Subscribe button falls back to the premium_bot_username flow.
 func (r *Router) premiumStarsPeriodOptions(ctx context.Context) []tg.PremiumSubscriptionOption {
 	plans, err := r.deps.Premium.Plans(ctx)
 	if err != nil {
@@ -310,7 +320,7 @@ func (r *Router) premiumStarsPeriodOptions(ctx context.Context) []tg.PremiumSubs
 	out := make([]tg.PremiumSubscriptionOption, 0, len(byMonths))
 	for _, plan := range byMonths {
 		out = append(out, tg.PremiumSubscriptionOption{
-			Months: plan.Months, Currency: domain.PremiumCurrencyStars, Amount: plan.AmountStars,
+			Months: plan.Months, Currency: tdesktopPremiumPromoCurrency, Amount: plan.AmountStars * 100,
 		})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Months < out[j].Months })
