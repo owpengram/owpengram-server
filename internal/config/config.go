@@ -888,6 +888,18 @@ type Config struct {
 	// exposed on a deployment that isn't specifically testing it.
 	HideThirdPartyVerification bool
 
+	// NewsEnabled (TELESRV_NEWS_ENABLED, default false) sends app config
+	// news_feed="enabled" instead of "disabled". Clients from layer 235 on
+	// (tdesktop 7.5+) treat a missing key as enabled and then show the News
+	// section and "Add to News" instead of "Join" on channels, so the server
+	// always sends the key explicitly.
+	NewsEnabled bool
+
+	// WalletEnabled (TELESRV_WALLET_ENABLED, default false) sends app config
+	// wallet_available=true, which shows the client's "Money" wallet section.
+	// Keep it off until the server's wallet is backed by a real chain.
+	WalletEnabled bool
+
 	// CollectibleUsernameURLTemplate is the landing URL recorded on a minted
 	// collectible username when the mint request carries no explicit URL.
 	// Empty derives <TELESRV_PUBLIC_BASE_URL>/nft/username/<username>; a template
@@ -1420,6 +1432,8 @@ func Load() (Config, error) {
 		BroadcastWorkerMaterializeBatch:  envIntOr("TELESRV_BROADCAST_WORKER_MATERIALIZE_BATCH", 200),
 		BroadcastWorkerLease:             envDurationOr("TELESRV_BROADCAST_WORKER_LEASE", 30*time.Second),
 		HideThirdPartyVerification:       envBoolOr("TELESRV_HIDE_THIRD_PARTY_VERIFICATION", true),
+		NewsEnabled:                      envBoolOr("TELESRV_NEWS_ENABLED", false),
+		WalletEnabled:                    envBoolOr("TELESRV_WALLET_ENABLED", false),
 
 		GroupCallCheckTTL:        envDurationOr("TELESRV_GROUPCALL_CHECK_TTL", 45*time.Second),
 		GroupCallSweepInterval:   envDurationOr("TELESRV_GROUPCALL_SWEEP_INTERVAL", 10*time.Second),

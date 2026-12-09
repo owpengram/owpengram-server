@@ -73,6 +73,9 @@ func readMarkAppConfig(mapboxToken string) *tg.JSONObject {
 		// is false (Android only in debug builds). The server runs no wallet; the
 		// wallet.* stubs only answer the probes.
 		{Key: "wallet_available", Value: &tg.JSONBool{Value: false}},
+		// news_feed: layer 235+ clients treat a missing key as enabled. This
+		// static fallback has no server config, so News stays off.
+		{Key: "news_feed", Value: &tg.JSONString{Value: "disabled"}},
 		// premium_bot_username: with no fiat period_options, Settings → Premium
 		// → Subscribe opens this bot with /start <ref>; it posts Stars invoices.
 		{Key: "premium_bot_username", Value: &tg.JSONString{Value: domain.PremiumBotUser().Username}},

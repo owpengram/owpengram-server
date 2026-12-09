@@ -1,6 +1,7 @@
 package help
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -67,7 +68,7 @@ const tdesktopClient = "tdesktop"
 const tdesktopDefaultAppConfigBase = `{"chat_read_mark_expire_period":604800,"chat_read_mark_size_threshold":50,"pm_read_date_expire_period":604800,"quote_length_max":1024,"telegram_antispam_group_size_min":200,"telegram_antispam_user_id":"5434988373","fragment_prefixes":["888"],"forum_upgrade_participants_min":2,"reactions_default":{"_":"reactionEmoji","emoticon":"👍"},"reactions_uniq_max":11,"reactions_user_max_default":1,"reactions_user_max_premium":3,"reactions_in_chat_max":3,"boosts_channel_level_max":100,"rich_message_posting":"enabled","ephemeral_welcome_messages_max":5,"upload_markup_video":true,"emojies_send_dice":["🎲","🎯","🏀","⚽","⚽️","🎳","🎰"],"premium_purchase_blocked":false,"stars_purchase_blocked":false,"stargifts_blocked":false,"stargifts_pinned_to_top_limit":6,"giveaway_gifts_purchase_available":true,"giveaway_boosts_per_premium":4,"giveaway_countries_max":10,"giveaway_add_peers_max":10,"giveaway_period_max":604800,"stories_stealth_future_period":1500,"stories_stealth_past_period":300,"stories_stealth_cooldown_period":10800,"quick_replies_limit":100,"quick_reply_messages_limit":20,"business_chat_links_limit":100,"dialog_filters_enabled":true,"chatlist_update_period":3600,"chatlist_invites_limit_default":3,"chatlist_invites_limit_premium":20,"chatlists_joined_limit_default":2,"chatlists_joined_limit_premium":20,"about_length_limit_default":70,"about_length_limit_premium":140,"bot_verification_description_length_limit":128,"caption_length_limit_default":1024,"caption_length_limit_premium":4096,"channels_limit_default":500,"channels_limit_premium":1000,"channels_public_limit_default":10,"channels_public_limit_premium":20,"dialog_filters_limit_default":10,"dialog_filters_limit_premium":20,"dialog_filters_chats_limit_default":100,"dialog_filters_chats_limit_premium":200,"dialogs_pinned_limit_default":5,"dialogs_pinned_limit_premium":10,"dialogs_folder_pinned_limit_default":100,"dialogs_folder_pinned_limit_premium":200,"saved_dialogs_pinned_limit_default":5,"saved_dialogs_pinned_limit_premium":100,"saved_gifs_limit_default":200,"saved_gifs_limit_premium":400,"stickers_faved_limit_default":5,"stickers_faved_limit_premium":10,"recommended_channels_limit_default":10,"recommended_channels_limit_premium":100,"aicompose_tone_examples_num":3,"aicompose_tone_title_length_max":12,"aicompose_tone_prompt_length_max":1024,"aicompose_tone_saved_limit_default":5,"aicompose_tone_saved_limit_premium":20,"upload_max_fileparts_default":4000,"upload_max_fileparts_premium":8000,"settings_display_passkeys":true,"can_edit_factcheck":true,"factcheck_length_limit":1024,"gift_text_length_max":128,"stars_paid_reaction_amount_max":10000,"wallet_available":false,"premium_bot_username":"premiumbot","gif_search_username":"gif"`
 const tdesktopNoForwardsAppConfig = `,"no_forwards_request_expire_period":86400`
 
-const defaultAppConfigHash = 31 // 默认 app config 内容变更时必须递增，否则缓存端只会收到 notModified。
+const defaultAppConfigHash = 32 // 默认 app config 内容变更时必须递增，否则缓存端只会收到 notModified。
 
 // Service 提供客户端启动配置与国家区号目录。
 //
@@ -83,6 +84,8 @@ type Service struct {
 	emailSignupEnable        bool
 	emailSignupPhonePrefixes []string
 	maxUploadFileBytes       int64
+	newsEnabled              bool
+	walletEnabled            bool
 
 	appConfigOnce  sync.Once
 	appConfigCache domain.AppConfig
@@ -109,6 +112,17 @@ func WithAccountFreezeProvider(provider AccountFreezeProvider) Option {
 func WithMapboxToken(token string) Option {
 	return func(s *Service) {
 		s.mapboxToken = token
+	}
+}
+
+// WithClientFeatures sets the client sections this server turns on: the
+// app config's news_feed ("enabled"/"disabled", TELESRV_NEWS_ENABLED) and
+// wallet_available (TELESRV_WALLET_ENABLED). Both keys are always sent:
+// layer 235+ clients treat a missing news_feed as enabled.
+func WithClientFeatures(newsEnabled, walletEnabled bool) Option {
+	return func(s *Service) {
+		s.newsEnabled = newsEnabled
+		s.walletEnabled = walletEnabled
 	}
 }
 
@@ -286,14 +300,46 @@ func (s *Service) accountAppConfig(ctx context.Context, userID int64, base domai
 	return domain.AppConfig{Client: base.Client, Hash: overlayHash, JSON: body}, nil
 }
 
+// withClientFeatures sets news_feed and wallet_available on top of the code
+// default or an operator's DB row, so TELESRV_NEWS_ENABLED and
+// TELESRV_WALLET_ENABLED always win. Like email_signup_enabled, each enabled
+// feature adds its own large odd offset to the hash, so toggling either one
+// makes clients with a cached app config fetch the new one instead of getting
+// notModified (adding news_feed at all bumped defaultAppConfigHash).
+func withClientFeatures(cfg domain.AppConfig, newsEnabled, walletEnabled bool) domain.AppConfig {
+	values := make(map[string]json.RawMessage)
+	if err := json.Unmarshal(cfg.JSON, &values); err != nil {
+		return cfg
+	}
+	hash := cfg.Hash
+	news, wallet := `"disabled"`, "false"
+	if newsEnabled {
+		news = `"enabled"`
+		hash += 2000029
+	}
+	if walletEnabled {
+		wallet = "true"
+		hash += 3000017
+	}
+	values["news_feed"] = json.RawMessage(news)
+	values["wallet_available"] = json.RawMessage(wallet)
+	var body bytes.Buffer
+	enc := json.NewEncoder(&body)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(values); err != nil {
+		return cfg
+	}
+	return domain.AppConfig{Client: cfg.Client, Hash: hash, JSON: bytes.TrimRight(body.Bytes(), "\n")}
+}
+
 func (s *Service) loadAppConfig(ctx context.Context) domain.AppConfig {
 	if s == nil {
-		return defaultAppConfig("", false, nil, 0)
+		return withClientFeatures(defaultAppConfig("", false, nil, 0), false, false)
 	}
 	defaultCfg := defaultAppConfig(s.mapboxToken, s.emailSignupEnable, s.emailSignupPhonePrefixes, s.maxUploadFileBytes)
 	s.appConfigOnce.Do(func() {
 		if s.appConfigs == nil {
-			s.appConfigCache = defaultCfg
+			s.appConfigCache = withClientFeatures(defaultCfg, s.newsEnabled, s.walletEnabled)
 			return
 		}
 		cfg, found, err := s.appConfigs.GetAppConfig(ctx, tdesktopClient)
@@ -303,7 +349,7 @@ func (s *Service) loadAppConfig(ctx context.Context) domain.AppConfig {
 		if err != nil || !found || cfg.Hash < defaultAppConfigHash {
 			cfg = defaultCfg
 		}
-		s.appConfigCache = cfg
+		s.appConfigCache = withClientFeatures(cfg, s.newsEnabled, s.walletEnabled)
 	})
 	return s.appConfigCache
 }

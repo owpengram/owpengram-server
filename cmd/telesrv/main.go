@@ -1786,6 +1786,7 @@ func run(logger *zap.Logger) error {
 			help.WithEmailSignupEnable(cfg.EmailSignupEnable),
 			help.WithEmailSignupPhonePrefixes(cfg.EmailSignupPhonePrefixes),
 			help.WithMaxUploadFileBytes(cfg.StorageMaxUploadFileBytes),
+			help.WithClientFeatures(cfg.NewsEnabled, cfg.WalletEnabled),
 			help.WithAccountFreezeProvider(adminService),
 		),
 		AppUpdates:                   appUpdateResolver,
