@@ -13,7 +13,7 @@ Every TL method the server's protocol library knows for Layers 225–237, and wh
 | ❌ missing | no handler: the client gets `METHOD_NOT_FOUND`-style failure |
 | ⚪ not planned | missing or stubbed on purpose, see the note (docs/compat/decisions.yaml) |
 
-**Total: 916 methods** — ✅ works 666 · 🔵 static 33 · 🟡 partial 8 · 🟠 stub 0 · ❌ missing 121 · ⚪ not planned 88 · served 85%
+**Total: 916 methods** — ✅ works 675 · 🔵 static 41 · 🟡 partial 8 · 🟠 stub 0 · ❌ missing 104 · ⚪ not planned 88 · served 87%
 
 ## By namespace
 
@@ -24,17 +24,17 @@ Every TL method the server's protocol library knows for Layers 225–237, and wh
 | [aicompose](#aicompose) | 8 | 7 | 0 | 0 | 0 | 1 | 0 | 87% |
 | [auth](#auth) | 30 | 22 | 1 | 0 | 0 | 2 | 5 | 92% |
 | [bots](#bots) | 45 | 37 | 0 | 0 | 0 | 8 | 0 | 82% |
-| [channels](#channels) | 59 | 58 | 0 | 0 | 0 | 1 | 0 | 98% |
+| [channels](#channels) | 59 | 59 | 0 | 0 | 0 | 0 | 0 | 100% |
 | [chatlists](#chatlists) | 11 | 11 | 0 | 0 | 0 | 0 | 0 | 100% |
 | [communities](#communities) | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 100% |
 | [contacts](#contacts) | 30 | 17 | 2 | 0 | 0 | 11 | 0 | 63% |
 | [ephemeral](#ephemeral) | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 100% |
-| [feed](#feed) | 15 | 0 | 0 | 0 | 0 | 15 | 0 | 0% |
+| [feed](#feed) | 15 | 8 | 7 | 0 | 0 | 0 | 0 | 100% |
 | [folders](#folders) | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 100% |
 | [fragment](#fragment) | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 100% |
 | [help](#help) | 25 | 7 | 8 | 0 | 0 | 5 | 5 | 75% |
 | [langpack](#langpack) | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 100% |
-| [messages](#messages) | 274 | 237 | 6 | 3 | 0 | 25 | 3 | 90% |
+| [messages](#messages) | 274 | 237 | 7 | 3 | 0 | 24 | 3 | 91% |
 | [payments](#payments) | 86 | 38 | 2 | 4 | 0 | 27 | 15 | 61% |
 | [phone](#phone) | 43 | 32 | 3 | 1 | 0 | 7 | 0 | 83% |
 | [photos](#photos) | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 100% |
@@ -64,22 +64,8 @@ Methods clients can call that the server does not fully serve, highest priority 
 | P1 | `bots.getProfileWidgetPublicData` | ❌ missing | 235+ | HTML bot profile pages (tdesktop 7.5). |
 | P1 | `bots.getProfileWidgetQueryAnswer` | ❌ missing | 235+ | HTML bot profile pages: widget queries. |
 | P1 | `contacts.getTopPeers` | 🔵 static | all | Static empty answer; frequent contacts and the share sheet stay empty. |
-| P1 | `feed.dislikePost` | ❌ missing | 235+ | For You dislike. |
-| P1 | `feed.getFeed` | ❌ missing | 235+ | News tab (tdesktop 7.5): posts from the user's channels. |
-| P1 | `feed.getForYou` | ❌ missing | 235+ | News For You: recommended posts. |
-| P1 | `feed.getHiddenChannels` | ❌ missing | 237+ | Channels hidden from For You. |
-| P1 | `feed.getInterestCategories` | ❌ missing | 235+ | For You interest categories. |
-| P1 | `feed.getSettings` | ❌ missing | 237+ | News settings (tabs, folders, translation). |
-| P1 | `feed.likePost` | ❌ missing | 235+ | For You like. |
-| P1 | `feed.readFeed` | ❌ missing | 235+ | News tab read position. |
-| P1 | `feed.setChannelHidden` | ❌ missing | 237+ | Hide a channel from For You. |
-| P1 | `feed.setExpandedView` | ❌ missing | 237+ | News settings: expanded view. |
-| P1 | `feed.setForYouSettings` | ❌ missing | 237+ | News settings: For You translation languages. |
-| P1 | `feed.setInterestCategories` | ❌ missing | 235+ | For You interest categories. |
-| P1 | `feed.setSelectedTab` | ❌ missing | 237+ | News settings: remember the open tab. |
 | P1 | `messages.getTranscriptionModels` | ❌ missing | 234+ | Dictation (tdesktop 7.5) asks for the speech models list. |
 | P1 | `messages.readFeaturedStickers` | ❌ missing | all | Sent whenever the sticker panel's trending section is seen. |
-| P1 | `messages.reportFeedEvents` | ❌ missing | 235+ | Feed view/scroll telemetry; an acknowledging no-op is enough. |
 | P1 | `messages.reportNotSpam` | ❌ missing | 235+ | Spam flag on dialogs/peerSettings: "not spam" button. |
 | P1 | `messages.toggleNoForwards` | 🟡 partial | all | "Restrict saving content" switch in groups and channels. |
 | P1 | `payments.convertStarGift` | 🟡 partial | all | Convert a received gift to Stars. |
@@ -88,13 +74,13 @@ Methods clients can call that the server does not fully serve, highest priority 
 | P2 | `account.uploadRingtone` | ❌ missing | all | Custom notification sounds. |
 | P2 | `account.uploadWallPaper` | ❌ missing | all | Custom chat wallpaper from a photo. |
 | P2 | `bots.setBotSettings` | ❌ missing | 235+ | Bot settings from the bot profile. |
-| P2 | `channels.editChannelNews` | ❌ missing | 235+ | Channel admin toggle for News. |
 | P2 | `contacts.blockFromReplies` | ❌ missing | all | Block from the replies/comments bot. |
 | P2 | `contacts.deleteByPhones` | ❌ missing | all | Delete contacts by phone number. |
 | P2 | `contacts.getSaved` | ❌ missing | all | Synced phone contacts list. |
 | P2 | `contacts.resetSaved` | ❌ missing | all | Pair of contacts.getSaved. |
 | P2 | `contacts.resetTopPeerRating` | ❌ missing | all | Pair of contacts.getTopPeers. |
 | P2 | `contacts.toggleTopPeers` | ❌ missing | all | Pair of contacts.getTopPeers. |
+| P2 | `feed.getForYou` | 🔵 static | 235+ | News For You: an empty page until there is a recommender. |
 | P2 | `help.getCdnConfig` | ❌ missing | all | Clients ask on start; an empty CDN config is the correct answer. |
 | P2 | `messages.inviteUsersToBot` | ❌ missing | 234+ | Invite users to a bot (NOT_IMPLEMENTED in gramsrv too). |
 | P2 | `messages.searchSentMedia` | ❌ missing | all | "Recent media" when attaching. |
@@ -113,8 +99,11 @@ Methods clients can call that the server does not fully serve, highest priority 
 | P3 | `account.finishTakeoutSession` | ❌ missing | all | Data export. |
 | P3 | `account.initTakeoutSession` | ❌ missing | all | Data export (desktop "Export Telegram data"). |
 | P3 | `aicompose.setChatStyle` | ❌ missing | 234+ | AI writing style per chat; needs an AI backend. |
-| P3 | `feed.getSponsoredMessages` | ❌ missing | 236+ | Ads in News; answer with no sponsored messages. |
-| P3 | `feed.translatePosts` | ❌ missing | 237+ | Needs the translation backend. |
+| P3 | `feed.dislikePost` | 🔵 static | 235+ | For You dislike; accepted and dropped. |
+| P3 | `feed.getInterestCategories` | 🔵 static | 235+ | For You interest categories; empty until there is a recommender. |
+| P3 | `feed.likePost` | 🔵 static | 235+ | For You like; accepted and dropped. |
+| P3 | `feed.setInterestCategories` | 🔵 static | 235+ | For You interest categories; accepted and dropped. |
+| P3 | `feed.translatePosts` | 🔵 static | 237+ | Answers TRANSLATIONS_DISABLED; needs the translation backend. |
 | P3 | `messages.checkHistoryImport` | ❌ missing | all | History import. |
 | P3 | `messages.checkHistoryImportPeer` | ❌ missing | all | History import. |
 | P3 | `messages.composeRichMessageWithAI` | ❌ missing | 228+ | Needs an AI backend. |
@@ -459,7 +448,7 @@ Methods clients can call that the server does not fully serve, highest priority 
 | `channels.deleteParticipantHistory` | ✅ works | all | `onChannelsDeleteParticipantHistory` |  |
 | `channels.editAdmin` | ✅ works | all | `onChannelsEditAdmin` |  |
 | `channels.editBanned` | ✅ works | all | `onChannelsEditBanned` |  |
-| `channels.editChannelNews` | ❌ missing | 235+ | — | Channel admin toggle for News. |
+| `channels.editChannelNews` | ✅ works | 235+ | `onChannelsEditChannelNews` | Move a public broadcast channel between the chat list and News (news-only subscription, channel.in_news). |
 | `channels.editLocation` | ✅ works | all | `onChannelsEditLocation` |  |
 | `channels.editPhoto` | ✅ works | all | `onChannelsEditPhoto` |  |
 | `channels.editTitle` | ✅ works | all | `onChannelsEditTitle` |  |
@@ -478,7 +467,7 @@ Methods clients can call that the server does not fully serve, highest priority 
 | `channels.getParticipants` | ✅ works | all | `onChannelsGetParticipants` |  |
 | `channels.getSendAs` | ✅ works | all | `onChannelsGetSendAs` |  |
 | `channels.inviteToChannel` | ✅ works | all | `onChannelsInviteToChannel` |  |
-| `channels.joinChannel` | ✅ works | all | `onChannelsJoinChannel` |  |
+| `channels.joinChannel` | ✅ works | all | `onChannelsJoinChannelForNews` |  |
 | `channels.leaveChannel` | ✅ works | all | `onChannelsLeaveChannel` |  |
 | `channels.readHistory` | ✅ works | all | `onChannelsReadHistory` |  |
 | `channels.readMessageContents` | ✅ works | all | `onChannelsReadMessageContents` |  |
@@ -590,21 +579,21 @@ Methods clients can call that the server does not fully serve, highest priority 
 
 | Method | Status | Layers | Handler | Note |
 |---|---|---|---|---|
-| `feed.dislikePost` | ❌ missing | 235+ | — | For You dislike. |
-| `feed.getFeed` | ❌ missing | 235+ | — | News tab (tdesktop 7.5): posts from the user's channels. |
-| `feed.getForYou` | ❌ missing | 235+ | — | News For You: recommended posts. |
-| `feed.getHiddenChannels` | ❌ missing | 237+ | — | Channels hidden from For You. |
-| `feed.getInterestCategories` | ❌ missing | 235+ | — | For You interest categories. |
-| `feed.getSettings` | ❌ missing | 237+ | — | News settings (tabs, folders, translation). |
-| `feed.getSponsoredMessages` | ❌ missing | 236+ | — | Ads in News; answer with no sponsored messages. |
-| `feed.likePost` | ❌ missing | 235+ | — | For You like. |
-| `feed.readFeed` | ❌ missing | 235+ | — | News tab read position. |
-| `feed.setChannelHidden` | ❌ missing | 237+ | — | Hide a channel from For You. |
-| `feed.setExpandedView` | ❌ missing | 237+ | — | News settings: expanded view. |
-| `feed.setForYouSettings` | ❌ missing | 237+ | — | News settings: For You translation languages. |
-| `feed.setInterestCategories` | ❌ missing | 235+ | — | For You interest categories. |
-| `feed.setSelectedTab` | ❌ missing | 237+ | — | News settings: remember the open tab. |
-| `feed.translatePosts` | ❌ missing | 237+ | — | Needs the translation backend. |
+| `feed.dislikePost` | 🔵 static | 235+ | — | For You dislike; accepted and dropped. |
+| `feed.getFeed` | ✅ works | 235+ | `onFeedGetFeed` | News Added tab (filter 0): news-only subscriptions plus member broadcast channels of the chosen folders, newest first; other filters are empty. |
+| `feed.getForYou` | 🔵 static | 235+ | — | News For You: an empty page until there is a recommender. |
+| `feed.getHiddenChannels` | ✅ works | 237+ | `onFeedGetHiddenChannels` | Channels hidden from For You, stored per account (the query filter is not applied yet). |
+| `feed.getInterestCategories` | 🔵 static | 235+ | — | For You interest categories; empty until there is a recommender. |
+| `feed.getSettings` | ✅ works | 237+ | `onFeedGetSettings` | News settings, stored per account. |
+| `feed.getSponsoredMessages` | 🔵 static | 236+ | — | No ads in News (sponsoredMessagesEmpty). |
+| `feed.likePost` | 🔵 static | 235+ | — | For You like; accepted and dropped. |
+| `feed.readFeed` | ✅ works | 235+ | `onFeedReadFeed` | News Added tab read mark; also marks the member source channels read. |
+| `feed.setChannelHidden` | ✅ works | 237+ | `onFeedSetChannelHidden` | Hide a channel from For You, stored per account. |
+| `feed.setExpandedView` | ✅ works | 237+ | — | News settings: expanded view, stored per account. |
+| `feed.setForYouSettings` | ✅ works | 237+ | `onFeedSetForYouSettings` | News settings: For You translation languages, stored per account. |
+| `feed.setInterestCategories` | 🔵 static | 235+ | — | For You interest categories; accepted and dropped. |
+| `feed.setSelectedTab` | ✅ works | 237+ | — | News settings: the open tab, stored per account. |
+| `feed.translatePosts` | 🔵 static | 237+ | — | Answers TRANSLATIONS_DISABLED; needs the translation backend. |
 
 ### folders
 
@@ -848,7 +837,7 @@ Methods clients can call that the server does not fully serve, highest priority 
 | `messages.reorderStickerSets` | ✅ works | all | `onMessagesReorderStickerSets` |  |
 | `messages.report` | ✅ works | all | `onMessagesReport` |  |
 | `messages.reportEncryptedSpam` | ✅ works | all | `onMessagesReportEncryptedSpam` |  |
-| `messages.reportFeedEvents` | ❌ missing | 235+ | — | Feed view/scroll telemetry; an acknowledging no-op is enough. |
+| `messages.reportFeedEvents` | 🔵 static | 235+ | — | Feed view/scroll telemetry, accepted and dropped. |
 | `messages.reportMessagesDelivery` | ✅ works | all | `onMessagesReportMessagesDelivery` |  |
 | `messages.reportMusicListen` | ✅ works | all | `onMessagesReportMusicListen` |  |
 | `messages.reportNotSpam` | ❌ missing | 235+ | — | Spam flag on dialogs/peerSettings: "not spam" button. |

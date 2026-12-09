@@ -1228,7 +1228,11 @@ type Deps struct {
 	// widget authoring and editWidgetData return NOT_IMPLEMENTED, while
 	// getWidgetPublicData and query routing fall back to per-message data.
 	// Widget queries use the process-local registry (single node, no Redis).
-	Widgets     store.WidgetStore
+	Widgets store.WidgetStore
+	// Feed persists the news feed (Layer 235-237): news-only channel
+	// subscriptions (channel.in_news), feed settings, read mark and hidden
+	// channels. When nil the feed methods answer with empty/default results.
+	Feed        store.FeedStore
 	Limiter     RateLimiter
 	Metrics     Metrics
 	SecretChats SecretChatService

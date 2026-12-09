@@ -1146,6 +1146,7 @@ func run(logger *zap.Logger) error {
 	tempAuthKeyStore := postgres.NewTempAuthKeyBindingStore(pool)
 	inlineRegistryStore := memory.NewInlineRegistryStore()
 	widgetStore := postgres.NewWidgetStore(pool)
+	feedStore := postgres.NewFeedStore(pool, channelStore)
 	codeStore := memory.NewCodeStore()
 	sweeper.Register(inlineRegistryStore)
 	authDeliveryReportService := authdiagnosticsapp.NewService(codeStore, authDeliveryReportStore)
@@ -1842,6 +1843,7 @@ func run(logger *zap.Logger) error {
 		Metrics:                      metricRegistry,
 		Inline:                       inlineRegistryStore,
 		Widgets:                      widgetStore,
+		Feed:                         feedStore,
 		Limiter:                      rateLimiter,
 	}, logger.Named("rpc"), clock.System)
 	readModelListener := postgres.NewReadModelChangeListener(cfg.PostgresDSN, postgres.ReadModelCacheSet{

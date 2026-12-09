@@ -368,73 +368,51 @@
 
 # --- Layers 234-237 (2026-12-09, owpengram-td v1.9.0) --------------------------
 - match: feed.getFeed
-  status: planned
-  priority: P1
-  note: 'News tab (tdesktop 7.5): posts from the user''s channels.'
+  note: 'News Added tab (filter 0): news-only subscriptions plus member broadcast channels of the chosen folders, newest first; other filters are empty.'
 - match: feed.readFeed
-  status: planned
-  priority: P1
-  note: News tab read position.
+  note: News Added tab read mark; also marks the member source channels read.
 - match: feed.getForYou
   status: planned
-  priority: P1
-  note: 'News For You: recommended posts.'
+  priority: P2
+  note: 'News For You: an empty page until there is a recommender.'
 - match: feed.getSettings
-  status: planned
-  priority: P1
-  note: News settings (tabs, folders, translation).
+  note: News settings, stored per account.
 - match: feed.setSelectedTab
-  status: planned
-  priority: P1
-  note: 'News settings: remember the open tab.'
+  note: 'News settings: the open tab, stored per account.'
 - match: feed.setExpandedView
-  status: planned
-  priority: P1
-  note: 'News settings: expanded view.'
+  note: 'News settings: expanded view, stored per account.'
 - match: feed.setForYouSettings
-  status: planned
-  priority: P1
-  note: 'News settings: For You translation languages.'
+  note: 'News settings: For You translation languages, stored per account.'
 - match: feed.getHiddenChannels
-  status: planned
-  priority: P1
-  note: Channels hidden from For You.
+  note: Channels hidden from For You, stored per account (the query filter is not applied yet).
 - match: feed.setChannelHidden
-  status: planned
-  priority: P1
-  note: Hide a channel from For You.
+  note: Hide a channel from For You, stored per account.
 - match: feed.getInterestCategories
   status: planned
-  priority: P1
-  note: For You interest categories.
+  priority: P3
+  note: For You interest categories; empty until there is a recommender.
 - match: feed.setInterestCategories
   status: planned
-  priority: P1
-  note: For You interest categories.
+  priority: P3
+  note: For You interest categories; accepted and dropped.
 - match: feed.likePost
   status: planned
-  priority: P1
-  note: For You like.
+  priority: P3
+  note: For You like; accepted and dropped.
 - match: feed.dislikePost
   status: planned
-  priority: P1
-  note: For You dislike.
+  priority: P3
+  note: For You dislike; accepted and dropped.
 - match: messages.reportFeedEvents
-  status: planned
-  priority: P1
-  note: Feed view/scroll telemetry; an acknowledging no-op is enough.
+  note: Feed view/scroll telemetry, accepted and dropped.
 - match: feed.translatePosts
   status: planned
   priority: P3
-  note: Needs the translation backend.
+  note: Answers TRANSLATIONS_DISABLED; needs the translation backend.
 - match: feed.getSponsoredMessages
-  status: planned
-  priority: P3
-  note: Ads in News; answer with no sponsored messages.
+  note: No ads in News (sponsoredMessagesEmpty).
 - match: channels.editChannelNews
-  status: planned
-  priority: P2
-  note: Channel admin toggle for News.
+  note: Move a public broadcast channel between the chat list and News (news-only subscription, channel.in_news).
 - match: messages.getTranscriptionModels
   status: planned
   priority: P1

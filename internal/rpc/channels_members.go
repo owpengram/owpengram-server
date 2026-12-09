@@ -237,6 +237,15 @@ func (r *Router) onChannelsGetParticipant(ctx context.Context, req *tg.ChannelsG
 		return nil, peerIDInvalidErr()
 	}
 	member, err := r.deps.Channels.GetParticipant(ctx, userID, channelID, peer.ID)
+	if peer.ID == userID && (errors.Is(err, domain.ErrUserNotParticipant) || err == nil && member.Status == domain.ChannelMemberLeft) {
+		// Self outside the channel: a news-only subscriber is a participant
+		// (channelParticipantSelf, the desktop client's in_news check); an
+		// unsubscribed broadcast channel is USER_NOT_PARTICIPANT; supergroups
+		// keep the regular reply below.
+		if resp, handled, newsErr := r.newsSelfParticipant(ctx, userID, channelID); handled {
+			return resp, newsErr
+		}
+	}
 	if err != nil {
 		return nil, channelParticipantErr(err)
 	}
@@ -397,6 +406,8 @@ func (r *Router) onChannelsJoinChannel(ctx context.Context, input tg.InputChanne
 	}
 	r.invalidateChannelFullBotInfoCacheForChannel(res.Channel.ID)
 	r.addOnlineChannelMemberships(res.Channel.ID, channelMemberUserIDs(res.Members)...)
+	// Joining as a member supersedes a news-only subscription.
+	r.clearNewsSubscription(ctx, userID, res.Channel.ID)
 	updates := r.channelOperationUpdates(ctx, userID, res)
 	r.pushChannelUpdates(ctx, userID, res.Channel.ID, res.Recipients, func(viewerUserID int64) *tg.Updates {
 		return r.channelOperationUpdates(ctx, viewerUserID, res)
@@ -418,6 +429,15 @@ func (r *Router) onChannelsLeaveChannel(ctx context.Context, input tg.InputChann
 	if err != nil {
 		return nil, err
 	}
+	// A news-only subscriber (channel.in_news) is not a member: leaving drops
+	// the subscription. A member's subscription, if any, is cleared too.
+	if updates, handled, err := r.leaveNewsOnlyChannel(ctx, userID, channelID); handled || err != nil {
+		return updates, err
+	}
+	return r.leaveChannelAsMember(ctx, userID, channelID)
+}
+
+func (r *Router) leaveChannelAsMember(ctx context.Context, userID, channelID int64) (*tg.Updates, error) {
 	res, err := r.deps.Channels.LeaveChannel(ctx, userID, channelID, int(r.clock.Now().Unix()))
 	if err != nil {
 		return nil, channelAdminErr(err)
