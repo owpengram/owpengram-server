@@ -27,6 +27,7 @@ type FeedStore struct {
 	settings      map[int64]domain.FeedSettings
 	reads         map[feedReadKey]domain.FeedPosition
 	hidden        map[feedUserChannelKey]int
+	forYou        forYouState
 }
 
 // NewFeedStore creates a FeedStore over channels (may be nil: post queries then

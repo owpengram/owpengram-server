@@ -49,4 +49,37 @@ type FeedStore interface {
 	// FeedChannelReadMaxIDs returns, per channel, the newest post id that is
 	// not newer than pos. Channels without such a post are absent.
 	FeedChannelReadMaxIDs(ctx context.Context, channelIDs []int64, pos domain.FeedPosition) (map[int64]int, error)
+
+	// --- For You ---
+
+	// ListForYouCandidates returns recent posts of public broadcast channels
+	// the viewer may see, skipping channels it hid and posts it marked not
+	// interesting.
+	ListForYouCandidates(ctx context.Context, viewerUserID int64, req domain.ForYouCandidatesRequest) (domain.ForYouCandidates, error)
+	// ListFeedPostsByPicks returns the picked posts (albums whole) with their
+	// channels and the viewer's reactions.
+	ListFeedPostsByPicks(ctx context.Context, viewerUserID int64, picks []domain.ForYouPick) (domain.ChannelHistory, error)
+
+	// GetFeedInterests returns the chosen interest categories and whether
+	// the account answered the picker at all.
+	GetFeedInterests(ctx context.Context, userID int64) ([]int, bool, error)
+	// SetFeedInterests stores the chosen interest categories.
+	SetFeedInterests(ctx context.Context, userID int64, categoryIDs []int, date int) error
+
+	// SetFeedPostFeedback stores like/dislike on a post and returns the
+	// previous kind (0 when none).
+	SetFeedPostFeedback(ctx context.Context, userID int64, key domain.FeedPostKey, kind domain.FeedFeedbackKind, date int) (domain.FeedFeedbackKind, error)
+
+	// ListFeedChannelAffinity returns the stored channel affinities.
+	ListFeedChannelAffinity(ctx context.Context, userID int64) (map[int64]domain.FeedChannelAffinity, error)
+	// AddFeedChannelAffinity decays each stored score to now and adds the
+	// delta.
+	AddFeedChannelAffinity(ctx context.Context, userID int64, deltas map[int64]float64, now int) error
+
+	// ListForYouServed returns posts served since the given date, newest
+	// first.
+	ListForYouServed(ctx context.Context, userID int64, since int) ([]domain.ForYouServed, error)
+	// RecordForYouServed remembers a served batch and prunes entries older
+	// than the retention window.
+	RecordForYouServed(ctx context.Context, userID, sessionID int64, keys []domain.FeedPostKey, now int) error
 }

@@ -1,5 +1,7 @@
 package domain
 
+import "math"
+
 // News feed (Layer 235-237: feed.*, channels.editChannelNews,
 // channels.joinChannel for_news, channel.in_news).
 //
@@ -121,4 +123,119 @@ type FeedMessagesRequest struct {
 type FeedHiddenChannel struct {
 	ChannelID int64
 	HiddenAt  int
+}
+
+// --- For You (feed.getForYou) ---
+
+const (
+	// MaxForYouLimit caps one feed.getForYou batch (clamped, not rejected).
+	MaxForYouLimit = 50
+	// DefaultForYouLimit is used when the client asks for no limit.
+	DefaultForYouLimit = 20
+	// ForYouWindowSeconds bounds how old a recommended post may be.
+	ForYouWindowSeconds = 14 * 24 * 3600
+	// ForYouSearchWindowSeconds bounds how old a For You search hit may be.
+	ForYouSearchWindowSeconds = 180 * 24 * 3600
+	// MaxForYouCandidateChannels bounds the public channels one ranking pass
+	// reads.
+	MaxForYouCandidateChannels = 1000
+	// MaxForYouPostsPerChannel bounds the newest posts read per channel.
+	MaxForYouPostsPerChannel = 30
+	// MaxForYouQueryLength bounds the For You search query (in runes).
+	MaxForYouQueryLength = 128
+	// MaxFeedInterestCategories bounds one feed.setInterestCategories call.
+	MaxFeedInterestCategories = 64
+	// MaxFeedEvents bounds one messages.reportFeedEvents call.
+	MaxFeedEvents = 200
+	// ForYouServedRetentionSeconds is how long served posts are remembered.
+	ForYouServedRetentionSeconds = 7 * 24 * 3600
+	// ForYouSessionIdleSeconds ends a For You scroll session: a batch asked
+	// later than this after the previous one starts a new session.
+	ForYouSessionIdleSeconds = 30 * 60
+	// FeedAffinityHalfLifeSeconds is the decay half-life of channel affinity.
+	FeedAffinityHalfLifeSeconds = 21 * 24 * 3600
+)
+
+// FeedPostKey names one channel post.
+type FeedPostKey struct {
+	ChannelID int64
+	MsgID     int
+}
+
+// FeedFeedbackKind is the account's explicit feedback on a recommended post.
+type FeedFeedbackKind int8
+
+const (
+	FeedFeedbackLike    FeedFeedbackKind = 1
+	FeedFeedbackDislike FeedFeedbackKind = -1
+)
+
+// ForYouCandidatesRequest selects the posts one For You ranking pass reads.
+type ForYouCandidatesRequest struct {
+	// Since drops posts older than this date.
+	Since int
+	// Query, when set, keeps only posts whose text (or channel title)
+	// contains it, case-insensitively.
+	Query       string
+	MaxChannels int
+	PerChannel  int
+}
+
+// ForYouCandidate is one recommendable post with the signals the ranking
+// reads. Album parts arrive as separate candidates sharing GroupedID.
+type ForYouCandidate struct {
+	ChannelID  int64
+	MsgID      int
+	GroupedID  int64
+	Date       int
+	Views      int
+	Reactions  int
+	HasMedia   bool
+	TextLength int
+}
+
+// ForYouChannel is a candidate source channel.
+type ForYouChannel struct {
+	ID           int64
+	Title        string
+	About        string
+	Username     string
+	Participants int
+	// Following: the account is an active member or a news-only subscriber.
+	Following bool
+}
+
+// ForYouCandidates is the result of one candidate query.
+type ForYouCandidates struct {
+	Posts    []ForYouCandidate
+	Channels map[int64]ForYouChannel
+}
+
+// ForYouPick is a post chosen for a batch; a non-zero GroupedID pulls in the
+// rest of its album.
+type ForYouPick struct {
+	ChannelID int64
+	MsgID     int
+	GroupedID int64
+}
+
+// ForYouServed is a post already sent by feed.getForYou.
+type ForYouServed struct {
+	Key       FeedPostKey
+	SessionID int64
+	ServedAt  int
+}
+
+// FeedChannelAffinity is the stored (undecayed) affinity of one channel.
+type FeedChannelAffinity struct {
+	Score     float64
+	UpdatedAt int
+}
+
+// DecayedFeedAffinity returns the affinity score decayed to now.
+func DecayedFeedAffinity(a FeedChannelAffinity, now int) float64 {
+	if a.Score == 0 || now <= a.UpdatedAt {
+		return a.Score
+	}
+	return a.Score * math.Pow(0.5, float64(now-a.UpdatedAt)/FeedAffinityHalfLifeSeconds)
 }

@@ -18,9 +18,9 @@ import (
 //
 // The Added tab (filter 0) is real: posts of news-only subscriptions plus the
 // member broadcast channels picked by the feed settings, newest first, with a
-// persisted read mark. The For You tab, interests, likes, translation and
-// sponsored posts are answered with empty results so the client renders an
-// empty tab instead of an error. None of these methods ever returns
+// persisted read mark. For You, interests, likes and feed events are in
+// feed_foryou.go. Translation and sponsored posts are answered with empty
+// results so the client renders an empty tab instead of an error. None of these methods ever returns
 // ACCESS_DENIED or PREMIUM_ACCOUNT_REQUIRED: the desktop client closes the
 // whole News section on those.
 
@@ -50,24 +50,23 @@ func (r *Router) registerFeed(d *tlprofile.Dispatcher) {
 	registerRPC[*tg.FeedSetForYouSettingsRequest](d, tlprofile.SemanticMethodFeedSetForYouSettings, func(ctx context.Context, req *tg.FeedSetForYouSettingsRequest) (any, error) {
 		return r.onFeedSetForYouSettings(ctx, req)
 	})
-	registerRPC[*tg.FeedGetForYouRequest](d, tlprofile.SemanticMethodFeedGetForYou, func(ctx context.Context, _ *tg.FeedGetForYouRequest) (any, error) {
-		return &tg.FeedForYouFeed{Items: []tg.FeedItemClass{}, Chats: []tg.ChatClass{}, Users: []tg.UserClass{}}, nil
+	registerRPC[*tg.FeedGetForYouRequest](d, tlprofile.SemanticMethodFeedGetForYou, func(ctx context.Context, req *tg.FeedGetForYouRequest) (any, error) {
+		return r.onFeedGetForYou(ctx, req)
 	})
-	registerRPC[*tg.FeedGetInterestCategoriesRequest](d, tlprofile.SemanticMethodFeedGetInterestCategories, func(ctx context.Context, _ *tg.FeedGetInterestCategoriesRequest) (any, error) {
-		return &tg.FeedInterestCategories{Categories: []tg.FeedInterestCategory{}, Selected: []int{}}, nil
+	registerRPC[*tg.FeedGetInterestCategoriesRequest](d, tlprofile.SemanticMethodFeedGetInterestCategories, func(ctx context.Context, req *tg.FeedGetInterestCategoriesRequest) (any, error) {
+		return r.onFeedGetInterestCategories(ctx, req)
 	})
-	registerRPC[*tg.FeedSetInterestCategoriesRequest](d, tlprofile.SemanticMethodFeedSetInterestCategories, func(ctx context.Context, _ *tg.FeedSetInterestCategoriesRequest) (any, error) {
-		return true, nil
+	registerRPC[*tg.FeedSetInterestCategoriesRequest](d, tlprofile.SemanticMethodFeedSetInterestCategories, func(ctx context.Context, req *tg.FeedSetInterestCategoriesRequest) (any, error) {
+		return r.onFeedSetInterestCategories(ctx, req)
 	})
-	registerRPC[*tg.FeedLikePostRequest](d, tlprofile.SemanticMethodFeedLikePost, func(ctx context.Context, _ *tg.FeedLikePostRequest) (any, error) {
-		return true, nil
+	registerRPC[*tg.FeedLikePostRequest](d, tlprofile.SemanticMethodFeedLikePost, func(ctx context.Context, req *tg.FeedLikePostRequest) (any, error) {
+		return r.onFeedPostFeedback(ctx, req.Peer, req.MsgID, domain.FeedFeedbackLike)
 	})
-	registerRPC[*tg.FeedDislikePostRequest](d, tlprofile.SemanticMethodFeedDislikePost, func(ctx context.Context, _ *tg.FeedDislikePostRequest) (any, error) {
-		return true, nil
+	registerRPC[*tg.FeedDislikePostRequest](d, tlprofile.SemanticMethodFeedDislikePost, func(ctx context.Context, req *tg.FeedDislikePostRequest) (any, error) {
+		return r.onFeedPostFeedback(ctx, req.Peer, req.MsgID, domain.FeedFeedbackDislike)
 	})
-	registerRPC[*tg.MessagesReportFeedEventsRequest](d, tlprofile.SemanticMethodMessagesReportFeedEvents, func(ctx context.Context, _ *tg.MessagesReportFeedEventsRequest) (any, error) {
-		// Telemetry only: accepted and dropped, never an error.
-		return true, nil
+	registerRPC[*tg.MessagesReportFeedEventsRequest](d, tlprofile.SemanticMethodMessagesReportFeedEvents, func(ctx context.Context, req *tg.MessagesReportFeedEventsRequest) (any, error) {
+		return r.onMessagesReportFeedEvents(ctx, req)
 	})
 	registerRPC[*tg.FeedSetChannelHiddenRequest](d, tlprofile.SemanticMethodFeedSetChannelHidden, func(ctx context.Context, req *tg.FeedSetChannelHiddenRequest) (any, error) {
 		return r.onFeedSetChannelHidden(ctx, req)

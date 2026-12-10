@@ -372,9 +372,7 @@
 - match: feed.readFeed
   note: News Added tab read mark; also marks the member source channels read.
 - match: feed.getForYou
-  status: planned
-  priority: P2
-  note: 'News For You: an empty page until there is a recommender.'
+  note: 'News For You: recent posts of public channels ranked by freshness, reach, reactions, interests and channel affinity; no repeats within a scroll session; query = search.'
 - match: feed.getSettings
   note: News settings, stored per account.
 - match: feed.setSelectedTab
@@ -388,23 +386,15 @@
 - match: feed.setChannelHidden
   note: Hide a channel from For You, stored per account.
 - match: feed.getInterestCategories
-  status: planned
-  priority: P3
-  note: For You interest categories; empty until there is a recommender.
+  note: For You interest categories (server catalog, en/uk/ru titles), matched to channels by title and description keywords.
 - match: feed.setInterestCategories
-  status: planned
-  priority: P3
-  note: For You interest categories; accepted and dropped.
+  note: For You interest categories, stored per account; unknown ids dropped.
 - match: feed.likePost
-  status: planned
-  priority: P3
-  note: For You like; accepted and dropped.
+  note: For You like, stored per account; raises the channel in the ranking.
 - match: feed.dislikePost
-  status: planned
-  priority: P3
-  note: For You dislike; accepted and dropped.
+  note: For You "not interested", stored per account; drops the post and lowers the channel.
 - match: messages.reportFeedEvents
-  note: Feed view/scroll telemetry, accepted and dropped.
+  note: Feed telemetry; opened posts/channels/links raise the channel's For You affinity, the raw events are not stored.
 - match: feed.translatePosts
   status: planned
   priority: P3

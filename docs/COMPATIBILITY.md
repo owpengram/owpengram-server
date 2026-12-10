@@ -13,7 +13,7 @@ Every TL method the server's protocol library knows for Layers 225–237, and wh
 | ❌ missing | no handler: the client gets `METHOD_NOT_FOUND`-style failure |
 | ⚪ not planned | missing or stubbed on purpose, see the note (docs/compat/decisions.yaml) |
 
-**Total: 916 methods** — ✅ works 675 · 🔵 static 41 · 🟡 partial 8 · 🟠 stub 0 · ❌ missing 104 · ⚪ not planned 88 · served 87%
+**Total: 916 methods** — ✅ works 681 · 🔵 static 35 · 🟡 partial 8 · 🟠 stub 0 · ❌ missing 104 · ⚪ not planned 88 · served 87%
 
 ## By namespace
 
@@ -29,12 +29,12 @@ Every TL method the server's protocol library knows for Layers 225–237, and wh
 | [communities](#communities) | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 100% |
 | [contacts](#contacts) | 30 | 17 | 2 | 0 | 0 | 11 | 0 | 63% |
 | [ephemeral](#ephemeral) | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 100% |
-| [feed](#feed) | 15 | 8 | 7 | 0 | 0 | 0 | 0 | 100% |
+| [feed](#feed) | 15 | 13 | 2 | 0 | 0 | 0 | 0 | 100% |
 | [folders](#folders) | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 100% |
 | [fragment](#fragment) | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 100% |
 | [help](#help) | 25 | 7 | 8 | 0 | 0 | 5 | 5 | 75% |
 | [langpack](#langpack) | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 100% |
-| [messages](#messages) | 274 | 237 | 7 | 3 | 0 | 24 | 3 | 91% |
+| [messages](#messages) | 274 | 238 | 6 | 3 | 0 | 24 | 3 | 91% |
 | [payments](#payments) | 86 | 38 | 2 | 4 | 0 | 27 | 15 | 61% |
 | [phone](#phone) | 43 | 32 | 3 | 1 | 0 | 7 | 0 | 83% |
 | [photos](#photos) | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 100% |
@@ -80,7 +80,6 @@ Methods clients can call that the server does not fully serve, highest priority 
 | P2 | `contacts.resetSaved` | ❌ missing | all | Pair of contacts.getSaved. |
 | P2 | `contacts.resetTopPeerRating` | ❌ missing | all | Pair of contacts.getTopPeers. |
 | P2 | `contacts.toggleTopPeers` | ❌ missing | all | Pair of contacts.getTopPeers. |
-| P2 | `feed.getForYou` | 🔵 static | 235+ | News For You: an empty page until there is a recommender. |
 | P2 | `help.getCdnConfig` | ❌ missing | all | Clients ask on start; an empty CDN config is the correct answer. |
 | P2 | `messages.inviteUsersToBot` | ❌ missing | 234+ | Invite users to a bot (NOT_IMPLEMENTED in gramsrv too). |
 | P2 | `messages.searchSentMedia` | ❌ missing | all | "Recent media" when attaching. |
@@ -99,10 +98,6 @@ Methods clients can call that the server does not fully serve, highest priority 
 | P3 | `account.finishTakeoutSession` | ❌ missing | all | Data export. |
 | P3 | `account.initTakeoutSession` | ❌ missing | all | Data export (desktop "Export Telegram data"). |
 | P3 | `aicompose.setChatStyle` | ❌ missing | 234+ | AI writing style per chat; needs an AI backend. |
-| P3 | `feed.dislikePost` | 🔵 static | 235+ | For You dislike; accepted and dropped. |
-| P3 | `feed.getInterestCategories` | 🔵 static | 235+ | For You interest categories; empty until there is a recommender. |
-| P3 | `feed.likePost` | 🔵 static | 235+ | For You like; accepted and dropped. |
-| P3 | `feed.setInterestCategories` | 🔵 static | 235+ | For You interest categories; accepted and dropped. |
 | P3 | `feed.translatePosts` | 🔵 static | 237+ | Answers TRANSLATIONS_DISABLED; needs the translation backend. |
 | P3 | `messages.checkHistoryImport` | ❌ missing | all | History import. |
 | P3 | `messages.checkHistoryImportPeer` | ❌ missing | all | History import. |
@@ -579,19 +574,19 @@ Methods clients can call that the server does not fully serve, highest priority 
 
 | Method | Status | Layers | Handler | Note |
 |---|---|---|---|---|
-| `feed.dislikePost` | 🔵 static | 235+ | — | For You dislike; accepted and dropped. |
+| `feed.dislikePost` | ✅ works | 235+ | `onFeedPostFeedback` | For You "not interested", stored per account; drops the post and lowers the channel. |
 | `feed.getFeed` | ✅ works | 235+ | `onFeedGetFeed` | News Added tab (filter 0): news-only subscriptions plus member broadcast channels of the chosen folders, newest first; other filters are empty. |
-| `feed.getForYou` | 🔵 static | 235+ | — | News For You: an empty page until there is a recommender. |
+| `feed.getForYou` | ✅ works | 235+ | `onFeedGetForYou` | News For You: recent posts of public channels ranked by freshness, reach, reactions, interests and channel affinity; no repeats within a scroll session; query = search. |
 | `feed.getHiddenChannels` | ✅ works | 237+ | `onFeedGetHiddenChannels` | Channels hidden from For You, stored per account (the query filter is not applied yet). |
-| `feed.getInterestCategories` | 🔵 static | 235+ | — | For You interest categories; empty until there is a recommender. |
+| `feed.getInterestCategories` | ✅ works | 235+ | `onFeedGetInterestCategories` | For You interest categories (server catalog, en/uk/ru titles), matched to channels by title and description keywords. |
 | `feed.getSettings` | ✅ works | 237+ | `onFeedGetSettings` | News settings, stored per account. |
 | `feed.getSponsoredMessages` | 🔵 static | 236+ | — | No ads in News (sponsoredMessagesEmpty). |
-| `feed.likePost` | 🔵 static | 235+ | — | For You like; accepted and dropped. |
+| `feed.likePost` | ✅ works | 235+ | `onFeedPostFeedback` | For You like, stored per account; raises the channel in the ranking. |
 | `feed.readFeed` | ✅ works | 235+ | `onFeedReadFeed` | News Added tab read mark; also marks the member source channels read. |
 | `feed.setChannelHidden` | ✅ works | 237+ | `onFeedSetChannelHidden` | Hide a channel from For You, stored per account. |
 | `feed.setExpandedView` | ✅ works | 237+ | — | News settings: expanded view, stored per account. |
 | `feed.setForYouSettings` | ✅ works | 237+ | `onFeedSetForYouSettings` | News settings: For You translation languages, stored per account. |
-| `feed.setInterestCategories` | 🔵 static | 235+ | — | For You interest categories; accepted and dropped. |
+| `feed.setInterestCategories` | ✅ works | 235+ | `onFeedSetInterestCategories` | For You interest categories, stored per account; unknown ids dropped. |
 | `feed.setSelectedTab` | ✅ works | 237+ | — | News settings: the open tab, stored per account. |
 | `feed.translatePosts` | 🔵 static | 237+ | — | Answers TRANSLATIONS_DISABLED; needs the translation backend. |
 
@@ -837,7 +832,7 @@ Methods clients can call that the server does not fully serve, highest priority 
 | `messages.reorderStickerSets` | ✅ works | all | `onMessagesReorderStickerSets` |  |
 | `messages.report` | ✅ works | all | `onMessagesReport` |  |
 | `messages.reportEncryptedSpam` | ✅ works | all | `onMessagesReportEncryptedSpam` |  |
-| `messages.reportFeedEvents` | 🔵 static | 235+ | — | Feed view/scroll telemetry, accepted and dropped. |
+| `messages.reportFeedEvents` | ✅ works | 235+ | `onMessagesReportFeedEvents` | Feed telemetry; opened posts/channels/links raise the channel's For You affinity, the raw events are not stored. |
 | `messages.reportMessagesDelivery` | ✅ works | all | `onMessagesReportMessagesDelivery` |  |
 | `messages.reportMusicListen` | ✅ works | all | `onMessagesReportMusicListen` |  |
 | `messages.reportNotSpam` | ❌ missing | 235+ | — | Spam flag on dialogs/peerSettings: "not spam" button. |

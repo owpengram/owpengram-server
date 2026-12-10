@@ -550,7 +550,7 @@ func wantBoolTrue(t *testing.T, name string, got bin.Encoder, err error) {
 	}
 }
 
-func TestFeedStubsAnswerEmptyNeverDenied(t *testing.T) {
+func TestFeedMethodsNeverDenied(t *testing.T) {
 	e := newFeedTestEnv(t)
 	ch := e.channel("Hidden", "hidden_feed")
 	uid := e.viewer.ID
@@ -566,7 +566,7 @@ func TestFeedStubsAnswerEmptyNeverDenied(t *testing.T) {
 	if err != nil {
 		t.Fatalf("getInterestCategories: %v", err)
 	}
-	if cats, ok := got.(*tg.FeedInterestCategories); !ok || len(cats.Categories) != 0 || len(cats.Selected) != 0 {
+	if cats, ok := got.(*tg.FeedInterestCategories); !ok || len(cats.Categories) != len(feedInterestCatalog) || len(cats.Selected) != 0 {
 		t.Fatalf("getInterestCategories = %T %+v", got, got)
 	}
 	got, err = dispatchFeedRPC(t, e.r, uid, &tg.FeedSetInterestCategoriesRequest{CategoryIDs: []int{1}})
