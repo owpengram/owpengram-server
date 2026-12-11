@@ -280,7 +280,13 @@ func tgPollResults(p domain.MessagePoll) tg.PollResults {
 	}
 	if results.Solution != "" {
 		out.SetSolution(results.Solution)
-		out.SetSolutionEntities(tgMessageEntities(results.SolutionEntities))
+		// solution and solution_entities share flags.4: layers up to 234 refuse
+		// a nil vector there, so an unformatted explanation sends an empty one.
+		solutionEntities := tgMessageEntities(results.SolutionEntities)
+		if solutionEntities == nil {
+			solutionEntities = []tg.MessageEntityClass{}
+		}
+		out.SetSolutionEntities(solutionEntities)
 	}
 	return out
 }

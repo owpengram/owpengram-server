@@ -496,13 +496,19 @@ func tgMessageReplyHeader(m domain.Message) tg.MessageReplyHeaderClass {
 		}
 		if m.ReplyTo.QuoteText == "" && external.Text != "" {
 			header.SetQuoteText(external.Text)
-			header.SetQuoteEntities(tgMessageEntities(external.Entities))
+			// A set flag with a nil vector is rejected by the canonical
+			// encoder and fails the whole response (history, difference).
+			if entities := tgMessageEntities(external.Entities); len(entities) > 0 {
+				header.SetQuoteEntities(entities)
+			}
 		}
 	}
 	if m.ReplyTo.QuoteText != "" {
 		header.SetQuote(true)
 		header.SetQuoteText(m.ReplyTo.QuoteText)
-		header.SetQuoteEntities(tgMessageEntities(m.ReplyTo.QuoteEntities))
+		if entities := tgMessageEntities(m.ReplyTo.QuoteEntities); len(entities) > 0 {
+			header.SetQuoteEntities(entities)
+		}
 		header.SetQuoteOffset(m.ReplyTo.QuoteOffset)
 	}
 	return header
