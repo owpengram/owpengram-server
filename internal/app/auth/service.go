@@ -483,8 +483,13 @@ func (s *Service) UserID(ctx context.Context, authKeyID [8]byte) (int64, bool, e
 		return 0, false, nil
 	}
 	a, found, err := s.auths.ByAuthKey(ctx, authKeyID)
-	if err != nil || !found {
-		return 0, found, err
+	if err != nil {
+		return 0, false, err
+	}
+	if !found {
+		// A key with no login of its own may still be a secondary (media/file
+		// DC) key bound by auth.importAuthorization to a live parent login.
+		return s.importedUserID(ctx, authKeyID)
 	}
 	if a.PasswordPending {
 		// 两步验证未完成：业务鉴权视为未登录，仅允许 auth.checkPassword 继续。
@@ -1646,7 +1651,15 @@ func (s *Service) AcceptLoginToken(ctx context.Context, auth domain.Authorizatio
 
 // LogOut 解绑当前 auth_key 的授权。
 func (s *Service) LogOut(ctx context.Context, authKeyID [8]byte) error {
-	return s.auths.Delete(ctx, authKeyID)
+	if err := s.auths.Delete(ctx, authKeyID); err != nil {
+		return err
+	}
+	// auth.logOut sent on a secondary (imported) connection — TDesktop logs out
+	// every guest DC — drops only that key's import, never its parent login.
+	if imported, ok := s.importedAuthorizations(); ok {
+		return imported.DeleteImported(ctx, authKeyID)
+	}
+	return nil
 }
 
 func (s *Service) Authorization(ctx context.Context, authKeyID [8]byte) (domain.Authorization, bool, error) {

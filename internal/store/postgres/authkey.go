@@ -380,6 +380,11 @@ WHERE k.last_used_at < now() - make_interval(secs => $1::double precision)
     SELECT 1 FROM authorizations AS a WHERE a.auth_key_id = k.auth_key_id
   )
   AND NOT EXISTS (
+    SELECT 1 FROM imported_authorizations AS i
+    WHERE i.auth_key_id = k.auth_key_id
+      AND `+liveImportedAuthorizationPredicate+`
+  )
+  AND NOT EXISTS (
     SELECT 1
     FROM temp_auth_key_bindings AS b
     WHERE b.temp_auth_key_id = k.auth_key_id OR b.perm_auth_key_id = k.auth_key_id
@@ -460,6 +465,11 @@ WITH still_orphaned AS MATERIALIZED (
     AND NOT (k.auth_key_id = ANY($2::bigint[]))
     AND NOT EXISTS (
       SELECT 1 FROM authorizations AS a WHERE a.auth_key_id = k.auth_key_id
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM imported_authorizations AS i
+      WHERE i.auth_key_id = k.auth_key_id
+        AND `+liveImportedAuthorizationPredicate+`
     )
     AND NOT EXISTS (
       SELECT 1

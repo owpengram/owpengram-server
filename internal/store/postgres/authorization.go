@@ -166,6 +166,16 @@ WHERE auth_key_id = $1
 		return fmt.Errorf("delete stale cross-user update states: %w", err)
 	}
 
+	// A full login supersedes an earlier auth.importAuthorization on this key,
+	// and it starts a new login session for this key as a parent: imports minted
+	// from the previous login (already inert because created_at changes below)
+	// are retired with it.
+	if _, err := db.Exec(ctx, `
+DELETE FROM imported_authorizations
+WHERE auth_key_id = $1 OR parent_auth_key_id = $1`, keyID); err != nil {
+		return fmt.Errorf("delete superseded imported authorizations: %w", err)
+	}
+
 	if _, err := db.Exec(ctx, `
 INSERT INTO authorizations (auth_key_id, user_id, hash, layer, device_model, platform, system_version, api_id, app_version, ip, password_pending)
 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)

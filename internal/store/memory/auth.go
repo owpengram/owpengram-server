@@ -293,6 +293,9 @@ type AuthorizationStore struct {
 	authKeys *authKeyState
 	mu       sync.RWMutex
 	m        map[[8]byte]domain.Authorization
+	// imported holds auth.importAuthorization bindings (secondary keys);
+	// guarded by mu, lazily allocated. See imported_authorization.go.
+	imported map[[8]byte]importedAuthorization
 }
 
 // NewAuthorizationStore 创建内存 AuthorizationStore。
@@ -376,6 +379,14 @@ func (s *AuthorizationStore) Bind(_ context.Context, a domain.Authorization) err
 
 func (s *AuthorizationStore) bindLocked(a domain.Authorization) {
 	s.m[a.AuthKeyID] = a
+	// Same as PostgreSQL bindAuthorization: a full login supersedes an import
+	// on this key and retires imports minted from the key's previous login.
+	delete(s.imported, a.AuthKeyID)
+	for id, imp := range s.imported {
+		if imp.parent == a.AuthKeyID {
+			delete(s.imported, id)
+		}
+	}
 }
 
 func (s *AuthorizationStore) ByAuthKey(_ context.Context, id [8]byte) (domain.Authorization, bool, error) {

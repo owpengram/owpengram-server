@@ -129,35 +129,49 @@ var exportAuthSecret = func() []byte {
 	return b
 }()
 
-// signExportAuthToken binds userID+expiry into an opaque, tamper-evident
-// token: 8 bytes user_id big-endian, 8 bytes expiry unix big-endian, 32 bytes
-// HMAC-SHA256 tag over the first 16.
-func signExportAuthToken(userID int64) []byte {
-	payload := make([]byte, 16, 48)
+// exportAuthTokenLen is the auth.exportAuthorization token size: 8 bytes
+// user_id, 8 bytes expiry unix, 8 bytes parent (exporting) business auth key
+// id, all big-endian/raw, then a 32-byte HMAC-SHA256 tag over those 24 bytes.
+// exportAuthSecret is process-lifetime random, so a format change can never
+// meet a token minted by an older binary.
+const (
+	exportAuthPayloadLen = 24
+	exportAuthTokenLen   = exportAuthPayloadLen + sha256.Size
+)
+
+// signExportAuthToken binds userID, expiry and the exporting login's business
+// auth key into an opaque, tamper-evident token. The parent key lets
+// auth.importAuthorization persist the secondary key as a child of exactly
+// that login, so revoking the login also revokes the import.
+func signExportAuthToken(userID int64, parentAuthKeyID [8]byte) []byte {
+	payload := make([]byte, exportAuthPayloadLen, exportAuthTokenLen)
 	binary.BigEndian.PutUint64(payload[0:8], uint64(userID))
 	binary.BigEndian.PutUint64(payload[8:16], uint64(time.Now().Add(exportAuthTokenTTL).Unix()))
+	copy(payload[16:24], parentAuthKeyID[:])
 	mac := hmac.New(sha256.New, exportAuthSecret)
 	mac.Write(payload)
 	return mac.Sum(payload)
 }
 
 // verifyExportAuthToken checks the HMAC tag and expiry and returns the
-// embedded user_id.
-func verifyExportAuthToken(token []byte) (int64, error) {
-	if len(token) != 48 {
-		return 0, errors.New("export auth token: bad length")
+// embedded user_id and parent business auth key id.
+func verifyExportAuthToken(token []byte) (int64, [8]byte, error) {
+	if len(token) != exportAuthTokenLen {
+		return 0, [8]byte{}, errors.New("export auth token: bad length")
 	}
-	payload, tag := token[:16], token[16:]
+	payload, tag := token[:exportAuthPayloadLen], token[exportAuthPayloadLen:]
 	mac := hmac.New(sha256.New, exportAuthSecret)
 	mac.Write(payload)
 	if !hmac.Equal(tag, mac.Sum(nil)) {
-		return 0, errors.New("export auth token: bad signature")
+		return 0, [8]byte{}, errors.New("export auth token: bad signature")
 	}
 	expiry := int64(binary.BigEndian.Uint64(payload[8:16]))
 	if time.Now().Unix() > expiry {
-		return 0, errors.New("export auth token: expired")
+		return 0, [8]byte{}, errors.New("export auth token: expired")
 	}
-	return int64(binary.BigEndian.Uint64(payload[0:8])), nil
+	var parent [8]byte
+	copy(parent[:], payload[16:24])
+	return int64(binary.BigEndian.Uint64(payload[0:8])), parent, nil
 }
 
 // onAuthExportAuthorization issues a short-lived signed token proving the
@@ -176,18 +190,36 @@ func (r *Router) onAuthExportAuthorization(ctx context.Context, req *tg.AuthExpo
 	if !ok || userID == 0 {
 		return nil, dcIDInvalidErr()
 	}
+	parentAuthKeyID, _ := AuthKeyIDFrom(ctx)
 	return &tg.AuthExportedAuthorization{
 		ID:    userID,
-		Bytes: signExportAuthToken(userID),
+		Bytes: signExportAuthToken(userID, parentAuthKeyID),
 	}, nil
+}
+
+// authorizationImporter is the durable half of auth.importAuthorization
+// (app/auth.Service). Optional so minimal test wiring keeps the in-memory
+// behaviour.
+type authorizationImporter interface {
+	ImportAuthorization(ctx context.Context, authKeyID, parentAuthKeyID [8]byte, userID int64) error
+}
+
+// importedAuthorizationRevoker removes the imported (secondary-key)
+// authorizations of revoked parent logins and returns their keys.
+type importedAuthorizationRevoker interface {
+	RevokeImportedAuthorizations(ctx context.Context, parents [][8]byte) ([][8]byte, error)
 }
 
 // onAuthImportAuthorization is the counterpart consumed on the second
 // connection: verifies the token minted by onAuthExportAuthorization and, on
-// success, binds THIS connection's auth_key/session to that user — the same
-// effect a normal auth.signIn has once it succeeds.
+// success, binds THIS connection's business (permanent) auth key to that user.
+//
+// The binding is persisted as an imported authorization: a child of the
+// exporting login that survives restarts and keeps the secondary permanent key
+// out of the unauthorized-orphan auth-key cleanup, but is not listed as a
+// session and is revoked together with its parent login (as on Telegram).
 func (r *Router) onAuthImportAuthorization(ctx context.Context, req *tg.AuthImportAuthorizationRequest) (tg.AuthAuthorizationClass, error) {
-	userID, err := verifyExportAuthToken(req.Bytes)
+	userID, parentAuthKeyID, err := verifyExportAuthToken(req.Bytes)
 	if err != nil || userID == 0 || userID != req.ID {
 		return nil, dcIDInvalidErr()
 	}
@@ -195,8 +227,48 @@ func (r *Router) onAuthImportAuthorization(ctx context.Context, req *tg.AuthImpo
 	if err != nil {
 		return nil, dcIDInvalidErr()
 	}
-	if authKeyID, ok := AuthKeyIDFrom(ctx); ok {
+	authKeyID, hasAuthKeyID := AuthKeyIDFrom(ctx)
+	persisted := false
+	if importer, ok := r.deps.Auth.(authorizationImporter); ok && hasAuthKeyID && authKeyID != ([8]byte{}) {
+		switch err := importer.ImportAuthorization(ctx, authKeyID, parentAuthKeyID, userID); {
+		case err == nil:
+			persisted = true
+		case errors.Is(err, auth.ErrImportParentGone), errors.Is(err, auth.ErrSystemUserLoginForbidden):
+			// The exporting login was logged out/revoked in between.
+			return nil, dcIDInvalidErr()
+		case errors.Is(err, auth.ErrAuthKeyPermEmpty),
+			errors.Is(err, auth.ErrImportKeyAuthorizedElsewhere),
+			errors.Is(err, auth.ErrImportNotPersistent):
+			// Unbound temporary key or an anomalous key already logged in as
+			// someone else: keep the historical connection-scoped binding only.
+			if r.log != nil {
+				r.log.Info("auth.importAuthorization not persisted",
+					zap.String("auth_key_id", fmt.Sprintf("%x", authKeyID[:])),
+					zap.Int64("user_id", userID), zap.Error(err))
+			}
+		default:
+			if r.log != nil {
+				r.log.Error("persist imported authorization failed",
+					zap.String("auth_key_id", fmt.Sprintf("%x", authKeyID[:])),
+					zap.Int64("user_id", userID), zap.Error(err))
+			}
+			return nil, internalErr()
+		}
+	}
+	if hasAuthKeyID {
 		r.setAuthUserCache(authKeyID, userID, true)
+		if persisted {
+			// A parent revocation can commit between the durable insert and the
+			// cache fill above; its runtime half may already have run. Re-read
+			// the durable fact so the process cache never outlives it.
+			if resolved, found, err := r.deps.Auth.UserID(ctx, authKeyID); err != nil || !found || resolved != userID {
+				r.invalidateAuthUserCache(authKeyID)
+				if err != nil {
+					return nil, internalErr()
+				}
+				return nil, dcIDInvalidErr()
+			}
+		}
 	}
 	r.bindSessionUser(ctx, userID)
 	return &tg.AuthAuthorization{User: r.tgSelfUser(u)}, nil
@@ -1024,6 +1096,10 @@ func (r *Router) onAuthLogOut(ctx context.Context) (*tg.AuthLoggedOut, error) {
 	}
 	r.invalidateAuthUserCache(id)
 	r.unbindAuthKey(id)
+	// Logging out a login also logs out the secondary (media/file DC) keys
+	// imported from it. A logOut sent on such a secondary connection has no
+	// children; LogOut already dropped that key's own import.
+	r.revokeImportedAuthKeys(id)
 	// bot 登出不广播 offline（bot 无 presence 语义，与登录路径对称）。
 	if userErr == nil && authorized && userID != 0 && !r.userIsBot(ctx, userID) {
 		status, _ := r.setPresenceFromContext(ctx, userID, true, presencePersistSync)
@@ -1084,6 +1160,38 @@ func (r *Router) unbindAuthKey(authKeyID [8]byte) {
 // 清理、好友侧最长一个在线 TTL 仍显示其在线。Close 已把连接移出索引，随后的 unbind
 // 对未实现 SessionTerminator 的 Sessions 才有意义（生产实现走 Close 即可，unbind 是 no-op）。
 func (r *Router) revokeAuthKeySessions(authKeyID [8]byte) {
+	r.closeAuthKeySessions(authKeyID)
+	r.revokeImportedAuthKeys(authKeyID)
+}
+
+// revokeImportedAuthKeys revokes the secondary (media/file DC) keys that were
+// bound to parent via auth.exportAuthorization/importAuthorization: their
+// durable rows are deleted and their live connections closed, exactly like the
+// parent's. Imports cannot be parents themselves (BindImported flattens to the
+// root login), so this never recurses.
+func (r *Router) revokeImportedAuthKeys(parents ...[8]byte) {
+	revoker, ok := r.deps.Auth.(importedAuthorizationRevoker)
+	if !ok || len(parents) == 0 {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	children, err := revoker.RevokeImportedAuthorizations(ctx, parents)
+	if err != nil {
+		// The rows stay but are inert: every durable reader requires the
+		// parent login to be live. Only the process caches need the kick.
+		if r.log != nil {
+			r.log.Warn("revoke imported authorizations failed", zap.Error(err))
+		}
+		return
+	}
+	for _, child := range children {
+		r.closeAuthKeySessions(child)
+	}
+}
+
+// closeAuthKeySessions is the per-key runtime half of revokeAuthKeySessions.
+func (r *Router) closeAuthKeySessions(authKeyID [8]byte) {
 	r.invalidateAuthUserCache(authKeyID)
 	rawTempAuthKeyIDs := r.invalidateTempAuthKeyCacheForPerm(authKeyID)
 	if terminator, ok := r.deps.Sessions.(SessionTerminator); ok {
