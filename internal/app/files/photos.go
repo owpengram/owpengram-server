@@ -15,6 +15,7 @@ import (
 	"io"
 	"math"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -26,7 +27,7 @@ import (
 )
 
 // 头像使用真实的 's'(≤150)/'a'(≤160)/'c'(原图) rendition；图片消息使用
-// 'm' 缩略与 'x' 大图。每个头像 location_key 的元数据尺寸必须与实际 blob 一致。
+// 'm' 缩略与 'x'/'y'/'w' 大图（见 photoSizeSpecsForMessage）。每个头像 location_key 的元数据尺寸必须与实际 blob 一致。
 
 // UploadProfilePhoto 把已上传文件组装成头像 Photo，落 blob/photos/profile_photos，并设为当前头像。
 func (s *Service) UploadProfilePhoto(ctx context.Context, ownerType domain.PeerType, ownerID int64, file domain.UploadedFileRef, date int) (domain.Photo, error) {
@@ -174,7 +175,7 @@ func (s *Service) CreateAvatarFromBytes(ctx context.Context, data []byte, ownerU
 // EnsureAvatarPhoto returns a photo that can be set as a chat or channel avatar
 // (ported from gramsrv 94ec305c). A photo that already has the avatar sizes
 // ('a' and 'c'), such as a previous avatar, is returned unchanged. Any other
-// photo, such as a message photo with only 'm'/'x', gets a separate avatar photo
+// photo, such as a message photo with only 'm'/'x'/'y'/'w', gets a separate avatar photo
 // rendered from its largest stored size, owned by ownerUserID for storage
 // accounting. The original row is never rewritten: photo rows are immutable and
 // messages keep their own copy of the sizes.
@@ -1146,14 +1147,108 @@ func (s *Service) putSeedAvatarSizes(ctx context.Context, photoID int64, data []
 	return s.putAvatarStaticSizes(ctx, photoID, data, specs)
 }
 
-// photoSizeSpecsForMessage 给图片消息生成下载尺寸（'m' 缩略 + 'x'/'y' 大图）。
+// messagePhotoSizeLadder is Telegram's letter-per-bounding-box convention for
+// message photo sizes above the 'm' thumb ('x' <= 800, 'y' <= 1280,
+// 'w' <= 2560). Clients name their own local sizes by the same rule (DrKLO
+// ImageLoader.scaleAndSaveImage) and keep them after messages.sendMedia:
+// SendMessagesHelper.updateMediaPaths only swaps the server location into a
+// local size, its type stays, and the photo then downloads as
+// InputPhotoFileLocation{id: server photo, thumb_size: local type}. A 1280px
+// upload is a local 'y', so the server must store that letter too.
+var messagePhotoSizeLadder = []struct {
+	Type string
+	Max  int
+}{
+	{Type: "x", Max: 800},
+	{Type: "y", Max: 1280},
+	{Type: "w", Max: 2560},
+}
+
+// messagePhotoSizeRank orders the size letters a client may name on its own
+// (see messagePhotoSizeLadder) from small to large.
+var messagePhotoSizeRank = map[string]int{"s": 0, "m": 1, "x": 2, "y": 3, "w": 4}
+
+// messagePhotoSizeFallback serves a photo size letter the photo does not have
+// from the nearest size it does have. Photos stored before the full
+// messagePhotoSizeLadder only have 'm'/'x' (the original bytes under 'x' even
+// for a 1280px upload), and a sending Android client keeps its local 'y' for
+// them, so without this the bubble stayed empty (LOCATION_INVALID) until the
+// message was reloaded. Only photo:<id>:<letter> keys of an existing photo,
+// with a letter from messagePhotoSizeRank, are resolved: the next larger
+// stored size, else the largest smaller one. The alias is not cached under
+// the requested key, so retention invalidation of the real key still applies.
+func (s *Service) messagePhotoSizeFallback(ctx context.Context, locationKey string) (domain.FileBlob, string, bool, error) {
+	rest, ok := strings.CutPrefix(locationKey, "photo:")
+	if !ok {
+		return domain.FileBlob{}, "", false, nil
+	}
+	idText, want, ok := strings.Cut(rest, ":")
+	if !ok {
+		return domain.FileBlob{}, "", false, nil
+	}
+	wantRank, ok := messagePhotoSizeRank[want]
+	if !ok {
+		return domain.FileBlob{}, "", false, nil
+	}
+	photoID, err := strconv.ParseInt(idText, 10, 64)
+	if err != nil || photoID == 0 {
+		return domain.FileBlob{}, "", false, nil
+	}
+	photo, found, err := s.media.GetPhoto(ctx, photoID)
+	if err != nil || !found {
+		return domain.FileBlob{}, "", false, err
+	}
+	best, bestRank := "", -1
+	for _, size := range photo.Sizes {
+		if size.Kind != domain.PhotoSizeKindDefault && size.Kind != domain.PhotoSizeKindProgressive {
+			continue
+		}
+		rank, ok := messagePhotoSizeRank[size.Type]
+		if !ok || rank == wantRank {
+			continue
+		}
+		switch {
+		case best == "":
+		case bestRank > wantRank && (rank < wantRank || rank > bestRank):
+			continue
+		case bestRank < wantRank && rank < bestRank:
+			continue
+		}
+		best, bestRank = size.Type, rank
+	}
+	if best == "" {
+		return domain.FileBlob{}, "", false, nil
+	}
+	key := fmt.Sprintf("photo:%d:%s", photoID, best)
+	if blob, ok := s.blobCache.get(key); ok {
+		return blob, best, true, nil
+	}
+	blob, found, err := s.media.GetFileBlob(ctx, key)
+	if err != nil || !found {
+		return domain.FileBlob{}, "", false, err
+	}
+	s.blobCache.put(key, blob)
+	return blob, best, true, nil
+}
+
+// photoSizeSpecsForMessage 给图片消息生成下载尺寸：'m' 缩略 + 'x'，并按长边补齐
+// 'y'（> 800）/'w'（> 1280）。最大一档报告原图尺寸；所有尺寸都指向同一份原图字节。
 func photoSizeSpecsForMessage(data []byte) []photoSizeSpec {
 	w, h := imageDimensions(data, 1280, 1280)
 	thumbW, thumbH := scaleDown(w, h, 320)
-	return []photoSizeSpec{
-		{Type: "m", W: thumbW, H: thumbH},
-		{Type: "x", W: w, H: h},
+	specs := []photoSizeSpec{{Type: "m", W: thumbW, H: thumbH}}
+	longSide := maxInt(w, h)
+	for _, step := range messagePhotoSizeLadder {
+		stepW, stepH := scaleDown(w, h, step.Max)
+		specs = append(specs, photoSizeSpec{Type: step.Type, W: stepW, H: stepH})
+		if longSide <= step.Max {
+			break
+		}
 	}
+	// The largest size is the original bytes, so it reports the original
+	// dimensions even beyond the last ladder step.
+	specs[len(specs)-1].W, specs[len(specs)-1].H = w, h
+	return specs
 }
 
 func imageDimensions(data []byte, defW, defH int) (int, int) {

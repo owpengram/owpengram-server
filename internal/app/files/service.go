@@ -480,6 +480,9 @@ type blobMetaResult struct {
 	found       bool
 	cacheHit    bool
 	cacheFilled bool
+	// sizeFallback is the stored size letter served in place of a missing
+	// message photo size (see messagePhotoSizeFallback); empty otherwise.
+	sizeFallback string
 }
 
 type blobBytesResult struct {
@@ -501,6 +504,7 @@ type getFileCacheLog struct {
 	byteSingleflight  bool
 	backendRead       bool
 	source            string
+	sizeFallback      string
 }
 
 func (s *Service) GetFile(ctx context.Context, req domain.FileDownloadRequest) (chunk domain.FileChunk, found bool, err error) {
@@ -525,8 +529,13 @@ func (s *Service) GetFile(ctx context.Context, req domain.FileDownloadRequest) (
 			}
 			if found {
 				s.blobCache.put(req.LocationKey, b)
+				return blobMetaResult{blob: b, found: true, cacheFilled: true}, nil
 			}
-			return blobMetaResult{blob: b, found: found, cacheFilled: found}, nil
+			b, alias, found, err := s.messagePhotoSizeFallback(ctx, req.LocationKey)
+			if err != nil {
+				return blobMetaResult{}, err
+			}
+			return blobMetaResult{blob: b, found: found, sizeFallback: alias}, nil
 		})
 		cacheLog.metaSingleflight = shared
 		if err != nil {
@@ -539,6 +548,7 @@ func (s *Service) GetFile(ctx context.Context, req domain.FileDownloadRequest) (
 			cacheLog.source = "metadata_miss"
 			return domain.FileChunk{}, false, nil
 		}
+		cacheLog.sizeFallback = res.sizeFallback
 		blob = res.blob
 	}
 	backend, err := s.backendFor(blob.Backend)
@@ -634,6 +644,9 @@ func (s *Service) logGetFileCache(req domain.FileDownloadRequest, blob domain.Fi
 			zap.Int64("blob_size", blob.Size),
 			zap.String("mime_type", blob.MimeType),
 		)
+	}
+	if cacheLog.sizeFallback != "" {
+		fields = append(fields, zap.String("photo_size_fallback", cacheLog.sizeFallback))
 	}
 	if err != nil {
 		fields = append(fields, zap.Error(err))
