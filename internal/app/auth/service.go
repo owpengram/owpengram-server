@@ -591,6 +591,13 @@ func (s *Service) SendCode(ctx context.Context, phone string) (string, error) {
 		if !found {
 			return "", ErrPhoneNumberInvalid
 		}
+		// An existing real-phone account signs in through the login email it
+		// already has bound (resolved below), or by a real SMS code when an SMS
+		// gateway is configured. Without either there is no way to prove
+		// ownership: the phone-code fallback would hand out the fixed dev code.
+		if s.loginEmails == nil && s.phoneCodeSender == nil {
+			return "", ErrPhoneNumberInvalid
+		}
 	}
 	// A real (non-encoded) phone number reaching here on an email-signup
 	// server is someone using the client's explicit "log in by phone number"
@@ -607,6 +614,21 @@ func (s *Service) SendCode(ctx context.Context, phone string) (string, error) {
 			return s.createEmailLoginCode(ctx, phone, email, issuedUserID)
 		}
 		if s.requireLoginEmailSetup() {
+			if issuedUserID != 0 {
+				// The setup flow proves nothing about the phone: whoever types
+				// an existing account's number could bind their own email to
+				// it and sign in. An existing account without a login email
+				// proves ownership by a phone code instead. An email-signup
+				// server without an SMS gateway has only the fixed dev code,
+				// so there it cannot sign in on a new device at all -- it binds
+				// an email from a logged-in session or uses QR login. Same
+				// error as an unknown number, so the answer does not reveal
+				// which numbers have accounts.
+				if s.emailSignupEnabled && s.phoneCodeSender == nil {
+					return "", ErrPhoneNumberInvalid
+				}
+				return s.createPhoneCode(ctx, phone, issuedUserID)
+			}
 			return s.createSetupRequiredCode(ctx, phone, issuedUserID)
 		}
 	}
@@ -779,6 +801,12 @@ func (s *Service) rollbackUndeliveredCode(ctx context.Context, phoneCodeHash str
 }
 
 func (s *Service) createSetupRequiredCode(ctx context.Context, phone string, issuedUserID int64) (string, error) {
+	// Login-email setup is only for a number that has no account yet: for an
+	// existing account it would let anyone who knows the number take it over
+	// (see SendCode). Also guards ResendCode re-issuing an old setup record.
+	if issuedUserID != 0 {
+		return "", ErrPhoneNumberInvalid
+	}
 	hash, err := randomHex(8)
 	if err != nil {
 		return "", err

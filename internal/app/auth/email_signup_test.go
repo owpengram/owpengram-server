@@ -119,19 +119,35 @@ func TestEmailSignupSendCodeIgnoredWhenPhoneIsNotEncoded(t *testing.T) {
 		t.Fatalf("seed user: %v", err)
 	}
 
-	hash, err := svc.SendCode(ctx, "+15550019999")
-	if err != nil {
-		t.Fatalf("SendCode: %v", err)
+	// No login-email store and no SMS gateway: the only code left would be the
+	// fixed dev code, which proves nothing about the phone -- refuse.
+	if _, err := svc.SendCode(ctx, "+15550019999"); !errors.Is(err, ErrPhoneNumberInvalid) {
+		t.Fatalf("SendCode without SMS gateway err = %v, want ErrPhoneNumberInvalid", err)
 	}
 	if sender.to != "" {
-		t.Fatalf("sender.to = %q, want empty (real phone must fall through to the normal dev-code path)", sender.to)
+		t.Fatalf("sender.to = %q, want empty", sender.to)
 	}
-	delivery, found, err := svc.CodeDelivery(ctx, hash)
+
+	// With a real SMS gateway the existing account gets a random SMS code.
+	sms := &testMailSender{}
+	withSMS := NewService(users, authz, memory.NewCodeStore(), nil, nil, "12345",
+		WithLoginEmail(LoginEmailOptions{Sender: sender}),
+		WithLoginCodeDelivery(&captureLoginCodeDelivery{result: domain.LoginCodeDeliveryResult{Created: true}}),
+		WithPhoneCodeDelivery(sms, 5),
+		WithEmailSignup(true))
+	hash, err := withSMS.SendCode(ctx, "+15550019999")
+	if err != nil {
+		t.Fatalf("SendCode with SMS gateway: %v", err)
+	}
+	delivery, found, err := withSMS.CodeDelivery(ctx, hash)
 	if err != nil || !found {
 		t.Fatalf("CodeDelivery found=%v err=%v", found, err)
 	}
-	if delivery.Kind == domain.AuthCodeDeliveryEmail {
-		t.Fatalf("delivery.Kind = Email, want a non-email fallback for a real phone number")
+	if delivery.Kind == domain.AuthCodeDeliveryEmail || delivery.Kind == domain.AuthCodeDeliveryEmailSetupRequired {
+		t.Fatalf("delivery.Kind = %v, want a phone code", delivery.Kind)
+	}
+	if sms.code == "" || sms.code == "12345" {
+		t.Fatalf("SMS code = %q, want a random code sent through the gateway", sms.code)
 	}
 }
 
@@ -140,7 +156,7 @@ func TestEmailSignupSendCodeIgnoredWhenPhoneIsNotEncoded(t *testing.T) {
 // (see EmailSignupWidget). That account must get a login email bound
 // immediately: EmailSignupEnable alone must force the setup-required gate
 // even though neither LOGIN_EMAIL_ENABLE nor LOGIN_EMAIL_REQUIRE_SETUP is on.
-func TestEmailSignupForcesLoginEmailSetupForRealPhoneNumbers(t *testing.T) {
+func TestEmailSignupRefusesExistingRealPhoneWithoutLoginEmail(t *testing.T) {
 	ctx := context.Background()
 	users := memory.NewUserStore()
 	authz := memory.NewAuthorizationStore()
@@ -152,25 +168,14 @@ func TestEmailSignupForcesLoginEmailSetupForRealPhoneNumbers(t *testing.T) {
 		t.Fatalf("seed user: %v", err)
 	}
 
-	hash, err := svc.SendCode(ctx, "+15550029999")
-	if err != nil {
-		t.Fatalf("SendCode: %v", err)
+	// The email-setup flow would let whoever knows the number bind their own
+	// email to this existing account and sign in as it, so no code is issued
+	// at all -- the same answer as for a number with no account.
+	if _, err := svc.SendCode(ctx, "+15550029999"); !errors.Is(err, ErrPhoneNumberInvalid) {
+		t.Fatalf("SendCode err = %v, want ErrPhoneNumberInvalid", err)
 	}
 	if sender.to != "" {
-		t.Fatalf("sender.to = %q, want empty (setup-required never sends a code itself)", sender.to)
-	}
-	delivery, found, err := svc.CodeDelivery(ctx, hash)
-	if err != nil || !found {
-		t.Fatalf("CodeDelivery found=%v err=%v", found, err)
-	}
-	if delivery.Kind != domain.AuthCodeDeliveryEmailSetupRequired {
-		t.Fatalf("delivery.Kind = %v, want AuthCodeDeliveryEmailSetupRequired", delivery.Kind)
-	}
-
-	// A real phone number never becomes a new account on an email-signup
-	// server, whatever state its code hash is in.
-	if _, _, err := svc.SignUp(ctx, domain.Authorization{}, "+15550029999", hash, "No", "Email"); !errors.Is(err, ErrPhoneNumberInvalid) {
-		t.Fatalf("SignUp err = %v, want ErrPhoneNumberInvalid", err)
+		t.Fatalf("sender.to = %q, want empty", sender.to)
 	}
 }
 

@@ -633,21 +633,23 @@ func TestEmailSetupOwnerTransferDuringSaveNeverWritesFactorToNewOwner(t *testing
 	}, time.Minute); err != nil {
 		t.Fatalf("seed phone code: %v", err)
 	}
-	if _, _, err := svc.SendLoginEmailCode(ctx, 0, ownerA.Phone, hash, "owner-a@example.test", true); err != nil {
-		t.Fatalf("SendLoginEmailCode: %v", err)
-	}
 	passwords.afterSave = func(userID int64, settings domain.PasswordSettings) {
 		if userID == ownerA.ID && settings.LoginEmail == "owner-a@example.test" {
 			users.switchOwner(ownerA.Phone, ownerB)
 		}
 	}
-	if _, err := svc.VerifyLoginEmail(ctx, 0, ownerA.Phone, hash, sender.code, true); !errors.Is(err, domain.ErrEmailCodeInvalid) {
-		t.Fatalf("VerifyLoginEmail across save-time owner transfer err=%v, want invalid", err)
+	// Setup never attaches an email to an existing account (that would let
+	// anyone who knows the number take it over), so the code is not even sent
+	// and no factor can be written to A or B.
+	if _, _, err := svc.SendLoginEmailCode(ctx, 0, ownerA.Phone, hash, "owner-a@example.test", true); !errors.Is(err, domain.ErrEmailNotAllowed) {
+		t.Fatalf("SendLoginEmailCode for an existing account err=%v, want ErrEmailNotAllowed", err)
 	}
-	if settings, found, err := basePasswords.GetByUser(ctx, ownerB.ID); err != nil || (found && settings.LoginEmail != "") {
-		t.Fatalf("new owner settings=%+v found=%v err=%v, SMTP factor leaked to B", settings, found, err)
+	if sender.code != "" {
+		t.Fatalf("setup code sent for an existing account")
 	}
-	if _, found, err := codes.GetSnapshot(ctx, hash); err != nil || found {
-		t.Fatalf("owner-drift phone hash found=%v err=%v, want invalidated", found, err)
+	for _, id := range []int64{ownerA.ID, ownerB.ID} {
+		if settings, found, err := basePasswords.GetByUser(ctx, id); err != nil || (found && settings.LoginEmail != "") {
+			t.Fatalf("user %d settings=%+v found=%v err=%v, want no login email", id, settings, found, err)
+		}
 	}
 }

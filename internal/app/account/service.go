@@ -803,6 +803,13 @@ func (s *Service) SendLoginEmailCode(ctx context.Context, userID int64, phone, p
 		if phoneRec.IssuedUserID != targetUserID {
 			return "", 0, domain.ErrEmailInvalid
 		}
+		// Setup proves nothing about the phone, so it may only attach an email
+		// to a number with no account yet. For an existing account it would
+		// let anyone who knows the number bind their own email and sign in as
+		// it; such an account binds its email from a logged-in session.
+		if targetUserID != 0 {
+			return "", 0, domain.ErrEmailNotAllowed
+		}
 		if err := s.ensureLoginEmailAvailable(ctx, targetUserID, email); err != nil {
 			return "", 0, err
 		}
