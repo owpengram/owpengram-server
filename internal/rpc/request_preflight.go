@@ -135,7 +135,7 @@ func registerLayerRPCAdmissionFieldPreflights(d *tlprofile.Dispatcher) error {
 			if !ok {
 				return inputRequestInvalidErr()
 			}
-			if totalParts <= 0 || totalParts > int32(appfiles.MaxUploadParts) {
+			if !appfiles.ValidBigFileTotalParts(int(totalParts)) {
 				return filePartInvalidErr()
 			}
 			return nil
@@ -251,8 +251,7 @@ func preflightUploadPart(wire rawRPCPreflightWire, bytesOffset int, big bool) er
 		if err != nil {
 			return inputRequestInvalidErr()
 		}
-		totalParts := int32(rawTotalParts)
-		if totalParts <= 0 || totalParts > appfiles.MaxUploadParts {
+		if !appfiles.ValidBigFileTotalParts(int(int32(rawTotalParts))) {
 			return filePartInvalidErr()
 		}
 	}

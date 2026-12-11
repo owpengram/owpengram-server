@@ -445,8 +445,8 @@ export function Dashboard({ navigate }: { navigate: Navigate }) {
             />
             <StatRow
               label="Apps today"
-              value={today?.apps ? `${num(appUsers(today, "android") ?? 0)} · ${num(appUsers(today, "desktop") ?? 0)} · ${num(appUsers(today, "web") ?? 0)}` : "—"}
-              note="Android · Desktop · Web"
+              value={today?.apps ? `${num(appUsers(today, "android") ?? 0)} · ${num(appUsers(today, "ios") ?? 0)} · ${num(appUsers(today, "desktop") ?? 0)} · ${num(appUsers(today, "web") ?? 0)}` : "—"}
+              note="Android · iOS · Desktop · Web"
             />
             <StatRow
               label="Calls today"
@@ -538,6 +538,7 @@ export function Dashboard({ navigate }: { navigate: Navigate }) {
                   <th className="num">{"Peak online"}</th>
                   <th className="num">{"Active"}</th>
                   <th className="num">{"Android"}</th>
+                  <th className="num">{"iOS"}</th>
                   <th className="num">{"Desktop"}</th>
                   <th className="num">{"Web"}</th>
                   <th className="num">{"New accounts"}</th>
@@ -562,7 +563,7 @@ export function Dashboard({ navigate }: { navigate: Navigate }) {
                       {d.peak_online != null ? num(d.peak_online) : "—"}
                     </td>
                     <td className="num">{d.active_users != null ? num(d.active_users) : "—"}</td>
-                    {(["android", "desktop", "web"] as const).map((c) => {
+                    {(["android", "ios", "desktop", "web"] as const).map((c) => {
                       const n = appUsers(d, c);
                       return (
                         <td key={c} className="num" title={appBreakdown(d, c)}>

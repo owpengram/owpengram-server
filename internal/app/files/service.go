@@ -362,7 +362,7 @@ func (s *Service) SaveBigFilePart(ctx context.Context, ownerUserID, fileID int64
 	if err := validatePart(part, len(bytes)); err != nil {
 		return false, err
 	}
-	if totalParts <= 0 || totalParts > MaxUploadParts {
+	if !ValidBigFileTotalParts(totalParts) {
 		return false, domain.ErrFilePartsInvalid
 	}
 	if err := s.saveFilePart(ctx, domain.UploadPart{
@@ -984,6 +984,20 @@ func (s *Service) deleteUploadPartObjects(ctx context.Context, keys []string) er
 		}
 	}
 	return nil
+}
+
+// UnknownBigFileTotalParts is the file_total_parts value official clients
+// send while the final size is still unknown -- Android uploads a video
+// while it is still being compressed (FileUploadOperation, estimatedSize).
+// The real part count arrives later in inputFileBig.parts, which is what
+// assembly validates against, so the per-part value is informational only.
+const UnknownBigFileTotalParts = -1
+
+// ValidBigFileTotalParts reports whether an upload.saveBigFilePart
+// file_total_parts value is acceptable: a positive count within the part
+// limit, or UnknownBigFileTotalParts.
+func ValidBigFileTotalParts(totalParts int) bool {
+	return totalParts == UnknownBigFileTotalParts || (totalParts > 0 && totalParts <= MaxUploadParts)
 }
 
 func validatePart(part, size int) error {

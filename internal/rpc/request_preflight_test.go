@@ -82,6 +82,8 @@ func TestUploadPartPreflightBeforeBytesDecode(t *testing.T) {
 		{name: "part_negative", id: tg.UploadSaveFilePartRequestTypeID, offset: 16, part: -1, size: 1, want: "FILE_PART_INVALID"},
 		{name: "part_at_limit", id: tg.UploadSaveBigFilePartRequestTypeID, offset: 20, part: appfiles.MaxUploadParts, parts: appfiles.MaxUploadParts, size: 1, want: "FILE_PART_INVALID"},
 		{name: "big_parts_over_cap", id: tg.UploadSaveBigFilePartRequestTypeID, offset: 20, big: true, parts: appfiles.MaxUploadParts + 1, size: 1, want: "FILE_PART_INVALID"},
+		{name: "big_parts_unknown", id: tg.UploadSaveBigFilePartRequestTypeID, offset: 20, big: true, parts: appfiles.UnknownBigFileTotalParts, size: 128 << 10},
+		{name: "big_parts_negative", id: tg.UploadSaveBigFilePartRequestTypeID, offset: 20, big: true, parts: -2, size: 1, want: "FILE_PART_INVALID"},
 		{name: "empty", id: tg.UploadSaveFilePartRequestTypeID, offset: 16, size: 0, want: "FILE_PART_INVALID"},
 		{name: "truncated", id: tg.UploadSaveFilePartRequestTypeID, offset: 16, size: 1024, truncateBy: 1, want: "INPUT_REQUEST_INVALID"},
 	} {
@@ -121,6 +123,7 @@ func TestLayerRPCFlatBytesPayloadSizeRequiresCompleteLegalUpload(t *testing.T) {
 		{name: "part_negative", id: tg.UploadSaveFilePartRequestTypeID, offset: 16, part: -1, size: 1},
 		{name: "part_at_limit", id: tg.UploadSaveBigFilePartRequestTypeID, offset: 20, part: appfiles.MaxUploadParts, parts: 364, size: 1},
 		{name: "big_total_invalid", id: tg.UploadSaveBigFilePartRequestTypeID, offset: 20, parts: 0, size: 64 << 10},
+		{name: "big_total_unknown", id: tg.UploadSaveBigFilePartRequestTypeID, offset: 20, parts: appfiles.UnknownBigFileTotalParts, size: 64 << 10, wantOK: true},
 		{name: "empty_payload", id: tg.UploadSaveFilePartRequestTypeID, offset: 16, size: 0},
 		{name: "payload_over_cap", id: tg.UploadSaveFilePartRequestTypeID, offset: 16, size: appfiles.MaxUploadPartBytes + 1},
 		{

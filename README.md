@@ -102,7 +102,7 @@ server code, not hidden product-only features.
 ## 🚀 Want to see it first?
 
 You do not have to run a server to try OwpenGram. We keep a **public server
-live**, and it ships inside both clients as a ready-made entry — install a
+live**, and it ships inside every client as a ready-made entry — install a
 client, pick **OwpenGram** on the server-selection screen, sign in. Nothing to
 configure.
 
@@ -335,7 +335,7 @@ code — so admins can make freshly signed-up accounts look locally flavored
 | Variable | Default | Meaning |
 |---|---:|---|
 | `TELESRV_EMAIL_SIGNUP_ENABLE` | `false` | turn the feature on (requires the email delivery channel above to be configured) |
-| `TELESRV_EMAIL_SIGNUP_PHONE_PREFIXES` | `888` | comma-separated prefixes for the account's cosmetic display number |
+| `TELESRV_EMAIL_SIGNUP_PHONE_PREFIXES` | `888` | comma-separated prefixes (1-7 digits, a leading `+` is ignored) for the account's cosmetic display number |
 
 ### 💾 Media storage: local disk or S3/MinIO
 
@@ -448,13 +448,14 @@ Use the OwpenGram clients, which have a built-in **Add Server** option on the
 server-selection screen at login — no source patching or custom build needed.
 They also ship with our public server already in that list, so a client is
 useful the moment it is installed, with or without a server of your own.
-Both are forks of the official apps, kept on the same TL layer as the server and
+All three are forks of the official apps, kept on the same TL layer as the server and
 rebased on the upstream release that introduced it:
 
 | Client | Upstream base | Upstream commit | TL layer |
 |---|---|---|---|
 | 💻 [Desktop](https://github.com/owpengram/owpengram-desktop-client) | Telegram Desktop `v7.4.1` | `157f5cfc85e2dd1fa67f129a5e31a81db5ddeb19` | 233 |
 | 🤖 [Android](https://github.com/owpengram/owpengram-android-client) | Telegram for Android `v13.2.1` | `7be672ead283d022812d75c729d3a04dd4c2a2c6` | 233 |
+| 📱 [iPhone](https://github.com/owpengram/owpengram-ios) | Telegram-iOS `13.2` | `330b81ac898d0067548b1c65dae16978e0c8d4c2` | 233 |
 
 A stock Telegram client will not connect, since it only trusts Telegram's own
 DC list and RSA keys. The server's canonical layer is 233, with exact
@@ -573,6 +574,10 @@ of new `NOT_IMPLEMENTED`, `Unhandled RPC`, `bad_msg`, panic, or internal errors.
 
 - 📢 Channel: [@owpengram](https://t.me/owpengram)
 - 💬 Chat: [Join the discussion](https://t.me/+sVB6Ymv70jEwNTAy)
+- 𝕏 X: [@owpengram](https://x.com/owpengram)
+- ▶️ YouTube: [@owpengram](https://www.youtube.com/@owpengram)
+- 🎵 TikTok: [@owpengram](https://www.tiktok.com/@owpengram)
+- 🌍 Website: [owpengram.org](https://owpengram.org)
 
 OwpenGram Server is an independent project with its own codebase and its own
 MTProto library, [owpengram-td](https://github.com/owpengram/owpengram-td)

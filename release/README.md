@@ -79,25 +79,21 @@ deploy/docker-compose.yml  optional: PostgreSQL + MinIO in Docker, for anyone
 
 ## Updating
 
-This archive has no git history, so `owpengram-ctl update` doesn't apply
-here -- download the next release archive instead, and copy your `.env` and
-`data/` (except `data/pgcache`) into it. Stop the old one first.
-
-## Updating
-
-The admin panel shows **Update available: O9** in the sidebar when a newer
+The admin panel shows **Update available** in the sidebar when a newer
 release is published (it asks GitHub once a day; set `TELESRV_UPDATE_CHECK=false`
-in `.env` to switch that off). It only tells you -- an archive install has no
-git checkout, so the panel's Update button and `owpengram-ctl update` have
-nothing to pull. To update:
+in `.env` to switch that off). Press **Update** there, or run
+`owpengram-ctl update`: the server downloads the release archive for your
+platform from GitHub, checks it against the SHA-256 digest GitHub publishes
+for it, and replaces only what a release ships -- `bin/`, `owpengram-ctl`,
+`.env.example`, `README.md`, the start scripts, `deploy/docker-compose.yml`,
+`data/langpack`, `data/sticker-seed` and `data/pgcache`. Your `.env`, the
+database and uploaded media are never touched. The server and the admin
+panel then restart on the new version; database migrations run on their own
+at start. The new `owpengram-ctl` itself is used the next time you start it.
 
-1. Stop the server (`Ctrl+C`, or `./start.sh stop` from another terminal).
-2. Download the archive for your platform from the release page and unpack it
-   over a *copy* of the install, or next to it.
-3. Copy your `.env` and the `data/` folder (the built-in PostgreSQL, uploaded
-   media and keys live there) into the new folder -- or, simpler, replace only
-   `owpengram-ctl` and the `bin/` folder in your existing install.
-4. Start it again. Database migrations run on their own at start.
+To update by hand instead: stop the server, download the archive for your
+platform from the release page, and replace `owpengram-ctl` and the `bin/`
+folder in your existing install.
 
 Keep a copy of `data/` before updating.
 

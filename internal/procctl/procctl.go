@@ -34,6 +34,12 @@ const stateFileName = ".server_panel.json"
 // .server_panel.json at the root.
 type Manager struct {
 	Root string
+	// ValidateEnv, when set, checks a candidate .env file (by path) before
+	// WriteEnvValues replaces the real one; a non-nil error aborts the write.
+	ValidateEnv func(path string) error
+	// ReleaseURL is the GitHub latest-release endpoint an archive install
+	// updates from; "" means updatecheck.DefaultURL.
+	ReleaseURL string
 }
 
 func NewManager(root string) *Manager {
@@ -281,7 +287,14 @@ func (m *Manager) hasSourceTree() bool {
 // Update pulls the checkout and rebuilds both binaries. It does not start
 // anything: the supervisor runs the new binaries when RestartServer (and the
 // admin panel's own exit) make it launch them again.
+//
+// An install made from a release archive has no checkout to pull; it is
+// updated from the newest published release archive instead (see
+// UpdateFromRelease).
 func (m *Manager) Update(ctx context.Context) (string, error) {
+	if !m.hasSourceTree() {
+		return m.UpdateFromRelease(ctx)
+	}
 	pullLog, err := m.GitPull(ctx)
 	if err != nil {
 		return pullLog, fmt.Errorf("git pull failed: %w", err)
@@ -529,7 +542,24 @@ func (m *Manager) WriteEnvValues(values map[string]string) error {
 		}
 		out = append(out, raw)
 	}
-	return os.WriteFile(filepath.Join(m.Root, ".env"), []byte(strings.Join(out, "\n")+"\n"), 0o644)
+	content := []byte(strings.Join(out, "\n") + "\n")
+	envPath := filepath.Join(m.Root, ".env")
+	if m.ValidateEnv == nil {
+		return os.WriteFile(envPath, content, 0o644)
+	}
+	tmpPath := envPath + ".candidate"
+	if err := os.WriteFile(tmpPath, content, 0o644); err != nil {
+		return fmt.Errorf("write .env candidate: %w", err)
+	}
+	if err := m.ValidateEnv(tmpPath); err != nil {
+		_ = os.Remove(tmpPath)
+		return fmt.Errorf("settings not saved, the server would refuse to start: %w", err)
+	}
+	if err := os.Rename(tmpPath, envPath); err != nil {
+		_ = os.Remove(tmpPath)
+		return fmt.Errorf("replace .env: %w", err)
+	}
+	return nil
 }
 
 // StopChildren stops owpengram-server and owpengram-admin-panel; the

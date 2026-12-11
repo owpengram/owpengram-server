@@ -637,7 +637,13 @@ func TestLayerAdmissionUploadFieldsCoverEveryProfile(t *testing.T) {
 			if _, err := r.AdmitLayer(profile, &atCap, tlprofile.Limits{}); err != nil {
 				t.Fatal(err)
 			}
-			for _, totalParts := range []int{0, -1, appfiles.MaxUploadParts + 1} {
+			// -1 is how official clients mark a still-growing upload (Android
+			// sends it while a video is being compressed); it must be admitted.
+			unknown := encodeExactLayerRPC(t, profile, &tg.UploadSaveBigFilePartRequest{FileTotalParts: appfiles.UnknownBigFileTotalParts, Bytes: make([]byte, 128<<10)})
+			if _, err := r.AdmitLayer(profile, &unknown, tlprofile.Limits{}); err != nil {
+				t.Fatalf("unknown total parts err = %v", err)
+			}
+			for _, totalParts := range []int{0, -2, appfiles.MaxUploadParts + 1} {
 				body := encodeExactLayerRPC(t, profile, &tg.UploadSaveBigFilePartRequest{FileTotalParts: totalParts})
 				original := body.Copy()
 				if _, err := r.AdmitLayer(profile, &body, tlprofile.Limits{}); !tgerr.Is(err, "FILE_PART_INVALID") {

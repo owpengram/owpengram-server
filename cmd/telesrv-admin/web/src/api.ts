@@ -307,7 +307,7 @@ export const api = {
   serverStatus: () => request<ServerStatus>("/api/server/status"),
   serverStartupLog: () => request<ServerStartupLog>("/api/server/startup-log"),
   serverStorage: () => request<StorageSettings>("/api/server/storage"),
-  checkServerUpdates: () => request<{ commits_behind: number }>("/api/server/check-updates"),
+  checkServerUpdates: () => request<{ commits_behind: number; release_latest?: string; release_available?: boolean }>("/api/server/check-updates"),
   action: (path: string, payload: Record<string, unknown>) => request<CommandResult>(path, {
     method: "POST",
     body: JSON.stringify(payload)

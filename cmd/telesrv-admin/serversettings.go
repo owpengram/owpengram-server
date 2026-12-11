@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"path/filepath"
@@ -10,6 +11,7 @@ import (
 	"telesrv/internal/admin"
 	"telesrv/internal/domain"
 	"telesrv/internal/identity"
+	"telesrv/internal/procctl"
 )
 
 // serverManage gates the whole Server Settings surface -- see
@@ -362,6 +364,15 @@ func (s *server) handleServerStatusAPI(w http.ResponseWriter, r *http.Request) {
 // state -- a plain git fetch + rev-list count, no pull/build/restart. See
 // procctl.Manager.CheckUpdates.
 func (s *server) handleCheckServerUpdatesAPI(w http.ResponseWriter, r *http.Request) {
+	if s.serverCtl.IsArchiveInstall() {
+		latest, available, err := s.serverCtl.CheckRelease(r.Context())
+		if err != nil {
+			writeAPIError(w, http.StatusBadGateway, err.Error())
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"commits_behind": 0, "release_latest": latest, "release_available": available})
+		return
+	}
 	behind, err := s.serverCtl.CheckUpdates(r.Context())
 	if err != nil {
 		writeAPIError(w, http.StatusInternalServerError, err.Error())
@@ -420,10 +431,14 @@ func (s *server) handleUpdateServerAPI(w http.ResponseWriter, r *http.Request) {
 	}
 	meta := s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "update-server")
 	if meta.DryRun {
-		writeJSON(w, http.StatusOK, serverCommandResult(meta, "server.update", nil, "update validated -- git pull, rebuild both binaries; owpengram-ctl then starts the server and this panel again", nil))
+		writeJSON(w, http.StatusOK, serverCommandResult(meta, "server.update", nil, "update validated -- a git checkout pulls and rebuilds both binaries, a release-archive install downloads and verifies the newest release archive; owpengram-ctl then starts the server and this panel again", nil))
 		return
 	}
 	log, err := s.serverCtl.Update(r.Context())
+	if errors.Is(err, procctl.ErrAlreadyUpToDate) {
+		writeJSON(w, http.StatusOK, serverCommandResult(meta, "server.update", nil, "already on the newest release -- nothing changed", map[string]any{"log": log}))
+		return
+	}
 	if err == nil {
 		err = s.serverCtl.RestartServer()
 	}

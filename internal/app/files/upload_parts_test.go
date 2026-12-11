@@ -287,3 +287,42 @@ func newUploadPartTestService(t *testing.T, media *fakeMediaStore, quota domain.
 		WithUploadPartQuota(quota),
 	), blobs
 }
+
+// Android uploads a video while it is still being compressed and sends
+// file_total_parts=-1 until the final part; the real count arrives in
+// inputFileBig.parts at send time.
+func TestSaveBigFilePartAcceptsUnknownTotalParts(t *testing.T) {
+	ctx := context.Background()
+	media := newFakeMediaStore()
+	svc, _ := newUploadPartTestService(t, media, domain.UploadPartQuota{})
+
+	parts := []string{"ab", "cd", "e"}
+	for i, part := range parts {
+		total := UnknownBigFileTotalParts
+		if i == len(parts)-1 {
+			total = len(parts)
+		}
+		if _, err := svc.SaveBigFilePart(ctx, 10, 400, i, total, []byte(part)); err != nil {
+			t.Fatalf("save part %d with total %d: %v", i, total, err)
+		}
+	}
+	data, err := svc.assembleUpload(ctx, 10, 400, len(parts))
+	if err != nil {
+		t.Fatalf("assemble upload: %v", err)
+	}
+	if string(data) != "abcde" {
+		t.Fatalf("assembled data = %q", data)
+	}
+}
+
+func TestSaveBigFilePartRejectsInvalidTotalParts(t *testing.T) {
+	ctx := context.Background()
+	media := newFakeMediaStore()
+	svc, _ := newUploadPartTestService(t, media, domain.UploadPartQuota{})
+
+	for _, total := range []int{0, -2, MaxUploadParts + 1} {
+		if _, err := svc.SaveBigFilePart(ctx, 10, 401, 0, total, []byte("x")); !errors.Is(err, domain.ErrFilePartsInvalid) {
+			t.Fatalf("total %d: err = %v, want ErrFilePartsInvalid", total, err)
+		}
+	}
+}

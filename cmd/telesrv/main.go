@@ -1789,6 +1789,7 @@ func run(logger *zap.Logger) error {
 			help.WithMaxUploadFileBytes(cfg.StorageMaxUploadFileBytes),
 			help.WithClientFeatures(cfg.NewsEnabled, cfg.WalletEnabled),
 			help.WithAccountFreezeProvider(adminService),
+			help.WithAccountUsers(userStore),
 		),
 		AppUpdates:                   appUpdateResolver,
 		AccountFreeze:                userProjectionFacts,
@@ -1900,7 +1901,7 @@ func run(logger *zap.Logger) error {
 		Account:                accountService,
 		Broadcast:              broadcastService,
 		Rating:                 ratingService,
-		StarGifts:              starGiftsService,
+		StarGifts:              adminStarGiftCatalog{Service: starGiftsService, router: router},
 		GiftPacks:              giftPackLibrary,
 		// Admin "Delete account" reuses the moderation deletion boundary.
 		AccountDeletion:         accountLifecycleStore,

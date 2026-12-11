@@ -1,6 +1,7 @@
 package procctl
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -184,5 +185,49 @@ func TestWriteEnvValuesPreservesUnrelatedCustomValues(t *testing.T) {
 	}
 	if values["TELESRV_STORAGE_MAX_TOTAL_BYTES"] != "209715200" {
 		t.Errorf("TELESRV_STORAGE_MAX_TOTAL_BYTES = %q, want 209715200", values["TELESRV_STORAGE_MAX_TOTAL_BYTES"])
+	}
+}
+
+func TestWriteEnvValuesKeepsOldEnvWhenValidationFails(t *testing.T) {
+	root := findRepoRoot(t)
+	tmpl, err := os.ReadFile(filepath.Join(root, ".env.example"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, ".env.example"), tmpl, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	const before = "TELESRV_DC=2\n"
+	if err := os.WriteFile(filepath.Join(dir, ".env"), []byte(before), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	m := NewManager(dir)
+	m.ValidateEnv = func(path string) error {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		if strings.Contains(string(data), "TELESRV_DC=9") {
+			return fmt.Errorf("TELESRV_DC out of range")
+		}
+		return nil
+	}
+	if err := m.WriteEnvValues(map[string]string{"TELESRV_DC": "9"}); err == nil {
+		t.Fatal("WriteEnvValues accepted a value the validator rejected")
+	}
+	got, err := os.ReadFile(filepath.Join(dir, ".env"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != before {
+		t.Fatalf(".env changed after a rejected save: %q", got)
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".env.candidate")); !os.IsNotExist(err) {
+		t.Fatalf(".env.candidate left behind: %v", err)
+	}
+	if err := m.WriteEnvValues(map[string]string{"TELESRV_DC": "3"}); err != nil {
+		t.Fatalf("WriteEnvValues(valid): %v", err)
 	}
 }

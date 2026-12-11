@@ -22,6 +22,7 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"telesrv/internal/admin"
+	"telesrv/internal/config"
 	"telesrv/internal/domain"
 	"telesrv/internal/hoststats"
 	"telesrv/internal/identity"
@@ -68,7 +69,7 @@ func newServer(cfg uiConfig, read *readStore, hostStats *hoststats.Poller) (*ser
 		webServer: http.FileServer(http.FS(web)),
 		indexHTML: indexHTML,
 		identity:  identity.NewStore(cfg.IdentityDir),
-		serverCtl: procctl.NewManager(cfg.RepoRoot),
+		serverCtl: newServerCtl(cfg.RepoRoot),
 		updates:   updatecheck.New(cfg.UpdateCheckEnabled, version.Release, ""),
 		stats:     newStatsCaches(read),
 	}, nil
@@ -3142,4 +3143,14 @@ func errString(err error) string {
 		return ""
 	}
 	return err.Error()
+}
+
+// newServerCtl returns the supervisor handle the admin panel edits .env
+// through; every save is checked with the server's own config validation
+// first, so the panel cannot write a .env the server would refuse to start
+// with.
+func newServerCtl(root string) *procctl.Manager {
+	m := procctl.NewManager(root)
+	m.ValidateEnv = config.ValidateEnvFile
+	return m
 }

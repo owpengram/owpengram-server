@@ -8,6 +8,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -95,7 +96,8 @@ Commands:
   restart  restart the server and the admin panel of a running owpengram-ctl
   status   show whether owpengram-ctl, the server and the admin panel are up
   logs     print the current run's startup log
-  update   git pull, rebuild, and restart the server and admin panel of a
+  update   update (git pull + rebuild, or for a release-archive install: download
+           and verify the newest release) and restart the server and admin panel of a
            running owpengram-ctl
   backup [--out DIR] [--no-media]
            write a backup bundle (database, media, data/, .env and keys) to
@@ -207,6 +209,9 @@ func cmdRestart(m *procctl.Manager) error {
 func cmdUpdate(ctx context.Context, m *procctl.Manager) error {
 	log, err := m.Update(ctx)
 	fmt.Println(strings.TrimSpace(log))
+	if errors.Is(err, procctl.ErrAlreadyUpToDate) {
+		return nil
+	}
 	if err != nil {
 		return err
 	}

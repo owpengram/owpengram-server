@@ -36,17 +36,18 @@ const (
 // server_stats_active_clients. The platform the app reports in initConnection
 // names the app; the web client's device model is the browser's user agent
 // and its system version navigator.platform, which tell a phone's browser
-// from a computer's.
+// from a computer's. The iOS app is matched first: its app version has the
+// "13.2 (10000)" build suffix the Android rule below also looks for.
 const (
 	clientExpr = `CASE
+  WHEN a.platform = 'ios' THEN 'ios'
   WHEN a.platform = 'android' OR a.app_version LIKE '%(%' THEN 'android'
   WHEN a.platform = 'tdesktop' OR a.app_version ~ ' (x64|x86|arm64)$' THEN 'desktop'
   WHEN a.platform IN ('tweb', 'web', 'webk', 'weba') THEN 'web'
-  WHEN a.platform = 'ios' THEN 'ios'
   ELSE 'other' END`
 	osExpr = `CASE
-  WHEN a.platform = 'android' OR a.app_version LIKE '%(%' THEN 'android'
   WHEN a.platform = 'ios' THEN 'ios'
+  WHEN a.platform = 'android' OR a.app_version LIKE '%(%' THEN 'android'
   WHEN a.system_version IN ('iPhone', 'iPad', 'iPod') OR a.system_version ILIKE 'ios%' OR a.device_model ~ '\((iPhone|iPad|iPod)' THEN 'ios'
   WHEN a.device_model ~ 'Android' THEN 'android'
   WHEN a.system_version ILIKE 'windows%' OR a.system_version = 'Win32' OR a.device_model ~ '\(Windows' THEN 'windows'

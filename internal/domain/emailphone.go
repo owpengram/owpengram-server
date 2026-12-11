@@ -144,6 +144,11 @@ func NormalizeEmailForPhone(email string) string {
 // "88812345678" (formats on-screen as something like "+888 1234 5678").
 const emailSignupDisplayPhoneDigits = 8
 
+// MaxEmailSignupPhonePrefixLen is the longest configurable display-number
+// prefix: prefix + emailSignupDisplayPhoneDigits must stay within E.164's
+// 15 digits, or clients refuse to format and dial the number.
+const MaxEmailSignupPhonePrefixLen = 15 - emailSignupDisplayPhoneDigits
+
 // NewEmailSignupDisplayPhone generates a short, all-digit phone number for an
 // email-signup account's users.phone column, using the given prefix (one of
 // the server's configured EmailSignupPhonePrefixes — see

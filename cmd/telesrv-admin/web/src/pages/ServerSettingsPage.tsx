@@ -886,6 +886,9 @@ const LIVE_POLL_MS = 4000;
 // reflects reality without an operator having to click twice.
 function UpdateButton({ onUpdateStarted }: { onUpdateStarted: () => void }) {
   const [behind, setBehind] = useState<number | null>(null);
+  // An install made from a release archive has no commits to pull; it
+  // updates to the newest published release instead.
+  const [release, setRelease] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -897,9 +900,14 @@ function UpdateButton({ onUpdateStarted }: { onUpdateStarted: () => void }) {
     try {
       const result = await api.checkServerUpdates();
       setBehind(result.commits_behind);
-      setMessage(result.commits_behind > 0
-        ? `${result.commits_behind} new commit${result.commits_behind === 1 ? "" : "s"} pulled from GitHub.`
-        : "Already up to date.");
+      setRelease(result.release_available && result.release_latest ? result.release_latest : null);
+      if (result.release_available && result.release_latest) {
+        setMessage(`Release ${result.release_latest} is available.`);
+      } else {
+        setMessage(result.commits_behind > 0
+          ? `${result.commits_behind} new commit${result.commits_behind === 1 ? "" : "s"} pulled from GitHub.`
+          : "Already up to date.");
+      }
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -910,7 +918,7 @@ function UpdateButton({ onUpdateStarted }: { onUpdateStarted: () => void }) {
   useEffect(() => { void check(); }, [check]);
 
   const commits = behind ?? 0;
-  const hasUpdates = commits > 0;
+  const hasUpdates = commits > 0 || release !== null;
 
   if (hasUpdates) {
     return (
@@ -918,7 +926,7 @@ function UpdateButton({ onUpdateStarted }: { onUpdateStarted: () => void }) {
         compact
         tone="danger"
         icon={<Download size={15} />}
-        label={`Update (${commits})`}
+        label={release ? `Update to ${release}` : `Update (${commits})`}
         path="/api/actions/update-server"
         payload={() => ({})}
         onDone={onUpdateStarted}

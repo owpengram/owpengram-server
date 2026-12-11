@@ -1007,6 +1007,24 @@ func Load() (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
+	return loadFromEnv(fileEnv)
+}
+
+// ValidateEnvFile runs the same parsing and validation Load does against the
+// env file at path (process environment variables still take precedence, as
+// they do at startup). The admin panel calls it on a candidate .env before
+// replacing the real one, so a bad value is rejected on save instead of
+// leaving a server that refuses to start after the next restart.
+func ValidateEnvFile(path string) error {
+	fileEnv, err := readEnvFile(path)
+	if err != nil {
+		return fmt.Errorf("config file %q: %w", path, err)
+	}
+	_, err = loadFromEnv(fileEnv)
+	return err
+}
+
+func loadFromEnv(fileEnv envSource) (Config, error) {
 	envBoolOr := fileEnv.envBoolOr
 	envOr := fileEnv.envOr
 	envListOr := fileEnv.envListOr
@@ -1206,7 +1224,7 @@ func Load() (Config, error) {
 		LoginEmailEnable:            envBoolOr("TELESRV_LOGIN_EMAIL_ENABLE", false),
 		LoginEmailRequireSetup:      envBoolOr("TELESRV_LOGIN_EMAIL_REQUIRE_SETUP", false),
 		EmailSignupEnable:           envBoolOr("TELESRV_EMAIL_SIGNUP_ENABLE", false),
-		EmailSignupPhonePrefixes:    envListOr("TELESRV_EMAIL_SIGNUP_PHONE_PREFIXES", []string{"888"}),
+		EmailSignupPhonePrefixes:    normalizePhonePrefixes(envListOr("TELESRV_EMAIL_SIGNUP_PHONE_PREFIXES", []string{"888"})),
 		LoginEmailCodeLength:        envIntOr("TELESRV_LOGIN_EMAIL_CODE_LENGTH", 6),
 		PhoneCodeDeliveryProvider:   strings.ToLower(strings.TrimSpace(envOr("TELESRV_PHONE_CODE_DELIVERY_PROVIDER", "development"))),
 		EmailCodeDeliveryProvider:   strings.ToLower(strings.TrimSpace(envOr("TELESRV_EMAIL_CODE_DELIVERY_PROVIDER", "smtp"))),
@@ -2191,8 +2209,8 @@ func validateLoginEmailConfig(cfg Config) error {
 			return fmt.Errorf("TELESRV_EMAIL_SIGNUP_PHONE_PREFIXES must not be empty when TELESRV_EMAIL_SIGNUP_ENABLE=true")
 		}
 		for _, prefix := range cfg.EmailSignupPhonePrefixes {
-			if !isDigitsOnly(prefix) || len(prefix) < 1 || len(prefix) > 4 {
-				return fmt.Errorf("TELESRV_EMAIL_SIGNUP_PHONE_PREFIXES entry %q must be 1-4 digits", prefix)
+			if !isDigitsOnly(prefix) || len(prefix) < 1 || len(prefix) > domain.MaxEmailSignupPhonePrefixLen {
+				return fmt.Errorf("TELESRV_EMAIL_SIGNUP_PHONE_PREFIXES entry %q must be 1-%d digits", prefix, domain.MaxEmailSignupPhonePrefixLen)
 			}
 		}
 	}
@@ -2431,6 +2449,19 @@ func (e envSource) envAllowEmptyOr(key, def string) string {
 		return v
 	}
 	return def
+}
+
+// normalizePhonePrefixes drops a leading "+" and inner spaces from each
+// prefix, so "+888" or "88 80" are accepted as the digits an admin meant.
+func normalizePhonePrefixes(in []string) []string {
+	out := make([]string, 0, len(in))
+	for _, p := range in {
+		p = strings.ReplaceAll(strings.TrimPrefix(strings.TrimSpace(p), "+"), " ", "")
+		if p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 func isDigitsOnly(s string) bool {

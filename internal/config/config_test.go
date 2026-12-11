@@ -1726,3 +1726,62 @@ func disableDefaultConfigFile(t *testing.T) {
 	t.Helper()
 	t.Setenv("TELESRV_CONFIG", "")
 }
+
+func setEmailSignupWebhookEnv(t *testing.T) {
+	t.Helper()
+	disableDefaultConfigFile(t)
+	t.Setenv("TELESRV_EMAIL_SIGNUP_ENABLE", "true")
+	t.Setenv("TELESRV_EMAIL_CODE_DELIVERY_PROVIDER", "webhook")
+	t.Setenv("TELESRV_OTP_WEBHOOK_URL", "https://otp.example.test/v1/deliveries")
+	t.Setenv("TELESRV_OTP_WEBHOOK_SECRET", "test-secret")
+	t.Setenv("TELESRV_OTP_WEBHOOK_TIMEOUT", "3s")
+	t.Setenv("TELESRV_SMTP_HOST", "")
+}
+
+func TestLoadEmailSignupPhonePrefixesAcceptLongAndPlusPrefixes(t *testing.T) {
+	setEmailSignupWebhookEnv(t)
+	t.Setenv("TELESRV_EMAIL_SIGNUP_PHONE_PREFIXES", "+888, 88800,8881234")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	want := []string{"888", "88800", "8881234"}
+	if len(cfg.EmailSignupPhonePrefixes) != len(want) {
+		t.Fatalf("prefixes = %v, want %v", cfg.EmailSignupPhonePrefixes, want)
+	}
+	for i := range want {
+		if cfg.EmailSignupPhonePrefixes[i] != want[i] {
+			t.Fatalf("prefixes = %v, want %v", cfg.EmailSignupPhonePrefixes, want)
+		}
+	}
+}
+
+func TestLoadEmailSignupPhonePrefixesRejectTooLong(t *testing.T) {
+	setEmailSignupWebhookEnv(t)
+	t.Setenv("TELESRV_EMAIL_SIGNUP_PHONE_PREFIXES", "88812345")
+
+	if _, err := Load(); err == nil {
+		t.Fatal("Load accepted an 8-digit prefix; prefix + 8 random digits would exceed 15")
+	}
+}
+
+func TestValidateEnvFileRejectsBadValue(t *testing.T) {
+	setEmailSignupWebhookEnv(t)
+	t.Setenv("TELESRV_EMAIL_SIGNUP_PHONE_PREFIXES", "")
+	dir := t.TempDir()
+	good := filepath.Join(dir, "good.env")
+	bad := filepath.Join(dir, "bad.env")
+	if err := os.WriteFile(good, []byte("TELESRV_EMAIL_SIGNUP_PHONE_PREFIXES=88800\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(bad, []byte("TELESRV_EMAIL_SIGNUP_PHONE_PREFIXES=888abc\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := ValidateEnvFile(good); err != nil {
+		t.Fatalf("ValidateEnvFile(good): %v", err)
+	}
+	if err := ValidateEnvFile(bad); err == nil {
+		t.Fatal("ValidateEnvFile(bad) = nil, want error")
+	}
+}

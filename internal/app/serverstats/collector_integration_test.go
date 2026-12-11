@@ -87,6 +87,8 @@ func TestCollectorBackfillSampleAndCalls(t *testing.T) {
 	}
 	auth(base+70, base+1, now.Add(-2*time.Hour), "android", "SDK 34", "Pixel 8", "13.2.1 (72919)")
 	auth(base+71, base+1, now.Add(-time.Hour), "tweb", "iPhone", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X)", "2.3")
+	// The iOS app's version carries the same "(build)" suffix as Android's.
+	auth(base+75, base+1, now.Add(-30*time.Minute), "ios", "27.2.1", "iPhone 11", "13.2 (10000)")
 	auth(base+72, base+1, now.AddDate(0, 0, -3), "tdesktop", "Windows 11 x64", "Desktop", "7.4.1 x64")
 	auth(base+73, base+2, yesterday.Add(7*time.Hour), "tweb", "Linux aarch64", "Mozilla/5.0 (Linux; Android 10; K)", "2.3")
 	auth(base+74, base+3, yesterday.Add(20*time.Hour), "tdesktop", "macOS 15.1", "Mac mini", "7.4.1 arm64")
@@ -185,7 +187,7 @@ FROM server_stats_active_clients WHERE user_id BETWEEN $1 AND $2 ORDER BY 1`, ba
 		}
 		return out
 	}
-	wantClients := "03-09 2 web/android, 03-10 1 android/android, 03-10 1 web/ios, 03-10 3 desktop/macos"
+	wantClients := "03-09 2 web/android, 03-10 1 android/android, 03-10 1 ios/ios, 03-10 1 web/ios, 03-10 3 desktop/macos"
 	if got := strings.Join(clients(), ", "); got != wantClients {
 		t.Fatalf("active clients = %q, want %q", got, wantClients)
 	}

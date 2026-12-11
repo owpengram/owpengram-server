@@ -80,6 +80,7 @@ type Service struct {
 	appConfigs               store.AppConfigStore
 	countries                store.CountryStore
 	accountFreeze            AccountFreezeProvider
+	accountUsers             AccountUserProvider
 	mapboxToken              string
 	emailSignupEnable        bool
 	emailSignupPhonePrefixes []string
@@ -105,6 +106,23 @@ type AccountFreezeProvider interface {
 func WithAccountFreezeProvider(provider AccountFreezeProvider) Option {
 	return func(s *Service) {
 		s.accountFreeze = provider
+	}
+}
+
+// AccountEmailKey is the per-account app config key carrying the email an
+// email-signup account signed up with. Such an account's phone is a random
+// display number, so OwpenGram clients show this email in its place.
+const AccountEmailKey = "owpengram_account_email"
+
+// AccountUserProvider looks up the requesting account for per-account app
+// config values.
+type AccountUserProvider interface {
+	ByID(ctx context.Context, id int64) (domain.User, bool, error)
+}
+
+func WithAccountUsers(provider AccountUserProvider) Option {
+	return func(s *Service) {
+		s.accountUsers = provider
 	}
 }
 
@@ -264,7 +282,7 @@ func (s *Service) accountAppConfig(ctx context.Context, userID int64, base domai
 		return domain.AppConfig{}, fmt.Errorf("decode base app config: %w", err)
 	}
 	changed := false
-	for _, key := range []string{"freeze_since_date", "freeze_until_date", "freeze_appeal_url"} {
+	for _, key := range []string{"freeze_since_date", "freeze_until_date", "freeze_appeal_url", AccountEmailKey} {
 		if _, exists := values[key]; exists {
 			delete(values, key)
 			changed = true
@@ -281,6 +299,15 @@ func (s *Service) accountAppConfig(ctx context.Context, userID int64, base domai
 				values["freeze_until_date"] = json.RawMessage(strconv.FormatInt(freeze.Until.Unix(), 10))
 				appeal, _ := json.Marshal(freeze.AppealURL)
 				values["freeze_appeal_url"] = appeal
+				changed = true
+			}
+		}
+		// Best effort: a lookup failure only means the client keeps showing
+		// the display phone, so it must not fail the whole app config.
+		if s != nil && s.accountUsers != nil {
+			if user, found, err := s.accountUsers.ByID(ctx, userID); err == nil && found && user.SignupEmail != "" {
+				email, _ := json.Marshal(user.SignupEmail)
+				values[AccountEmailKey] = email
 				changed = true
 			}
 		}
