@@ -192,17 +192,46 @@ func TestFeedForYouStoreIntegration(t *testing.T) {
 		t.Fatalf("affinity = %+v %v, want 2 (2 halved + 1)", aff[pub.ID], err)
 	}
 
-	// --- served log ---
+	// --- served log (per device) ---
+	const phone, tablet = int64(-7001), int64(7002)
 	k1 := domain.FeedPostKey{ChannelID: pub.ID, MsgID: fresh.ID}
 	k2 := domain.FeedPostKey{ChannelID: pub.ID, MsgID: album1.ID}
-	if err := feed.RecordForYouServed(ctx, viewer.ID, 11, []domain.FeedPostKey{k1}, now-domain.ForYouServedRetentionSeconds-5); err != nil {
+	if err := feed.RecordForYouServed(ctx, viewer.ID, tablet, 11, []domain.FeedPostKey{k1}, now-domain.ForYouServedRetentionSeconds-5); err != nil {
 		t.Fatalf("RecordForYouServed old: %v", err)
 	}
-	if err := feed.RecordForYouServed(ctx, viewer.ID, 12, []domain.FeedPostKey{k2}, now); err != nil {
+	if err := feed.RecordForYouServed(ctx, viewer.ID, phone, 12, []domain.FeedPostKey{k2}, now); err != nil {
 		t.Fatalf("RecordForYouServed: %v", err)
 	}
-	served, err := feed.ListForYouServed(ctx, viewer.ID, 0)
+	served, err := feed.ListForYouServed(ctx, viewer.ID, phone, 0)
 	if err != nil || len(served) != 1 || served[0].Key != k2 || served[0].SessionID != 12 {
-		t.Fatalf("served = %+v %v, want only the fresh entry (old one pruned)", served, err)
+		t.Fatalf("phone served = %+v %v, want only its own entry", served, err)
+	}
+	// The phone's write pruned the account's expired rows on every device.
+	if served, err := feed.ListForYouServed(ctx, viewer.ID, tablet, 0); err != nil || len(served) != 0 {
+		t.Fatalf("tablet served = %+v %v, want the expired entry pruned", served, err)
+	}
+	// The same post served to the second device is its own row: the phone's
+	// session is untouched.
+	if err := feed.RecordForYouServed(ctx, viewer.ID, tablet, 21, []domain.FeedPostKey{k2, k1}, now+10); err != nil {
+		t.Fatalf("RecordForYouServed tablet: %v", err)
+	}
+	served, err = feed.ListForYouServed(ctx, viewer.ID, tablet, 0)
+	if err != nil || len(served) != 2 || served[0].SessionID != 21 || served[1].SessionID != 21 {
+		t.Fatalf("tablet served = %+v %v, want both posts in session 21", served, err)
+	}
+	served, err = feed.ListForYouServed(ctx, viewer.ID, phone, 0)
+	if err != nil || len(served) != 1 || served[0].Key != k2 || served[0].SessionID != 12 || served[0].ServedAt != now {
+		t.Fatalf("phone served after tablet batch = %+v %v, want unchanged", served, err)
+	}
+	// Re-serving a post on one device moves it into that device's session.
+	if err := feed.RecordForYouServed(ctx, viewer.ID, phone, 13, []domain.FeedPostKey{k2}, now+20); err != nil {
+		t.Fatalf("RecordForYouServed phone again: %v", err)
+	}
+	served, err = feed.ListForYouServed(ctx, viewer.ID, phone, 0)
+	if err != nil || len(served) != 1 || served[0].SessionID != 13 || served[0].ServedAt != now+20 {
+		t.Fatalf("phone re-served = %+v %v, want session 13", served, err)
+	}
+	if served, err := feed.ListForYouServed(ctx, viewer.ID, 0, 0); err != nil || len(served) != 0 {
+		t.Fatalf("keyless served = %+v %v, want none", served, err)
 	}
 }

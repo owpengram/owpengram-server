@@ -28,6 +28,11 @@ import (
 // asked after ForYouSessionIdleSeconds) starts a new session in which posts
 // served before only rank lower. A search (query) ranks the matching posts
 // without touching the session.
+//
+// The session and the served log belong to the device (the account's
+// permanent auth key, which a rotating PFS temp key resolves to), so an
+// account signed in on two devices scrolls two independent feeds; the
+// account-wide signals above stay shared.
 
 const (
 	forYouFreshHalfLifeHours  = 36.0
@@ -108,8 +113,9 @@ func (r *Router) onFeedGetForYou(ctx context.Context, req *tg.FeedGetForYouReque
 		in.affinity[channelID] = domain.DecayedFeedAffinity(a, now)
 	}
 	newSession := false
+	device := forYouDevice(ctx)
 	if !search {
-		served, err := r.deps.Feed.ListForYouServed(ctx, userID, now-domain.ForYouServedRetentionSeconds)
+		served, err := r.deps.Feed.ListForYouServed(ctx, userID, device, now-domain.ForYouServedRetentionSeconds)
 		if err != nil {
 			r.logFeedError("for you served", err)
 			return nil, internalErr()
@@ -148,7 +154,7 @@ func (r *Router) onFeedGetForYou(ctx context.Context, req *tg.FeedGetForYouReque
 		out.Chats = r.feedChats(ctx, userID, feedChannels, feedChannelIDs, history.Channels)
 		r.applyPeerReadModels(ctx, userID, out.Users, out.Chats)
 		if !search && len(servedKeys) > 0 {
-			if err := r.deps.Feed.RecordForYouServed(ctx, userID, in.sessionID, servedKeys, now); err != nil {
+			if err := r.deps.Feed.RecordForYouServed(ctx, userID, device, in.sessionID, servedKeys, now); err != nil {
 				r.logFeedError("for you record served", err)
 			}
 		}
@@ -161,6 +167,15 @@ func (r *Router) onFeedGetForYou(ctx context.Context, req *tg.FeedGetForYouReque
 		}
 	}
 	return out, nil
+}
+
+// forYouDevice returns the device the For You session is kept for: the
+// business auth key id, i.e. the permanent key a bound temp key resolves to
+// (temp keys rotate; the permanent key lives as long as the authorization).
+// 0 (one shared session per account) when the context carries no key.
+func forYouDevice(ctx context.Context) int64 {
+	id, _ := businessAuthKeyIDFrom(ctx)
+	return id
 }
 
 // forYouSession returns the session a batch belongs to: the latest served

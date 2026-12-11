@@ -236,11 +236,11 @@ ON CONFLICT (user_id, channel_id) DO UPDATE SET
 	return nil
 }
 
-func (s *FeedStore) ListForYouServed(ctx context.Context, userID int64, since int) ([]domain.ForYouServed, error) {
+func (s *FeedStore) ListForYouServed(ctx context.Context, userID, authKeyID int64, since int) ([]domain.ForYouServed, error) {
 	rows, err := s.db.Query(ctx, `
 SELECT channel_id, msg_id, session_id, served_at FROM feed_foryou_served
-WHERE user_id = $1 AND served_at >= $2
-ORDER BY served_at DESC, session_id DESC`, userID, since)
+WHERE user_id = $1 AND auth_key_id = $2 AND served_at >= $3
+ORDER BY served_at DESC, session_id DESC`, userID, authKeyID, since)
 	if err != nil {
 		return nil, fmt.Errorf("list for you served: %w", err)
 	}
@@ -256,7 +256,9 @@ ORDER BY served_at DESC, session_id DESC`, userID, since)
 	return out, rows.Err()
 }
 
-func (s *FeedStore) RecordForYouServed(ctx context.Context, userID, sessionID int64, keys []domain.FeedPostKey, now int) error {
+func (s *FeedStore) RecordForYouServed(ctx context.Context, userID, authKeyID, sessionID int64, keys []domain.FeedPostKey, now int) error {
+	// Pruned per account, not per device: the rows of a logged-out device go
+	// away with the next batch any other device of the account asks for.
 	if _, err := s.db.Exec(ctx, `DELETE FROM feed_foryou_served WHERE user_id = $1 AND served_at < $2`,
 		userID, now-domain.ForYouServedRetentionSeconds); err != nil {
 		return fmt.Errorf("prune for you served: %w", err)
@@ -271,12 +273,12 @@ func (s *FeedStore) RecordForYouServed(ctx context.Context, userID, sessionID in
 		msgIDs = append(msgIDs, int32(k.MsgID))
 	}
 	_, err := s.db.Exec(ctx, `
-INSERT INTO feed_foryou_served (user_id, channel_id, msg_id, session_id, served_at)
-SELECT $1, k.cid, k.mid, $4, $5
-FROM unnest($2::bigint[], $3::integer[]) AS k(cid, mid)
-ON CONFLICT (user_id, channel_id, msg_id) DO UPDATE SET
+INSERT INTO feed_foryou_served (user_id, auth_key_id, channel_id, msg_id, session_id, served_at)
+SELECT $1, $2, k.cid, k.mid, $5, $6
+FROM unnest($3::bigint[], $4::integer[]) AS k(cid, mid)
+ON CONFLICT (user_id, auth_key_id, channel_id, msg_id) DO UPDATE SET
     session_id = EXCLUDED.session_id, served_at = EXCLUDED.served_at`,
-		userID, channelIDs, msgIDs, sessionID, now)
+		userID, authKeyID, channelIDs, msgIDs, sessionID, now)
 	if err != nil {
 		return fmt.Errorf("record for you served: %w", err)
 	}

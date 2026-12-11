@@ -76,10 +76,10 @@ type FeedStore interface {
 	// delta.
 	AddFeedChannelAffinity(ctx context.Context, userID int64, deltas map[int64]float64, now int) error
 
-	// ListForYouServed returns posts served since the given date, newest
-	// first.
-	ListForYouServed(ctx context.Context, userID int64, since int) ([]domain.ForYouServed, error)
-	// RecordForYouServed remembers a served batch and prunes entries older
-	// than the retention window.
-	RecordForYouServed(ctx context.Context, userID, sessionID int64, keys []domain.FeedPostKey, now int) error
+	// ListForYouServed returns the posts served to one device (the account's
+	// permanent auth key; 0 when unknown) since the given date, newest first.
+	ListForYouServed(ctx context.Context, userID, authKeyID int64, since int) ([]domain.ForYouServed, error)
+	// RecordForYouServed remembers a batch served to one device and prunes
+	// the account's entries (every device) older than the retention window.
+	RecordForYouServed(ctx context.Context, userID, authKeyID, sessionID int64, keys []domain.FeedPostKey, now int) error
 }

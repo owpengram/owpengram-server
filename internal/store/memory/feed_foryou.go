@@ -13,11 +13,13 @@ type feedPostFeedbackKey struct {
 	key    domain.FeedPostKey
 }
 
+// forYouState keeps the For You state; served is keyed by user id, then by
+// permanent auth key id (device).
 type forYouState struct {
 	interests   map[int64][]int
 	feedback    map[feedPostFeedbackKey]domain.FeedFeedbackKind
 	affinity    map[int64]map[int64]domain.FeedChannelAffinity
-	served      map[int64]map[domain.FeedPostKey]domain.ForYouServed
+	served      map[int64]map[int64]map[domain.FeedPostKey]domain.ForYouServed
 	initialized bool
 }
 
@@ -27,7 +29,7 @@ func (s *FeedStore) forYouLocked() *forYouState {
 			interests:   make(map[int64][]int),
 			feedback:    make(map[feedPostFeedbackKey]domain.FeedFeedbackKind),
 			affinity:    make(map[int64]map[int64]domain.FeedChannelAffinity),
-			served:      make(map[int64]map[domain.FeedPostKey]domain.ForYouServed),
+			served:      make(map[int64]map[int64]map[domain.FeedPostKey]domain.ForYouServed),
 			initialized: true,
 		}
 	}
@@ -233,11 +235,11 @@ func (s *FeedStore) AddFeedChannelAffinity(_ context.Context, userID int64, delt
 	return nil
 }
 
-func (s *FeedStore) ListForYouServed(_ context.Context, userID int64, since int) ([]domain.ForYouServed, error) {
+func (s *FeedStore) ListForYouServed(_ context.Context, userID, authKeyID int64, since int) ([]domain.ForYouServed, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var out []domain.ForYouServed
-	for _, item := range s.forYouLocked().served[userID] {
+	for _, item := range s.forYouLocked().served[userID][authKeyID] {
 		if item.ServedAt >= since {
 			out = append(out, item)
 		}
@@ -251,19 +253,33 @@ func (s *FeedStore) ListForYouServed(_ context.Context, userID int64, since int)
 	return out, nil
 }
 
-func (s *FeedStore) RecordForYouServed(_ context.Context, userID, sessionID int64, keys []domain.FeedPostKey, now int) error {
+func (s *FeedStore) RecordForYouServed(_ context.Context, userID, authKeyID, sessionID int64, keys []domain.FeedPostKey, now int) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	state := s.forYouLocked()
-	served := state.served[userID]
+	devices := state.served[userID]
+	if devices == nil {
+		devices = make(map[int64]map[domain.FeedPostKey]domain.ForYouServed)
+		state.served[userID] = devices
+	}
+	// Pruned per account (every device), like the Postgres store.
+	for device, served := range devices {
+		for key, item := range served {
+			if item.ServedAt < now-domain.ForYouServedRetentionSeconds {
+				delete(served, key)
+			}
+		}
+		if len(served) == 0 {
+			delete(devices, device)
+		}
+	}
+	if len(keys) == 0 {
+		return nil
+	}
+	served := devices[authKeyID]
 	if served == nil {
 		served = make(map[domain.FeedPostKey]domain.ForYouServed)
-		state.served[userID] = served
-	}
-	for key, item := range served {
-		if item.ServedAt < now-domain.ForYouServedRetentionSeconds {
-			delete(served, key)
-		}
+		devices[authKeyID] = served
 	}
 	for _, key := range keys {
 		served[key] = domain.ForYouServed{Key: key, SessionID: sessionID, ServedAt: now}

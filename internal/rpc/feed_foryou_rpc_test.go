@@ -124,6 +124,86 @@ func TestForYouRecommendsPublicPostsWithoutRepeatsInSession(t *testing.T) {
 	}
 }
 
+// forYouOn asks for a batch from one device of the viewer: the business
+// (permanent) auth key id names the device.
+func (e *feedTestEnv) forYouOn(authKey byte, req *tg.FeedGetForYouRequest) *tg.FeedForYouFeed {
+	e.t.Helper()
+	ctx := WithAuthKeyID(e.as(e.viewer.ID), [8]byte{authKey, 0xf0})
+	out, err := e.r.onFeedGetForYou(ctx, req)
+	if err != nil {
+		e.t.Fatalf("getForYou on device %d: %v", authKey, err)
+	}
+	return out
+}
+
+func TestForYouSessionIsPerDevice(t *testing.T) {
+	e := newFeedTestEnv(t)
+	a := e.channel("Daily Tech", "daily_tech")
+	b := e.channel("Cooking", "cooking_feed")
+	c := e.channel("Sports", "sports_feed")
+	for i := 0; i < 2; i++ {
+		e.post(a, "tech post with enough words in it", forYouTestNow-3600*(i+1))
+		e.post(b, "a recipe with enough words in it", forYouTestNow-1800*(i+1))
+		e.post(c, "match report with enough words", forYouTestNow-2400*(i+1))
+	}
+	const phone, tablet = 1, 2
+	limit := 4
+
+	phoneFirst, phonePicker := forYouKeys(t, e.forYouOn(phone, &tg.FeedGetForYouRequest{Limit: limit}))
+	if len(phoneFirst) != limit || !phonePicker {
+		t.Fatalf("phone first batch = %v picker=%v, want %d posts and the picker", phoneFirst, phonePicker, limit)
+	}
+	// The second device starts its own session: the full top batch (the
+	// phone's posts are not "already served" here) and its own picker. With
+	// an account-wide session it would only get the 2 posts the phone has
+	// not seen.
+	tabletFirst, tabletPicker := forYouKeys(t, e.forYouOn(tablet, &tg.FeedGetForYouRequest{Limit: limit}))
+	if len(tabletFirst) != limit || !tabletPicker {
+		t.Fatalf("tablet first batch = %v picker=%v, want %d posts and the picker", tabletFirst, tabletPicker, limit)
+	}
+	// Each device scrolls its own session through every post exactly once.
+	total := 6
+	for _, device := range []byte{phone, tablet} {
+		seen := map[domain.FeedPostKey]bool{}
+		first := phoneFirst
+		if device == tablet {
+			first = tabletFirst
+		}
+		for _, k := range first {
+			seen[k] = true
+		}
+		for i := 0; i < 5; i++ {
+			keys, picker := forYouKeys(t, e.forYouOn(device, &tg.FeedGetForYouRequest{Limit: limit}))
+			if picker {
+				t.Fatalf("device %d: picker repeated inside its session", device)
+			}
+			if len(keys) == 0 {
+				break
+			}
+			for _, k := range keys {
+				if seen[k] {
+					t.Fatalf("device %d: post %v repeated in its session", device, k)
+				}
+				seen[k] = true
+			}
+		}
+		if len(seen) != total {
+			t.Fatalf("device %d session served %d posts, want %d", device, len(seen), total)
+		}
+	}
+
+	served := func(device byte) int {
+		items, err := e.feed.ListForYouServed(e.ctx, e.viewer.ID, businessAuthKeyInt64([8]byte{device, 0xf0}), 0)
+		if err != nil {
+			t.Fatalf("ListForYouServed(%d): %v", device, err)
+		}
+		return len(items)
+	}
+	if served(phone) != total || served(tablet) != total {
+		t.Fatalf("served per device = %d/%d, want %d each", served(phone), served(tablet), total)
+	}
+}
+
 func TestForYouSessionEndsWhenIdle(t *testing.T) {
 	e := newFeedTestEnv(t)
 	ch := e.channel("News", "news_feed")
@@ -235,7 +315,7 @@ func TestForYouSearchDoesNotTouchTheSession(t *testing.T) {
 	if picker || len(keys) != 1 || keys[0].MsgID != match {
 		t.Fatalf("search = %v picker=%v", keys, picker)
 	}
-	if served, _ := e.feed.ListForYouServed(e.ctx, e.viewer.ID, 0); len(served) != 0 {
+	if served, _ := e.feed.ListForYouServed(e.ctx, e.viewer.ID, 0, 0); len(served) != 0 {
 		t.Fatalf("search recorded served posts: %v", served)
 	}
 }

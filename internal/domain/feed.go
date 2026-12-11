@@ -219,7 +219,10 @@ type ForYouPick struct {
 	GroupedID int64
 }
 
-// ForYouServed is a post already sent by feed.getForYou.
+// ForYouServed is a post already sent by feed.getForYou. The served log and
+// the scroll session are kept per device (the account's permanent auth key),
+// so two devices of one account each get their own For You feed; interests,
+// feedback and channel affinity stay per account.
 type ForYouServed struct {
 	Key       FeedPostKey
 	SessionID int64
