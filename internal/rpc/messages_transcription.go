@@ -2,16 +2,20 @@ package rpc
 
 import (
 	"context"
+	"errors"
 
 	"github.com/owpengram/owpengram-td/tg"
 
 	"telesrv/internal/domain"
 )
 
-// onMessagesTranscribeAudio is the entry point for messages.transcribeAudio. A cache hit returns
-// the text directly; otherwise it registers/reuses a pending background ASR task and pushes
-// updateTranscribedAudio via PushTranscribedAudioUpdate on completion (matching official behavior:
-// the client waits for the update using the Pending flag to get the final text).
+// onMessagesTranscribeAudio is the entry point for messages.transcribeAudio (voice notes and
+// round videos). A cache hit returns the text directly; otherwise it registers/reuses a background
+// ASR task, waits briefly (TELESRV_ASR_SYNC_WAIT) so a short message is answered with its text at
+// once, and otherwise answers pending=true and pushes updateTranscribedAudio via
+// PushTranscribedAudioUpdate on completion (the official flow: the client waits for the update).
+// No Premium check: the server grants transcription to every account; the clients' own Premium
+// gating is satisfied by the server's default Premium grant.
 func (r *Router) onMessagesTranscribeAudio(
 	ctx context.Context,
 	req *tg.MessagesTranscribeAudioRequest,
@@ -33,7 +37,7 @@ func (r *Router) onMessagesTranscribeAudio(
 	}
 	res, err := r.deps.Transcriptions.Transcribe(ctx, userID, peer, req.MsgID, document)
 	if err != nil {
-		return nil, tgerr400("TRANSCRIPTION_FAILED")
+		return nil, transcriptionErr(err)
 	}
 	return &tg.MessagesTranscribedAudio{
 		Pending:         res.Pending,
@@ -85,18 +89,28 @@ func (r *Router) voiceMessageDocument(
 	return domain.Document{}, false
 }
 
+// voiceDocumentOf accepts what the clients offer to transcribe: voice notes and round videos.
 func voiceDocumentOf(id int, media *domain.MessageMedia, msgID int) (domain.Document, bool) {
 	if id != msgID || media == nil ||
 		media.Kind != domain.MessageMediaKindDocument ||
-		!media.Voice || media.Document == nil ||
+		!(media.Voice || media.Round) || media.Document == nil ||
 		media.Document.ID == 0 {
 		return domain.Document{}, false
 	}
 	return *media.Document, true
 }
 
+// transcriptionErr maps a transcription service error to the official rpc_error.
+func transcriptionErr(err error) error {
+	if errors.Is(err, domain.ErrVoiceTooLong) {
+		return tgerr400("MSG_VOICE_TOO_LONG")
+	}
+	return tgerr400("TRANSCRIPTION_FAILED")
+}
+
 // PushTranscribedAudioUpdate pushes the completed transcription final text to the requester's
-// online sessions. Called by the transcription.Service completion callback (background ctx, no
+// online sessions; an empty text completes a failed job (the clients show "could not
+// transcribe"). Called by the transcription.Service completion callback (background ctx, no
 // session affiliation).
 func (r *Router) PushTranscribedAudioUpdate(ctx context.Context,
 	userID int64,

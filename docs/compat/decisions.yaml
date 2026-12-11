@@ -404,9 +404,11 @@
 - match: channels.editChannelNews
   note: Move a public broadcast channel between the chat list and News (news-only subscription, channel.in_news).
 - match: messages.getTranscriptionModels
-  status: planned
-  priority: P1
-  note: Dictation (tdesktop 7.5) asks for the speech models list.
+  note: On-device speech models list; always empty (no hosted models), which stops the clients' retries. Voice is transcribed server-side.
+- match: messages.transcribeAudio
+  note: Self-hosted whisper.cpp (TELESRV_ASR_URL, deploy/whisper/); voice notes and round videos, cached per document.
+- match: messages.rateTranscribedAudio
+  note: Acknowledged only; nothing trains on the votes.
 - match: messages.getVoipModels
   status: planned
   priority: P3

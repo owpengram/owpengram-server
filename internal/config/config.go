@@ -710,8 +710,25 @@ type Config struct {
 	// ASRURL/ASRTimeout point at a speech-to-text HTTP backend that speaks
 	// whisper.cpp server's POST /inference (multipart "file" -> {"text"}).
 	// Empty = voice transcription unavailable (TRANSCRIPTION_FAILED).
+	// ASRTimeout bounds one job end to end (queue + ffmpeg + whisper).
 	ASRURL     string
 	ASRTimeout time.Duration
+	// ASRLanguage is whisper's "language" field; "auto" detects it.
+	ASRLanguage string
+	// ASRFFmpeg converts voice notes (OGG/Opus) and round videos to 16 kHz
+	// WAV before ASR; empty sends the stored file as is (whisper-server
+	// --convert). A missing binary falls back to that with a warning.
+	ASRFFmpeg string
+	// ASRMaxDuration: longer voice/round messages get MSG_VOICE_TOO_LONG.
+	ASRMaxDuration time.Duration
+	// ASRConcurrency is how many requests go to the backend at once (one
+	// whisper-server decodes one at a time); ASRMaxQueue bounds the distinct
+	// messages queued or running before new ones fail fast.
+	ASRConcurrency int
+	ASRMaxQueue    int
+	// ASRSyncWait: how long messages.transcribeAudio waits for the result
+	// before answering pending (then updateTranscribedAudio). 0 = never waits.
+	ASRSyncWait time.Duration
 
 	// DefaultStickerSetID 是新注册账号自动安装的默认贴纸集 id；<=0 关闭（默认关闭）。
 	// 曾经默认指向 UtyaDuck（Telegram 版权素材），迁移 20260721202007 backfill 过存量账号；
@@ -1393,6 +1410,12 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		AutoSubscribeChannels:       autoSubscribeChannels,
 		ASRURL:                      strings.TrimSpace(envOr("TELESRV_ASR_URL", "")),
 		ASRTimeout:                  envDurationOr("TELESRV_ASR_TIMEOUT", 120*time.Second),
+		ASRLanguage:                 strings.TrimSpace(envOr("TELESRV_ASR_LANGUAGE", "auto")),
+		ASRFFmpeg:                   strings.TrimSpace(envOr("TELESRV_ASR_FFMPEG", "ffmpeg")),
+		ASRMaxDuration:              envDurationOr("TELESRV_ASR_MAX_DURATION", 5*time.Minute),
+		ASRConcurrency:              envIntOr("TELESRV_ASR_CONCURRENCY", 1),
+		ASRMaxQueue:                 envIntOr("TELESRV_ASR_MAX_QUEUE", 16),
+		ASRSyncWait:                 envDurationOr("TELESRV_ASR_SYNC_WAIT", 8*time.Second),
 		DefaultStickerSetID:         envInt64Or("TELESRV_DEFAULT_STICKER_SET_ID", 0),
 		PasskeyRPID:                 envOr("TELESRV_PASSKEY_RP_ID", "owpengram.org"),
 		PasskeyAllowedOrigins:       envListOr("TELESRV_PASSKEY_ALLOWED_ORIGINS", nil),
@@ -2723,6 +2746,19 @@ func validateASRConfig(cfg Config) error {
 	}
 	if cfg.ASRTimeout <= 0 {
 		return fmt.Errorf("TELESRV_ASR_TIMEOUT must be positive")
+	}
+	if cfg.ASRMaxDuration < 0 {
+		return fmt.Errorf("TELESRV_ASR_MAX_DURATION must not be negative")
+	}
+	if cfg.ASRConcurrency <= 0 || cfg.ASRConcurrency > 64 {
+		return fmt.Errorf("TELESRV_ASR_CONCURRENCY must be between 1 and 64")
+	}
+	if cfg.ASRMaxQueue <= 0 || cfg.ASRMaxQueue > 1024 {
+		return fmt.Errorf("TELESRV_ASR_MAX_QUEUE must be between 1 and 1024")
+	}
+	// The wait holds an RPC worker; keep it well inside the MTProto RPC timeout.
+	if cfg.ASRSyncWait < 0 || cfg.ASRSyncWait > 20*time.Second {
+		return fmt.Errorf("TELESRV_ASR_SYNC_WAIT must be between 0 and 20s")
 	}
 	u, err := url.Parse(cfg.ASRURL)
 	if err != nil || u.Host == "" || u.User != nil || (u.Scheme != "http" && u.Scheme != "https") {

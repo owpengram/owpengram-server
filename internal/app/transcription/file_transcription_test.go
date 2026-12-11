@@ -19,7 +19,7 @@ func TestTranscribeFileFailedIsTerminal(t *testing.T) {
 	store.rows[7] = domain.MessageTranscription{
 		DocumentID: 7, TranscriptionID: 3, Status: domain.TranscriptionStatusFailed,
 	}
-	svc := NewService(store, nil, "http://asr.invalid", time.Second, zaptest.NewLogger(t))
+	svc := newTestService(store, nil, "http://asr.invalid", time.Second, zaptest.NewLogger(t))
 
 	if _, err := svc.TranscribeFile(ctx, 42, domain.Document{ID: 7}); !errors.Is(err, ErrTranscriptionFailed) {
 		t.Fatalf("TranscribeFile on failed row = %v, want ErrTranscriptionFailed", err)

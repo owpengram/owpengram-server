@@ -13,7 +13,7 @@ Every TL method the server's protocol library knows for Layers 225–237, and wh
 | ❌ missing | no handler: the client gets `METHOD_NOT_FOUND`-style failure |
 | ⚪ not planned | missing or stubbed on purpose, see the note (docs/compat/decisions.yaml) |
 
-**Total: 916 methods** — ✅ works 681 · 🔵 static 35 · 🟡 partial 8 · 🟠 stub 0 · ❌ missing 104 · ⚪ not planned 88 · served 87%
+**Total: 916 methods** — ✅ works 683 · 🔵 static 35 · 🟡 partial 8 · 🟠 stub 0 · ❌ missing 102 · ⚪ not planned 88 · served 87%
 
 ## By namespace
 
@@ -34,7 +34,7 @@ Every TL method the server's protocol library knows for Layers 225–237, and wh
 | [fragment](#fragment) | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 100% |
 | [help](#help) | 25 | 7 | 8 | 0 | 0 | 5 | 5 | 75% |
 | [langpack](#langpack) | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 100% |
-| [messages](#messages) | 274 | 238 | 6 | 3 | 0 | 24 | 3 | 91% |
+| [messages](#messages) | 274 | 240 | 6 | 3 | 0 | 22 | 3 | 91% |
 | [payments](#payments) | 86 | 38 | 2 | 4 | 0 | 27 | 15 | 61% |
 | [phone](#phone) | 43 | 32 | 3 | 1 | 0 | 7 | 0 | 83% |
 | [photos](#photos) | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 100% |
@@ -64,7 +64,6 @@ Methods clients can call that the server does not fully serve, highest priority 
 | P1 | `bots.getProfileWidgetPublicData` | ❌ missing | 235+ | HTML bot profile pages (tdesktop 7.5). |
 | P1 | `bots.getProfileWidgetQueryAnswer` | ❌ missing | 235+ | HTML bot profile pages: widget queries. |
 | P1 | `contacts.getTopPeers` | 🔵 static | all | Static empty answer; frequent contacts and the share sheet stay empty. |
-| P1 | `messages.getTranscriptionModels` | ❌ missing | 234+ | Dictation (tdesktop 7.5) asks for the speech models list. |
 | P1 | `messages.readFeaturedStickers` | ❌ missing | all | Sent whenever the sticker panel's trending section is seen. |
 | P1 | `messages.reportNotSpam` | ❌ missing | 235+ | Spam flag on dialogs/peerSettings: "not spam" button. |
 | P1 | `messages.toggleNoForwards` | 🟡 partial | all | "Restrict saving content" switch in groups and channels. |
@@ -142,7 +141,6 @@ Methods clients can call that the server does not fully serve, highest priority 
 | — | `messages.getEmojiURL` | ❌ missing | all |  |
 | — | `messages.getPersonalChannelHistory` | ❌ missing | 226+ |  |
 | — | `messages.getShareThemeBackdrops` | ❌ missing | 232+ |  |
-| — | `messages.rateTranscribedAudio` | ❌ missing | all |  |
 | — | `messages.requestChatJoinWebView` | ❌ missing | 228+ |  |
 | — | `messages.setBotGuestChatResult` | ❌ missing | all |  |
 | — | `messages.setShareTheme` | ❌ missing | 232+ |  |
@@ -795,7 +793,7 @@ Methods clients can call that the server does not fully serve, highest priority 
 | `messages.getSuggestedDialogFilters` | 🔵 static | all | — |  |
 | `messages.getTopReactions` | ✅ works | all | `onMessagesGetTopReactions` |  |
 | `messages.getTranscriptionLangs` | ✅ works | 233+ | `onMessagesGetTranscriptionLangs` |  |
-| `messages.getTranscriptionModels` | ❌ missing | 234+ | — | Dictation (tdesktop 7.5) asks for the speech models list. |
+| `messages.getTranscriptionModels` | ✅ works | 234+ | `onMessagesGetTranscriptionModels` | On-device speech models list; always empty (no hosted models), which stops the clients' retries. Voice is transcribed server-side. |
 | `messages.getUnreadMentions` | ✅ works | all | `onMessagesGetUnreadMentions` |  |
 | `messages.getUnreadPollVotes` | ✅ works | all | `onMessagesGetUnreadPollVotes` |  |
 | `messages.getUnreadReactions` | ✅ works | all | `onMessagesGetUnreadReactions` |  |
@@ -813,7 +811,7 @@ Methods clients can call that the server does not fully serve, highest priority 
 | `messages.markDialogUnread` | ✅ works | all | `onMessagesMarkDialogUnread` |  |
 | `messages.migrateChat` | ✅ works | all | `onMessagesMigrateChat` |  |
 | `messages.prolongWebView` | ✅ works | all | `onMessagesProlongWebView` |  |
-| `messages.rateTranscribedAudio` | ❌ missing | all | — |  |
+| `messages.rateTranscribedAudio` | ✅ works | all | `onMessagesRateTranscribedAudio` | Acknowledged only; nothing trains on the votes. |
 | `messages.readDiscussion` | ✅ works | all | `onMessagesReadDiscussion` |  |
 | `messages.readEncryptedHistory` | ✅ works | all | `onMessagesReadEncryptedHistory` |  |
 | `messages.readFeaturedStickers` | ❌ missing | all | — | Sent whenever the sticker panel's trending section is seen. |
@@ -905,7 +903,7 @@ Methods clients can call that the server does not fully serve, highest priority 
 | `messages.toggleStickerSets` | ✅ works | all | `onMessagesToggleStickerSets` |  |
 | `messages.toggleSuggestedPostApproval` | 🟡 partial | all | `onMessagesToggleSuggestedPostApproval` |  |
 | `messages.toggleTodoCompleted` | ✅ works | all | `onMessagesToggleTodoCompleted` |  |
-| `messages.transcribeAudio` | ✅ works | all | `onMessagesTranscribeAudio` |  |
+| `messages.transcribeAudio` | ✅ works | all | `onMessagesTranscribeAudio` | Self-hosted whisper.cpp (TELESRV_ASR_URL, deploy/whisper/); voice notes and round videos, cached per document. |
 | `messages.transcribeAudioFile` | ✅ works | 233+ | `onMessagesTranscribeAudioFile` |  |
 | `messages.translateRichMessage` | ❌ missing | 228+ | — | Needs the translation backend. |
 | `messages.translateText` | ✅ works | all | `onMessagesTranslateText` |  |

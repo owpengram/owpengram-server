@@ -485,6 +485,23 @@ For each name in `TELESRV_AI_PROVIDERS`, telesrv uppercases it, converts non-alp
 
 The following fallback keys are accepted from the **process environment only**. The env file rejects them because they do not start with `TELESRV_`: `OPENAI_API_KEY`, `GEMINI_API_KEY`, and `ANTHROPIC_API_KEY`. A provider-specific `TELESRV_AI_<NAME>_API_KEY` takes precedence.
 
+### 7.1 Voice transcription (speech-to-text)
+
+`messages.transcribeAudio` (voice notes and round videos) and `messages.transcribeAudioFile` run on a self-hosted [whisper.cpp](https://github.com/ggml-org/whisper.cpp) `whisper-server`; `deploy/whisper/` builds, downloads a pinned model for, and runs one on `127.0.0.1:8178` under pm2. Results are cached per document, so a repeated tap or another viewer of the same message never re-runs ASR. No Premium check is made by the server.
+
+| Setting | Type / code default | Description and constraints |
+|---|---|---|
+| `TELESRV_ASR_URL` | URL / empty | whisper-server base URL (`POST <url>/inference`). Empty disables transcription: clients get `TRANSCRIPTION_FAILED`. Must be an absolute http(s) URL without userinfo. |
+| `TELESRV_ASR_TIMEOUT` | duration / `2m` | One job end to end: waiting for an ASR slot, ffmpeg and whisper. |
+| `TELESRV_ASR_LANGUAGE` | string / `auto` | whisper's `language` field; `auto` detects it per message. |
+| `TELESRV_ASR_FFMPEG` | path / `ffmpeg` | Decodes OGG/Opus voice notes and MP4 round videos to 16 kHz mono WAV (whisper.cpp cannot read Opus). Only local files and the ogg/mov/mp3/wav/flac/matroska/aac demuxers are allowed. Empty, or a binary not on `PATH` (logged at startup), sends the stored file unconverted, which only works with `whisper-server --convert`. |
+| `TELESRV_ASR_MAX_DURATION` | duration / `5m` | Longer messages are refused with `MSG_VOICE_TOO_LONG`; ffmpeg also stops decoding there. `0` = no limit. |
+| `TELESRV_ASR_CONCURRENCY` | int / `1` | Requests sent to whisper at once (1–64). One whisper-server decodes one request at a time. |
+| `TELESRV_ASR_MAX_QUEUE` | int / `16` | Distinct messages queued or running (1–1024); beyond it a request fails at once with `TRANSCRIPTION_FAILED`. |
+| `TELESRV_ASR_SYNC_WAIT` | duration / `8s` | How long `messages.transcribeAudio` waits for the text before answering `pending`; the text then arrives as `updateTranscribedAudio` (an empty text if the job failed). `0`–`20s`. |
+
+`messages.getTranscriptionModels` (on-device speech models, Layer 234+) always answers an empty list: the server hosts no on-device models.
+
 ## 8. Read-model and auth-key caches
 
 | Setting | Type / code default | Description and constraints |

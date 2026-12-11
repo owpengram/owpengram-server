@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest"
 
 	"telesrv/internal/domain"
@@ -107,6 +108,16 @@ func (f *fakeFileSource) GetFile(_ context.Context, req domain.FileDownloadReque
 	return domain.FileChunk{Bytes: f.data, Total: f.total}, true, nil
 }
 
+// testMaxQueue is the queue bound the job-limit test runs with; jobs past
+// the first wait for the single ASR slot (Concurrency 1).
+const testMaxQueue = 4
+
+// newTestService builds a service that always answers pending at once (no
+// SyncWait) and sends files unconverted (no ffmpeg), as the original tests expect.
+func newTestService(st *fakeTranscriptionStore, files FileSource, url string, timeout time.Duration, log *zap.Logger) *Service {
+	return NewService(st, files, Options{URL: url, Timeout: timeout}, log)
+}
+
 func newASRServer(t *testing.T, status int, body string, hits *atomic.Int32) *httptest.Server {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -154,7 +165,7 @@ func TestTranscribeStartsJobAndPushesResult(t *testing.T) {
 		msg  int
 		text string
 	}
-	svc := NewService(store, &fakeFileSource{data: []byte("ogg"), total: 3}, server.URL, 5*time.Second, zaptest.NewLogger(t))
+	svc := newTestService(store, &fakeFileSource{data: []byte("ogg"), total: 3}, server.URL, 5*time.Second, zaptest.NewLogger(t))
 	svc.SetCompletionHandler(func(_ context.Context, userID int64, _ domain.Peer, msgID int, _ int64, text string) {
 		pushed.mu.Lock()
 		defer pushed.mu.Unlock()
@@ -193,7 +204,7 @@ func TestTranscribeStartsJobAndPushesResult(t *testing.T) {
 }
 
 func TestTranscribeWithoutBackendIsUnavailable(t *testing.T) {
-	svc := NewService(newFakeTranscriptionStore(), &fakeFileSource{}, "", time.Second, zaptest.NewLogger(t))
+	svc := newTestService(newFakeTranscriptionStore(), &fakeFileSource{}, "", time.Second, zaptest.NewLogger(t))
 	if _, err := svc.Transcribe(context.Background(), 1001, domain.Peer{Type: domain.PeerTypeUser, ID: 1002}, 7, domain.Document{ID: 1}); err != ErrUnavailable {
 		t.Fatalf("err = %v, want ErrUnavailable", err)
 	}
@@ -206,7 +217,7 @@ func TestTranscribeServesCachedDoneWithoutASR(t *testing.T) {
 	}
 	var hits atomic.Int32
 	server := newASRServer(t, http.StatusOK, `{"text":"should not be called"}`, &hits)
-	svc := NewService(store, &fakeFileSource{data: []byte("x"), total: 1}, server.URL, 5*time.Second, zaptest.NewLogger(t))
+	svc := newTestService(store, &fakeFileSource{data: []byte("x"), total: 1}, server.URL, 5*time.Second, zaptest.NewLogger(t))
 	got, err := svc.Transcribe(context.Background(), 1001, domain.Peer{Type: domain.PeerTypeUser, ID: 1002}, 7, domain.Document{ID: 9})
 	if err != nil {
 		t.Fatalf("transcribe: %v", err)
@@ -226,7 +237,7 @@ func TestTranscribeRetriesFailedRow(t *testing.T) {
 	}
 	var hits atomic.Int32
 	server := newASRServer(t, http.StatusOK, `{"text":"recovered"}`, &hits)
-	svc := NewService(store, &fakeFileSource{data: []byte("ogg"), total: 3}, server.URL, 5*time.Second, zaptest.NewLogger(t))
+	svc := newTestService(store, &fakeFileSource{data: []byte("ogg"), total: 3}, server.URL, 5*time.Second, zaptest.NewLogger(t))
 	got, err := svc.Transcribe(context.Background(), 1001, domain.Peer{Type: domain.PeerTypeUser, ID: 1002}, 7, domain.Document{ID: 11})
 	if err != nil {
 		t.Fatalf("transcribe: %v", err)
@@ -244,7 +255,7 @@ func TestTranscribeMarksFailedWhenASRRejects(t *testing.T) {
 	store := newFakeTranscriptionStore()
 	var hits atomic.Int32
 	server := newASRServer(t, http.StatusInternalServerError, "boom", &hits)
-	svc := NewService(store, &fakeFileSource{data: []byte("ogg"), total: 3}, server.URL, 5*time.Second, zaptest.NewLogger(t))
+	svc := newTestService(store, &fakeFileSource{data: []byte("ogg"), total: 3}, server.URL, 5*time.Second, zaptest.NewLogger(t))
 	if _, err := svc.Transcribe(context.Background(), 1001, domain.Peer{Type: domain.PeerTypeUser, ID: 1002}, 7, domain.Document{ID: 13}); err != nil {
 		t.Fatalf("transcribe: %v", err)
 	}
@@ -261,7 +272,7 @@ func TestTranscribeMarksFailedWhenASRRejects(t *testing.T) {
 
 func TestTranscribeRejectsOversizedDocument(t *testing.T) {
 	store := newFakeTranscriptionStore()
-	svc := NewService(store, &fakeFileSource{data: nil, total: maxDocumentBytes + 1}, "http://127.0.0.1:1", 5*time.Second, zaptest.NewLogger(t))
+	svc := newTestService(store, &fakeFileSource{data: nil, total: maxDocumentBytes + 1}, "http://127.0.0.1:1", 5*time.Second, zaptest.NewLogger(t))
 	if _, err := svc.Transcribe(context.Background(), 1001, domain.Peer{Type: domain.PeerTypeUser, ID: 1002}, 7, domain.Document{ID: 15}); err != nil {
 		t.Fatalf("transcribe: %v", err)
 	}
@@ -294,8 +305,8 @@ func TestTranscribeBoundsJobsAndFansOutSharedRetry(t *testing.T) {
 	}))
 	defer server.Close()
 	defer unblock()
-	svc := NewService(st, &fakeFileSource{data: []byte("ogg"), total: 3}, server.URL, 5*time.Second, zaptest.NewLogger(t))
-	completed := make(chan int64, maxTranscriptionSubscribers+maxConcurrentTranscriptions)
+	svc := NewService(st, &fakeFileSource{data: []byte("ogg"), total: 3}, Options{URL: server.URL, Timeout: 5 * time.Second, MaxQueue: testMaxQueue}, zaptest.NewLogger(t))
+	completed := make(chan int64, maxTranscriptionSubscribers+testMaxQueue)
 	svc.SetCompletionHandler(func(_ context.Context, userID int64, _ domain.Peer, _ int, _ int64, _ string) { completed <- userID })
 	peer := domain.Peer{Type: domain.PeerTypeUser, ID: 999}
 	var retryID int64
@@ -314,7 +325,7 @@ func TestTranscribeBoundsJobsAndFansOutSharedRetry(t *testing.T) {
 	if _, err := svc.Transcribe(context.Background(), 1000, peer, 1, domain.Document{ID: 1}); err != ErrUnavailable {
 		t.Fatalf("subscriber limit: %v", err)
 	}
-	for i := 2; i <= maxConcurrentTranscriptions; i++ {
+	for i := 2; i <= testMaxQueue; i++ {
 		if _, err := svc.Transcribe(context.Background(), int64(1000+i), peer, 1, domain.Document{ID: int64(i)}); err != nil {
 			t.Fatal(err)
 		}
@@ -324,7 +335,7 @@ func TestTranscribeBoundsJobsAndFansOutSharedRetry(t *testing.T) {
 	}
 	unblock()
 	seen := map[int64]bool{}
-	for i := 0; i < maxTranscriptionSubscribers+maxConcurrentTranscriptions-1; i++ {
+	for i := 0; i < maxTranscriptionSubscribers+testMaxQueue-1; i++ {
 		select {
 		case id := <-completed:
 			if seen[id] {
@@ -335,7 +346,7 @@ func TestTranscribeBoundsJobsAndFansOutSharedRetry(t *testing.T) {
 			t.Fatal("missing shared completion")
 		}
 	}
-	if hits.Load() != maxConcurrentTranscriptions {
+	if hits.Load() != testMaxQueue {
 		t.Fatalf("ASR calls=%d", hits.Load())
 	}
 	if got, err := svc.Transcribe(context.Background(), 1, peer, 1, domain.Document{ID: 1}); err != nil || got.Pending || got.TranscriptionID != retryID {

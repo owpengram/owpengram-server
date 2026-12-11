@@ -1728,8 +1728,16 @@ func run(logger *zap.Logger) error {
 	transcriptionService := transcriptionapp.NewService(
 		postgres.NewMessageTranscriptionStore(pool),
 		filesService,
-		cfg.ASRURL,
-		cfg.ASRTimeout,
+		transcriptionapp.Options{
+			URL:         cfg.ASRURL,
+			Timeout:     cfg.ASRTimeout,
+			Language:    cfg.ASRLanguage,
+			FFmpegPath:  cfg.ASRFFmpeg,
+			MaxDuration: cfg.ASRMaxDuration,
+			Concurrency: cfg.ASRConcurrency,
+			MaxQueue:    cfg.ASRMaxQueue,
+			SyncWait:    cfg.ASRSyncWait,
+		},
 		logger.Named("transcription"),
 	)
 	router := rpc.New(rpc.Config{

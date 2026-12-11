@@ -1,6 +1,14 @@
 package domain
 
-import "time"
+import (
+	"errors"
+	"time"
+)
+
+// ErrVoiceTooLong means the voice/round message is longer than the server
+// transcribes (TELESRV_ASR_MAX_DURATION); the rpc layer answers
+// MSG_VOICE_TOO_LONG, which the clients show as "too long".
+var ErrVoiceTooLong = errors.New("voice message is too long to transcribe")
 
 type TranscriptionStatus string
 
