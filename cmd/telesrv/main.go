@@ -77,6 +77,7 @@ import (
 	"telesrv/internal/identity"
 	"telesrv/internal/links"
 	"telesrv/internal/maptiles"
+	"telesrv/internal/miniapps"
 	"telesrv/internal/mtprotoedge"
 	obsmetrics "telesrv/internal/observability/metrics"
 	"telesrv/internal/otpdelivery"
@@ -366,6 +367,58 @@ func mapTilePublicURL(cfg config.Config) string {
 		PublicWebServed:      strings.TrimSpace(cfg.PublicLinkWebAddr) != "",
 		DefaultPublicBaseURL: links.DefaultPublicBaseURL,
 	})
+}
+
+// miniAppsPublicBaseURL is the https base the built-in bots' menu buttons
+// point under, or "" when they must not get one (see miniapps.PublicBaseURL).
+func miniAppsPublicBaseURL(cfg config.Config) string {
+	return miniapps.PublicBaseURL(miniapps.PublicURLInput{
+		Enabled:              cfg.BuiltinMiniAppsEnabled,
+		PublicBaseURL:        cfg.PublicBaseURL,
+		PublicWebServed:      strings.TrimSpace(cfg.PublicLinkWebAddr) != "",
+		DefaultPublicBaseURL: links.DefaultPublicBaseURL,
+	})
+}
+
+// syncBuiltinMiniApps gives @BotFather and @PremiumBot their launch-data
+// signing secret and points their menu buttons at their mini apps -- or,
+// when the mini apps are off or the server has no public https address,
+// resets a menu button this server set before. Failures only warn: the bots
+// keep working in chat either way.
+func syncBuiltinMiniApps(ctx context.Context, cfg config.Config, bots *botsapp.Service, logger *zap.Logger) {
+	base := miniAppsPublicBaseURL(cfg)
+	targets := []struct {
+		botID int64
+		url   string
+	}{
+		{domain.BotFatherUserID, miniapps.BotFatherURL(base)},
+		{domain.PremiumBotUserID, miniapps.PremiumURL(base)},
+	}
+	for _, t := range targets {
+		if cfg.BuiltinMiniAppsEnabled {
+			if created, err := bots.EnsureBuiltinWebAppSecret(ctx, t.botID); err != nil {
+				logger.Warn("built-in mini app: ensure signing secret", zap.Int64("bot", t.botID), zap.Error(err))
+				continue
+			} else if created {
+				logger.Info("built-in mini app: signing secret created", zap.Int64("bot", t.botID))
+			}
+		}
+		text := ""
+		if t.url != "" {
+			text = miniapps.MenuButtonText
+		}
+		changed, err := bots.SyncBuiltinMenuButton(ctx, t.botID, text, t.url, miniapps.PathPrefix)
+		if err != nil {
+			logger.Warn("built-in mini app: sync menu button", zap.Int64("bot", t.botID), zap.Error(err))
+			continue
+		}
+		if changed {
+			logger.Info("built-in mini app: menu button updated", zap.Int64("bot", t.botID), zap.String("url", t.url))
+		}
+	}
+	if cfg.BuiltinMiniAppsEnabled && base == "" {
+		logger.Warn("built-in mini apps served, but no menu button set: TELESRV_PUBLIC_BASE_URL must be an https address served via TELESRV_PUBLIC_LINK_WEB_ADDR")
+	}
 }
 
 // mapTileSourceGetter keeps a nil *maptiles.Source from becoming a non-nil
@@ -1425,6 +1478,7 @@ func run(logger *zap.Logger) error {
 			logger.Warn("sync bot branding", zap.Int64("bot", botID), zap.Error(err))
 		}
 	}
+	syncBuiltinMiniApps(ctx, cfg, botsService, logger.Named("miniapps"))
 	groupCallStore := postgres.NewGroupCallStore(pool)
 	groupCallsService := groupcallsapp.NewService(groupCallStore, groupcallsapp.WithPublicBaseURL(cfg.PublicBaseURL))
 	// 群通话媒体面：内嵌 pion SFU（M1+）。SFU 的 liveness reporter 把媒体面存活
@@ -2133,6 +2187,20 @@ func run(logger *zap.Logger) error {
 	}, adminService, logger.Named("adminapi")); err != nil {
 		return fmt.Errorf("start admin api: %w", err)
 	}
+	miniAppsHandler, err := miniapps.NewHandler(miniapps.Config{
+		Enabled:        cfg.BuiltinMiniAppsEnabled,
+		BotFather:      botsService,
+		Premium:        botsService,
+		Users:          botsService,
+		Tokens:         botsService,
+		FrameAncestors: miniapps.FrameAncestors(append([]string{cfg.PublicWebBaseURL}, cfg.WebSocketAllowedOrigins...)...),
+		BotAPIURL:      cfg.BotAPIPublicURL,
+		PublicBaseURL:  cfg.PublicBaseURL,
+		Logger:         logger.Named("miniapps"),
+	})
+	if err != nil {
+		return fmt.Errorf("mini apps: %w", err)
+	}
 	if _, err := web.Start(ctx, web.Config{
 		Addr:              cfg.PublicLinkWebAddr,
 		PublicBaseURL:     cfg.PublicBaseURL,
@@ -2149,6 +2217,7 @@ func run(logger *zap.Logger) error {
 		ModerationAppeals: moderationService,
 		TelegramLogin:     telegramLoginHTTPHandler,
 		MapTiles:          mapTileHandler,
+		MiniApps:          miniAppsHandler,
 		Identity:          identityStore,
 		AdvertiseHost:     cfg.AdvertiseIP,
 		ServerPort:        port,
@@ -2171,6 +2240,7 @@ func run(logger *zap.Logger) error {
 		WebSocketAllowedOrigins:       cfg.WebSocketAllowedOrigins,
 		WebClient:                     embeddedWebClient(cfg, logger),
 		MapTiles:                      mapTileHandler,
+		MiniApps:                      miniAppsHandler,
 		MaxConnections:                cfg.MTProtoMaxConnections,
 		MaxConnectionsPerIP:           cfg.MTProtoMaxConnectionsPerIP,
 		MaxConcurrentHandshakes:       cfg.MTProtoMaxConcurrentHandshakes,

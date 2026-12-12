@@ -349,6 +349,12 @@ type Config struct {
 	// (internal/maptiles) and lets geo previews use them when there is no
 	// Mapbox token. Off: the route answers 404 and previews stay placeholders.
 	MapTilesEnabled bool
+	// BuiltinMiniAppsEnabled serves the @BotFather and @PremiumBot Mini Apps
+	// at /miniapps/... (internal/miniapps) and points those bots' menu
+	// buttons at them, when TELESRV_PUBLIC_BASE_URL is a real https address
+	// served by the public link Web listener. Off: the routes answer 404 and
+	// a menu button set earlier is reset.
+	BuiltinMiniAppsEnabled bool
 	// MapTileUpstream is the tile URL template fetched on a cache miss.
 	MapTileUpstream string
 	// MapTileCacheDays is how long a cached tile is served before it is
@@ -1331,6 +1337,7 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		MapboxToken:                       envOr("TELESRV_MAPBOX_TOKEN", ""),
 		MapTileCacheDir:                   strings.TrimSpace(envOr("TELESRV_MAPTILE_CACHE_DIR", "data/maptiles")),
 		MapTilesEnabled:                   envBoolOr("TELESRV_MAP_TILES_ENABLED", true),
+		BuiltinMiniAppsEnabled:            envBoolOr("TELESRV_BUILTIN_MINIAPPS_ENABLED", true),
 		MapTileUpstream:                   strings.TrimSpace(envOr("TELESRV_MAP_TILE_UPSTREAM", maptiles.DefaultUpstream)),
 		MapTileCacheDays:                  envIntOr("TELESRV_MAP_TILE_CACHE_DAYS", 30),
 		MapTileCacheMaxMB:                 envIntOr("TELESRV_MAP_TILE_CACHE_MAX_MB", 2048),

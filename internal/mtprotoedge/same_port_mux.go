@@ -330,6 +330,21 @@ func mapTilesRouteHandler(next, tiles http.Handler) http.Handler {
 	})
 }
 
+// miniAppsRouteHandler sends /miniapps and /miniapps/... to miniApps and
+// everything else to next. With no mini apps handler it is just next.
+func miniAppsRouteHandler(next, miniApps http.Handler) http.Handler {
+	if miniApps == nil {
+		return next
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/miniapps" || strings.HasPrefix(r.URL.Path, "/miniapps/") {
+			miniApps.ServeHTTP(w, r)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 func websocketOriginSet(origins []string) map[string]struct{} {
 	out := make(map[string]struct{}, len(origins))
 	for _, origin := range origins {

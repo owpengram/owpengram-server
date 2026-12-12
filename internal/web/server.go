@@ -52,6 +52,12 @@ type Config struct {
 	// app config advertises it under PublicBaseURL, which the reverse proxy
 	// forwards to this listener. Optional.
 	MapTiles http.Handler
+	// MiniApps serves /miniapps/... (internal/miniapps): the built-in bots'
+	// Mini App pages and their APIs. The menu buttons point at it under
+	// PublicBaseURL. It sets its own security headers (the pages must be
+	// embeddable by the web client), so it is routed before the public
+	// headers wrapper. Optional.
+	MiniApps http.Handler
 }
 
 type StickerSetResolver interface {
@@ -242,7 +248,22 @@ func newHandler(cfg Config, logger *zap.Logger) (http.Handler, error) {
 	}
 	mux.HandleFunc("GET /{username}", h.usernameLink)
 	mux.HandleFunc("GET /{username}/{$}", h.usernameLink)
-	return publicSecurityHeaders(mux), nil
+	return miniAppsRoute(publicSecurityHeaders(mux), cfg.MiniApps), nil
+}
+
+// miniAppsRoute sends /miniapps and /miniapps/... to miniApps and everything
+// else to next. With no mini apps handler it is just next.
+func miniAppsRoute(next, miniApps http.Handler) http.Handler {
+	if miniApps == nil {
+		return next
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/miniapps" || strings.HasPrefix(r.URL.Path, "/miniapps/") {
+			miniApps.ServeHTTP(w, r)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 type handler struct {

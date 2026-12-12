@@ -1287,7 +1287,9 @@ func (h *handler) authenticate(ctx context.Context, token string) (int64, bool) 
 		return 0, false
 	}
 	botID, secret, ok := domain.ParseBotToken(token)
-	if !ok {
+	// Built-in bots are driven by the server itself. Their secret (when they
+	// have one, for signing Mini App launch data) is never a Bot API login.
+	if !ok || domain.IsSystemUserID(botID) {
 		return 0, false
 	}
 	profile, found, err := h.bots.BotInfo(ctx, botID)
