@@ -237,7 +237,9 @@ type UsersService interface {
 	SetVerified(ctx context.Context, userID int64, verified bool) (domain.User, error)
 	SetScamFake(ctx context.Context, userID int64, scam, fake bool) (domain.User, error)
 	SetSupport(ctx context.Context, userID int64, support bool) (domain.User, error)
-	UpdateUsername(ctx context.Context, userID int64, username string) (domain.User, error)
+	// AdminUpdateUsername sets a username without the self-service
+	// reserved-name check (config.ReservedUsernames): admins may assign them.
+	AdminUpdateUsername(ctx context.Context, userID int64, username string) (domain.User, error)
 	UpdateColor(ctx context.Context, userID int64, forProfile bool, color domain.PeerColor) (domain.User, error)
 	UpdateEmojiStatus(ctx context.Context, userID int64, status domain.UserEmojiStatus) (domain.User, error)
 	UpdateProfile(ctx context.Context, userID int64, update domain.UserProfileUpdate) (domain.User, error)
@@ -510,7 +512,9 @@ type StorageService interface {
 // owner-scoped /newbot flow: a bot is a users row (is_bot=true) plus a bots row
 // owned by ownerUserID, and the returned token is shown once to the operator.
 type BotService interface {
-	CreateBot(ctx context.Context, ownerUserID int64, name, username string) (domain.User, string, error)
+	// AdminCreateBot creates a bot without the self-service reserved-name
+	// check (config.ReservedUsernames): admins may assign them.
+	AdminCreateBot(ctx context.Context, ownerUserID int64, name, username string) (domain.User, string, error)
 	DeleteBot(ctx context.Context, botUserID int64) (domain.User, error)
 	// AdminExportBotToken returns a non-system bot's current token with no
 	// ownership check. Used by ExportBotToken; the token never enters the
@@ -1978,7 +1982,7 @@ func (s *Service) SetUsername(ctx context.Context, req SetUsernameRequest) (Comm
 		if req.DryRun {
 			return CommandResult{Message: "dry-run completed", Details: details}, nil
 		}
-		updated, err := s.users.UpdateUsername(ctx, req.UserID, username)
+		updated, err := s.users.AdminUpdateUsername(ctx, req.UserID, username)
 		if err != nil {
 			return CommandResult{}, err
 		}
@@ -2374,7 +2378,7 @@ func (s *Service) CreateBot(ctx context.Context, req CreateBotRequest) (CommandR
 		if req.DryRun {
 			return CommandResult{Message: "bot creation validated", Details: details}, nil
 		}
-		bot, token, err := s.bots.CreateBot(ctx, req.OwnerUserID, name, username)
+		bot, token, err := s.bots.AdminCreateBot(ctx, req.OwnerUserID, name, username)
 		if err != nil {
 			return CommandResult{Details: details}, err
 		}

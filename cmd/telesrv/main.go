@@ -1261,6 +1261,7 @@ func run(logger *zap.Logger) error {
 		account.WithPublicBaseURL(cfg.PublicBaseURL),
 		account.WithEmailSignup(cfg.EmailSignupEnable),
 		account.WithEmailSignupPhonePrefixes(cfg.EmailSignupPhonePrefixes),
+		account.WithEmailAllowedDomains(cfg.EmailAllowedDomains),
 	}
 	go sweeper.Run(ctx, time.Minute)
 	var webhookSender otpdelivery.Sender
@@ -1325,6 +1326,7 @@ func run(logger *zap.Logger) error {
 		botsapp.WithPublicBaseURL(cfg.PublicBaseURL),
 		botsapp.WithBotAPIURL(cfg.BotAPIPublicURL),
 		botsapp.WithHideThirdPartyVerification(cfg.HideThirdPartyVerification),
+		botsapp.WithReservedUsernames(cfg.ReservedUsernames),
 		botsapp.WithStarsMonthlyClaim(cfg.StarsMonthlyClaimAmount, cfg.StarsMonthlyClaimInterval))
 	// The built-in ChatBot, StickersBot and PremiumBot are seeded with the
 	// default product name (and, for PremiumBot, "Telegram Stars" --
@@ -1499,6 +1501,7 @@ func run(logger *zap.Logger) error {
 		),
 		channelapp.WithSendPermissionChecker(adminService),
 		channelapp.WithReservedUsernames(cfg.ReservedUsernames),
+		channelapp.WithPublicChannelsLimit(cfg.PublicChannelsLimitDefault, cfg.PublicChannelsLimitPremium, usersService),
 	)
 	communitiesService := communitiesapp.NewService(communityStore)
 	ephemeralService := ephemeralapp.NewService(ephemeralStore, channelsService, usersService, botsService)
@@ -1646,7 +1649,8 @@ func run(logger *zap.Logger) error {
 			Sender:       loginEmailSender,
 		}),
 		auth.WithEmailSignup(cfg.EmailSignupEnable),
-		auth.WithEmailSignupPhonePrefixes(cfg.EmailSignupPhonePrefixes))
+		auth.WithEmailSignupPhonePrefixes(cfg.EmailSignupPhonePrefixes),
+		auth.WithEmailAllowedDomains(cfg.EmailAllowedDomains))
 	// Collectible (NFT) usernames are an optional read model projected at the
 	// protocol edge.
 	collectibleUsernameStore := postgres.NewCollectibleUsernameStore(pool)
@@ -1796,6 +1800,7 @@ func run(logger *zap.Logger) error {
 			help.WithEmailSignupPhonePrefixes(cfg.EmailSignupPhonePrefixes),
 			help.WithMaxUploadFileBytes(cfg.StorageMaxUploadFileBytes),
 			help.WithClientFeatures(cfg.NewsEnabled, cfg.WalletEnabled),
+			help.WithPublicChannelsLimits(cfg.PublicChannelsLimitDefault, cfg.PublicChannelsLimitPremium),
 			help.WithAccountFreezeProvider(adminService),
 			help.WithAccountUsers(userStore),
 		),

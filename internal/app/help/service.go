@@ -53,6 +53,12 @@ const tdesktopClient = "tdesktop"
 //     对齐 shared folders 最小真实实现。story 配额/商业化 key 不下发
 //     （功能全族未实现，下发会诱导客户端走进未实现路径）。stories_stealth_* 是客户端
 //     隐身模式本地 UI/乐观状态用的时间常量，与当前 bounded stealth update stub 保持一致。
+//   - channels_public_limit_default/_premium（官方 10/20，这里默认 5/10）是服务端真正
+//     enforce 的「public links」上限：创建者名下有 editable username 的频道/超级群数量，
+//     channels.checkUsername/updateUsername 与转让所有权在达到上限时返回
+//     CHANNELS_ADMIN_PUBLIC_TOO_MUCH。实际值来自 TELESRV_PUBLIC_CHANNELS_LIMIT_DEFAULT/
+//     _PREMIUM，由 withPublicChannelsLimits 覆盖到最终配置（含运维 DB 行），保证宣告值
+//     与 enforcement 一致。
 //   - aicompose_tone_* 与 domain/app/ai 默认值一致：TDesktop/DrKLO 创建/预览 tone 时
 //     直接读取这些 key 做本地输入限制和示例数量。
 //   - gif_search_username="gif" must be present: the client's GIF picker
@@ -65,10 +71,10 @@ const tdesktopClient = "tdesktop"
 //
 // WebK directly calls Array.some on fragment_prefixes while rendering user profiles,
 // so this compatibility key must always remain an array, even when it is empty.
-const tdesktopDefaultAppConfigBase = `{"chat_read_mark_expire_period":604800,"chat_read_mark_size_threshold":50,"pm_read_date_expire_period":604800,"quote_length_max":1024,"telegram_antispam_group_size_min":200,"telegram_antispam_user_id":"5434988373","fragment_prefixes":["888"],"forum_upgrade_participants_min":2,"reactions_default":{"_":"reactionEmoji","emoticon":"👍"},"reactions_uniq_max":11,"reactions_user_max_default":1,"reactions_user_max_premium":3,"reactions_in_chat_max":3,"boosts_channel_level_max":100,"rich_message_posting":"enabled","ephemeral_welcome_messages_max":5,"upload_markup_video":true,"emojies_send_dice":["🎲","🎯","🏀","⚽","⚽️","🎳","🎰"],"premium_purchase_blocked":false,"stars_purchase_blocked":false,"stargifts_blocked":false,"stargifts_pinned_to_top_limit":6,"giveaway_gifts_purchase_available":true,"giveaway_boosts_per_premium":4,"giveaway_countries_max":10,"giveaway_add_peers_max":10,"giveaway_period_max":604800,"stories_stealth_future_period":1500,"stories_stealth_past_period":300,"stories_stealth_cooldown_period":10800,"quick_replies_limit":100,"quick_reply_messages_limit":20,"business_chat_links_limit":100,"dialog_filters_enabled":true,"chatlist_update_period":3600,"chatlist_invites_limit_default":3,"chatlist_invites_limit_premium":20,"chatlists_joined_limit_default":2,"chatlists_joined_limit_premium":20,"about_length_limit_default":70,"about_length_limit_premium":140,"bot_verification_description_length_limit":128,"caption_length_limit_default":1024,"caption_length_limit_premium":4096,"channels_limit_default":500,"channels_limit_premium":1000,"channels_public_limit_default":10,"channels_public_limit_premium":20,"dialog_filters_limit_default":10,"dialog_filters_limit_premium":20,"dialog_filters_chats_limit_default":100,"dialog_filters_chats_limit_premium":200,"dialogs_pinned_limit_default":5,"dialogs_pinned_limit_premium":10,"dialogs_folder_pinned_limit_default":100,"dialogs_folder_pinned_limit_premium":200,"saved_dialogs_pinned_limit_default":5,"saved_dialogs_pinned_limit_premium":100,"saved_gifs_limit_default":200,"saved_gifs_limit_premium":400,"stickers_faved_limit_default":5,"stickers_faved_limit_premium":10,"recommended_channels_limit_default":10,"recommended_channels_limit_premium":100,"aicompose_tone_examples_num":3,"aicompose_tone_title_length_max":12,"aicompose_tone_prompt_length_max":1024,"aicompose_tone_saved_limit_default":5,"aicompose_tone_saved_limit_premium":20,"upload_max_fileparts_default":4000,"upload_max_fileparts_premium":8000,"settings_display_passkeys":true,"can_edit_factcheck":true,"factcheck_length_limit":1024,"gift_text_length_max":128,"stars_paid_reaction_amount_max":10000,"wallet_available":false,"premium_bot_username":"premiumbot","gif_search_username":"gif"`
+const tdesktopDefaultAppConfigBase = `{"chat_read_mark_expire_period":604800,"chat_read_mark_size_threshold":50,"pm_read_date_expire_period":604800,"quote_length_max":1024,"telegram_antispam_group_size_min":200,"telegram_antispam_user_id":"5434988373","fragment_prefixes":["888"],"forum_upgrade_participants_min":2,"reactions_default":{"_":"reactionEmoji","emoticon":"👍"},"reactions_uniq_max":11,"reactions_user_max_default":1,"reactions_user_max_premium":3,"reactions_in_chat_max":3,"boosts_channel_level_max":100,"rich_message_posting":"enabled","ephemeral_welcome_messages_max":5,"upload_markup_video":true,"emojies_send_dice":["🎲","🎯","🏀","⚽","⚽️","🎳","🎰"],"premium_purchase_blocked":false,"stars_purchase_blocked":false,"stargifts_blocked":false,"stargifts_pinned_to_top_limit":6,"giveaway_gifts_purchase_available":true,"giveaway_boosts_per_premium":4,"giveaway_countries_max":10,"giveaway_add_peers_max":10,"giveaway_period_max":604800,"stories_stealth_future_period":1500,"stories_stealth_past_period":300,"stories_stealth_cooldown_period":10800,"quick_replies_limit":100,"quick_reply_messages_limit":20,"business_chat_links_limit":100,"dialog_filters_enabled":true,"chatlist_update_period":3600,"chatlist_invites_limit_default":3,"chatlist_invites_limit_premium":20,"chatlists_joined_limit_default":2,"chatlists_joined_limit_premium":20,"about_length_limit_default":70,"about_length_limit_premium":140,"bot_verification_description_length_limit":128,"caption_length_limit_default":1024,"caption_length_limit_premium":4096,"channels_limit_default":500,"channels_limit_premium":1000,"channels_public_limit_default":5,"channels_public_limit_premium":10,"dialog_filters_limit_default":10,"dialog_filters_limit_premium":20,"dialog_filters_chats_limit_default":100,"dialog_filters_chats_limit_premium":200,"dialogs_pinned_limit_default":5,"dialogs_pinned_limit_premium":10,"dialogs_folder_pinned_limit_default":100,"dialogs_folder_pinned_limit_premium":200,"saved_dialogs_pinned_limit_default":5,"saved_dialogs_pinned_limit_premium":100,"saved_gifs_limit_default":200,"saved_gifs_limit_premium":400,"stickers_faved_limit_default":5,"stickers_faved_limit_premium":10,"recommended_channels_limit_default":10,"recommended_channels_limit_premium":100,"aicompose_tone_examples_num":3,"aicompose_tone_title_length_max":12,"aicompose_tone_prompt_length_max":1024,"aicompose_tone_saved_limit_default":5,"aicompose_tone_saved_limit_premium":20,"upload_max_fileparts_default":4000,"upload_max_fileparts_premium":8000,"settings_display_passkeys":true,"can_edit_factcheck":true,"factcheck_length_limit":1024,"gift_text_length_max":128,"stars_paid_reaction_amount_max":10000,"wallet_available":false,"premium_bot_username":"premiumbot","gif_search_username":"gif"`
 const tdesktopNoForwardsAppConfig = `,"no_forwards_request_expire_period":86400`
 
-const defaultAppConfigHash = 32 // 默认 app config 内容变更时必须递增，否则缓存端只会收到 notModified。
+const defaultAppConfigHash = 33 // 默认 app config 内容变更时必须递增，否则缓存端只会收到 notModified。
 
 // Service 提供客户端启动配置与国家区号目录。
 //
@@ -87,6 +93,8 @@ type Service struct {
 	maxUploadFileBytes       int64
 	newsEnabled              bool
 	walletEnabled            bool
+	publicChannelsLimit      int
+	publicChannelsLimitPrem  int
 
 	appConfigOnce  sync.Once
 	appConfigCache domain.AppConfig
@@ -141,6 +149,17 @@ func WithClientFeatures(newsEnabled, walletEnabled bool) Option {
 	return func(s *Service) {
 		s.newsEnabled = newsEnabled
 		s.walletEnabled = walletEnabled
+	}
+}
+
+// WithPublicChannelsLimits sets the advertised channels_public_limit_default/
+// _premium app config keys to the limits the channels service enforces
+// (TELESRV_PUBLIC_CHANNELS_LIMIT_DEFAULT/_PREMIUM). Non-positive values keep
+// whatever the base config carries.
+func WithPublicChannelsLimits(defaultLimit, premiumLimit int) Option {
+	return func(s *Service) {
+		s.publicChannelsLimit = defaultLimit
+		s.publicChannelsLimitPrem = premiumLimit
 	}
 }
 
@@ -359,6 +378,36 @@ func withClientFeatures(cfg domain.AppConfig, newsEnabled, walletEnabled bool) d
 	return domain.AppConfig{Client: cfg.Client, Hash: hash, JSON: bytes.TrimRight(body.Bytes(), "\n")}
 }
 
+// withPublicChannelsLimits overwrites channels_public_limit_default/_premium
+// with the enforced limits, on top of the code default or an operator's DB
+// row, so the advertised values always match the server-side check. When
+// the values change the content, the hash moves by a small deterministic
+// offset derived from them so cached clients refetch instead of getting
+// notModified.
+func withPublicChannelsLimits(cfg domain.AppConfig, defaultLimit, premiumLimit int) domain.AppConfig {
+	if defaultLimit <= 0 || premiumLimit <= 0 {
+		return cfg
+	}
+	values := make(map[string]json.RawMessage)
+	if err := json.Unmarshal(cfg.JSON, &values); err != nil {
+		return cfg
+	}
+	def, prem := strconv.Itoa(defaultLimit), strconv.Itoa(premiumLimit)
+	if string(values["channels_public_limit_default"]) == def && string(values["channels_public_limit_premium"]) == prem {
+		return cfg
+	}
+	values["channels_public_limit_default"] = json.RawMessage(def)
+	values["channels_public_limit_premium"] = json.RawMessage(prem)
+	var body bytes.Buffer
+	enc := json.NewEncoder(&body)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(values); err != nil {
+		return cfg
+	}
+	hash := cfg.Hash + 4000037 + defaultLimit*1009 + premiumLimit
+	return domain.AppConfig{Client: cfg.Client, Hash: hash, JSON: bytes.TrimRight(body.Bytes(), "\n")}
+}
+
 func (s *Service) loadAppConfig(ctx context.Context) domain.AppConfig {
 	if s == nil {
 		return withClientFeatures(defaultAppConfig("", false, nil, 0), false, false)
@@ -366,7 +415,7 @@ func (s *Service) loadAppConfig(ctx context.Context) domain.AppConfig {
 	defaultCfg := defaultAppConfig(s.mapboxToken, s.emailSignupEnable, s.emailSignupPhonePrefixes, s.maxUploadFileBytes)
 	s.appConfigOnce.Do(func() {
 		if s.appConfigs == nil {
-			s.appConfigCache = withClientFeatures(defaultCfg, s.newsEnabled, s.walletEnabled)
+			s.appConfigCache = withPublicChannelsLimits(withClientFeatures(defaultCfg, s.newsEnabled, s.walletEnabled), s.publicChannelsLimit, s.publicChannelsLimitPrem)
 			return
 		}
 		cfg, found, err := s.appConfigs.GetAppConfig(ctx, tdesktopClient)
@@ -376,7 +425,7 @@ func (s *Service) loadAppConfig(ctx context.Context) domain.AppConfig {
 		if err != nil || !found || cfg.Hash < defaultAppConfigHash {
 			cfg = defaultCfg
 		}
-		s.appConfigCache = withClientFeatures(cfg, s.newsEnabled, s.walletEnabled)
+		s.appConfigCache = withPublicChannelsLimits(withClientFeatures(cfg, s.newsEnabled, s.walletEnabled), s.publicChannelsLimit, s.publicChannelsLimitPrem)
 	})
 	return s.appConfigCache
 }

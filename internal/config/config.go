@@ -157,6 +157,15 @@ type Config struct {
 	// operator setting one of these on an account on purpose is not the
 	// squatting this exists to stop.
 	ReservedUsernames []string
+	// PublicChannelsLimitDefault / PublicChannelsLimitPremium cap how many
+	// public channels/supergroups (an editable username set) one account may
+	// own as creator -- Telegram's "public links" limit. Advertised to
+	// clients as app config channels_public_limit_default/_premium and
+	// enforced on channels.checkUsername/updateUsername and ownership
+	// transfer with CHANNELS_ADMIN_PUBLIC_TOO_MUCH. Existing over-limit
+	// owners keep their links; they just cannot add more.
+	PublicChannelsLimitDefault int
+	PublicChannelsLimitPremium int
 	// PublicLinkWebAddr 是公开链接落地页监听地址；为空关闭。
 	// 生产应只监听 loopback，并由 nginx 将 /<username>、/addstickers/、/addemoji/、
 	// /addlist/ 与 hash-only /appeal/ 路由反代到该地址。
@@ -302,6 +311,12 @@ type Config struct {
 	// help.getAppConfig 的 email_signup_phone_prefixes 下发给客户端，管理员
 	// 改动此列表不需要客户端升级。
 	EmailSignupPhonePrefixes []string
+	// EmailAllowedDomains (TELESRV_EMAIL_ALLOWED_DOMAINS) restricts which
+	// email domains may be used for a new email identity: email signup and
+	// binding/changing a login email. Exact, case-insensitive domain match
+	// (no subdomains). Empty = no restriction. Existing accounts on other
+	// domains keep signing in.
+	EmailAllowedDomains []string
 	// PhoneCodeDeliveryProvider 选择普通登录/注册与改号验证码的投递方式：
 	// development 保留固定码与 777000 app-code；webhook 使用随机 SMS code。
 	PhoneCodeDeliveryProvider string
@@ -1189,6 +1204,8 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		ReservedUsernames: envListOr("TELESRV_RESERVED_USERNAMES", []string{
 			"owpengram", "admin", "administrator", "support", "staff", "moderator", "official", "root", "owner",
 		}),
+		PublicChannelsLimitDefault:     envIntOr("TELESRV_PUBLIC_CHANNELS_LIMIT_DEFAULT", DefaultPublicChannelsLimit),
+		PublicChannelsLimitPremium:     envIntOr("TELESRV_PUBLIC_CHANNELS_LIMIT_PREMIUM", DefaultPublicChannelsLimitPremium),
 		PublicLinkWebAddr:              envAllowEmptyOr("TELESRV_PUBLIC_LINK_WEB_ADDR", ""),
 		TelegramLoginEnabled:           envBoolOr("TELESRV_TELEGRAM_LOGIN_ENABLE", false),
 		TelegramLoginIssuer:            strings.TrimSuffix(envOr("TELESRV_TELEGRAM_LOGIN_ISSUER", publicBaseURL), "/"),
@@ -1242,6 +1259,7 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		LoginEmailRequireSetup:      envBoolOr("TELESRV_LOGIN_EMAIL_REQUIRE_SETUP", false),
 		EmailSignupEnable:           envBoolOr("TELESRV_EMAIL_SIGNUP_ENABLE", false),
 		EmailSignupPhonePrefixes:    normalizePhonePrefixes(envListOr("TELESRV_EMAIL_SIGNUP_PHONE_PREFIXES", []string{"888"})),
+		EmailAllowedDomains:         normalizeEmailDomains(envListOr("TELESRV_EMAIL_ALLOWED_DOMAINS", nil)),
 		LoginEmailCodeLength:        envIntOr("TELESRV_LOGIN_EMAIL_CODE_LENGTH", 6),
 		PhoneCodeDeliveryProvider:   strings.ToLower(strings.TrimSpace(envOr("TELESRV_PHONE_CODE_DELIVERY_PROVIDER", "development"))),
 		EmailCodeDeliveryProvider:   strings.ToLower(strings.TrimSpace(envOr("TELESRV_EMAIL_CODE_DELIVERY_PROVIDER", "smtp"))),
@@ -1552,6 +1570,9 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		return Config{}, fmt.Errorf("TELESRV_PROFILE_PHOTO_CACHE_TTL must be greater than zero and at most 168h")
 	}
 	if err := validateCollectibleUsernameConfig(cfg); err != nil {
+		return Config{}, err
+	}
+	if err := validatePublicChannelsLimitConfig(cfg); err != nil {
 		return Config{}, err
 	}
 	if err := validateVerificationConfig(cfg); err != nil {
@@ -2207,6 +2228,11 @@ func validateRPCExecutionConfig(cfg Config) error {
 }
 
 func validateLoginEmailConfig(cfg Config) error {
+	for _, d := range cfg.EmailAllowedDomains {
+		if strings.ContainsAny(d, "@ \t,") || !strings.Contains(d, ".") {
+			return fmt.Errorf("TELESRV_EMAIL_ALLOWED_DOMAINS entry %q is not a domain name", d)
+		}
+	}
 	if cfg.LoginEmailRequireSetup && !cfg.LoginEmailEnable {
 		return fmt.Errorf("TELESRV_LOGIN_EMAIL_REQUIRE_SETUP requires TELESRV_LOGIN_EMAIL_ENABLE=true")
 	}
@@ -2485,6 +2511,43 @@ func normalizePhonePrefixes(in []string) []string {
 		}
 	}
 	return out
+}
+
+// normalizeEmailDomains lowercases TELESRV_EMAIL_ALLOWED_DOMAINS entries and
+// drops a leading "@" / trailing "." (see domain.NormalizeEmailDomain).
+func normalizeEmailDomains(in []string) []string {
+	out := make([]string, 0, len(in))
+	seen := make(map[string]bool, len(in))
+	for _, d := range in {
+		d = domain.NormalizeEmailDomain(d)
+		if d == "" || seen[d] {
+			continue
+		}
+		seen[d] = true
+		out = append(out, d)
+	}
+	return out
+}
+
+// DefaultPublicChannelsLimit / DefaultPublicChannelsLimitPremium are the
+// TELESRV_PUBLIC_CHANNELS_LIMIT_DEFAULT/_PREMIUM code defaults.
+const (
+	DefaultPublicChannelsLimit        = 5
+	DefaultPublicChannelsLimitPremium = 10
+	// maxPublicChannelsLimit keeps the limit within what
+	// channels.getAdminedPublicChannels can list (domain.MaxAdminedPublicChannels),
+	// so the client's "revoke a link" sheet always shows every owned link.
+	maxPublicChannelsLimit = domain.MaxAdminedPublicChannels
+)
+
+func validatePublicChannelsLimitConfig(cfg Config) error {
+	if cfg.PublicChannelsLimitDefault < 1 || cfg.PublicChannelsLimitDefault > maxPublicChannelsLimit {
+		return fmt.Errorf("TELESRV_PUBLIC_CHANNELS_LIMIT_DEFAULT must be between 1 and %d", maxPublicChannelsLimit)
+	}
+	if cfg.PublicChannelsLimitPremium < cfg.PublicChannelsLimitDefault || cfg.PublicChannelsLimitPremium > maxPublicChannelsLimit {
+		return fmt.Errorf("TELESRV_PUBLIC_CHANNELS_LIMIT_PREMIUM must be between TELESRV_PUBLIC_CHANNELS_LIMIT_DEFAULT and %d", maxPublicChannelsLimit)
+	}
+	return nil
 }
 
 func isDigitsOnly(s string) bool {

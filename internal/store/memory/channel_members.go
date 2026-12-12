@@ -670,6 +670,44 @@ func (s *ChannelStore) ListAdminedPublicChannels(_ context.Context, userID int64
 	return append([]domain.Channel(nil), out...), nil
 }
 
+// CountOwnedPublicChannels counts live channels the user created that have
+// an editable public username (public-link limit).
+func (s *ChannelStore) CountOwnedPublicChannels(ctx context.Context, userID int64) (int, error) {
+	owned, err := s.ownedPublicChannels(userID, 0)
+	return len(owned), err
+}
+
+// ListOwnedPublicChannels lists the channels CountOwnedPublicChannels counts,
+// newest first, bounded by domain.MaxAdminedPublicChannels.
+func (s *ChannelStore) ListOwnedPublicChannels(_ context.Context, userID int64) ([]domain.Channel, error) {
+	return s.ownedPublicChannels(userID, domain.MaxAdminedPublicChannels)
+}
+
+func (s *ChannelStore) ownedPublicChannels(userID int64, limit int) ([]domain.Channel, error) {
+	if userID == 0 {
+		return nil, nil
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	out := make([]domain.Channel, 0)
+	for channelID, members := range s.members {
+		member := members[userID]
+		if member.Status != domain.ChannelMemberActive || member.Role != domain.ChannelRoleCreator {
+			continue
+		}
+		channel, ok := s.channels[channelID]
+		if !ok || channel.Deleted || channel.Username == "" {
+			continue
+		}
+		out = append(out, channel)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID > out[j].ID })
+	if limit > 0 && len(out) > limit {
+		out = out[:limit]
+	}
+	return out, nil
+}
+
 func (s *ChannelStore) ListCommunityLinkableChannels(_ context.Context, userID int64) ([]domain.Channel, error) {
 	if userID == 0 {
 		return nil, nil

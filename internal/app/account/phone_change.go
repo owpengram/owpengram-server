@@ -105,6 +105,11 @@ func (s *Service) sendChangePhoneCodeByEmail(ctx context.Context, userID int64, 
 	if !ok {
 		return "", domain.AuthCodeDelivery{}, domain.ErrPhoneNumberInvalid
 	}
+	// TELESRV_EMAIL_ALLOWED_DOMAINS also gates rebinding an email-signup
+	// account to another email (same "invalid email" answer as signup).
+	if !s.emailDomains.Allows(email) {
+		return "", domain.AuthCodeDelivery{}, domain.ErrPhoneNumberInvalid
+	}
 	// The wire value never equals any stored users.phone once assigned (see
 	// ChangePhone), so the generic ByPhone occupied check above is a no-op
 	// for this path; the real "is this email already someone else's

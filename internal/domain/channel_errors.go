@@ -41,6 +41,13 @@ var (
 	ErrSuggestedPostInvalid           = errors.New("suggested post invalid")
 	ErrSuggestedPostAlreadyHandled    = errors.New("suggested post already handled")
 	ErrSuggestedPostApprovalForbidden = errors.New("suggested post approval forbidden")
+
+	// ErrChannelsAdminPublicTooMuch: the user already owns (is creator of) as
+	// many public channels/supergroups as their public-link limit allows
+	// (app config channels_public_limit_default/_premium). Wire error
+	// CHANNELS_ADMIN_PUBLIC_TOO_MUCH; clients then call
+	// channels.getAdminedPublicChannels to offer revoking a link.
+	ErrChannelsAdminPublicTooMuch = errors.New("channels admin public too much")
 )
 
 // SlowModeWaitError carries the remaining wait seconds for a channel slow mode violation.

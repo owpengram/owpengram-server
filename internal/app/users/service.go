@@ -304,6 +304,11 @@ func (s *Service) CheckUsername(ctx context.Context, userID int64, username stri
 	if !validUsername(username) {
 		return false, domain.ErrUsernameInvalid
 	}
+	// A config.ReservedUsernames name is reported as taken (UpdateUsername
+	// refuses it), except to the account that already holds it.
+	if s.reserved.Contains(username) && !strings.EqualFold(self.Username, username) {
+		return false, nil
+	}
 	return s.checkUsernameAvailable(ctx, self.ID, username)
 }
 
@@ -320,6 +325,18 @@ func (s *Service) checkUsernameAvailable(ctx context.Context, selfID int64, user
 
 // UpdateUsername 修改当前用户的主 username。空字符串表示删除 username。
 func (s *Service) UpdateUsername(ctx context.Context, userID int64, username string) (domain.User, error) {
+	return s.updateUsername(ctx, userID, username, true)
+}
+
+// AdminUpdateUsername is UpdateUsername for the admin panel/API: an operator
+// may assign a config.ReservedUsernames name on purpose (see
+// domain.ReservedUsernameSet), so the reserved list is not consulted. Syntax
+// and occupied checks still apply.
+func (s *Service) AdminUpdateUsername(ctx context.Context, userID int64, username string) (domain.User, error) {
+	return s.updateUsername(ctx, userID, username, false)
+}
+
+func (s *Service) updateUsername(ctx context.Context, userID int64, username string, enforceReserved bool) (domain.User, error) {
 	self, err := s.loadSelf(ctx, userID)
 	if err != nil {
 		return domain.User{}, err
@@ -334,7 +351,7 @@ func (s *Service) UpdateUsername(ctx context.Context, userID int64, username str
 		return s.projectOne(ctx, self.ID, self)
 	}
 	if username != "" {
-		if !validUsername(username) || s.reserved.Contains(username) {
+		if !validUsername(username) || (enforceReserved && s.reserved.Contains(username)) {
 			return domain.User{}, domain.ErrUsernameInvalid
 		}
 		ok, err := s.checkUsernameAvailable(ctx, self.ID, username)

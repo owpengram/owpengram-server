@@ -21,7 +21,19 @@ func (r *Router) onChannelsGetAdminedPublicChannels(ctx context.Context, req *tg
 		return nil, internalErr()
 	}
 	if req.ByLocation {
+		// Geogroups are not supported, so there is never a located limit.
 		return &tg.MessagesChats{}, nil
+	}
+	limits, _ := r.deps.Channels.(publicChannelsLimitService)
+	if req.CheckLimit && limits != nil {
+		// check_limit: answer CHANNELS_ADMIN_PUBLIC_TOO_MUCH instead of the
+		// list when the user may not make another channel public.
+		if err := limits.CheckPublicChannelsLimit(ctx, userID); err != nil {
+			if errors.Is(err, domain.ErrChannelsAdminPublicTooMuch) {
+				return nil, channelsAdminPublicTooMuchErr()
+			}
+			return nil, internalErr()
+		}
 	}
 	if req.ForCommunityPeer {
 		channels, err := r.deps.Channels.ListCommunityLinkableChannels(ctx, userID)
@@ -32,7 +44,15 @@ func (r *Router) onChannelsGetAdminedPublicChannels(ctx context.Context, req *tg
 		r.applyUsernamesToPeerObjects(ctx, nil, chats)
 		return &tg.MessagesChats{Chats: chats}, nil
 	}
-	channels, err := r.deps.Channels.ListAdminedPublicChannels(ctx, userID)
+	var channels []domain.Channel
+	if limits != nil && !req.ForPersonal {
+		// The plain list is what the "too many public links" sheet shows:
+		// the public channels the user owns -- the ones counted toward the
+		// limit and whose link they can revoke.
+		channels, err = limits.ListOwnedPublicChannels(ctx, userID)
+	} else {
+		channels, err = r.deps.Channels.ListAdminedPublicChannels(ctx, userID)
+	}
 	if err != nil {
 		return nil, internalErr()
 	}
@@ -40,6 +60,16 @@ func (r *Router) onChannelsGetAdminedPublicChannels(ctx context.Context, req *tg
 	r.applyUsernamesToPeerObjects(ctx, nil, chats)
 	return &tg.MessagesChats{Chats: chats}, nil
 }
+
+// publicChannelsLimitService is the optional channels capability behind the
+// public-link limit (app/channels WithPublicChannelsLimit). Kept out of
+// ChannelsService so focused test doubles need not implement it.
+type publicChannelsLimitService interface {
+	CheckPublicChannelsLimit(ctx context.Context, userID int64) error
+	ListOwnedPublicChannels(ctx context.Context, userID int64) ([]domain.Channel, error)
+}
+
+func channelsAdminPublicTooMuchErr() error { return tgerr400("CHANNELS_ADMIN_PUBLIC_TOO_MUCH") }
 
 func (r *Router) onChannelsDeleteParticipantHistory(ctx context.Context, req *tg.ChannelsDeleteParticipantHistoryRequest) (*tg.MessagesAffectedHistory, error) {
 	if r.deps.Channels == nil {
@@ -983,6 +1013,8 @@ func domainChannelParticipantsFilter(filter tg.ChannelParticipantsFilterClass) d
 
 func channelAdminErr(err error) error {
 	switch {
+	case errors.Is(err, domain.ErrChannelsAdminPublicTooMuch):
+		return channelsAdminPublicTooMuchErr()
 	case errors.Is(err, domain.ErrChannelNotModified):
 		return tgerr400("CHAT_NOT_MODIFIED")
 	case errors.Is(err, domain.ErrChatPublicRequired):

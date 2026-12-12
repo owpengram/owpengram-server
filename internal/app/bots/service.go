@@ -164,6 +164,10 @@ type Service struct {
 	// message. The feature is not fully finished and defaults to hidden; see the
 	// config field's doc comment.
 	hideThirdPartyVerification bool
+	// reserved mirrors config.ReservedUsernames: self-service bot creation
+	// (BotFather /newbot, bots.createBot) and bots.checkUsername treat these
+	// names as taken. AdminCreateBot does not consult it.
+	reserved domain.ReservedUsernameSet
 	// dialogLimiter bounds how often one applicant can drive a service-bot dialog.
 	// The verification service already rate-limits application creation; this is the
 	// separate bound on dialog traffic itself, so a script cannot spin the state
@@ -332,6 +336,14 @@ func WithCustomVerification(v customVerifications) Option {
 // WithHideThirdPartyVerification mirrors config.HideThirdPartyVerification:
 // while true, HandlesBot refuses VerifierBotUserID, so @marksbot never
 // receives or answers a message.
+// WithReservedUsernames mirrors config.ReservedUsernames: self-service bot
+// creation refuses these names as occupied (see Service.reserved).
+func WithReservedUsernames(names []string) Option {
+	return func(s *Service) {
+		s.reserved = domain.NewReservedUsernameSet(names)
+	}
+}
+
 func WithHideThirdPartyVerification(hidden bool) Option {
 	return func(s *Service) {
 		s.hideThirdPartyVerification = hidden
@@ -578,13 +590,21 @@ func uniqueBotUserIDs(ids []int64) []int64 {
 }
 
 // CheckUsername 校验 bot username 语法与全局可见入口占用（users + public channels）。
+// config.ReservedUsernames 中的名字对自助创建一律视为已占用。
 func (s *Service) CheckUsername(ctx context.Context, ownerUserID int64, username string) (bool, error) {
+	return s.checkUsername(ctx, ownerUserID, username, true)
+}
+
+func (s *Service) checkUsername(ctx context.Context, ownerUserID int64, username string, enforceReserved bool) (bool, error) {
 	if s == nil || s.users == nil || ownerUserID == 0 {
 		return false, domain.ErrBotUsernameInvalid
 	}
 	username = strings.TrimSpace(strings.TrimPrefix(username, "@"))
 	if !domain.ValidBotUsername(username) {
 		return false, domain.ErrBotUsernameInvalid
+	}
+	if enforceReserved && s.reserved.Contains(username) {
+		return false, nil
 	}
 	if _, found, err := s.users.ByUsername(ctx, username); err != nil {
 		return false, err
@@ -603,7 +623,19 @@ func (s *Service) CheckUsername(ctx context.Context, ownerUserID int64, username
 
 // CreateBot 创建一个新 bot 账号：users 行（is_bot, bot_info_version=1, 无 phone）+
 // bots 行（owner、token）。返回新账号与完整 token（唯一一次返回明文的途径之一）。
+// 自助路径（BotFather /newbot、bots.createBot）：保留名返回 ErrUsernameOccupied。
 func (s *Service) CreateBot(ctx context.Context, ownerUserID int64, name, username string) (domain.User, string, error) {
+	return s.createBot(ctx, ownerUserID, name, username, true)
+}
+
+// AdminCreateBot is CreateBot for the admin panel/API: an operator may give a
+// bot a config.ReservedUsernames name on purpose, so the reserved list is not
+// consulted. Every other check (syntax, occupied, per-owner limit) applies.
+func (s *Service) AdminCreateBot(ctx context.Context, ownerUserID int64, name, username string) (domain.User, string, error) {
+	return s.createBot(ctx, ownerUserID, name, username, false)
+}
+
+func (s *Service) createBot(ctx context.Context, ownerUserID int64, name, username string, enforceReserved bool) (domain.User, string, error) {
 	if s == nil || s.users == nil || s.bots == nil || ownerUserID == 0 {
 		return domain.User{}, "", domain.ErrBotNameInvalid
 	}
@@ -615,7 +647,7 @@ func (s *Service) CreateBot(ctx context.Context, ownerUserID int64, name, userna
 	if !domain.ValidBotUsername(username) {
 		return domain.User{}, "", domain.ErrBotUsernameInvalid
 	}
-	ok, err := s.CheckUsername(ctx, ownerUserID, username)
+	ok, err := s.checkUsername(ctx, ownerUserID, username, enforceReserved)
 	if err != nil {
 		return domain.User{}, "", err
 	}

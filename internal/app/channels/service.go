@@ -32,6 +32,11 @@ type Service struct {
 	// from claiming a config.ReservedUsernames entry -- see
 	// domain.ReservedUsernameSet.
 	reserved domain.ReservedUsernameSet
+	// publicLimitDefault/publicLimitPremium/premium implement the public-link
+	// limit -- see WithPublicChannelsLimit.
+	publicLimitDefault int
+	publicLimitPremium int
+	premium            PremiumChecker
 }
 
 type Option func(*Service)
@@ -485,6 +490,20 @@ func (s *Service) TransferOwnership(ctx context.Context, userID int64, req domai
 	if req.UserID != userID || req.ChannelID == 0 || req.NewOwnerID == 0 || req.NewOwnerID == userID {
 		return domain.TransferChannelOwnershipResult{}, domain.ErrChannelInvalid
 	}
+	// A public channel counts toward the new owner's public links, so the
+	// transfer is refused when they are already at their limit (Telegram's
+	// CHANNELS_ADMIN_PUBLIC_TOO_MUCH on editCreator).
+	if s.publicLimitDefault > 0 {
+		current, err := s.channels.GetChannelByID(ctx, req.ChannelID)
+		if err != nil {
+			return domain.TransferChannelOwnershipResult{}, err
+		}
+		if current.Username != "" {
+			if err := s.CheckPublicChannelsLimit(ctx, req.NewOwnerID); err != nil {
+				return domain.TransferChannelOwnershipResult{}, err
+			}
+		}
+	}
 	res, err := s.channels.TransferChannelOwnership(ctx, req)
 	if err == nil {
 		s.invalidateActiveChannelIDs(req.UserID, req.NewOwnerID)
@@ -573,9 +592,29 @@ func (s *Service) CheckUsername(ctx context.Context, userID, channelID int64, us
 	if s == nil || s.channels == nil || userID == 0 || channelID < 0 {
 		return false, domain.ErrChannelInvalid
 	}
+	// A user already at the public-link limit is told so before anything
+	// else: tdesktop/Android switch to the "revoke a link" sheet on
+	// CHANNELS_ADMIN_PUBLIC_TOO_MUCH from this very call.
+	if err := s.checkPublicLimitForClaim(ctx, userID, channelID); err != nil {
+		return false, err
+	}
 	username = normalizeChannelUsername(username)
 	if !validChannelUsername(username) {
 		return false, domain.ErrUsernameInvalid
+	}
+	if s.reserved.Contains(username) {
+		// Reserved names are reported as taken, except to the channel that
+		// already holds the name (UpdateUsername keeps it too).
+		if channelID == 0 {
+			return false, nil
+		}
+		current, err := s.channels.GetChannelByID(ctx, channelID)
+		if err != nil {
+			return false, err
+		}
+		if !strings.EqualFold(current.Username, username) {
+			return false, nil
+		}
 	}
 	return s.channels.CheckUsername(ctx, userID, channelID, username)
 }
@@ -602,6 +641,13 @@ func (s *Service) UpdateUsername(ctx context.Context, userID int64, req domain.U
 		return domain.Channel{}, err
 	}
 	if !strings.EqualFold(current.Username, req.Username) {
+		// Making a private channel public adds one to the creator's public
+		// links; renaming an already-public channel does not.
+		if req.Username != "" && current.Username == "" {
+			if err := s.CheckPublicChannelsLimit(ctx, req.UserID); err != nil {
+				return domain.Channel{}, err
+			}
+		}
 		if req.Username != "" && (!validChannelUsername(req.Username) || s.reserved.Contains(req.Username)) {
 			return domain.Channel{}, domain.ErrUsernameInvalid
 		}

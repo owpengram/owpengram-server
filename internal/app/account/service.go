@@ -70,6 +70,10 @@ type Service struct {
 	// 列表（domain.NewEmailSignupDisplayPhone），与 auth.Service 的同名字段
 	// 同一份服务端配置来源。为空时退回默认 "888"。
 	emailSignupPhonePrefixes []string
+	// emailDomains (TELESRV_EMAIL_ALLOWED_DOMAINS) gates the domains a login
+	// email may be set/changed to, and the email an email-signup account may
+	// rebind to; empty allows all.
+	emailDomains domain.EmailDomainAllowlist
 }
 
 // ServiceOption 调整 account 服务依赖。
@@ -175,6 +179,15 @@ func WithLoginEmailVerification(codes store.CodeStore, sender otpdelivery.Sender
 func WithEmailSignup(enabled bool) ServiceOption {
 	return func(s *Service) {
 		s.emailSignupEnabled = enabled
+	}
+}
+
+// WithEmailAllowedDomains restricts newly set login emails (and email-signup
+// rebinding) to these email domains (exact match, see
+// domain.EmailDomainAllowlist). Empty = no limit.
+func WithEmailAllowedDomains(domains []string) ServiceOption {
+	return func(s *Service) {
+		s.emailDomains = domain.NewEmailDomainAllowlist(domains)
 	}
 }
 
@@ -765,6 +778,12 @@ func validLoginEmail(email string) bool {
 func (s *Service) SendLoginEmailCode(ctx context.Context, userID int64, phone, phoneCodeHash, email string, setup bool) (string, int, error) {
 	email = normalizeLoginEmail(email)
 	if !validLoginEmail(email) {
+		return "", 0, domain.ErrEmailInvalid
+	}
+	// TELESRV_EMAIL_ALLOWED_DOMAINS: a login email can only be set/changed to
+	// an allowed domain. EMAIL_INVALID is what the login-email screens of the
+	// clients show as "invalid email".
+	if s != nil && !s.emailDomains.Allows(email) {
 		return "", 0, domain.ErrEmailInvalid
 	}
 	if s == nil || s.codes == nil || s.loginEmailSender == nil {

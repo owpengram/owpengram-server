@@ -147,6 +147,10 @@ type Service struct {
 	// 用的合成 wire 号码前缀（固定 "888"，见 domain.EncodeEmailPhone）无关。
 	// 为空时退回默认 "888"。
 	emailSignupPhonePrefixes []string
+	// emailDomains (TELESRV_EMAIL_ALLOWED_DOMAINS) gates which email domains
+	// may create a new email-signup account; empty allows all. Existing
+	// accounts sign in regardless.
+	emailDomains domain.EmailDomainAllowlist
 	// premiumGrantMonths 是新注册账号默认赠送的会员月数；0 表示关闭赠送。
 	premiumGrantMonths int
 	// geo resolves {{location}} in login notices; nil leaves it as the IP.
@@ -380,6 +384,14 @@ func WithEmailSignup(enabled bool) Option {
 	}
 }
 
+// WithEmailAllowedDomains restricts new email-signup accounts to these email
+// domains (exact match, see domain.EmailDomainAllowlist). Empty = no limit.
+func WithEmailAllowedDomains(domains []string) Option {
+	return func(s *Service) {
+		s.emailDomains = domain.NewEmailDomainAllowlist(domains)
+	}
+}
+
 // WithEmailSignupPhonePrefixes 设置 SignUp 展示号码随机挑选的号段前缀列表
 // （见 emailSignupPhonePrefixes 字段注释）。
 func WithEmailSignupPhonePrefixes(prefixes []string) Option {
@@ -586,6 +598,14 @@ func (s *Service) SendCode(ctx context.Context, phone string) (string, error) {
 	}
 	if s.emailSignupEnabled {
 		if email, ok := domain.DecodeEmailPhone(phone); ok {
+			// A new account may only be created with an allowed email
+			// domain (TELESRV_EMAIL_ALLOWED_DOMAINS); an existing account
+			// keeps signing in whatever its domain. PHONE_NUMBER_INVALID is
+			// what the email-signup screens of both clients show as
+			// "invalid email".
+			if !found && !s.emailDomains.Allows(email) {
+				return "", ErrPhoneNumberInvalid
+			}
 			return s.createEmailLoginCode(ctx, phone, email, issuedUserID)
 		}
 		// On an email-signup server new accounts are created by email only.

@@ -559,7 +559,7 @@ type fakeBotService struct {
 	exportCalls int
 }
 
-func (f *fakeBotService) CreateBot(_ context.Context, _ int64, name, username string) (domain.User, string, error) {
+func (f *fakeBotService) AdminCreateBot(_ context.Context, _ int64, name, username string) (domain.User, string, error) {
 	f.createCalls++
 	return domain.User{ID: 2001, FirstName: name, Username: username, Bot: true}, f.token, nil
 }
@@ -770,7 +770,7 @@ func (f *fakeUsersService) SetSupport(_ context.Context, userID int64, support b
 	return u, nil
 }
 
-func (f *fakeUsersService) UpdateUsername(_ context.Context, userID int64, username string) (domain.User, error) {
+func (f *fakeUsersService) AdminUpdateUsername(_ context.Context, userID int64, username string) (domain.User, error) {
 	u, ok := f.users[userID]
 	if !ok {
 		return domain.User{}, domain.ErrUserNotFound

@@ -127,6 +127,39 @@ func TestServiceUsernameReservedBlocksNewClaimsButKeepsExisting(t *testing.T) {
 	}
 }
 
+// TestServiceCheckUsernameReportsReservedAsTaken: account.checkUsername
+// answers false for a reserved name (the same name UpdateUsername refuses),
+// except to the account already holding it; the admin path may assign one.
+func TestServiceCheckUsernameReportsReservedAsTaken(t *testing.T) {
+	ctx := context.Background()
+	store := memory.NewUserStore()
+	holder, err := store.Create(ctx, domain.User{AccessHash: 1, Phone: "15550000013", FirstName: "Holder", Username: "staffdesk"})
+	if err != nil {
+		t.Fatalf("create holder: %v", err)
+	}
+	other, err := store.Create(ctx, domain.User{AccessHash: 2, Phone: "15550000014", FirstName: "Other"})
+	if err != nil {
+		t.Fatalf("create other: %v", err)
+	}
+	svc := NewService(store, WithReservedUsernames([]string{"staffdesk", "helpdesk"}))
+	if ok, err := svc.CheckUsername(ctx, holder.ID, "StaffDesk"); err != nil || !ok {
+		t.Fatalf("holder CheckUsername = %v, %v; want true", ok, err)
+	}
+	if ok, err := svc.CheckUsername(ctx, other.ID, "helpdesk"); err != nil || ok {
+		t.Fatalf("other CheckUsername(reserved, free) = %v, %v; want false", ok, err)
+	}
+	if ok, err := svc.CheckUsername(ctx, other.ID, "plaindesk"); err != nil || !ok {
+		t.Fatalf("other CheckUsername(unreserved) = %v, %v; want true", ok, err)
+	}
+	if _, err := svc.UpdateUsername(ctx, other.ID, "helpdesk"); err == nil {
+		t.Fatalf("self-service UpdateUsername(reserved) succeeded")
+	}
+	u, err := svc.AdminUpdateUsername(ctx, other.ID, "helpdesk")
+	if err != nil || u.Username != "helpdesk" {
+		t.Fatalf("AdminUpdateUsername(reserved) = %+v, %v; want helpdesk", u, err)
+	}
+}
+
 // marksbotOverrideStore wraps memory.UserStore to serve domain.VerifierBotUser()
 // for a fixed username lookup, since memory.UserStore.Create always assigns an
 // id from its own auto-increment sequence and can never produce the fixed

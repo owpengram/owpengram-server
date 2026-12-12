@@ -565,6 +565,77 @@ LIMIT $2`, userID, domain.MaxAdminedPublicChannels)
 	return out, nil
 }
 
+// CountOwnedPublicChannels counts live channels/supergroups the user created
+// that have an editable public username -- the public-link limit's count
+// (channels app WithPublicChannelsLimit). It reads the per-user member index
+// (primary key user_id, channel_id) and confirms the username on channels.
+func (s *ChannelStore) CountOwnedPublicChannels(ctx context.Context, userID int64) (int, error) {
+	if userID == 0 {
+		return 0, nil
+	}
+	var count int
+	if err := s.db.QueryRow(ctx, `
+SELECT count(*)
+FROM user_channel_member_index i
+JOIN channels c ON c.id = i.channel_id
+WHERE i.user_id = $1
+  AND i.status = 'active'
+  AND i.role = 'creator'
+  AND NOT i.deleted
+  AND NOT c.deleted
+  AND COALESCE(c.username, '') <> ''`, userID).Scan(&count); err != nil {
+		return 0, fmt.Errorf("count owned public channels: %w", err)
+	}
+	return count, nil
+}
+
+// ListOwnedPublicChannels lists the channels CountOwnedPublicChannels counts,
+// newest first, bounded by domain.MaxAdminedPublicChannels.
+func (s *ChannelStore) ListOwnedPublicChannels(ctx context.Context, userID int64) ([]domain.Channel, error) {
+	if userID == 0 {
+		return nil, nil
+	}
+	rows, err := s.db.Query(ctx, `
+SELECT i.channel_id
+FROM user_channel_member_index i
+JOIN channels c ON c.id = i.channel_id
+WHERE i.user_id = $1
+  AND i.status = 'active'
+  AND i.role = 'creator'
+  AND NOT i.deleted
+  AND NOT c.deleted
+  AND COALESCE(c.username, '') <> ''
+ORDER BY i.channel_id DESC
+LIMIT $2`, userID, domain.MaxAdminedPublicChannels)
+	if err != nil {
+		return nil, fmt.Errorf("list owned public channels: %w", err)
+	}
+	defer rows.Close()
+	ids := make([]int64, 0, 16)
+	for rows.Next() {
+		var channelID int64
+		if err := rows.Scan(&channelID); err != nil {
+			return nil, err
+		}
+		ids = append(ids, channelID)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	channels, err := listChannelsByIDsInOrder(ctx, s.db, ids)
+	if err != nil {
+		return nil, fmt.Errorf("list owned public channel details: %w", err)
+	}
+	out := make([]domain.Channel, 0, len(channels))
+	for _, channel := range channels {
+		if channel.Username == "" || channel.Deleted {
+			continue
+		}
+		out = append(out, channel)
+	}
+	return out, nil
+}
+
 func (s *ChannelStore) ListCommunityLinkableChannels(ctx context.Context, userID int64) ([]domain.Channel, error) {
 	if userID == 0 {
 		return nil, nil
