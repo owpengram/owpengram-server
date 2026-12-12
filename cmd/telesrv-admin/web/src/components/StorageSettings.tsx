@@ -6,6 +6,7 @@ import {
   CATEGORY_AGE_FIELDS,
   ManualPurgeStorageModal,
   PROTOCOL_UPLOAD_CEILING_BYTES,
+  UPLOAD_PART_BYTES,
   parseDurationMinutes
 } from "../pages/StoragePage";
 import type { EnvGroup, StorageStatsResponse } from "../types";
@@ -31,7 +32,8 @@ const K = {
   guard: "TELESRV_STORAGE_LOW_SPACE_GUARD_ENABLE",
   minFree: "TELESRV_STORAGE_MIN_FREE_BYTES",
   maxTotal: "TELESRV_STORAGE_MAX_TOTAL_BYTES",
-  maxFile: "TELESRV_STORAGE_MAX_UPLOAD_FILE_BYTES",
+  maxFile: "TELESRV_UPLOAD_MAX_FILE_BYTES_DEFAULT",
+  maxFilePremium: "TELESRV_UPLOAD_MAX_FILE_BYTES_PREMIUM",
   retentionMode: "TELESRV_STORAGE_RETENTION_MODE",
   retentionAge: "TELESRV_STORAGE_RETENTION_MAX_AGE",
   eviction: "TELESRV_STORAGE_EVICTION_ENABLE"
@@ -71,8 +73,9 @@ function pickAgeUnit(minutes: number) {
   return minutes > 0 && minutes % 1440 !== 0 && minutes < 1440 * 3 ? AGE_UNITS[0] : AGE_UNITS[1];
 }
 
-// SizeInput edits a byte count as "amount + unit"; empty or 0 means "no limit".
-function SizeInput({ bytes, onChange, label, max }: { bytes: string; onChange: (v: string) => void; label: string; max?: number }) {
+// SizeInput edits a byte count as "amount + unit"; empty or 0 means "no limit"
+// unless the field says otherwise through its placeholder.
+function SizeInput({ bytes, onChange, label, max, placeholder = "No limit" }: { bytes: string; onChange: (v: string) => void; label: string; max?: number; placeholder?: string }) {
   const n = Number(bytes || "0");
   const [unit, setUnit] = useState(() => pickSizeUnit(n));
   const amount = n > 0 ? +(n / unit.bytes).toFixed(2) : "";
@@ -83,7 +86,7 @@ function SizeInput({ bytes, onChange, label, max }: { bytes: string; onChange: (
         min="0"
         step="any"
         value={amount}
-        placeholder={"No limit"}
+        placeholder={placeholder}
         aria-label={label}
         onChange={(event) => {
           const v = Number(event.target.value);
@@ -125,6 +128,19 @@ function AgeInput({ value, onChange, label, inheritOK }: { value: string; onChan
       </select>
     </span>
   );
+}
+
+// uploadLimitError checks the two upload sizes the way the server does
+// (config + the panel's update-server-env check): each at least one 512 KB
+// upload part and at most the protocol ceiling, Premium never below regular.
+function uploadLimitError(regular: number, premium: number): string {
+  if (!(regular >= UPLOAD_PART_BYTES)) return "Max file size must be at least 512 KB (one upload part).";
+  if (!(premium >= UPLOAD_PART_BYTES)) return "Max file size with Premium must be at least 512 KB (one upload part).";
+  if (regular > PROTOCOL_UPLOAD_CEILING_BYTES || premium > PROTOCOL_UPLOAD_CEILING_BYTES) {
+    return "That is over the protocol's ~4 GB file limit (8000 parts × 512 KB); the server would refuse it on restart.";
+  }
+  if (premium < regular) return "Max file size with Premium must be at least the max file size for regular users.";
+  return "";
 }
 
 function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
@@ -205,7 +221,7 @@ export function StorageSettings({ group, onSaved }: { group: EnvGroup; onSaved: 
   const used = Number(stats?.PhysicalBytes ?? 0);
   const budget = Number(get(K.maxTotal) || "0");
   const usedPct = budget > 0 ? Math.min(100, (used / budget) * 100) : 0;
-  const fileTooBig = Number(get(K.maxFile) || "0") > PROTOCOL_UPLOAD_CEILING_BYTES;
+  const uploadError = uploadLimitError(Number(get(K.maxFile) || "0"), Number(get(K.maxFilePremium) || "0"));
   const others = group.fields.filter((f) => !drawn().has(f.key));
 
   return (
@@ -276,8 +292,11 @@ export function StorageSettings({ group, onSaved }: { group: EnvGroup; onSaved: 
           <Row title={"Free space when over budget"} hint={"Delete the oldest files until back under the budget, instead of only refusing uploads."}>
             <Toggle checked={on(K.eviction)} onChange={flip(K.eviction)} label={"Free space when over budget"} />
           </Row>
-          <Row title={"Largest single file"} hint={"The protocol itself stops at about 4 GB."}>
-            <SizeInput bytes={get(K.maxFile)} onChange={set(K.maxFile)} label={"Largest single file"} max={PROTOCOL_UPLOAD_CEILING_BYTES} />
+          <Row title={"Max file size"} hint={"Largest single upload for regular users. At least 512 KB; the protocol itself stops at about 4 GB."}>
+            <SizeInput bytes={get(K.maxFile)} onChange={set(K.maxFile)} label={"Max file size"} max={PROTOCOL_UPLOAD_CEILING_BYTES} placeholder={"Not set"} />
+          </Row>
+          <Row title={"Max file size with Premium"} hint={"Largest single upload for Premium users; at least the regular size. Both sizes are also shown to users in the Premium feature list."}>
+            <SizeInput bytes={get(K.maxFilePremium)} onChange={set(K.maxFilePremium)} label={"Max file size with Premium"} max={PROTOCOL_UPLOAD_CEILING_BYTES} placeholder={"Not set"} />
           </Row>
           <Row title={"Low disk space guard"} hint={"Refuse uploads when the server's own disk is nearly full."}>
             <Toggle checked={on(K.guard)} onChange={flip(K.guard)} label={"Low disk space guard"} />
@@ -288,7 +307,7 @@ export function StorageSettings({ group, onSaved }: { group: EnvGroup; onSaved: 
             </Row>
           )}
         </div>
-        {fileTooBig && <Alert>{"That is over the protocol's ~4 GB file limit; the server would refuse it on restart."}</Alert>}
+        {uploadError && <Alert>{uploadError}</Alert>}
       </section>
 
       <section className="section-block settings-panel">
@@ -347,7 +366,7 @@ export function StorageSettings({ group, onSaved }: { group: EnvGroup; onSaved: 
           label={changedCount > 0 ? `Save ${changedCount} change${changedCount === 1 ? "" : "s"}` : "Save"}
           path="/api/actions/update-server-env"
           payload={() => ({ values: changed })}
-          disabled={changedCount === 0 || fileTooBig}
+          disabled={changedCount === 0 || uploadError !== ""}
           onDone={onSaved}
         />
       </div>

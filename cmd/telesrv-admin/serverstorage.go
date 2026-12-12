@@ -18,6 +18,7 @@ import (
 	"github.com/minio/minio-go/v7/pkg/credentials"
 
 	"telesrv/internal/config"
+	"telesrv/internal/domain"
 )
 
 // requestShutdown makes this process exit cleanly; owpengram-ctl starts it
@@ -236,6 +237,60 @@ func (s *server) storageEnvValues(ctx context.Context, in storageSettings) (map[
 		return nil, fmt.Errorf("choose local disk or S3 for media")
 	}
 	return values, nil
+}
+
+// checkUploadLimitValues validates the Storage tab's two upload sizes when a
+// save touches either of them: whole byte counts, at least one 512 KB upload
+// part, at most the protocol ceiling (8000 parts x 512 KB), and Premium never
+// below the regular size. stored gives the value a save leaves untouched
+// (the .env value, else the server default). The same rules hold in
+// config.ValidateEnvFile; this says it in the panel's words before writing.
+// The save itself rebuilds .env from .env.example, so the retired single-tier
+// key's line is gone after it (procctl.Manager.MigrateEnv moves its value
+// first).
+func checkUploadLimitValues(values map[string]string, stored func(string) string) error {
+	_, hasDefault := values[config.UploadMaxFileBytesDefaultKey]
+	_, hasPremium := values[config.UploadMaxFileBytesPremiumKey]
+	if !hasDefault && !hasPremium {
+		return nil
+	}
+	defaults := domain.DefaultPremiumLimits().UploadMaxFileBytes
+	read := func(key, label string, def int64) (int64, error) {
+		raw, ok := values[key]
+		if !ok {
+			raw = stored(key)
+		}
+		raw = strings.TrimSpace(raw)
+		if raw == "" {
+			if ok {
+				return 0, fmt.Errorf("enter the %s", label)
+			}
+			return def, nil
+		}
+		n, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil {
+			return 0, fmt.Errorf("the %s must be a whole number of bytes", label)
+		}
+		if n < domain.UploadPartBytes {
+			return 0, fmt.Errorf("the %s must be at least 512 KB (one upload part)", label)
+		}
+		if n > domain.MaxUploadFileBytesCap {
+			return 0, fmt.Errorf("the %s must not exceed %d bytes (the protocol's %d parts x 512 KB)", label, domain.MaxUploadFileBytesCap, domain.UploadMaxParts)
+		}
+		return n, nil
+	}
+	regular, err := read(config.UploadMaxFileBytesDefaultKey, "max file size", defaults.Default)
+	if err != nil {
+		return err
+	}
+	premium, err := read(config.UploadMaxFileBytesPremiumKey, "max file size with Premium", defaults.Premium)
+	if err != nil {
+		return err
+	}
+	if premium < regular {
+		return errors.New("the max file size with Premium must be at least the max file size for regular users")
+	}
+	return nil
 }
 
 func checkPostgres(ctx context.Context, dsn string) error {
