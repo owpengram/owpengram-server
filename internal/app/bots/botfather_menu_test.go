@@ -794,3 +794,35 @@ func TestBotFatherSlashCommandsStillWorkWithMenu(t *testing.T) {
 		t.Fatal("/mybots must end the pending step")
 	}
 }
+
+func TestBotFatherMyBotsTelegramLogin(t *testing.T) {
+	f := newBotFatherMenuFixture(t)
+	f.svc.telegramLogin = newBotFatherTelegramLoginService(t)
+	bot := f.bot(t, "Login Bot", "menu_login_bot")
+	_, settings := f.press(t, f.openBot(t, "menu_login_bot"), "Bot Settings")
+	_, login := f.press(t, settings, "Domain & Telegram Login")
+	if !strings.HasPrefix(login.Body, "Telegram Login is not configured for @menu_login_bot.") {
+		t.Fatalf("login page = %q", login.Body)
+	}
+	_, prompt := f.press(t, login, "Configure Telegram Login")
+	if !strings.Contains(prompt.Body, "Client ID: "+fmt.Sprint(bot.ID)) || !strings.Contains(prompt.Body, "add origin") {
+		t.Fatalf("configure prompt = %q", prompt.Body)
+	}
+	if state, found := f.chatState(t); !found || state.Command != botFatherCmdSetLogin || state.Draft[botFatherDraftVia] != botFatherDraftViaMenu {
+		t.Fatalf("state = %+v %v", state, found)
+	}
+	if reply := f.send(t, "add origin http://rp.example.test:3000"); !strings.Contains(reply.Body, "Success!") {
+		t.Fatalf("add origin reply = %q", reply.Body)
+	}
+	_, back := f.press(t, f.reload(t, prompt), "« Back to Bot Settings")
+	if !strings.HasPrefix(back.Body, "Settings for") {
+		t.Fatalf("back = %q", back.Body)
+	}
+	if _, found := f.chatState(t); found {
+		t.Fatal("Back must end the Telegram Login step")
+	}
+	_, login = f.press(t, back, "Domain & Telegram Login")
+	if !strings.Contains(login.Body, "Telegram Login for @menu_login_bot") || !strings.Contains(login.Body, "rp.example.test") {
+		t.Fatalf("configured login page = %q", login.Body)
+	}
+}
