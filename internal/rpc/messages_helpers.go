@@ -252,13 +252,18 @@ func (r *Router) lookupOwnerMessage(ctx context.Context, userID int64, id int) (
 	return list.Messages[0], true, nil
 }
 
-func draftClearUpdate(peer domain.Peer, topMessageID, date int) *tg.UpdateDraftMessage {
+// draftClearUpdate builds the "draft cleared" update. style is the chat's AI
+// style, which outlives the draft text (nil for none).
+func draftClearUpdate(peer domain.Peer, topMessageID, date int, style *domain.AIComposeStyle) *tg.UpdateDraftMessage {
 	peerTL := tgPeer(peer)
 	if peerTL == nil {
 		return nil
 	}
 	draft := &tg.DraftMessageEmpty{}
 	draft.SetDate(date)
+	if style != nil {
+		draft.SetAiStyle(tgAIComposeStyle(*style))
+	}
 	update := &tg.UpdateDraftMessage{Peer: peerTL, Draft: draft}
 	if topMessageID > 0 {
 		update.SetTopMsgID(topMessageID)

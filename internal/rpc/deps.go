@@ -1051,6 +1051,17 @@ type AIComposeService interface {
 	Compose(ctx context.Context, req domain.AIComposeRequest) (domain.AIComposeResult, error)
 }
 
+// AIComposeRichService is the optional layer-237 part of AIComposeService:
+// rich compose and per-chat styles. Test doubles of AIComposeService need
+// not implement it; handlers type-assert it.
+type AIComposeRichService interface {
+	ComposeRich(ctx context.Context, req domain.AIComposeRichRequest) ([]string, error)
+	RequirePremium(ctx context.Context, userID int64) error
+	SetChatStyle(ctx context.Context, userID int64, peer domain.Peer, style *domain.AIComposeStyle) error
+	ChatStyles(ctx context.Context, userID int64) (map[domain.Peer]domain.AIComposeStyle, error)
+	ChatStyle(ctx context.Context, userID int64, peer domain.Peer) (domain.AIComposeStyle, bool, error)
+}
+
 // EphemeralService owns Layer 228 short-lived bot/member state. It must never
 // write ordinary messages, dialogs, pts/qts/seq logs or durable update outbox.
 type EphemeralService interface {
@@ -1261,6 +1272,10 @@ type Deps struct {
 	// AccountRatings exposes the stored composite account rating projected
 	// into userFull's rating fields. Nil leaves every rating flag unset.
 	AccountRatings AccountRatingService
+	// TranslationChatPremiumOnly keeps whole-chat translation (translateText
+	// with several message ids) for Premium accounts, except in channels
+	// with autotranslation. Single-message translation is always free.
+	TranslationChatPremiumOnly bool
 }
 
 // AccountRatingService exposes the stored composite rating used by the

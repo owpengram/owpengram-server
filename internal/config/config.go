@@ -538,6 +538,16 @@ type Config struct {
 	AIRateWindow time.Duration
 	// AIPrivacyLogContent 为 false 时日志只写长度/provider/状态，不写用户输入和生成文本。
 	AIPrivacyLogContent bool
+	// AIPremiumOnly (TELESRV_AI_PREMIUM_ONLY, default true) makes the AI tools
+	// (compose, rich compose, tone create/save, chat style) Premium-only, as
+	// the owner decided; free accounts get AICOMPOSE_FLOOD_PREMIUM, which
+	// every client turns into a Premium upsell.
+	AIPremiumOnly bool
+	// TranslationChatPremiumOnly (TELESRV_TRANSLATION_CHAT_PREMIUM_ONLY,
+	// default true) keeps whole-chat translation (translateText with several
+	// message ids) for Premium accounts, except in channels with
+	// autotranslation, as on Telegram. Single-message translation stays free.
+	TranslationChatPremiumOnly bool
 	// Translation* controls messages.translateText. Remote provider credentials
 	// are reused from AIProviders; TranslationProviders optionally selects names
 	// from that list. The deterministic local provider is never used.
@@ -1042,6 +1052,11 @@ type AIProviderConfig struct {
 	Temperature     float64
 	OmitTemperature bool
 	Thinking        string
+	// MaxConcurrency/MaxQueue (TELESRV_AI_<NAME>_MAX_CONCURRENCY/_MAX_QUEUE)
+	// bound requests to a self-hosted model server: at most MaxConcurrency
+	// run, at most MaxQueue wait, the rest fail fast as "busy". 0 = no limit.
+	MaxConcurrency int
+	MaxQueue       int
 }
 
 // Values of Config.PostgresMode.
@@ -1366,6 +1381,8 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		AIRateLimit:                       envIntOr("TELESRV_AI_RATE_LIMIT", 20),
 		AIRateWindow:                      envDurationOr("TELESRV_AI_RATE_WINDOW", time.Minute),
 		AIPrivacyLogContent:               envBoolOr("TELESRV_AI_LOG_CONTENT", false),
+		AIPremiumOnly:                     envBoolOr("TELESRV_AI_PREMIUM_ONLY", true),
+		TranslationChatPremiumOnly:        envBoolOr("TELESRV_TRANSLATION_CHAT_PREMIUM_ONLY", true),
 		TranslationEnabled:                envBoolOr("TELESRV_TRANSLATION_ENABLED", true),
 		TranslationProviders:              envListOr("TELESRV_TRANSLATION_PROVIDERS", []string{}),
 		TranslationTimeout:                envDurationOr("TELESRV_TRANSLATION_TIMEOUT", 15*time.Second),
@@ -2403,6 +2420,8 @@ func loadAIProviders(env envSource) []AIProviderConfig {
 			Temperature:     env.envFloatOr("TELESRV_AI_"+suffix+"_TEMPERATURE", 0.2),
 			OmitTemperature: env.envBoolOr("TELESRV_AI_"+suffix+"_OMIT_TEMPERATURE", false),
 			Thinking:        strings.ToLower(strings.TrimSpace(env.envOr("TELESRV_AI_"+suffix+"_THINKING", ""))),
+			MaxConcurrency:  env.envIntOr("TELESRV_AI_"+suffix+"_MAX_CONCURRENCY", 0),
+			MaxQueue:        env.envIntOr("TELESRV_AI_"+suffix+"_MAX_QUEUE", 16),
 		})
 	}
 	if len(out) == 0 {

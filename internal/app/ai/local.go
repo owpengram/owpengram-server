@@ -13,7 +13,7 @@ type LocalProvider struct{}
 func (LocalProvider) Name() string { return "local" }
 
 func (LocalProvider) Compose(_ context.Context, req ProviderRequest) (domain.AIComposeText, error) {
-	if req.Purpose == ProviderPurposeTextGeneration {
+	if req.Purpose == ProviderPurposeTextGeneration || req.Purpose == ProviderPurposeTranslation {
 		return domain.AIComposeText{}, domain.ErrAIComposeProviderUnavailable
 	}
 	text := localTransform(req.Request.Text.Text, req.Request, req.Tone)

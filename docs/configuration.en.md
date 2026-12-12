@@ -481,11 +481,13 @@ Clients load map tiles from their account's own server, never from a tile provid
 | `TELESRV_AI_RATE_LIMIT` | int / `20` | Per-account compose operations per window. |
 | `TELESRV_AI_RATE_WINDOW` | duration / `1m` | Compose AI rate-limit window. |
 | `TELESRV_AI_LOG_CONTENT` | bool / `false` | When false, logs contain lengths/provider/status only. Enabling may expose user prompts and generated text. |
-| `TELESRV_TRANSLATION_ENABLED` | bool / `true` | Enables `messages.translateText`; at least one remote AI provider is still required, and the local echo provider is never treated as translation. |
+| `TELESRV_AI_PREMIUM_ONLY` | bool / `true` | Makes the AI tools Premium-only: `messages.composeMessageWithAI`, `messages.composeRichMessageWithAI`, `aicompose.createTone`/`updateTone`/`saveTone` and setting a chat style with `aicompose.setChatStyle`. Free accounts get `AICOMPOSE_FLOOD_PREMIUM`, which the clients show as a Premium upsell; `aicompose.getToneExample` returns the built-in example without running the model. Clearing a chat style stays free. |
+| `TELESRV_TRANSLATION_ENABLED` | bool / `true` | Enables `messages.translateText`; at least one remote or self-hosted AI provider is still required, and the local echo provider is never treated as translation. |
 | `TELESRV_TRANSLATION_PROVIDERS` | list / empty | Selects provider names from `TELESRV_AI_PROVIDERS`; empty uses every configured remote provider. |
 | `TELESRV_TRANSLATION_TIMEOUT` | duration / `15s` | Total timeout for one batch; batches contain at most 20 texts and use fixed provider concurrency of 4. |
 | `TELESRV_TRANSLATION_RATE_LIMIT` | int / `60` | Per-account translated text items per window; a 20-item batch costs 20 to prevent provider-call amplification. |
 | `TELESRV_TRANSLATION_RATE_WINDOW` | duration / `1m` | Translation rate-limit window. |
+| `TELESRV_TRANSLATION_CHAT_PREMIUM_ONLY` | bool / `true` | Whole-chat translation (`messages.translateText` with more than one message id: the translate bar and auto-translate) needs Premium, except in channels with autotranslation; free accounts get `PREMIUM_ACCOUNT_REQUIRED`. Translating one message, or text sent inline, stays free. The app config always carries `translations_manual_enabled`/`translations_auto_enabled` (`enabled` when a translation provider is configured, else `disabled`). |
 
 Chat translation sends message bodies explicitly selected by the user to the configured external provider. Default logs omit content, but deployments should still disclose the upstream processor in their privacy policy. With only `local` configured, telesrv returns `TRANSLATIONS_DISABLED` instead of presenting source text as a translation.
 
@@ -501,6 +503,10 @@ For each name in `TELESRV_AI_PROVIDERS`, telesrv uppercases it, converts non-alp
 | `TELESRV_AI_<NAME>_TEMPERATURE` | float / `0.2` | Sampling temperature. |
 | `TELESRV_AI_<NAME>_OMIT_TEMPERATURE` | bool / `false` | Omits the temperature field for models/providers that reject it. |
 | `TELESRV_AI_<NAME>_THINKING` | string / empty | Provider-specific thinking/reasoning mode, normalized to lowercase; for example `disabled`. |
+| `TELESRV_AI_<NAME>_MAX_CONCURRENCY` | int / `0` | At most this many requests run against the provider at once, shared by AI compose and translation. `0` = unlimited (remote APIs). Set it for a self-hosted model server, normally to its `--parallel` slot count. |
+| `TELESRV_AI_<NAME>_MAX_QUEUE` | int / `16` | With `MAX_CONCURRENCY` set: how many more requests may wait for a slot. Beyond that, requests fail at once with `AICOMPOSE_TIMEOUT` / `TRANSLATION_TIMEOUT` instead of piling up; a waiting request also fails when its timeout ends. |
+
+`openai_chat` and `openai_responses` providers with a `BASE_URL` need no API key: that is how a self-hosted OpenAI-compatible server (llama.cpp `llama-server`, Ollama, vLLM) is used, and no `Authorization` header is sent when the key is empty. `deploy/llm/` installs one on the server host; see `deploy/llm/RUNBOOK.md`.
 
 The following fallback keys are accepted from the **process environment only**. The env file rejects them because they do not start with `TELESRV_`: `OPENAI_API_KEY`, `GEMINI_API_KEY`, and `ANTHROPIC_API_KEY`. A provider-specific `TELESRV_AI_<NAME>_API_KEY` takes precedence.
 

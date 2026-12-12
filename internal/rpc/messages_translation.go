@@ -42,6 +42,9 @@ func (r *Router) onMessagesTranslateText(ctx context.Context, req *tg.MessagesTr
 		}
 		request.Peer = peer
 		request.IDs = append([]int(nil), ids...)
+		if err := r.checkChatTranslationAllowed(ctx, userID, peer, len(ids)); err != nil {
+			return nil, err
+		}
 	} else {
 		request.Texts = make([]domain.TranslationText, 0, len(texts))
 		for _, text := range texts {
@@ -87,6 +90,27 @@ func (r *Router) onMessagesTogglePeerTranslations(ctx context.Context, req *tg.M
 		return false, translationRPCErr(err)
 	}
 	return true, nil
+}
+
+// checkChatTranslationAllowed applies Telegram's split between translating
+// one message (free) and translating a whole chat (Premium). Clients send
+// one message id from a message's "Translate" action and batches of ids from
+// the chat translation bar, which they show only to Premium users or in
+// channels with autotranslation; the server enforces the same rule so a
+// patched client cannot run whole chats through the model for free.
+func (r *Router) checkChatTranslationAllowed(ctx context.Context, userID int64, peer domain.Peer, ids int) error {
+	if !r.deps.TranslationChatPremiumOnly || ids <= 1 {
+		return nil
+	}
+	if r.userIsPremium(ctx, userID) {
+		return nil
+	}
+	if peer.Type == domain.PeerTypeChannel && r.deps.Channels != nil {
+		if view, err := r.deps.Channels.ResolveChannel(ctx, userID, peer.ID); err == nil && view.Channel.Autotranslation {
+			return nil
+		}
+	}
+	return premiumAccountRequiredErr()
 }
 
 func (r *Router) requireTranslationUser(ctx context.Context, userID int64) error {

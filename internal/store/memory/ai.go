@@ -15,6 +15,8 @@ type AIComposeStore struct {
 	bySlug map[string]int64
 	saves  map[int64]map[int64]int64 // userID -> toneID -> order
 	seq    int64
+
+	chatStyles map[aiChatStyleKey]domain.AIComposeStyle
 }
 
 func NewAIComposeStore() *AIComposeStore {
@@ -205,4 +207,58 @@ func (s *AIComposeStore) SavedAIComposeToneCount(_ context.Context, userID int64
 		}
 	}
 	return len(seen), nil
+}
+
+type aiChatStyleKey struct {
+	userID int64
+	peer   domain.Peer
+}
+
+// SetAIComposeChatStyle stores one chat's AI writing style.
+func (s *AIComposeStore) SetAIComposeChatStyle(_ context.Context, userID int64, peer domain.Peer, style domain.AIComposeStyle) error {
+	if userID == 0 || peer.ID == 0 || peer.Type == "" {
+		return domain.ErrAIComposeInvalid
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.chatStyles == nil {
+		s.chatStyles = make(map[aiChatStyleKey]domain.AIComposeStyle)
+	}
+	s.chatStyles[aiChatStyleKey{userID: userID, peer: peer}] = style
+	return nil
+}
+
+// DeleteAIComposeChatStyle removes one chat's style.
+func (s *AIComposeStore) DeleteAIComposeChatStyle(_ context.Context, userID int64, peer domain.Peer) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.chatStyles, aiChatStyleKey{userID: userID, peer: peer})
+	return nil
+}
+
+// GetAIComposeChatStyle reads one chat's style.
+func (s *AIComposeStore) GetAIComposeChatStyle(_ context.Context, userID int64, peer domain.Peer) (domain.AIComposeStyle, bool, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	style, ok := s.chatStyles[aiChatStyleKey{userID: userID, peer: peer}]
+	return style, ok, nil
+}
+
+// ListAIComposeChatStyles reads all styles of one user, ordered by peer.
+func (s *AIComposeStore) ListAIComposeChatStyles(_ context.Context, userID int64) ([]domain.AIComposeChatStyle, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	var out []domain.AIComposeChatStyle
+	for key, style := range s.chatStyles {
+		if key.userID == userID {
+			out = append(out, domain.AIComposeChatStyle{Peer: key.peer, Style: style})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Peer.Type != out[j].Peer.Type {
+			return out[i].Peer.Type < out[j].Peer.Type
+		}
+		return out[i].Peer.ID < out[j].Peer.ID
+	})
+	return out, nil
 }

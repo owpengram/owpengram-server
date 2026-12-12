@@ -97,6 +97,7 @@ type Service struct {
 	publicChannelsLimitPrem  int
 	mapTileURL               string
 	mapAttribution           string
+	translationsAvailable    bool
 
 	appConfigOnce  sync.Once
 	appConfigCache domain.AppConfig
@@ -170,6 +171,19 @@ func WithClientFeatures(newsEnabled, walletEnabled bool) Option {
 	return func(s *Service) {
 		s.newsEnabled = newsEnabled
 		s.walletEnabled = walletEnabled
+	}
+}
+
+// WithTranslations sets translations_manual_enabled and
+// translations_auto_enabled ("enabled"/"disabled"): whether this server
+// translates at all (it needs a translation provider). Web K shows no
+// translate buttons unless the keys say "enabled"; Android shows them unless
+// they say "disabled", so both are always sent. Who may translate whole chats
+// (Premium, or channels with autotranslation) is decided by the clients and
+// enforced by messages.translateText.
+func WithTranslations(available bool) Option {
+	return func(s *Service) {
+		s.translationsAvailable = available
 	}
 }
 
@@ -462,6 +476,31 @@ func withMapTiles(cfg domain.AppConfig, tileURL, attribution string) domain.AppC
 	return domain.AppConfig{Client: cfg.Client, Hash: hash, JSON: bytes.TrimRight(body.Bytes(), "\n")}
 }
 
+// withTranslations sets translations_manual_enabled/translations_auto_enabled
+// on top of the code default or an operator's DB row. Turning translation on
+// moves the hash so cached clients refetch and show their translate buttons.
+func withTranslations(cfg domain.AppConfig, available bool) domain.AppConfig {
+	values := make(map[string]json.RawMessage)
+	if err := json.Unmarshal(cfg.JSON, &values); err != nil {
+		return cfg
+	}
+	state := `"disabled"`
+	hash := cfg.Hash
+	if available {
+		state = `"enabled"`
+		hash += 6000013
+	}
+	values["translations_manual_enabled"] = json.RawMessage(state)
+	values["translations_auto_enabled"] = json.RawMessage(state)
+	var body bytes.Buffer
+	enc := json.NewEncoder(&body)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(values); err != nil {
+		return cfg
+	}
+	return domain.AppConfig{Client: cfg.Client, Hash: hash, JSON: bytes.TrimRight(body.Bytes(), "\n")}
+}
+
 func (s *Service) loadAppConfig(ctx context.Context) domain.AppConfig {
 	if s == nil {
 		return withClientFeatures(defaultAppConfig("", false, nil, 0), false, false)
@@ -469,7 +508,7 @@ func (s *Service) loadAppConfig(ctx context.Context) domain.AppConfig {
 	defaultCfg := defaultAppConfig(s.mapboxToken, s.emailSignupEnable, s.emailSignupPhonePrefixes, s.maxUploadFileBytes)
 	s.appConfigOnce.Do(func() {
 		if s.appConfigs == nil {
-			s.appConfigCache = withMapTiles(withPublicChannelsLimits(withClientFeatures(defaultCfg, s.newsEnabled, s.walletEnabled), s.publicChannelsLimit, s.publicChannelsLimitPrem), s.mapTileURL, s.mapAttribution)
+			s.appConfigCache = withTranslations(withMapTiles(withPublicChannelsLimits(withClientFeatures(defaultCfg, s.newsEnabled, s.walletEnabled), s.publicChannelsLimit, s.publicChannelsLimitPrem), s.mapTileURL, s.mapAttribution), s.translationsAvailable)
 			return
 		}
 		cfg, found, err := s.appConfigs.GetAppConfig(ctx, tdesktopClient)
@@ -479,7 +518,7 @@ func (s *Service) loadAppConfig(ctx context.Context) domain.AppConfig {
 		if err != nil || !found || cfg.Hash < defaultAppConfigHash {
 			cfg = defaultCfg
 		}
-		s.appConfigCache = withMapTiles(withPublicChannelsLimits(withClientFeatures(cfg, s.newsEnabled, s.walletEnabled), s.publicChannelsLimit, s.publicChannelsLimitPrem), s.mapTileURL, s.mapAttribution)
+		s.appConfigCache = withTranslations(withMapTiles(withPublicChannelsLimits(withClientFeatures(cfg, s.newsEnabled, s.walletEnabled), s.publicChannelsLimit, s.publicChannelsLimitPrem), s.mapTileURL, s.mapAttribution), s.translationsAvailable)
 	})
 	return s.appConfigCache
 }

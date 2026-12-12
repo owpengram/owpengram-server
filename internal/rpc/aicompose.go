@@ -37,6 +37,9 @@ func (r *Router) registerAiCompose(d *tlprofile.Dispatcher) {
 	registerRPC[*tg.AicomposeGetToneExampleRequest](d, tlprofile.SemanticMethodAicomposeGetToneExample, func(ctx context.Context, layerRequest *tg.AicomposeGetToneExampleRequest) (any, error) {
 		return r.onAicomposeGetToneExample(ctx, layerRequest)
 	})
+	registerRPC[*tg.AicomposeSetChatStyleRequest](d, tlprofile.SemanticMethodAicomposeSetChatStyle, func(ctx context.Context, layerRequest *tg.AicomposeSetChatStyleRequest) (any, error) {
+		return r.onAicomposeSetChatStyle(ctx, layerRequest)
+	})
 }
 
 func (r *Router) onAicomposeGetTones(ctx context.Context, hash int64) (tg.AicomposeTonesClass, error) {
@@ -253,6 +256,8 @@ func domainAIComposeToneRef(tone tg.InputAiComposeToneClass) (domain.AIComposeTo
 		return domain.AIComposeToneRef{Kind: domain.AIComposeToneRefID, ID: t.ID, AccessHash: t.AccessHash}, nil
 	case *tg.InputAiComposeToneSlug:
 		return domain.AIComposeToneRef{Kind: domain.AIComposeToneRefSlug, Slug: t.Slug}, nil
+	case *tg.InputAiComposeToneSingleUse:
+		return domain.AIComposeToneRef{Kind: domain.AIComposeToneRefSingleUse, CustomPrompt: t.CustomPrompt}, nil
 	default:
 		return domain.AIComposeToneRef{}, inputConstructorInvalidErr()
 	}
@@ -347,13 +352,19 @@ func aiComposeErr(err error) error {
 		return tgerr.New(400, "AICOMPOSE_TONE_INVALID")
 	case errors.Is(err, domain.ErrAIComposeToneLimitExceeded):
 		return tgerr.New(400, "TONES_SAVED_TOO_MANY")
+	case errors.Is(err, domain.ErrAIComposePremiumRequired):
+		// What Telegram returns when a free account runs out of AI uses; the
+		// desktop, Android and Web clients all answer it with a Premium upsell.
+		return tgerr.New(400, "AICOMPOSE_FLOOD_PREMIUM")
+	case errors.Is(err, domain.ErrAIComposeLanguageInvalid):
+		return toLangInvalidErr()
 	case errors.Is(err, domain.ErrAIComposeRateLimited):
 		return floodWaitErr(60)
 	case errors.Is(err, domain.ErrAIComposeInvalid):
 		return inputRequestInvalidErr()
 	case errors.Is(err, domain.ErrAIComposeDisabled):
 		return tgerr.New(400, "AICOMPOSE_DISABLED")
-	case errors.Is(err, domain.ErrAIComposeProviderTimeout):
+	case errors.Is(err, domain.ErrAIComposeProviderTimeout), errors.Is(err, domain.ErrAIComposeProviderBusy):
 		return tgerr.New(500, "AICOMPOSE_TIMEOUT")
 	case errors.Is(err, domain.ErrAIComposeProviderUnavailable):
 		return tgerr.New(500, "AICOMPOSE_FAILED")
