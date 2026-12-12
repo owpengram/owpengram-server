@@ -546,7 +546,8 @@ func (r *Router) onContactsGetStatuses(ctx context.Context) ([]tg.ContactStatus,
 			}
 		}
 	}
-	statusVisible := r.statusTimestampVisibleToViewer(ctx, contactUserIDs, userID)
+	statusAllowed := r.statusTimestampAllowedToViewer(ctx, contactUserIDs, userID)
+	statusHiddenByMe := r.statusHiddenByViewers(ctx, []int64{userID}, contactUserIDs)[userID]
 	seen = make(map[int64]struct{}, len(list.Contacts))
 	for _, contact := range list.Contacts {
 		id := contact.User.ID
@@ -571,7 +572,7 @@ func (r *Router) onContactsGetStatuses(ctx context.Context) ([]tg.ContactStatus,
 			continue
 		}
 		status := u.Status
-		if statusVisible[id] {
+		if statusAllowed[id] && !statusHiddenByMe[id] {
 			status = r.userPresenceStatusForUser(u)
 		} else {
 			switch status.Kind {
@@ -579,6 +580,8 @@ func (r *Router) onContactsGetStatuses(ctx context.Context) ([]tg.ContactStatus,
 			default:
 				status = domain.ApproximateUserStatus(u.LastSeenAt, int(r.clock.Now().Unix()))
 			}
+			// Last-seen reciprocity: the contact allows us, we hide ours.
+			status.ByMe = statusAllowed[id] && statusHiddenByMe[id] && status.Kind != domain.UserStatusEmpty
 		}
 		out = append(out, tg.ContactStatus{
 			UserID: id,

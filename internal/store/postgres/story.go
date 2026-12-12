@@ -389,10 +389,12 @@ func (s *StoryStore) ListActiveStoriesPage(ctx context.Context, viewerUserID int
 	if err != nil {
 		return domain.StoryList{}, err
 	}
-	peers := groupPGPeerStories(stories, reads)
+	peers := orderPGStoryFeedPeers(groupPGPeerStories(stories, reads), owners)
+	last := owners[len(owners)-1]
 	return domain.StoryList{
 		Count:   total,
 		HasMore: hasMore,
+		Cursor:  domain.StoryListCursor{Set: true, Rank: last.rank, Date: last.maxDate, Peer: last.peer},
 		Stories: stories,
 		Peers:   peers,
 	}, nil
@@ -432,11 +434,16 @@ ORDER BY s.date DESC, s.owner_peer_type ASC, s.owner_peer_id ASC, s.story_id DES
 	if err != nil {
 		return domain.StoryListDigest{}, err
 	}
-	return domain.DigestStoryPeerList(groupPGPeerStories(stories, reads)), nil
+	peers := groupPGPeerStories(stories, reads)
+	if err := s.sortPGStoryFeedPeers(ctx, viewerUserID, now, peers); err != nil {
+		return domain.StoryListDigest{}, err
+	}
+	return domain.DigestStoryPeerList(peers), nil
 }
 
 type activeStoryPeerOwner struct {
 	peer    domain.Peer
+	rank    int
 	maxDate int
 }
 
@@ -465,30 +472,54 @@ FROM (
 
 func (s *StoryStore) listActiveStoryPeerPage(ctx context.Context, viewerUserID int64, hidden bool, now int, cursor domain.StoryListCursor, limit int) ([]activeStoryPeerOwner, error) {
 	limit = clampPGStoryProbeLimit(limit)
-	args := []any{viewerUserID, int32(now), hidden}
-	having := ""
+	args := []any{viewerUserID, int32(now), hidden, domain.OfficialSystemUserID}
+	where := ""
 	if cursor.Set {
-		args = append(args, int32(cursor.Date), string(cursor.Peer.Type), cursor.Peer.ID)
-		having = `
-HAVING MAX(s.date) < $4
-    OR (MAX(s.date) = $4 AND (s.owner_peer_type > $5 OR (s.owner_peer_type = $5 AND s.owner_peer_id > $6)))`
+		args = append(args, int32(cursor.Rank), int32(cursor.Date), string(cursor.Peer.Type), cursor.Peer.ID)
+		where = `
+WHERE ranked.feed_rank < $5
+   OR (ranked.feed_rank = $5 AND (
+        ranked.max_date < $6
+     OR (ranked.max_date = $6 AND (ranked.owner_peer_type > $7 OR (ranked.owner_peer_type = $7 AND ranked.owner_peer_id > $8)))))`
 	}
 	args = append(args, int32(limit))
 	limitParam := len(args)
+	// feed_rank mirrors domain.StoryFeedRank: self 4, unread 2, Premium (or the
+	// service notifications account) 1.
 	rows, err := s.db.Query(ctx, `
-SELECT s.owner_peer_type, s.owner_peer_id, MAX(s.date)::int AS max_date
-FROM stories s
-LEFT JOIN story_hidden_peers h
-  ON h.viewer_user_id = $1
- AND h.owner_peer_type = s.owner_peer_type
- AND h.owner_peer_id = s.owner_peer_id
-WHERE s.deleted = false
-  AND s.expire_date > $2
-  AND `+storyVisiblePredicate("$1")+`
-  AND `+storyFeedPredicate("$1")+`
-  AND (($3::boolean AND h.viewer_user_id IS NOT NULL) OR (NOT $3::boolean AND h.viewer_user_id IS NULL))
-GROUP BY s.owner_peer_type, s.owner_peer_id`+having+`
-ORDER BY max_date DESC, s.owner_peer_type ASC, s.owner_peer_id ASC
+SELECT ranked.owner_peer_type, ranked.owner_peer_id, ranked.feed_rank, ranked.max_date
+FROM (
+  SELECT
+    s.owner_peer_type,
+    s.owner_peer_id,
+    MAX(s.date)::int AS max_date,
+    (
+      CASE WHEN s.owner_peer_type = 'user' AND s.owner_peer_id = $1 THEN 4 ELSE 0 END
+      + CASE WHEN MAX(s.story_id) > COALESCE(MAX(r.max_read_id), 0) THEN 2 ELSE 0 END
+      + CASE WHEN s.owner_peer_type = 'user'
+              AND (s.owner_peer_id = $4 OR COALESCE(BOOL_OR(u.premium_expires_at > to_timestamp($2) AND NOT u.is_bot), false))
+             THEN 1 ELSE 0 END
+    )::int AS feed_rank
+  FROM stories s
+  LEFT JOIN story_hidden_peers h
+    ON h.viewer_user_id = $1
+   AND h.owner_peer_type = s.owner_peer_type
+   AND h.owner_peer_id = s.owner_peer_id
+  LEFT JOIN story_read_states r
+    ON r.viewer_user_id = $1
+   AND r.owner_peer_type = s.owner_peer_type
+   AND r.owner_peer_id = s.owner_peer_id
+  LEFT JOIN users u
+    ON s.owner_peer_type = 'user'
+   AND u.id = s.owner_peer_id
+  WHERE s.deleted = false
+    AND s.expire_date > $2
+    AND `+storyVisiblePredicate("$1")+`
+    AND `+storyFeedPredicate("$1")+`
+    AND (($3::boolean AND h.viewer_user_id IS NOT NULL) OR (NOT $3::boolean AND h.viewer_user_id IS NULL))
+  GROUP BY s.owner_peer_type, s.owner_peer_id
+) ranked`+where+`
+ORDER BY ranked.feed_rank DESC, ranked.max_date DESC, ranked.owner_peer_type ASC, ranked.owner_peer_id ASC
 LIMIT $`+fmt.Sprint(limitParam), args...)
 	if err != nil {
 		return nil, fmt.Errorf("list active story peer page: %w", err)
@@ -498,7 +529,7 @@ LIMIT $`+fmt.Sprint(limitParam), args...)
 	for rows.Next() {
 		var peerType string
 		var owner activeStoryPeerOwner
-		if err := rows.Scan(&peerType, &owner.peer.ID, &owner.maxDate); err != nil {
+		if err := rows.Scan(&peerType, &owner.peer.ID, &owner.rank, &owner.maxDate); err != nil {
 			return nil, fmt.Errorf("scan active story peer page: %w", err)
 		}
 		owner.peer.Type = domain.PeerType(peerType)
@@ -508,6 +539,95 @@ LIMIT $`+fmt.Sprint(limitParam), args...)
 		return nil, fmt.Errorf("iterate active story peer page: %w", err)
 	}
 	return owners, nil
+}
+
+// orderPGStoryFeedPeers puts grouped peers in the page's ranked owner order.
+func orderPGStoryFeedPeers(peers []domain.PeerStories, owners []activeStoryPeerOwner) []domain.PeerStories {
+	pos := make(map[domain.Peer]int, len(owners))
+	for i, owner := range owners {
+		pos[owner.peer] = i
+	}
+	sort.SliceStable(peers, func(a, b int) bool {
+		pa, okA := pos[peers[a].Peer]
+		pb, okB := pos[peers[b].Peer]
+		if okA != okB {
+			return okA
+		}
+		return pa < pb
+	})
+	return peers
+}
+
+// sortPGStoryFeedPeers orders a complete grouped feed like the ranked page
+// query, so the digest state changes whenever the order does.
+func (s *StoryStore) sortPGStoryFeedPeers(ctx context.Context, viewerUserID int64, now int, peers []domain.PeerStories) error {
+	userIDs := make([]int64, 0, len(peers))
+	for _, peer := range peers {
+		if peer.Peer.Type == domain.PeerTypeUser {
+			userIDs = append(userIDs, peer.Peer.ID)
+		}
+	}
+	premium := make(map[int64]bool, len(userIDs))
+	if len(userIDs) > 0 {
+		rows, err := s.db.Query(ctx, `
+SELECT id
+FROM users
+WHERE id = ANY($1::bigint[])
+  AND NOT is_bot
+  AND premium_expires_at > to_timestamp($2)`, userIDs, int32(now))
+		if err != nil {
+			return fmt.Errorf("load story feed premium owners: %w", err)
+		}
+		for rows.Next() {
+			var id int64
+			if err := rows.Scan(&id); err != nil {
+				rows.Close()
+				return fmt.Errorf("scan story feed premium owner: %w", err)
+			}
+			premium[id] = true
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return fmt.Errorf("iterate story feed premium owners: %w", err)
+		}
+	}
+	sortStoryFeedPeers(viewerUserID, peers, premium)
+	return nil
+}
+
+// sortStoryFeedPeers sorts by StoryFeedRank, then newest story, then peer.
+func sortStoryFeedPeers(viewerUserID int64, peers []domain.PeerStories, premium map[int64]bool) {
+	type key struct {
+		rank    int
+		maxDate int
+	}
+	keys := make(map[domain.Peer]key, len(peers))
+	for _, peer := range peers {
+		maxDate := 0
+		for _, story := range peer.Stories {
+			if story.Date > maxDate {
+				maxDate = story.Date
+			}
+		}
+		isPremium := peer.Peer.Type == domain.PeerTypeUser && premium[peer.Peer.ID]
+		keys[peer.Peer] = key{
+			rank:    domain.StoryFeedRank(viewerUserID, peer.Peer, domain.PeerStoriesUnread(peer), isPremium),
+			maxDate: maxDate,
+		}
+	}
+	sort.SliceStable(peers, func(a, b int) bool {
+		ka, kb := keys[peers[a].Peer], keys[peers[b].Peer]
+		if ka.rank != kb.rank {
+			return ka.rank > kb.rank
+		}
+		if ka.maxDate != kb.maxDate {
+			return ka.maxDate > kb.maxDate
+		}
+		if peers[a].Peer.Type != peers[b].Peer.Type {
+			return peers[a].Peer.Type < peers[b].Peer.Type
+		}
+		return peers[a].Peer.ID < peers[b].Peer.ID
+	})
 }
 
 func (s *StoryStore) listActiveStoriesForPeers(ctx context.Context, viewerUserID int64, now int, owners []activeStoryPeerOwner) ([]domain.Story, error) {
@@ -1195,9 +1315,11 @@ func (s *StoryStore) ListStoryViews(ctx context.Context, req domain.StoryViewLis
 	if err := domain.ValidateStoryInteractionOffset(req.Offset, false); err != nil {
 		return domain.StoryViewList{}, err
 	}
-	if _, err := s.getOwnerStory(ctx, req.Owner, req.StoryID); err != nil {
+	story, err := s.getOwnerStory(ctx, req.Owner, req.StoryID)
+	if err != nil {
 		return domain.StoryViewList{}, err
 	}
+	reactionsOnly := req.RestrictExpired && domain.StoryViewersListExpired(story, req.Now)
 	viewsCount, reactionsCount, err := s.storyViewCounts(ctx, req.Owner, req.StoryID)
 	if err != nil {
 		return domain.StoryViewList{}, err
@@ -1231,7 +1353,8 @@ WHERE sv.owner_peer_type = $1
     OR lower(trim(COALESCE(NULLIF(c.contact_first_name, ''), u.first_name) || ' ' || COALESCE(c.contact_last_name, u.last_name))) LIKE $7 ESCAPE '\'
     OR lower(u.username) LIKE $7 ESCAPE '\'
     OR lower(c.contact_phone) LIKE $7 ESCAPE '\'
-  )`, string(req.Owner.Type), req.Owner.ID, int32(req.StoryID), req.ViewerUserID, req.JustContacts, querySet, queryLike).Scan(&count); err != nil {
+  )
+  AND (NOT $8::boolean OR (sv.reaction <> '{}'::jsonb AND sv.reaction <> 'null'::jsonb))`, string(req.Owner.Type), req.Owner.ID, int32(req.StoryID), req.ViewerUserID, req.JustContacts, querySet, queryLike, reactionsOnly).Scan(&count); err != nil {
 		return domain.StoryViewList{}, fmt.Errorf("count story views: %w", err)
 	}
 	rows, err := s.db.Query(ctx, `
@@ -1266,6 +1389,7 @@ WHERE sv.owner_peer_type = $1
     OR lower(u.username) LIKE $7 ESCAPE '\'
     OR lower(c.contact_phone) LIKE $7 ESCAPE '\'
   )
+  AND (NOT $14::boolean OR (sv.reaction <> '{}'::jsonb AND sv.reaction <> 'null'::jsonb))
   AND (
     NOT $9::boolean
     OR (CASE WHEN $8::boolean AND sv.reaction <> '{}'::jsonb AND sv.reaction <> 'null'::jsonb THEN 0 WHEN $8::boolean THEN 1 ELSE 0 END) > $10
@@ -1278,7 +1402,7 @@ ORDER BY
   (CASE WHEN $8::boolean AND sv.reaction <> '{}'::jsonb AND sv.reaction <> 'null'::jsonb THEN 0 WHEN $8::boolean THEN 1 ELSE 0 END) ASC,
   sv.date DESC,
   sv.viewer_user_id DESC
-LIMIT $13`, string(req.Owner.Type), req.Owner.ID, int32(req.StoryID), req.ViewerUserID, req.JustContacts, querySet, queryLike, interactionsFirst, cursor.set, int32(cursor.group), int32(cursor.date), cursor.viewerID, int32(limit+1))
+LIMIT $13`, string(req.Owner.Type), req.Owner.ID, int32(req.StoryID), req.ViewerUserID, req.JustContacts, querySet, queryLike, interactionsFirst, cursor.set, int32(cursor.group), int32(cursor.date), cursor.viewerID, int32(limit+1), reactionsOnly)
 	if err != nil {
 		return domain.StoryViewList{}, fmt.Errorf("list story views: %w", err)
 	}
@@ -1286,7 +1410,7 @@ LIMIT $13`, string(req.Owner.Type), req.Owner.ID, int32(req.StoryID), req.Viewer
 	if err != nil {
 		return domain.StoryViewList{}, err
 	}
-	if !querySet && !req.JustContacts {
+	if !querySet && !req.JustContacts && !reactionsOnly {
 		reposts, err := s.listStoryRepostViews(ctx, req, limit+1, cursor)
 		if err != nil {
 			return domain.StoryViewList{}, err
@@ -1299,7 +1423,7 @@ LIMIT $13`, string(req.Owner.Type), req.Owner.ID, int32(req.StoryID), req.Viewer
 		views = views[:limit]
 		nextOffset = formatPGStoryInteractionCursor(views[len(views)-1], req.ReactionsFirst, req.ForwardsFirst)
 	}
-	if !querySet && !req.JustContacts {
+	if !querySet && !req.JustContacts && !reactionsOnly {
 		count += forwardsCount
 	}
 	return domain.StoryViewList{
@@ -1309,6 +1433,7 @@ LIMIT $13`, string(req.Owner.Type), req.Owner.ID, int32(req.StoryID), req.Viewer
 		ReactionsCount: reactionsCount,
 		Views:          views,
 		NextOffset:     nextOffset,
+		ReactionsOnly:  reactionsOnly,
 	}, nil
 }
 

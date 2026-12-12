@@ -570,7 +570,18 @@ type OutboxReadDateRequest struct {
 	OwnerUserID int64
 	Peer        Peer
 	ID          int
+	// MinMessageDate, when > 0, rejects messages sent before it with
+	// ErrMessageTooOld (Telegram pm_read_date_expire_period).
+	MinMessageDate int
 }
+
+// PMReadDateExpirePeriod is Telegram's pm_read_date_expire_period: read dates
+// of private outgoing messages are available for 7 days after sending.
+const PMReadDateExpirePeriod = 7 * 24 * 60 * 60
+
+// PMReadDateUsersLimit stands for Telegram's limit on the size of the chats
+// where read dates are shown: only one-to-one private chats here.
+const PMReadDateUsersLimit = 2
 
 // RetentionPurgeNoticeText is the fixed notice text used for the
 // messageActionCustomAction (MessageServiceActionCustomText) service message

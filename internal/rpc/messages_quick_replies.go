@@ -218,6 +218,7 @@ func (r *Router) onMessagesSendQuickReplyMessages(ctx context.Context, req *tg.M
 		}
 		if !sent.Duplicate {
 			r.enqueueBotAPIPrivateMessageUpdateAsync(ctx, sent)
+			r.applyIncomingPrivateArchivePolicyAsync(ctx, sent)
 		}
 		res.SenderMessages = append(res.SenderMessages, sent.SenderMessage)
 		res.RecipientMessages = append(res.RecipientMessages, sent.RecipientMessage)

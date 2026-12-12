@@ -290,15 +290,15 @@ func tgUserStatus(status domain.UserStatus) tg.UserStatusClass {
 			return &tg.UserStatusOffline{WasOnline: status.WasOnline}
 		}
 	case domain.UserStatusLastWeek:
-		return &tg.UserStatusLastWeek{}
+		return &tg.UserStatusLastWeek{ByMe: status.ByMe}
 	case domain.UserStatusLastMonth:
-		return &tg.UserStatusLastMonth{}
+		return &tg.UserStatusLastMonth{ByMe: status.ByMe}
 	case domain.UserStatusEmpty:
 		return &tg.UserStatusEmpty{}
 	case domain.UserStatusRecently, domain.UserStatusUnknown:
-		return &tg.UserStatusRecently{}
+		return &tg.UserStatusRecently{ByMe: status.ByMe}
 	}
-	return &tg.UserStatusRecently{}
+	return &tg.UserStatusRecently{ByMe: status.ByMe}
 }
 
 // tgUsernames builds the vector carried by updateUserName. Ordinary user/channel

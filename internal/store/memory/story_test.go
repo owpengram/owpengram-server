@@ -150,11 +150,12 @@ func TestStoryStoreListActiveStoriesPaginatesByPeer(t *testing.T) {
 		t.Fatalf("first peer = %+v stories %d, want owner 1001 with two stories", first.Peers[0].Peer, len(first.Peers[0].Stories))
 	}
 
-	next, err := store.ListActiveStoriesPage(ctx, 2001, false, 400, domain.StoryListCursor{
-		Set:  true,
-		Date: 200,
-		Peer: owners[1],
-	}, 2)
+	// All three owners are unread non-premium: one feed rank group.
+	wantCursor := domain.StoryListCursor{Set: true, Rank: domain.StoryFeedRank(2001, owners[1], true, false), Date: 200, Peer: owners[1]}
+	if first.Cursor != wantCursor {
+		t.Fatalf("first page cursor = %+v, want %+v", first.Cursor, wantCursor)
+	}
+	next, err := store.ListActiveStoriesPage(ctx, 2001, false, 400, first.Cursor, 2)
 	if err != nil {
 		t.Fatalf("next page: %v", err)
 	}

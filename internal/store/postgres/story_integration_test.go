@@ -196,11 +196,13 @@ func TestStoryStoreListActiveStoriesPaginatesByPeerPostgres(t *testing.T) {
 		t.Fatalf("first peer = %+v stories %d, want first owner with two stories", first.Peers[0].Peer, len(first.Peers[0].Stories))
 	}
 
-	next, err := store.ListActiveStoriesPage(ctx, viewer.ID, false, 1700000400, domain.StoryListCursor{
-		Set:  true,
-		Date: 1700000200,
-		Peer: domain.Peer{Type: domain.PeerTypeUser, ID: owners[1].ID},
-	}, 2)
+	// All three owners are unread non-premium: one feed rank group.
+	secondPeer := domain.Peer{Type: domain.PeerTypeUser, ID: owners[1].ID}
+	wantCursor := domain.StoryListCursor{Set: true, Rank: domain.StoryFeedRank(viewer.ID, secondPeer, true, false), Date: 1700000200, Peer: secondPeer}
+	if first.Cursor != wantCursor {
+		t.Fatalf("first page cursor = %+v, want %+v", first.Cursor, wantCursor)
+	}
+	next, err := store.ListActiveStoriesPage(ctx, viewer.ID, false, 1700000400, first.Cursor, 2)
 	if err != nil {
 		t.Fatalf("next page: %v", err)
 	}

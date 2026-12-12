@@ -654,6 +654,21 @@ func TestMessageStoreReadHistoryEmitsInboxAndOutboxReceipts(t *testing.T) {
 	if err != nil || date != 1700000200 {
 		t.Fatalf("outbox read date = %d err=%v, want read date", date, err)
 	}
+	// pm_read_date_expire_period: a message sent before MinMessageDate is too old.
+	for _, tc := range []struct {
+		min  int
+		want error
+	}{{1700000100, nil}, {1700000101, domain.ErrMessageTooOld}} {
+		_, err := messages.GetOutboxReadDate(ctx, domain.OutboxReadDateRequest{
+			OwnerUserID:    senderID,
+			Peer:           domain.Peer{Type: domain.PeerTypeUser, ID: recipientID},
+			ID:             sent.SenderMessage.ID,
+			MinMessageDate: tc.min,
+		})
+		if !errors.Is(err, tc.want) {
+			t.Fatalf("read date with min %d err = %v, want %v", tc.min, err, tc.want)
+		}
+	}
 }
 
 func TestMessageStoreReadHistoryStaleUnreadRepairDoesNotAdvancePts(t *testing.T) {

@@ -25,8 +25,6 @@ const (
 	maxStorySearchPostsOffsetLength = 64
 	minStoryWeatherTemperatureC     = -274
 	maxStoryWeatherTemperatureC     = 1000000
-	storyStealthFuturePeriodSeconds = 25 * 60
-	storyStealthCooldownSeconds     = 3 * 60 * 60
 )
 
 // registerStories 注册 TDesktop/Android 已发现的 stories.* RPC。
@@ -136,7 +134,7 @@ func (r *Router) registerStories(d *tlprofile.Dispatcher) {
 	})
 }
 
-func (r *Router) onStoriesGetAllStories(ctx context.Context, req *tg.StoriesGetAllStoriesRequest) (tg.StoriesAllStoriesClass, error) {
+func (r *Router) onStoriesGetAllStoriesFeed(ctx context.Context, req *tg.StoriesGetAllStoriesRequest) (tg.StoriesAllStoriesClass, error) {
 	if err := validateStoriesGetAllStoriesRequest(req); err != nil {
 		return nil, err
 	}
@@ -321,6 +319,9 @@ func storyAllStoriesCursorStateFromList(hidden bool, list domain.StoryList) stri
 }
 
 func storyAllStoriesCursorFromList(list domain.StoryList) (domain.StoryListCursor, bool) {
+	if list.Cursor.Set && list.Cursor.Date > 0 {
+		return list.Cursor, true
+	}
 	if len(list.Peers) == 0 {
 		return domain.StoryListCursor{}, false
 	}
@@ -342,16 +343,29 @@ func storyAllStoriesCursorState(hidden bool, cursor domain.StoryListCursor) stri
 	if hidden {
 		hiddenBit = "1"
 	}
-	return fmt.Sprintf("tsc1:%s:%d:%s:%d", hiddenBit, cursor.Date, cursor.Peer.Type, cursor.Peer.ID)
+	return fmt.Sprintf("tsc2:%s:%d:%d:%s:%d", hiddenBit, cursor.Rank, cursor.Date, cursor.Peer.Type, cursor.Peer.ID)
 }
 
 func storyAllStoriesCursorStateToken(state string) bool {
-	return strings.HasPrefix(state, "tsc1:")
+	return strings.HasPrefix(state, "tsc1:") || strings.HasPrefix(state, "tsc2:")
 }
 
+// storyAllStoriesCursorFromState parses a getAllStories seek state. tsc2
+// carries the feed rank (Premium/unread ordering); a tsc1 state from before
+// the ranked order continues in the lowest rank group.
 func storyAllStoriesCursorFromState(state string, hidden bool) (domain.StoryListCursor, error) {
 	parts := strings.Split(state, ":")
-	if len(parts) != 5 || parts[0] != "tsc1" {
+	rank := 0
+	switch {
+	case len(parts) == 6 && parts[0] == "tsc2":
+		r, err := strconv.Atoi(parts[2])
+		if err != nil || r < 0 || r > domain.StoryFeedRankMax {
+			return domain.StoryListCursor{}, domain.ErrStoryOffsetInvalid
+		}
+		rank = r
+		parts = append(parts[:2], parts[3:]...)
+	case len(parts) == 5 && parts[0] == "tsc1":
+	default:
 		return domain.StoryListCursor{}, domain.ErrStoryOffsetInvalid
 	}
 	switch parts[1] {
@@ -381,7 +395,7 @@ func storyAllStoriesCursorFromState(state string, hidden bool) (domain.StoryList
 		return domain.StoryListCursor{}, domain.ErrStoryOffsetInvalid
 	}
 	peer.ID = peerID
-	return domain.StoryListCursor{Set: true, Date: date, Peer: peer}, nil
+	return domain.StoryListCursor{Set: true, Rank: rank, Date: date, Peer: peer}, nil
 }
 
 func (r *Router) onStoriesGetPeerStories(ctx context.Context, peer tg.InputPeerClass) (*tg.StoriesPeerStories, error) {
@@ -639,17 +653,7 @@ func validateStoriesReportRequest(req *tg.StoriesReportRequest) error {
 }
 
 func (r *Router) onStoriesActivateStealthMode(ctx context.Context, req *tg.StoriesActivateStealthModeRequest) (tg.UpdatesClass, error) {
-	if req == nil {
-		return nil, inputRequestInvalidErr()
-	}
-	past, future := storyStealthPastRequested(req), storyStealthFutureRequested(req)
-	if !past && !future {
-		return nil, inputRequestInvalidErr()
-	}
-	if _, _, err := r.currentUserID(ctx); err != nil {
-		return nil, internalErr()
-	}
-	return tgStoryStealthModeUpdates(int(r.clock.Now().Unix()), past, future), nil
+	return r.activateStoryStealthMode(ctx, req)
 }
 
 func storyStealthPastRequested(req *tg.StoriesActivateStealthModeRequest) bool {
@@ -2588,19 +2592,21 @@ func (r *Router) onStoriesGetStoryViewsList(ctx context.Context, req *tg.Stories
 	}
 	q, _ := storyViewsListQuery(req)
 	list, err := r.deps.Stories.GetStoryViewsList(ctx, userID, domain.StoryViewListRequest{
-		Owner:          peer,
-		StoryID:        req.ID,
-		Offset:         req.Offset,
-		Limit:          req.Limit,
-		Query:          q,
-		JustContacts:   req.GetJustContacts(),
-		ReactionsFirst: req.GetReactionsFirst(),
-		ForwardsFirst:  req.GetForwardsFirst(),
+		Owner:           peer,
+		StoryID:         req.ID,
+		Offset:          req.Offset,
+		Limit:           req.Limit,
+		Query:           q,
+		JustContacts:    req.GetJustContacts(),
+		ReactionsFirst:  req.GetReactionsFirst(),
+		ForwardsFirst:   req.GetForwardsFirst(),
+		RestrictExpired: r.storyViewsListRestricted(ctx, userID, peer),
+		Now:             int(r.clock.Now().Unix()),
 	})
 	if err != nil {
 		return nil, storyErr(err)
 	}
-	if q == "" && !req.GetJustContacts() {
+	if q == "" && !req.GetJustContacts() && !list.ReactionsOnly {
 		list = r.withStoryMessageForwardViews(ctx, userID, list, domain.StoryMessageForwardListRequest{
 			Owner:          peer,
 			StoryID:        req.ID,
@@ -3166,23 +3172,6 @@ func tgStoryChangeUpdates(peer domain.Peer, story domain.Story, randomID int64, 
 	updates = append(updates, &tg.UpdateStory{Peer: tgPeer(peer), Story: tgStoryItem(story)})
 	return &tg.Updates{
 		Updates: updates,
-		Users:   []tg.UserClass{},
-		Chats:   []tg.ChatClass{},
-		Date:    date,
-		Seq:     0,
-	}
-}
-
-func tgStoryStealthModeUpdates(date int, past, future bool) tg.UpdatesClass {
-	mode := tg.StoriesStealthMode{}
-	if future {
-		mode.SetActiveUntilDate(date + storyStealthFuturePeriodSeconds)
-	}
-	if past || future {
-		mode.SetCooldownUntilDate(date + storyStealthCooldownSeconds)
-	}
-	return &tg.Updates{
-		Updates: []tg.UpdateClass{&tg.UpdateStoriesStealthMode{StealthMode: mode}},
 		Users:   []tg.UserClass{},
 		Chats:   []tg.ChatClass{},
 		Date:    date,

@@ -1110,7 +1110,20 @@ func (r *Router) onAccountSetGlobalPrivacySettings(ctx context.Context, settings
 		return nil, internalErr()
 	}
 	if svc, ok := r.accountSettingsSvc(); ok {
-		saved, err := svc.SetGlobalPrivacy(ctx, userID, domainGlobalPrivacy(settings))
+		next := domainGlobalPrivacy(settings)
+		if next.ArchiveAndMuteNewNoncontactPeers {
+			// Turning archive-and-mute on is a Premium feature unless the
+			// server offers it to everyone (autoarchive_setting_available);
+			// keeping an already stored value is always allowed.
+			current, err := r.cachedAccountSettings(ctx, userID)
+			if err != nil {
+				return nil, internalErr()
+			}
+			if !current.GlobalPrivacy.ArchiveAndMuteNewNoncontactPeers && !r.archiveAndMuteAllowed(ctx, userID) {
+				return nil, autoarchiveNotAvailableErr()
+			}
+		}
+		saved, err := svc.SetGlobalPrivacy(ctx, userID, next)
 		if err != nil {
 			return nil, internalErr()
 		}

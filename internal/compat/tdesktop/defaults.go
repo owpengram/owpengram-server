@@ -87,6 +87,10 @@ func readMarkAppConfig(mapboxToken string) *tg.JSONObject {
 		{Key: "stories_stealth_future_period", Value: &tg.JSONNumber{Value: 1500}},
 		{Key: "stories_stealth_past_period", Value: &tg.JSONNumber{Value: 300}},
 		{Key: "stories_stealth_cooldown_period", Value: &tg.JSONNumber{Value: 10800}},
+		{Key: "story_viewers_expire_period", Value: &tg.JSONNumber{Value: 86400}},
+		// Archive-and-mute of new non-contact chats is a Premium setting here
+		// (clients show it for Premium users or when this is true).
+		{Key: "autoarchive_setting_available", Value: &tg.JSONBool{Value: false}},
 		{Key: "aicompose_tone_examples_num", Value: &tg.JSONNumber{Value: 3}},
 		{Key: "aicompose_tone_title_length_max", Value: &tg.JSONNumber{Value: 12}},
 		{Key: "aicompose_tone_prompt_length_max", Value: &tg.JSONNumber{Value: 1024}},

@@ -1261,6 +1261,8 @@ func TestTDesktopStartupRPCsEncode(t *testing.T) {
 			FirstName:  "Test",
 			LastName:   "User",
 			Phone:      "15550000000",
+			// Premium so stories.activateStealthMode (Premium-only) answers.
+			PremiumUntil: 4102444800,
 		}},
 		LangPack: seededLangPackService(t),
 	}, zaptest.NewLogger(t), clock.System)

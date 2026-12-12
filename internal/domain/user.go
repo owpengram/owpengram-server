@@ -285,6 +285,10 @@ type UserStatus struct {
 	Kind      UserStatusKind
 	Expires   int
 	WasOnline int
+	// ByMe marks an approximate status (recently/last week/last month) shown
+	// only because the viewer hides their own last seen from this user and
+	// has no Premium (TL by_me flag).
+	ByMe bool
 }
 
 // ApproximateUserStatus returns Telegram's coarse privacy-preserving last-seen

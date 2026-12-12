@@ -324,32 +324,6 @@ func (s forwardSource) userID() int64 {
 	return 0
 }
 
-func (r *Router) onMessagesGetOutboxReadDate(ctx context.Context, req *tg.MessagesGetOutboxReadDateRequest) (*tg.OutboxReadDate, error) {
-	userID, _, err := r.currentUserID(ctx)
-	if err != nil {
-		return nil, internalErr()
-	}
-	if userID == 0 || r.deps.Messages == nil {
-		return nil, messageIDInvalidErr()
-	}
-	peer, err := r.checkedDomainPeerFromInputPeer(ctx, userID, req.Peer)
-	if err != nil {
-		return nil, err
-	}
-	if peer.Type != domain.PeerTypeUser || peer.ID == 0 {
-		return nil, peerIDInvalidErr()
-	}
-	date, err := r.deps.Messages.GetOutboxReadDate(ctx, userID, domain.OutboxReadDateRequest{
-		OwnerUserID: userID,
-		Peer:        peer,
-		ID:          req.MsgID,
-	})
-	if err != nil {
-		return nil, messageReadDateErr(err)
-	}
-	return &tg.OutboxReadDate{Date: date}, nil
-}
-
 func (r *Router) onMessagesGetMessageReadParticipants(ctx context.Context, req *tg.MessagesGetMessageReadParticipantsRequest) ([]tg.ReadParticipantDate, error) {
 	userID, _, err := r.currentUserID(ctx)
 	if err != nil {
@@ -397,6 +371,8 @@ func messageReadDateErr(err error) error {
 		return messageIDInvalidErr()
 	case errors.Is(err, domain.ErrMessageNotReadYet):
 		return messageNotReadYetErr()
+	case isMessageTooOld(err):
+		return messageTooOldErr()
 	default:
 		return internalErr()
 	}

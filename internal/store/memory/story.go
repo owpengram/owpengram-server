@@ -24,6 +24,7 @@ type StoryStore struct {
 	blocked   map[int64]map[int64]bool
 	channels  *ChannelStore
 	members   map[int64]map[int64]bool
+	stealth   map[int64]domain.StoryStealthMode
 }
 
 type storyKey struct {
@@ -241,9 +242,15 @@ func (s *StoryStore) ListActiveStoriesPage(_ context.Context, viewerUserID int64
 		stories = append(stories, item.stories...)
 	}
 	s.recordStoryExposures(viewerUserID, stories)
+	var next domain.StoryListCursor
+	if len(pageItems) > 0 {
+		last := pageItems[len(pageItems)-1]
+		next = domain.StoryListCursor{Set: true, Rank: last.rank, Date: last.maxDate, Peer: last.peer}
+	}
 	return domain.StoryList{
 		Count:   total,
 		HasMore: hasMore,
+		Cursor:  next,
 		Stories: stories,
 		Peers:   peers,
 	}, nil
@@ -271,12 +278,24 @@ func (s *StoryStore) activeStoryPeerPagesForViewer(viewerUserID int64, hidden bo
 		s.populateStoryForwardCountsLocked(byPeer[peer], viewerUserID)
 	}
 	reads := cloneReadStatesLocked(s.read, viewerUserID)
+	premium := make(map[int64]bool, len(byPeer))
+	for peer := range byPeer {
+		if peer.Type == domain.PeerTypeUser {
+			premium[peer.ID] = s.profiles[peer.ID].PremiumActiveAt(int64(now))
+		}
+	}
 	s.mu.RUnlock()
+	readByPeer := make(map[domain.Peer]int, len(reads))
+	for _, read := range reads {
+		readByPeer[read.Peer] = read.MaxReadID
+	}
 	pageItems := make([]activeStoryPeerPage, 0, len(byPeer))
 	for peer, stories := range byPeer {
 		sortStoriesOldestFirst(stories)
+		unread := domain.PeerStoriesUnread(domain.PeerStories{Peer: peer, MaxReadID: readByPeer[peer], Stories: stories})
 		pageItems = append(pageItems, activeStoryPeerPage{
 			peer:    peer,
+			rank:    domain.StoryFeedRank(viewerUserID, peer, unread, premium[peer.ID]),
 			maxDate: latestStoryDate(stories),
 			stories: stories,
 		})
@@ -735,7 +754,19 @@ func (s *StoryStore) ListStoryViews(_ context.Context, req domain.StoryViewListR
 	profiles := cloneStoryViewerProfiles(s.profiles)
 	contacts := cloneStoryViewerContacts(s.contacts[req.ViewerUserID])
 	s.mu.RUnlock()
+	reactionsOnly := req.RestrictExpired && domain.StoryViewersListExpired(story, req.Now)
+	forwardsCount := len(reposts)
 	filteredViews := filterStoryViewsForList(views, req, profiles, contacts)
+	if reactionsOnly {
+		reacted := filteredViews[:0:0]
+		for _, view := range filteredViews {
+			if view.Reaction != nil {
+				reacted = append(reacted, view)
+			}
+		}
+		filteredViews = reacted
+		reposts = nil
+	}
 	display := filteredViews
 	if req.Query == "" && !req.JustContacts {
 		display = append(display, reposts...)
@@ -754,10 +785,11 @@ func (s *StoryStore) ListStoryViews(_ context.Context, req domain.StoryViewListR
 	return domain.StoryViewList{
 		Count:          count,
 		ViewsCount:     viewsCount,
-		ForwardsCount:  len(reposts),
+		ForwardsCount:  forwardsCount,
 		ReactionsCount: reactionsCount,
 		Views:          page,
 		NextOffset:     nextOffset,
+		ReactionsOnly:  reactionsOnly,
 	}, nil
 }
 
@@ -1311,6 +1343,7 @@ func groupPeerStories(stories []domain.Story, reads []domain.StoryReadState) []d
 
 type activeStoryPeerPage struct {
 	peer    domain.Peer
+	rank    int
 	maxDate int
 	stories []domain.Story
 }
@@ -1338,6 +1371,9 @@ func activeStoryPeerStories(items []activeStoryPeerPage, reads []domain.StoryRea
 
 func sortActiveStoryPeerPages(items []activeStoryPeerPage) {
 	sort.Slice(items, func(i, j int) bool {
+		if items[i].rank != items[j].rank {
+			return items[i].rank > items[j].rank
+		}
 		if items[i].maxDate != items[j].maxDate {
 			return items[i].maxDate > items[j].maxDate
 		}
@@ -1360,6 +1396,9 @@ func activeStoryPeerPagesAfter(items []activeStoryPeerPage, cursor domain.StoryL
 func activeStoryPeerPageAfter(item activeStoryPeerPage, cursor domain.StoryListCursor) bool {
 	if !cursor.Set {
 		return true
+	}
+	if item.rank != cursor.Rank {
+		return item.rank < cursor.Rank
 	}
 	if item.maxDate != cursor.Date {
 		return item.maxDate < cursor.Date
