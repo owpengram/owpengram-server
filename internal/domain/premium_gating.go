@@ -178,44 +178,28 @@ type StoryPostingStats struct {
 	MonthBlockingDate int
 }
 
-// MaxBasicPeerColorID is the last of Telegram's seven basic name colours
-// (ids 0..6: red, orange, violet, green, cyan, blue, pink).
-const MaxBasicPeerColorID = 6
-
-// FreePeerColor reports whether a name colour may be used without Premium:
-// one of the seven basic colours with no background emoji and no
-// collectible, or no colour at all. Profile colours are always Premium.
+// FreePeerColor reports whether a name or profile colour may be set without
+// Premium. As on Telegram (the official clients ask for Premium on any colour
+// change) only a reset to the default is free; every colour, background emoji
+// and collectible palette is Premium.
 func FreePeerColor(c PeerColor, forProfile bool) bool {
-	if c.Empty() {
-		return true
-	}
-	if forProfile || c.Collectible.ID != 0 || c.BackgroundEmojiID != 0 {
-		return false
-	}
-	return !c.HasColor || (c.Color >= 0 && c.Color <= MaxBasicPeerColorID)
+	_ = forProfile
+	return c.Empty()
 }
 
-// VisiblePeerColor returns the colour others (and the owner) see. Premium
-// accounts, bots and system accounts show what is stored; for everybody else
-// the premium-only parts are hidden without rewriting the stored value, so a
-// renewed subscription brings them back (the same rule as the emoji status).
+// VisiblePeerColor returns the name colour others (and the owner) see.
+// Premium accounts, bots and system accounts show what is stored; everybody
+// else is shown the default colour without background emoji. The stored
+// value is not rewritten, so a renewed subscription brings it back (the same
+// rule as the emoji status).
 func (u User) VisiblePeerColor(now int64) PeerColor {
 	if u.Bot || IsSystemUserID(u.ID) || u.PremiumActiveAt(now) {
 		return u.Color
 	}
-	c := u.Color
-	if c.Collectible.ID != 0 {
-		return PeerColor{}
-	}
-	c.BackgroundEmojiID = 0
-	if c.HasColor && (c.Color < 0 || c.Color > MaxBasicPeerColorID) {
-		return PeerColor{}
-	}
-	return c
+	return PeerColor{}
 }
 
-// VisibleProfileColor is VisiblePeerColor for the profile colour, which is
-// Premium-only as a whole.
+// VisibleProfileColor is VisiblePeerColor for the profile colour.
 func (u User) VisibleProfileColor(now int64) PeerColor {
 	if u.Bot || IsSystemUserID(u.ID) || u.PremiumActiveAt(now) {
 		return u.ProfileColor

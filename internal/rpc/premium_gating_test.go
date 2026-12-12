@@ -207,15 +207,14 @@ func TestAccountUpdateColorPremiumGate(t *testing.T) {
 		_, err := f.r.onAccountUpdateColor(WithUserID(context.Background(), u.ID), req)
 		return err
 	}
-	if err := update(f.free, false, 5, 0); err != nil {
-		t.Fatalf("basic name colour without premium: %v", err)
-	}
 	for _, tc := range []struct {
 		name       string
 		forProfile bool
 		color      int
 		bg         int64
 	}{
+		{"basic name colour", false, 5, 0},
+		{"basic colour 0", false, 0, 0},
 		{"palette colour", false, 9, 0},
 		{"background emoji", false, 2, 123456},
 		{"profile colour", true, 1, 0},
@@ -225,8 +224,10 @@ func TestAccountUpdateColorPremiumGate(t *testing.T) {
 		}
 	}
 	// Resetting is always allowed.
-	if _, err := f.r.onAccountUpdateColor(WithUserID(context.Background(), f.free.ID), &tg.AccountUpdateColorRequest{ForProfile: true}); err != nil {
-		t.Fatalf("profile reset without premium: %v", err)
+	for _, forProfile := range []bool{false, true} {
+		if _, err := f.r.onAccountUpdateColor(WithUserID(context.Background(), f.free.ID), &tg.AccountUpdateColorRequest{ForProfile: forProfile}); err != nil {
+			t.Fatalf("reset (profile=%v) without premium: %v", forProfile, err)
+		}
 	}
 
 	if err := update(f.premium, false, 2, 123456); err != nil {
@@ -252,7 +253,9 @@ func TestAccountUpdateColorPremiumGate(t *testing.T) {
 	}
 	out = &tg.User{}
 	applyTgUserColorFields(out, reloaded)
-	assertTgUserPeerColor(t, out.GetColor, true, 2, 0)
+	if c, ok := out.GetColor(); ok {
+		t.Fatalf("expired premium still shows a name colour: %+v", c)
+	}
 	if _, ok := out.GetProfileColor(); ok {
 		t.Fatalf("expired premium still shows a profile colour")
 	}

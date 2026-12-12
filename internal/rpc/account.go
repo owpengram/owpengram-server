@@ -1957,9 +1957,9 @@ func (r *Router) onAccountUpdateColor(ctx context.Context, req *tg.AccountUpdate
 	if err != nil {
 		return false, err
 	}
-	// Without Premium only a basic name colour (ids 0..6, no background
-	// emoji) or a reset is allowed; profile colours, patterns and collectible
-	// colours are Premium (the official clients offer none of it otherwise).
+	// Name and profile colours are Premium, as on Telegram (TDesktop and
+	// DrKLO ask for Premium on any colour change): without it only a reset
+	// to the default is allowed.
 	if !domain.FreePeerColor(color, req.GetForProfile()) {
 		premium, err := r.senderPremium(ctx, userID)
 		if err != nil {

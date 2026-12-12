@@ -69,8 +69,8 @@ func TestFreePeerColor(t *testing.T) {
 	}{
 		{"reset", PeerColor{}, false, true},
 		{"reset profile", PeerColor{}, true, true},
-		{"basic 0", PeerColor{HasColor: true, Color: 0}, false, true},
-		{"basic 6", PeerColor{HasColor: true, Color: 6}, false, true},
+		{"basic 0", PeerColor{HasColor: true, Color: 0}, false, false},
+		{"basic 6", PeerColor{HasColor: true, Color: 6}, false, false},
 		{"palette 7", PeerColor{HasColor: true, Color: 7}, false, false},
 		{"background emoji", PeerColor{HasColor: true, Color: 2, BackgroundEmojiID: 123}, false, false},
 		{"emoji only", PeerColor{BackgroundEmojiID: 123}, false, false},
@@ -97,8 +97,8 @@ func TestVisiblePeerColorDegradesAfterPremiumExpiry(t *testing.T) {
 	}
 
 	u.PremiumUntil = now - 1
-	if got := u.VisiblePeerColor(now); got != (PeerColor{HasColor: true, Color: 3}) {
-		t.Fatalf("expired name colour = %+v, want basic colour without background emoji", got)
+	if got := u.VisiblePeerColor(now); !got.Empty() {
+		t.Fatalf("expired name colour = %+v, want default", got)
 	}
 	if got := u.VisibleProfileColor(now); !got.Empty() {
 		t.Fatalf("expired profile colour = %+v, want default", got)
