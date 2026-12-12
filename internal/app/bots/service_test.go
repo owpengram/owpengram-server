@@ -331,7 +331,7 @@ func TestBotFatherMyBotsAndLimit(t *testing.T) {
 	owner := newOwner(t, users, "+1004")
 	ctx := context.Background()
 
-	if reply := sendToBotFather(t, svc, messages, owner, "/mybots"); !strings.Contains(reply, "don't have any bots") {
+	if reply := sendToBotFather(t, svc, messages, owner, "/mybots"); !strings.Contains(reply, "You have currently no bots") {
 		t.Fatalf("empty /mybots reply = %q", reply)
 	}
 	for i := 0; i < domain.MaxBotsPerOwner; i++ {
@@ -339,8 +339,10 @@ func TestBotFatherMyBotsAndLimit(t *testing.T) {
 			t.Fatalf("create bot %d: %v", i, err)
 		}
 	}
-	if reply := sendToBotFather(t, svc, messages, owner, "/mybots"); !strings.Contains(reply, "@limit0_bot") {
-		t.Fatalf("/mybots reply = %q, want bot list", reply)
+	// /mybots is an inline menu now: the bots are buttons, not text.
+	list := latestBotFatherMessage(t, svc, messages, owner, "/mybots")
+	if _, ok := premiumFindButton(list, "@limit0_bot"); !ok {
+		t.Fatalf("/mybots reply = %q %+v, want a @limit0_bot button", list.Body, list.ReplyMarkup)
 	}
 	if _, _, err := svc.CreateBot(ctx, owner.ID, "One Too Many", "toomany_bot"); err != domain.ErrBotsTooMany {
 		t.Fatalf("create over limit err = %v, want ErrBotsTooMany", err)

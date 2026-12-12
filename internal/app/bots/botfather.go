@@ -40,6 +40,9 @@ const (
 	botFatherCmdLoginInfo      = "logininfo"
 	botFatherCmdResetLogin     = "resetloginsecret"
 	botFatherCmdDone           = "done"
+	// botFatherCmdMenuButton is the menu button value step. It has no slash
+	// command: only /mybots → Bot Settings → Menu Button starts it.
+	botFatherCmdMenuButton = "menubutton"
 
 	botFatherStepName     = "name"
 	botFatherStepUsername = "username"
@@ -49,6 +52,14 @@ const (
 
 	botFatherDraftBotID       = "bot_id"
 	botFatherDraftBotUsername = "bot_username"
+	// botFatherDraftVia marks a step the /mybots inline menu started
+	// (botFatherDraftViaMenu): a later menu tap that navigates elsewhere ends
+	// it, and its success reply carries "« Back to Bot" buttons.
+	botFatherDraftVia     = "via"
+	botFatherDraftViaMenu = "menu"
+	// botFatherDraftMenuURL holds the URL of the menu button value step
+	// while it waits for the button title.
+	botFatherDraftMenuURL = "menu_url"
 
 	maxTelegramLoginCommandsPerMessage = 32
 )
@@ -411,6 +422,8 @@ func (s *Service) stepPrompt(state domain.BotChatState) botReply {
 		return botReply{Text: "Tap one of the buttons above, or send the username of one of your bots, or /cancel."}
 	case state.Step == botFatherStepConfirm:
 		return botReply{Text: botDeleteConfirmPrompt(state.Draft[botFatherDraftBotUsername])}
+	case state.Step == botFatherStepValue && state.Command == botFatherCmdMenuButton && state.Draft[botFatherDraftMenuURL] != "":
+		return botReply{Text: menuButtonTitlePrompt()}
 	case state.Step == botFatherStepValue:
 		return botReply{Text: valuePrompt(state.Command, state.Draft[botFatherDraftBotUsername])}
 	default:
@@ -462,15 +475,10 @@ func (s *Service) handleBotFatherCommand(ctx context.Context, userID int64, cmd 
 		}
 		return botReply{Text: "Alright, a new bot. How are we going to call it? Please choose a name for your bot."}
 	case "mybots":
-		usernames, err := s.ownedBotUsernames(ctx, userID)
-		if err != nil {
-			s.log.Error("botfather: list bots", zap.Int64("user_id", userID), zap.Error(err))
-			return internalReply()
-		}
-		if len(usernames) == 0 {
-			return botReply{Text: "You don't have any bots yet. Use /newbot to create one."}
-		}
-		return botReply{Text: "Here are your bots:\n\n@" + strings.Join(usernames, "\n@")}
+		// Like any new command, /mybots ends whatever step was pending; the
+		// inline menu it opens (botfather_menu.go) starts its own steps.
+		_ = s.bots.DeleteBotChatState(ctx, domain.BotFatherUserID, userID)
+		return s.botFatherListPage(ctx, userID, 0)
 	case botFatherCmdToken, botFatherCmdRevoke, botFatherCmdDeleteBot,
 		botFatherCmdSetName, botFatherCmdSetDescription, botFatherCmdSetAbout,
 		botFatherCmdSetCommands, botFatherCmdSetInline, botFatherCmdSetInlineGeo,
@@ -511,6 +519,8 @@ func valuePrompt(cmd, username string) string {
 		return "'Enable' - your bot will only receive messages that either start with the '/' symbol or mention the bot by username.\n'Disable' - your bot will receive all messages that people send to groups.\n\nSend 'enable' or 'disable'."
 	case botFatherCmdSetLogin:
 		return telegramLoginConfigurationPrompt(username)
+	case botFatherCmdMenuButton:
+		return fmt.Sprintf("OK. Send me the URL of the Mini App that @%s's menu button will open. It must start with https://.\n\nSend /empty to remove the menu button.", username)
 	default:
 		return "Send the new value, or /cancel."
 	}
@@ -700,7 +710,7 @@ func (s *Service) applyBotChoice(ctx context.Context, state domain.BotChatState,
 		return tokenReply(head, credentials.Secret, "\n\n"+prompt)
 	case botFatherCmdSetName, botFatherCmdSetDescription, botFatherCmdSetAbout,
 		botFatherCmdSetCommands, botFatherCmdSetInline, botFatherCmdSetInlineGeo,
-		botFatherCmdSetJoinGroups, botFatherCmdSetPrivacy:
+		botFatherCmdSetJoinGroups, botFatherCmdSetPrivacy, botFatherCmdMenuButton:
 		// 选中 bot 后进入收值 step，把目标 bot 暂存进 Draft。
 		state.Step = botFatherStepValue
 		if state.Draft == nil {
@@ -863,6 +873,8 @@ func (s *Service) handleSetValue(ctx context.Context, state domain.BotChatState,
 		reply, err = s.applyToggle(ctx, botID, text, false)
 	case botFatherCmdSetLogin:
 		return s.handleTelegramLoginConfigurationInput(ctx, state, botID, username, text)
+	case botFatherCmdMenuButton:
+		reply, err = s.applySetMenuButton(ctx, state, botID, text)
 	default:
 		s.clearState(ctx, state.UserID)
 		return internalReply()
@@ -875,7 +887,57 @@ func (s *Service) handleSetValue(ctx context.Context, state domain.BotChatState,
 		return reply
 	}
 	s.clearState(ctx, state.UserID)
+	if state.Draft[botFatherDraftVia] == botFatherDraftViaMenu {
+		// The step came from the /mybots menu: offer the way back into it,
+		// like Telegram's BotFather does after a successful edit.
+		reply.ReplyMarkup = botFatherAfterEditKeyboard(botID)
+	}
 	return reply
+}
+
+// errBotFatherNeedMoreInput keeps a value step open after a valid partial
+// answer (handleSetValue keeps the state on any error that carries a reply).
+var errBotFatherNeedMoreInput = errors.New("botfather: waiting for more input")
+
+func menuButtonTitlePrompt() string {
+	return "Good. Now send me the title for the menu button, e.g. Open App."
+}
+
+// applySetMenuButton is the two-message menu button step: first the Mini App
+// URL (or /empty to remove the button), then the button title. Validation is
+// SetBotMenuButton's, the same one bots.setBotMenuButton uses.
+func (s *Service) applySetMenuButton(ctx context.Context, state domain.BotChatState, botID int64, text string) (botReply, error) {
+	text = strings.TrimSpace(text)
+	if state.Draft[botFatherDraftMenuURL] == "" {
+		if text == "/empty" {
+			if _, err := s.SetBotMenuButton(ctx, botID, domain.BotMenuButton{Type: domain.BotMenuButtonDefault}); err != nil {
+				s.log.Error("botfather: reset menu button", zap.Int64("bot_user_id", botID), zap.Error(err))
+				return botReply{}, err
+			}
+			return botReply{Text: "Success! Menu button removed. /help"}, nil
+		}
+		state.Draft[botFatherDraftMenuURL] = text
+		if err := s.bots.UpsertBotChatState(ctx, state); err != nil {
+			s.log.Error("botfather: save chat state", zap.Int64("user_id", state.UserID), zap.Error(err))
+			return botReply{}, err
+		}
+		return botReply{Text: menuButtonTitlePrompt()}, errBotFatherNeedMoreInput
+	}
+	button := domain.BotMenuButton{Type: domain.BotMenuButtonWebView, Text: text, URL: state.Draft[botFatherDraftMenuURL]}
+	if _, err := s.SetBotMenuButton(ctx, botID, button); err != nil {
+		if !errors.Is(err, domain.ErrBotMenuButtonInvalid) {
+			s.log.Error("botfather: set menu button", zap.Int64("bot_user_id", botID), zap.Error(err))
+			return botReply{}, err
+		}
+		// Start over from the URL: either half may be the invalid one.
+		delete(state.Draft, botFatherDraftMenuURL)
+		if err := s.bots.UpsertBotChatState(ctx, state); err != nil {
+			s.log.Error("botfather: save chat state", zap.Int64("user_id", state.UserID), zap.Error(err))
+			return botReply{}, err
+		}
+		return botReply{Text: fmt.Sprintf("Sorry, that menu button is invalid. The URL must be an https:// link and the title must be 1-%d characters long. Send me the URL again, or /cancel.", domain.MaxBotMenuButtonTextLen)}, err
+	}
+	return botReply{Text: fmt.Sprintf("Success! The menu button \"%s\" now opens %s. /help", strings.TrimSpace(text), button.URL)}, nil
 }
 
 // botFatherCommandListInvalidText 是 /setcommands 的统一拒绝文案：格式错误和内容
@@ -1287,20 +1349,6 @@ func (s *Service) ownedBots(ctx context.Context, ownerUserID int64) ([]ownedBot,
 		out = append(out, ownedBot{profile: p, user: u})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].user.ID < out[j].user.ID })
-	return out, nil
-}
-
-func (s *Service) ownedBotUsernames(ctx context.Context, ownerUserID int64) ([]string, error) {
-	owned, err := s.ownedBots(ctx, ownerUserID)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]string, 0, len(owned))
-	for _, b := range owned {
-		if b.user.Username != "" {
-			out = append(out, b.user.Username)
-		}
-	}
 	return out, nil
 }
 

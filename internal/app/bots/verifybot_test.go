@@ -871,11 +871,12 @@ func TestVerifyBotCallbackForForeignBotIsNotClaimed(t *testing.T) {
 	}
 	// A built-in bot with no keyboards is claimed but answered empty, so the click
 	// cannot hang for the whole callback timeout.
+	// (@BotFather has its /mybots menu now, so @stickers stands in here.)
 	answer, handled, err := svc.OnCallbackQuery(context.Background(), domain.BotCallbackQuery{
-		BotUserID: domain.BotFatherUserID, UserID: 900, Data: []byte("x"),
+		BotUserID: domain.StickersBotUserID, UserID: 900, Data: []byte("x"),
 	})
 	if !handled || err != nil || answer.Message != "" {
-		t.Fatalf("BotFather callback = (%+v, %v, %v)", answer, handled, err)
+		t.Fatalf("@stickers callback = (%+v, %v, %v)", answer, handled, err)
 	}
 }
 

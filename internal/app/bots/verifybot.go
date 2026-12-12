@@ -364,6 +364,11 @@ func (s *Service) OnCallbackQuery(ctx context.Context, query domain.BotCallbackQ
 		// (premiumbot_menu.go).
 		return s.onPremiumCallback(ctx, query)
 	}
+	if query.BotUserID == domain.BotFatherUserID {
+		// @BotFather's /mybots menu also edits its own message
+		// (botfather_menu.go).
+		return s.onBotFatherCallback(ctx, query)
+	}
 	if query.BotUserID != domain.VerifyBotUserID {
 		// The other built-in bots never attach an inline keyboard, so there is
 		// nothing to route. An empty answer still beats hanging the click for the

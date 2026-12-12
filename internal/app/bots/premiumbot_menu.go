@@ -2,15 +2,11 @@ package bots
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"net/url"
-	"reflect"
 	"strconv"
 	"strings"
 	"time"
-
-	"go.uber.org/zap"
 
 	"telesrv/internal/branding"
 	"telesrv/internal/domain"
@@ -40,11 +36,11 @@ const (
 
 	// premiumMenuEditMaxAge: a menu message older than this is not edited in
 	// place (it has long scrolled out of view); the tap posts a new menu.
-	premiumMenuEditMaxAge = 48 * time.Hour
+	premiumMenuEditMaxAge = serviceBotMenuEditMaxAge
 
 	premiumMiniAppPath = "/miniapps/premium/"
 
-	premiumStaleButtonText = "This menu is out of date. Here is the current one."
+	premiumStaleButtonText = serviceBotMenuStaleText
 	premiumInvoiceSentText = "Invoice sent below 👇"
 )
 
@@ -92,37 +88,12 @@ type starsBalanceSource interface {
 // Rendering helpers
 // ---------------------------------------------------------------------------
 
-// premiumText builds message text together with its entities, tracking the
-// UTF-16 offsets Telegram entities are measured in.
-type premiumText struct {
-	b    strings.Builder
-	ents []domain.MessageEntity
-	off  int
-}
-
-func (t *premiumText) plain(s string) {
-	t.b.WriteString(s)
-	_, n := utf16Range(s, 0, len(s))
-	t.off += n
-}
-
-func (t *premiumText) styled(s string, typ domain.MessageEntityType) {
-	start := t.off
-	t.plain(s)
-	if t.off > start {
-		t.ents = append(t.ents, domain.MessageEntity{Type: typ, Offset: start, Length: t.off - start})
-	}
-}
-
-func (t *premiumText) bold(s string)   { t.styled(s, domain.MessageEntityBold) }
-func (t *premiumText) italic(s string) { t.styled(s, domain.MessageEntityItalic) }
-
-func (t *premiumText) reply(markup *domain.MessageReplyMarkup) botReply {
-	return botReply{Text: t.b.String(), Entities: append([]domain.MessageEntity(nil), t.ents...), ReplyMarkup: markup}
-}
+// premiumText builds message text together with its entities (the shared
+// menuText of servicebot_menu.go).
+type premiumText = menuText
 
 func premiumCallbackButton(text, data string) domain.MarkupButton {
-	return domain.MarkupButton{Type: domain.MarkupButtonCallback, Text: text, Data: []byte(data)}
+	return menuCallbackButton(text, data)
 }
 
 func premiumBackRow(data string) []domain.MarkupButton {
@@ -130,7 +101,7 @@ func premiumBackRow(data string) []domain.MarkupButton {
 }
 
 func premiumKeyboard(rows ...[]domain.MarkupButton) *domain.MessageReplyMarkup {
-	return &domain.MessageReplyMarkup{Type: domain.MessageReplyMarkupInline, Inline: rows}
+	return menuKeyboard(rows...)
 }
 
 // premiumStarsShort is the currency's short name for buttons: the last word
@@ -448,89 +419,11 @@ func (s *Service) onPremiumInvoiceTap(ctx context.Context, query domain.BotCallb
 }
 
 func (s *Service) allowPremiumMenu(ctx context.Context, userID int64) (bool, int) {
-	if s == nil || s.dialogLimiter == nil || s.dialogRateLimit <= 0 || s.dialogRateWindow <= 0 {
-		return true, 0
-	}
-	// Menu navigation is cheaper and naturally faster than a form dialog, so
-	// it gets twice the @verifybot dialog budget under its own key.
-	key := fmt.Sprintf("bot-dialog:%d:%d", domain.PremiumBotUserID, userID)
-	allowed, retryAfter, err := s.dialogLimiter.Allow(ctx, key, s.dialogRateLimit*2, s.dialogRateWindow)
-	if err != nil {
-		s.log.Warn("premiumbot: menu rate limit check failed", zap.Int64("user_id", userID), zap.Error(err))
-		return true, 0
-	}
-	return allowed, retryAfter
+	return s.allowServiceBotMenu(ctx, domain.PremiumBotUserID, userID)
 }
 
-// showPremiumPage edits the bot's menu message msgID (an id in the bot's own
-// message box, as BotCallbackQuery.MessageID carries it) to page. When that
-// message is gone, is not a plain menu message, or is older than
-// premiumMenuEditMaxAge, page is posted as a new message instead.
+// showPremiumPage edits @premiumbot's menu message msgID to page, or posts
+// page as a new message when that is not possible (showServiceBotMenuPage).
 func (s *Service) showPremiumPage(ctx context.Context, userID int64, msgID int, page botReply) {
-	if s.editPremiumMenu(ctx, userID, msgID, page) {
-		return
-	}
-	s.sendServiceBotReply(ctx, domain.PremiumBotUserID, userID, page)
-}
-
-func (s *Service) editPremiumMenu(ctx context.Context, userID int64, msgID int, page botReply) bool {
-	if s.messages == nil || msgID <= 0 || page.Text == "" || page.Media != nil {
-		return false
-	}
-	peer := domain.Peer{Type: domain.PeerTypeUser, ID: userID}
-	list, err := s.messages.GetByIDs(ctx, domain.PremiumBotUserID, []int{msgID})
-	if err != nil {
-		s.log.Warn("premiumbot: load menu message", zap.Int64("user_id", userID), zap.Int("msg_id", msgID), zap.Error(err))
-		return false
-	}
-	var current domain.Message
-	for _, m := range list.Messages {
-		if m.ID == msgID {
-			current = m
-			break
-		}
-	}
-	if current.ID == 0 || current.Peer != peer || current.From.ID != domain.PremiumBotUserID || !current.Media.IsZero() {
-		return false
-	}
-	now := s.now()
-	if time.Unix(int64(current.Date), 0).Before(now.Add(-premiumMenuEditMaxAge)) {
-		return false
-	}
-	markup := page.ReplyMarkup
-	if err := domain.ValidateReplyMarkup(markup); err != nil {
-		s.log.Error("premiumbot: invalid menu markup", zap.Int64("user_id", userID), zap.Error(err))
-		markup = nil
-	}
-	if markup.IsZero() {
-		markup = nil
-	}
-	entities := serviceBotReplyEntities(page.Text, page.Entities)
-	if current.Body == page.Text && reflect.DeepEqual(current.ReplyMarkup, markup) && equalPremiumEntities(current.Entities, entities) {
-		return true // already showing this page
-	}
-	_, err = s.messages.EditMessage(ctx, domain.EditMessageRequest{
-		OwnerUserID:    domain.PremiumBotUserID,
-		Peer:           peer,
-		ID:             msgID,
-		Message:        page.Text,
-		Entities:       entities,
-		EditDate:       int(now.Unix()),
-		HideEdited:     true,
-		SetReplyMarkup: true,
-		ReplyMarkup:    markup,
-		SetRichMessage: true,
-	})
-	if err == nil || errors.Is(err, domain.ErrMessageNotModified) {
-		return true
-	}
-	s.log.Warn("premiumbot: edit menu in place", zap.Int64("user_id", userID), zap.Int("msg_id", msgID), zap.Error(err))
-	return false
-}
-
-func equalPremiumEntities(a, b []domain.MessageEntity) bool {
-	if len(a) == 0 && len(b) == 0 {
-		return true
-	}
-	return reflect.DeepEqual(a, b)
+	s.showServiceBotMenuPage(ctx, domain.PremiumBotUserID, userID, msgID, page)
 }
