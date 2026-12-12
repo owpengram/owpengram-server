@@ -545,14 +545,39 @@ WHERE NOT u.is_bot AND NOT (u.id = ANY($1::bigint[]))`, domain.SystemUserIDs()).
 	return c, nil
 }
 
+// CountAccounts is the live accounts. Deleted ones are excluded: a deletion
+// keeps the users row as a tombstone (deleted_at set), but it is no longer an
+// account on this server.
 func (s *readStore) CountAccounts(ctx context.Context) (int64, error) {
-	var n int64
+	totals, err := s.CountAccountTotals(ctx)
+	return totals.Live, err
+}
+
+// AccountTotals splits the real (non-bot, non-system) accounts into the live
+// ones and the deleted tombstones, plus how many live accounts were created
+// in the overview's activity window (the last activityDays UTC days, today
+// included). That last number is what "+N in 30 days" shows; the per-day
+// history in server_stats_daily keeps counting every signup that happened.
+type AccountTotals struct {
+	Live    int64 `json:"live"`
+	Deleted int64 `json:"deleted"`
+	NewLive int64 `json:"new_live"`
+}
+
+func (s *readStore) CountAccountTotals(ctx context.Context) (AccountTotals, error) {
+	now := time.Now().UTC()
+	from := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC).AddDate(0, 0, -(activityDays - 1))
+	var t AccountTotals
 	if err := s.pool.QueryRow(ctx, `
-SELECT count(*) FROM users WHERE NOT is_bot AND id <> ALL($1::bigint[])`,
-		systemAccountIDs).Scan(&n); err != nil {
-		return 0, fmt.Errorf("count accounts: %w", err)
+SELECT
+  count(*) FILTER (WHERE deleted_at IS NULL),
+  count(*) FILTER (WHERE deleted_at IS NOT NULL),
+  count(*) FILTER (WHERE deleted_at IS NULL AND created_at >= $2)
+FROM users WHERE NOT is_bot AND id <> ALL($1::bigint[])`,
+		systemAccountIDs, from).Scan(&t.Live, &t.Deleted, &t.NewLive); err != nil {
+		return AccountTotals{}, fmt.Errorf("count accounts: %w", err)
 	}
-	return n, nil
+	return t, nil
 }
 
 // ListAllAccountIDs resolves a "broadcast to all users" target into an
@@ -609,7 +634,12 @@ WHERE NOT is_bot
 // operator, not on a request hot path, so the extra round trips cost far
 // less than the complexity of parallelizing them.
 type DashboardCounts struct {
+	// Users is the live accounts; DeletedUsers the deleted tombstones beside
+	// them, and NewUsers30 the live accounts created in the last activityDays
+	// UTC days (see AccountTotals).
 	Users                int64
+	DeletedUsers         int64
+	NewUsers30           int64
 	OnlineUsers          int64
 	Bots                 int64
 	BroadcastChannels    int64
@@ -632,8 +662,8 @@ func (s *readStore) DashboardCounts(ctx context.Context) (DashboardCounts, error
 	g, gctx := errgroup.WithContext(ctx)
 
 	g.Go(func() error {
-		v, err := s.CountAccounts(gctx)
-		out.Users = v
+		t, err := s.CountAccountTotals(gctx)
+		out.Users, out.DeletedUsers, out.NewUsers30 = t.Live, t.Deleted, t.NewLive
 		return err
 	})
 	g.Go(func() error {

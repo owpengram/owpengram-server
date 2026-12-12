@@ -936,7 +936,9 @@ export type AccountListResponse = {
 };
 
 export type AccountStatsResponse = {
+  // Live accounts; deleted ones are counted separately.
   total: number;
+  deleted?: number;
   online: number;
   // How many accounts each list filter matches across the whole server.
   filters?: { premium: number; verified: number; frozen: number; has_email: number };
@@ -986,7 +988,12 @@ export type StorageStatsResponse = {
 };
 
 export type DashboardCounts = {
+  // Live accounts (deleted ones excluded).
   Users: number;
+  // Deleted account tombstones; absent on older servers.
+  DeletedUsers?: number;
+  // Live accounts created in the last 30 UTC days, today included.
+  NewUsers30?: number;
   OnlineUsers: number;
   Bots: number;
   BroadcastChannels: number;

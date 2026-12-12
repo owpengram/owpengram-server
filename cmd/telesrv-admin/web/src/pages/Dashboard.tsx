@@ -216,6 +216,17 @@ export function Dashboard({ navigate }: { navigate: Navigate }) {
   const days = activity?.days ?? [];
 
   const newUsers30 = days.reduce((sum, d) => sum + d.new_users, 0);
+  // "+N in 30 days" counts only accounts that still exist (the server's
+  // NewUsers30); the history's signup total is the fallback for an older
+  // server. Deleted accounts are out of the total, so their count sits beside
+  // it to explain a drop.
+  const accountsDelta = (() => {
+    const fresh = counts?.NewUsers30 ?? (activity ? newUsers30 : undefined);
+    const parts: string[] = [];
+    if (fresh !== undefined) parts.push(`+${formatQuantity(String(fresh))} in 30 days`);
+    if (counts?.DeletedUsers) parts.push(`${formatQuantity(String(counts.DeletedUsers))} deleted`);
+    return parts.length ? parts.join(" · ") : undefined;
+  })();
   const messages30 = days.reduce((sum, d) => sum + d.messages, 0);
   const messagesToday = days.length ? days[days.length - 1].messages : undefined;
   const today = days.length ? days[days.length - 1] : undefined;
@@ -306,7 +317,7 @@ export function Dashboard({ navigate }: { navigate: Navigate }) {
           label="Accounts"
           value={num(counts?.Users)}
           loading={!counts}
-          delta={activity ? `+${formatQuantity(String(newUsers30))} in 30 days` : undefined}
+          delta={accountsDelta}
           onClick={() => navigate("/accounts")}
           chart={<Sparkline values={days.map((d) => d.new_users)} label="New accounts per day" />}
         />

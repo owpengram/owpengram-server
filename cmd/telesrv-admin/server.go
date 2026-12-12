@@ -841,7 +841,7 @@ func (s *server) handleAccountsStatsAPI(w http.ResponseWriter, r *http.Request) 
 		writeAPIError(w, http.StatusServiceUnavailable, "read store is not configured")
 		return
 	}
-	total, err := s.read.CountAccounts(r.Context())
+	totals, err := s.read.CountAccountTotals(r.Context())
 	if err != nil {
 		writeAPIError(w, http.StatusInternalServerError, err.Error())
 		return
@@ -857,7 +857,9 @@ func (s *server) handleAccountsStatsAPI(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"total":   total,
+		// total excludes deleted accounts; deleted is the tombstones beside it.
+		"total":   totals.Live,
+		"deleted": totals.Deleted,
 		"online":  online,
 		"filters": filters,
 	})
