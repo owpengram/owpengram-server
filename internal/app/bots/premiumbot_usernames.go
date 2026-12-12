@@ -46,7 +46,7 @@ const (
 	// name follows. Versioned like the callback data.
 	usernameInvoicePayloadPrefix = "un:v1:"
 
-	usernameStateCommand = "username"
+	usernameStateCommand  = "username"
 	usernameStateStepFind = "find"
 	usernameStateAtKey    = "at"
 	// usernameFindTTL bounds how long "send me a name" stays armed: an old
@@ -225,13 +225,7 @@ func (s *Service) checkCollectibleUsername(ctx context.Context, buyerID int64, r
 // to bots only while the shop sells to accounts. Both read as "isn't
 // available" without saying why.
 func (s *Service) usernameNeverForSale(name string) bool {
-	return s.reserved.Contains(name) || botOnlyUsername(name)
-}
-
-// botOnlyUsername mirrors domain.BotOnlyUsername: a name ending in "bot" (any
-// case) belongs to bots only.
-func botOnlyUsername(name string) bool {
-	return strings.HasSuffix(strings.ToLower(domain.NormalizeUsername(name)), "bot")
+	return s.reserved.Contains(name) || domain.BotOnlyUsername(name)
 }
 
 // usernameFreeFor reports whether nobody but buyerID holds name as a username
