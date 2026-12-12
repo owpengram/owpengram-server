@@ -24,7 +24,8 @@ import (
 
 // 本文件实现 geo 消息地图缩略图的 OSM 数据源：未配置 Mapbox token（或 Mapbox 失败）时，
 // 用本服务 /maptiles 代理缓存的同一批 OSM 256px 瓦片拼出 (lat,long,zoom,w,h,scale)
-// 对应的静态图，中心画定位针，右下角写 "© OpenStreetMap contributors"，JPEG 编码。
+// 对应的静态图，右下角写 "© OpenStreetMap contributors"，JPEG 编码。不画定位针：与 Mapbox
+// 静态图一致，TDesktop（st::historyMapPoint）与 DrKLO（ChatMessageCell）自己在中心叠加 marker。
 // 合成结果走与 Mapbox 完全相同的 mapTileProxy 缓存（原子落盘、内存兜底、负缓存、限速），
 // 因此同一次下载的所有 offset/limit 分片字节一致；瓦片抓取失败时回退确定性占位图。
 //
@@ -149,7 +150,6 @@ func renderOSMPreview(src OSMTileGetter, attribution string, lat, long float64, 
 		out = image.NewRGBA(image.Rect(0, 0, outW, outH))
 		xdraw.CatmullRom.Scale(out, out.Bounds(), canvas, canvas.Bounds(), xdraw.Src, nil)
 	}
-	drawCenterPin(out, outW, outH, r)
 	drawOSMAttribution(out, attribution, r)
 
 	var buf bytes.Buffer

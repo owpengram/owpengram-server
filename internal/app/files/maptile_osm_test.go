@@ -161,3 +161,24 @@ func TestWithOSMMapPreviewsNilSourceKeepsPlaceholder(t *testing.T) {
 		t.Fatal("nil source must not enable OSM previews")
 	}
 }
+
+// The clients draw their own marker over location previews, so the OSM
+// preview must not carry one (it would show twice).
+func TestGeoMapTileOSMDrawsNoPin(t *testing.T) {
+	srv, _ := osmTestUpstream(t, nil)
+	s := newOSMPreviewService(t, srv.URL)
+	data, _ := s.GeoMapTile(50.4501, 30.5234, 320, 160, 15, 2)
+	img, err := jpeg.Decode(bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := img.Bounds()
+	cx, cy := b.Dx()/2, b.Dy()/2
+	// Where drawCenterPin puts the pin head (scale 2): centre minus 14*2 px.
+	for _, p := range []image.Point{{cx, cy - 28}, {cx - 6, cy - 28}, {cx + 6, cy - 28}} {
+		r, g, bl, _ := img.At(p.X, p.Y).RGBA()
+		if r>>8 > 0xC0 && g>>8 < 0x60 && bl>>8 < 0x60 {
+			t.Fatalf("pin-red pixel at %v: %d,%d,%d", p, r>>8, g>>8, bl>>8)
+		}
+	}
+}
