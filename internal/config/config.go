@@ -20,6 +20,7 @@ import (
 	"telesrv/internal/embeddedpg"
 	"telesrv/internal/links"
 	"telesrv/internal/maptiles"
+	"telesrv/internal/premiumtext"
 )
 
 // Storage retention modes for TELESRV_STORAGE_RETENTION_MODE. See
@@ -518,6 +519,12 @@ type Config struct {
 	// PremiumPromoSeedDir 是 help.getPremiumPromo 视频与缩略图导出目录。
 	// 目录缺失时保留无视频兼容响应；目录存在但内容非法时启动失败。
 	PremiumPromoSeedDir string
+	// PremiumPromoHide lists the Premium feature ids left out of the app
+	// config key premium_promo_order and of help.getPremiumPromo's videos
+	// (TELESRV_PREMIUM_PROMO_HIDE), so the Premium screen lists only what
+	// this server delivers. Default premiumtext.DefaultPromoHide; "none"
+	// hides nothing.
+	PremiumPromoHide []string
 	// GifSeedDir is a directory of plain .gif/.mp4 files to import into the
 	// admin-curated GIF catalog on startup (files.Service.SeedGifs) -- unlike
 	// StickerSeedDir, this expects no export manifest, just raw files dropped
@@ -1347,6 +1354,7 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		StickerSeedDir:                    envOr("TELESRV_STICKER_SEED_DIR", "data/sticker-seed"),
 		StickerSeedMaxSets:                envIntOr("TELESRV_STICKER_SEED_MAX_SETS", 300),
 		PremiumPromoSeedDir:               envOr("TELESRV_PREMIUM_PROMO_SEED_DIR", "data/premium-promo"),
+		PremiumPromoHide:                  envListOr("TELESRV_PREMIUM_PROMO_HIDE", premiumtext.DefaultPromoHide),
 		GifSeedDir:                        envOr("TELESRV_GIF_SEED_DIR", "data/gifs"),
 		IdentityDir:                       envOr("TELESRV_IDENTITY_DIR", "data/identity"),
 		MapboxToken:                       envOr("TELESRV_MAPBOX_TOKEN", ""),
@@ -1645,6 +1653,11 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 	}
 	if err := validateStorageConfig(cfg); err != nil {
 		return Config{}, err
+	}
+	if hide, err := premiumtext.ParsePromoHide(cfg.PremiumPromoHide); err != nil {
+		return Config{}, fmt.Errorf("TELESRV_PREMIUM_PROMO_HIDE: %w", err)
+	} else {
+		cfg.PremiumPromoHide = hide
 	}
 	if cfg.MapTileCacheDir == "" {
 		cfg.MapTileCacheDir = "data/maptiles"

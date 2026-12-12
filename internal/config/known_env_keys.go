@@ -254,6 +254,7 @@ var knownEnvKeys = map[string]struct{}{
 	"TELESRV_POSTGRES_MIN_CONNS":                        {},
 	"TELESRV_POSTGRES_MODE":                             {},
 	"TELESRV_PREMIUM_GRANT_MONTHS":                      {},
+	"TELESRV_PREMIUM_PROMO_HIDE":                        {},
 	"TELESRV_PREMIUM_PROMO_SEED_DIR":                    {},
 	"TELESRV_PREMIUM_SWEEP_BATCH":                       {},
 	"TELESRV_PREMIUM_SWEEP_INTERVAL":                    {},

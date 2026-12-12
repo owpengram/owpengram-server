@@ -173,6 +173,12 @@ func (r *Router) onHelpDismissSuggestion(ctx context.Context, req *tg.HelpDismis
 	return androidcompat.DismissSuggestion(req.Suggestion), nil
 }
 
+// premiumPromoSectionFilter is implemented by the help service: it drops the
+// videos of Premium features this server hides (TELESRV_PREMIUM_PROMO_HIDE).
+type premiumPromoSectionFilter interface {
+	PremiumPromoSectionVisible(section string) bool
+}
+
 // onHelpGetPremiumPromo returns the viewer-specific Premium status plus the
 // immutable, startup-seeded video catalog. Period options intentionally remain
 // empty: telesrv has no subscription purchase backend and must not advertise
@@ -235,8 +241,18 @@ func (r *Router) onHelpGetPremiumPromo(ctx context.Context) (*tg.HelpPremiumProm
 			if len(catalog.VideoSections) != len(catalog.Videos) {
 				return nil, internalErr()
 			}
-			promo.VideoSections = append([]string(nil), catalog.VideoSections...)
-			promo.Videos = tgDocuments(catalog.Videos)
+			sections, videos := catalog.VideoSections, catalog.Videos
+			if filter, ok := r.deps.Help.(premiumPromoSectionFilter); ok && filter != nil {
+				sections, videos = nil, nil
+				for i, section := range catalog.VideoSections {
+					if filter.PremiumPromoSectionVisible(section) {
+						sections = append(sections, section)
+						videos = append(videos, catalog.Videos[i])
+					}
+				}
+			}
+			promo.VideoSections = append([]string{}, sections...)
+			promo.Videos = tgDocuments(videos)
 		}
 	}
 	return promo, nil

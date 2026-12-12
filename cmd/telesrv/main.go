@@ -1937,6 +1937,7 @@ func run(logger *zap.Logger) error {
 			help.WithEmailSignupPhonePrefixes(cfg.EmailSignupPhonePrefixes),
 			help.WithClientFeatures(cfg.NewsEnabled, cfg.WalletEnabled),
 			help.WithPremiumLimits(cfg.PremiumLimits),
+			help.WithPremiumPromoHide(cfg.PremiumPromoHide),
 			help.WithAccountFreezeProvider(adminService),
 			help.WithAccountUsers(userStore),
 		),

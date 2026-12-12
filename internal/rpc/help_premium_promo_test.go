@@ -13,6 +13,7 @@ import (
 	"go.uber.org/zap/zaptest"
 
 	"telesrv/internal/domain"
+	"telesrv/internal/premiumtext"
 )
 
 type staticPremiumPromoService struct {
@@ -173,4 +174,63 @@ func premiumPromoRPCTestCatalog() domain.PremiumPromoCatalog {
 			}},
 		}},
 	}
+}
+
+type promoFilterHelpService struct {
+	HelpService
+	hide []string
+}
+
+func (s promoFilterHelpService) PremiumPromoSectionVisible(section string) bool {
+	return premiumtext.PromoSectionVisible(section, s.hide)
+}
+
+func TestHelpGetPremiumPromoDropsVideosOfHiddenFeatures(t *testing.T) {
+	const userID int64 = 1000000001
+	base := premiumPromoRPCTestCatalog()
+	catalog := domain.PremiumPromoCatalog{}
+	for i, section := range []string{"double_limits", "no_ads", "premium_stickers", "more_upload"} {
+		doc := base.Videos[0]
+		doc.ID += int64(i)
+		catalog.VideoSections = append(catalog.VideoSections, section)
+		catalog.Videos = append(catalog.Videos, doc)
+	}
+	for _, tc := range []struct {
+		name string
+		hide []string
+		want []string
+	}{
+		{"default hide", premiumtext.DefaultPromoHide, []string{"double_limits", "more_upload"}},
+		{"nothing hidden", []string{}, []string{"double_limits", "no_ads", "premium_stickers", "more_upload"}},
+		{"operator hides uploads", []string{"more_upload"}, []string{"double_limits", "no_ads", "premium_stickers"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := New(Config{}, Deps{
+				Users:        staticUsersService{user: domain.User{ID: userID}},
+				Help:         promoFilterHelpService{hide: tc.hide},
+				PremiumPromo: staticPremiumPromoService{catalog: catalog, found: true},
+			}, zaptest.NewLogger(t), fixedClock{now: time.Unix(1_700_000_000, 0)})
+			promo, err := r.onHelpGetPremiumPromo(WithUserID(context.Background(), userID))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if strings.Join(promo.VideoSections, ",") != strings.Join(tc.want, ",") || len(promo.Videos) != len(tc.want) {
+				t.Fatalf("sections = %v (%d videos), want %v", promo.VideoSections, len(promo.Videos), tc.want)
+			}
+			for i, video := range promo.Videos {
+				if doc := video.(*tg.Document); doc.ID != catalog.Videos[indexOf(catalog.VideoSections, tc.want[i])].ID {
+					t.Fatalf("video %d = %d, does not match section %q", i, doc.ID, tc.want[i])
+				}
+			}
+		})
+	}
+}
+
+func indexOf(values []string, value string) int {
+	for i, v := range values {
+		if v == value {
+			return i
+		}
+	}
+	return -1
 }
