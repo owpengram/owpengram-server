@@ -222,7 +222,7 @@ func TestMessagesRequestWebViewFromMenuUsesConfiguredURL(t *testing.T) {
 	if err != nil {
 		t.Fatalf("request menu webview: %v", err)
 	}
-	if !strings.HasPrefix(got.URL, "https://example.test/menu?") {
+	if !strings.HasPrefix(got.URL, "https://example.test/menu#") {
 		t.Fatalf("menu webview url = %q, want configured URL", got.URL)
 	}
 	if _, ok := got.GetQueryID(); !ok {
@@ -286,7 +286,7 @@ func TestMessagesGetBotAppAndRequestAppWebViewUsesMenuBackedSession(t *testing.T
 	if fullscreen := got.GetFullscreen(); !fullscreen {
 		t.Fatal("request app webview fullscreen = false, want true")
 	}
-	if !strings.HasPrefix(got.URL, "https://example.test/direct?") {
+	if !strings.HasPrefix(got.URL, "https://example.test/direct#") {
 		t.Fatalf("app webview url = %q, want configured URL", got.URL)
 	}
 	queryID, ok := got.GetQueryID()
@@ -347,7 +347,7 @@ func TestMessagesRequestMainWebViewUsesMenuBackedSession(t *testing.T) {
 	if err != nil {
 		t.Fatalf("request main webview: %v", err)
 	}
-	if !strings.HasPrefix(got.URL, "https://example.test/main?") {
+	if !strings.HasPrefix(got.URL, "https://example.test/main#") {
 		t.Fatalf("main webview url = %q, want configured URL", got.URL)
 	}
 	queryID, ok := got.GetQueryID()
