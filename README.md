@@ -364,9 +364,10 @@ guard that rejects new uploads once storage nears full, and automatic
 cleanup of media no longer referenced by any message.
 
 **Storage management in the panel.** The admin panel's Storage page puts the
-rest of this behind a UI: a usage breakdown per media type, an upload size cap
-(`TELESRV_STORAGE_MAX_UPLOAD_FILE_BYTES`, validated against the protocol's own
-upload ceiling), retention rules that can expire media globally or per type
+rest of this behind a UI: a usage breakdown per media type, the largest upload
+per file for regular and Premium accounts
+(`TELESRV_UPLOAD_MAX_FILE_BYTES_DEFAULT`/`_PREMIUM`, validated against the
+protocol's own upload ceiling), retention rules that can expire media globally or per type
 (`TELESRV_STORAGE_RETENTION_MODE` and the `TELESRV_STORAGE_RETENTION_MAX_AGE*`
 family), and a "danger zone" for manual purges by media category and age.
 

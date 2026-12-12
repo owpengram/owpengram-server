@@ -105,40 +105,6 @@ func TestLoadPremiumLimitsOverrides(t *testing.T) {
 	}
 }
 
-// TestLoadPremiumLimitsLegacyUploadKey: TELESRV_STORAGE_MAX_UPLOAD_FILE_BYTES
-// still works as the free-tier upload limit when the new key is unset; the
-// premium tier never drops below it; the new keys win when set.
-func TestLoadPremiumLimitsLegacyUploadKey(t *testing.T) {
-	disableDefaultConfigFile(t)
-	t.Setenv("TELESRV_STORAGE_MAX_UPLOAD_FILE_BYTES", "268435456")
-	cfg, err := Load()
-	if err != nil {
-		t.Fatalf("Load: %v", err)
-	}
-	if got := cfg.PremiumLimits.UploadMaxFileBytes; got.Default != 268435456 || got.Premium != 1<<30 {
-		t.Fatalf("legacy 256 MB -> upload %d/%d, want 268435456/1 GB", got.Default, got.Premium)
-	}
-
-	t.Setenv("TELESRV_STORAGE_MAX_UPLOAD_FILE_BYTES", "2147483648")
-	cfg, err = Load()
-	if err != nil {
-		t.Fatalf("Load: %v", err)
-	}
-	if got := cfg.PremiumLimits.UploadMaxFileBytes; got.Default != 2147483648 || got.Premium != 2147483648 {
-		t.Fatalf("legacy 2 GB -> upload %d/%d, want 2 GB for both tiers", got.Default, got.Premium)
-	}
-
-	t.Setenv("TELESRV_UPLOAD_MAX_FILE_BYTES_DEFAULT", "1048576")
-	t.Setenv("TELESRV_UPLOAD_MAX_FILE_BYTES_PREMIUM", "3145728")
-	cfg, err = Load()
-	if err != nil {
-		t.Fatalf("Load: %v", err)
-	}
-	if got := cfg.PremiumLimits.UploadMaxFileBytes; got.Default != 1048576 || got.Premium != 3145728 {
-		t.Fatalf("new keys -> upload %d/%d, want 1048576/3145728", got.Default, got.Premium)
-	}
-}
-
 func TestLoadRejectsInvalidPremiumLimits(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
