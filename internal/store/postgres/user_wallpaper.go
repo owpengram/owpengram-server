@@ -18,7 +18,7 @@ var _ store.UserWallpaperStore = (*UserWallpaperStore)(nil)
 
 // UserWallpaperStore implements store.UserWallpaperStore on PostgreSQL
 // (tables user_wallpapers and user_wallpaper_saves, migration
-// 20261212200000_user_wallpapers).
+// 20261212200200_user_wallpapers).
 type UserWallpaperStore struct {
 	db sqlcgen.DBTX
 }

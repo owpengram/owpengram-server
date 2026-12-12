@@ -20,7 +20,7 @@ func randomPositiveID(t *testing.T) int64 {
 	return int64(binary.BigEndian.Uint64(b[:])&0x3fffffffffffffff) + 1
 }
 
-// TestUserWallpaperStorePostgres covers migration 20261212200000: upload
+// TestUserWallpaperStorePostgres covers migration 20261212200200: upload
 // rows with their document snapshot, retry de-duplication, id/slug
 // uniqueness, and the per-user saved list (order, settings, unsave, reset,
 // cascade) -- the same behaviour as the memory store.
