@@ -10,6 +10,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"telesrv/internal/maptiles"
 )
 
 // samePortMuxBacklog 是 tcp/http 两个子 listener 的握手缓冲深度，吸收接入突发。
@@ -310,6 +312,21 @@ func webClientRouteHandler(ws, web http.Handler) http.Handler {
 			return
 		}
 		web.ServeHTTP(w, r)
+	})
+}
+
+// mapTilesRouteHandler sends /maptiles/... to tiles and everything else to
+// next. With no tiles handler it is just next.
+func mapTilesRouteHandler(next, tiles http.Handler) http.Handler {
+	if tiles == nil {
+		return next
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, maptiles.PathPrefix) {
+			tiles.ServeHTTP(w, r)
+			return
+		}
+		next.ServeHTTP(w, r)
 	})
 }
 

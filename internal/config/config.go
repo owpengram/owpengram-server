@@ -19,6 +19,7 @@ import (
 	"telesrv/internal/domain"
 	"telesrv/internal/embeddedpg"
 	"telesrv/internal/links"
+	"telesrv/internal/maptiles"
 )
 
 // Storage retention modes for TELESRV_STORAGE_RETENTION_MODE. See
@@ -342,7 +343,25 @@ type Config struct {
 	// `tdesktop_config_map` 下发（同源运行时配置）。
 	MapboxToken string
 	// MapTileCacheDir 是已抓取地图缩略图的磁盘缓存目录（保证分片续传字节一致 + 控制配额消耗）。
+	// 空值（含 .env 中 key 存在但值为空）回退默认 data/maptiles。OSM 瓦片缓存在其 osm/ 子目录。
 	MapTileCacheDir string
+	// MapTilesEnabled serves OpenStreetMap raster tiles at /maptiles/{z}/{x}/{y}.png
+	// (internal/maptiles) and lets geo previews use them when there is no
+	// Mapbox token. Off: the route answers 404 and previews stay placeholders.
+	MapTilesEnabled bool
+	// MapTileUpstream is the tile URL template fetched on a cache miss.
+	MapTileUpstream string
+	// MapTileCacheDays is how long a cached tile is served before it is
+	// revalidated upstream; at least 7 (OSM tile usage policy).
+	MapTileCacheDays int
+	// MapTileCacheMaxMB caps the tile cache on disk.
+	MapTileCacheMaxMB int
+	// MapTilePublicURL overrides the tile URL template advertised to clients
+	// (app config owpengram_map_tile_url); empty derives it from PublicBaseURL.
+	MapTilePublicURL string
+	// MapTileAttribution is the credit clients must show over the map
+	// (app config owpengram_map_attribution).
+	MapTileAttribution string
 	// ExternalMediaEnable 控制是否启用外链媒体抓取（inputMediaPhoto/DocumentExternal）。
 	// 默认开启：服务端 SSRF 安全抓取用户 URL 并铸造 Photo/Document（含 SSRF 防护/大小/限速）。
 	ExternalMediaEnable bool
@@ -1310,7 +1329,13 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		GifSeedDir:                        envOr("TELESRV_GIF_SEED_DIR", "data/gifs"),
 		IdentityDir:                       envOr("TELESRV_IDENTITY_DIR", "data/identity"),
 		MapboxToken:                       envOr("TELESRV_MAPBOX_TOKEN", ""),
-		MapTileCacheDir:                   envOr("TELESRV_MAPTILE_CACHE_DIR", "data/maptiles"),
+		MapTileCacheDir:                   strings.TrimSpace(envOr("TELESRV_MAPTILE_CACHE_DIR", "data/maptiles")),
+		MapTilesEnabled:                   envBoolOr("TELESRV_MAP_TILES_ENABLED", true),
+		MapTileUpstream:                   strings.TrimSpace(envOr("TELESRV_MAP_TILE_UPSTREAM", maptiles.DefaultUpstream)),
+		MapTileCacheDays:                  envIntOr("TELESRV_MAP_TILE_CACHE_DAYS", 30),
+		MapTileCacheMaxMB:                 envIntOr("TELESRV_MAP_TILE_CACHE_MAX_MB", 2048),
+		MapTilePublicURL:                  strings.TrimSpace(envOr("TELESRV_MAP_TILE_PUBLIC_URL", "")),
+		MapTileAttribution:                strings.TrimSpace(envOr("TELESRV_MAP_TILE_ATTRIBUTION", maptiles.DefaultAttribution)),
 		ExternalMediaEnable:               envBoolOr("TELESRV_EXTERNAL_MEDIA_ENABLE", true),
 		ExternalMediaMaxBytes:             int64(envIntOr("TELESRV_EXTERNAL_MEDIA_MAX_BYTES", 10<<20)),
 		ExternalMediaRatePerMin:           envIntOr("TELESRV_EXTERNAL_MEDIA_RATE_PER_MIN", 60),
@@ -1591,6 +1616,12 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		return Config{}, err
 	}
 	if err := validateStorageConfig(cfg); err != nil {
+		return Config{}, err
+	}
+	if cfg.MapTileCacheDir == "" {
+		cfg.MapTileCacheDir = "data/maptiles"
+	}
+	if err := validateMapTileConfig(cfg); err != nil {
 		return Config{}, err
 	}
 	if err := validateBlobStorageConfig(cfg); err != nil {
@@ -1947,6 +1978,29 @@ func validateVerificationConfig(cfg Config) error {
 	// not "unlimited", it is a limiter that can never refill.
 	if cfg.BotVerificationRequestRateLimit > 0 && cfg.BotVerificationRequestRateWindow <= 0 {
 		return fmt.Errorf("TELESRV_BOT_VERIFICATION_REQUEST_RATE_WINDOW must be positive when TELESRV_BOT_VERIFICATION_REQUEST_RATE_LIMIT is set")
+	}
+	return nil
+}
+
+// validateMapTileConfig checks the OpenStreetMap tile proxy settings; they are
+// only read when TELESRV_MAP_TILES_ENABLED is on.
+func validateMapTileConfig(cfg Config) error {
+	if !cfg.MapTilesEnabled {
+		return nil
+	}
+	if err := maptiles.ValidateURLTemplate(cfg.MapTileUpstream); err != nil {
+		return fmt.Errorf("TELESRV_MAP_TILE_UPSTREAM: %w", err)
+	}
+	if cfg.MapTileCacheDays < 7 || cfg.MapTileCacheDays > 3650 {
+		return fmt.Errorf("TELESRV_MAP_TILE_CACHE_DAYS must be between 7 and 3650 (OSM tile policy: cache at least 7 days), got %d", cfg.MapTileCacheDays)
+	}
+	if cfg.MapTileCacheMaxMB < 16 {
+		return fmt.Errorf("TELESRV_MAP_TILE_CACHE_MAX_MB must be at least 16, got %d", cfg.MapTileCacheMaxMB)
+	}
+	if cfg.MapTilePublicURL != "" {
+		if err := maptiles.ValidateURLTemplate(cfg.MapTilePublicURL); err != nil {
+			return fmt.Errorf("TELESRV_MAP_TILE_PUBLIC_URL: %w", err)
+		}
 	}
 	return nil
 }

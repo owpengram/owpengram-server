@@ -75,6 +75,8 @@ import (
 	"telesrv/internal/domain"
 	"telesrv/internal/geoip"
 	"telesrv/internal/identity"
+	"telesrv/internal/links"
+	"telesrv/internal/maptiles"
 	"telesrv/internal/mtprotoedge"
 	obsmetrics "telesrv/internal/observability/metrics"
 	"telesrv/internal/otpdelivery"
@@ -318,6 +320,61 @@ func goSchedulerBusySeconds() float64 {
 		return 0
 	}
 	return total - idle
+}
+
+// newMapTiles builds the OpenStreetMap tile proxy (internal/maptiles). The
+// handler is returned even when tiles are off, so /maptiles/... answers 404
+// instead of falling through to the web client; the source is nil then.
+func newMapTiles(cfg config.Config, logger *zap.Logger) (*maptiles.Source, http.Handler, error) {
+	if !cfg.MapTilesEnabled {
+		logger.Info("map tiles disabled (TELESRV_MAP_TILES_ENABLED=false)")
+		return nil, maptiles.NewHandler(maptiles.HandlerConfig{Enabled: false}), nil
+	}
+	referer := ""
+	if cfg.PublicBaseURL != links.DefaultPublicBaseURL {
+		referer = strings.TrimRight(cfg.PublicBaseURL, "/") + "/"
+	}
+	source, err := maptiles.NewSource(maptiles.Config{
+		Upstream:      cfg.MapTileUpstream,
+		CacheDir:      cfg.MapTileCacheDir,
+		MaxAge:        time.Duration(cfg.MapTileCacheDays) * 24 * time.Hour,
+		MaxCacheBytes: int64(cfg.MapTileCacheMaxMB) << 20,
+		Referer:       referer,
+		Logger:        logger,
+	})
+	if err != nil {
+		return nil, nil, fmt.Errorf("map tiles: %w", err)
+	}
+	publicURL := mapTilePublicURL(cfg)
+	logger.Info("map tiles enabled",
+		zap.String("upstream", cfg.MapTileUpstream),
+		zap.String("cache_dir", cfg.MapTileCacheDir),
+		zap.Int("cache_days", cfg.MapTileCacheDays),
+		zap.String("public_url", publicURL))
+	if publicURL == "" {
+		logger.Warn("map tile URL not advertised to clients: set TELESRV_PUBLIC_BASE_URL and TELESRV_PUBLIC_LINK_WEB_ADDR, or TELESRV_MAP_TILE_PUBLIC_URL")
+	}
+	return source, maptiles.NewHandler(maptiles.HandlerConfig{Enabled: true, Source: source, Logger: logger}), nil
+}
+
+// mapTilePublicURL is the app config owpengram_map_tile_url value.
+func mapTilePublicURL(cfg config.Config) string {
+	return maptiles.PublicURLTemplate(maptiles.PublicURLInput{
+		Enabled:              cfg.MapTilesEnabled,
+		Override:             cfg.MapTilePublicURL,
+		PublicBaseURL:        cfg.PublicBaseURL,
+		PublicWebServed:      strings.TrimSpace(cfg.PublicLinkWebAddr) != "",
+		DefaultPublicBaseURL: links.DefaultPublicBaseURL,
+	})
+}
+
+// mapTileSourceGetter keeps a nil *maptiles.Source from becoming a non-nil
+// interface value.
+func mapTileSourceGetter(source *maptiles.Source) filesapp.OSMTileGetter {
+	if source == nil {
+		return nil
+	}
+	return source
 }
 
 // embeddedWebClient returns the web client built into the binary, or nil when
@@ -968,6 +1025,13 @@ func run(logger *zap.Logger) error {
 			go filesapp.NewLocalDiskUsageWorker(localGuard, cfg.BlobDir, cfg.StorageUsageRefreshInterval, logger.Named("files").Named("diskusage")).Run(ctx)
 		}
 	}
+	mapTileSource, mapTileHandler, err := newMapTiles(cfg, logger.Named("maptiles"))
+	if err != nil {
+		return err
+	}
+	if mapTileSource != nil {
+		go mapTileSource.Run(ctx)
+	}
 	gifCatalogStore := postgres.NewGifCatalogStore(pool)
 	filesService := filesapp.NewService(mediaStore, blobBackend, cfg.DC,
 		filesapp.WithLogger(logger),
@@ -988,6 +1052,7 @@ func run(logger *zap.Logger) error {
 		filesapp.WithStorageMaxTotalBytes(cfg.StorageMaxTotalBytes),
 		filesapp.WithSecretChatDeleteFileAfterDownload(cfg.SecretChatDeleteFileAfterDownload),
 		filesapp.WithMapboxMapTiles(cfg.MapboxToken, cfg.MapTileCacheDir),
+		filesapp.WithOSMMapPreviews(mapTileSourceGetter(mapTileSource), cfg.MapTileCacheDir, cfg.MapTileAttribution),
 		externalMediaOption(cfg),
 		webPagePreviewOption(cfg),
 	)
@@ -1796,6 +1861,7 @@ func run(logger *zap.Logger) error {
 		Privacy:              privacyService,
 		Help: help.NewService(helpStore, helpStore,
 			help.WithMapboxToken(cfg.MapboxToken),
+			help.WithMapTiles(mapTilePublicURL(cfg), cfg.MapTileAttribution),
 			help.WithEmailSignupEnable(cfg.EmailSignupEnable),
 			help.WithEmailSignupPhonePrefixes(cfg.EmailSignupPhonePrefixes),
 			help.WithMaxUploadFileBytes(cfg.StorageMaxUploadFileBytes),
@@ -2082,6 +2148,7 @@ func run(logger *zap.Logger) error {
 		Photos:            filesService,
 		ModerationAppeals: moderationService,
 		TelegramLogin:     telegramLoginHTTPHandler,
+		MapTiles:          mapTileHandler,
 		Identity:          identityStore,
 		AdvertiseHost:     cfg.AdvertiseIP,
 		ServerPort:        port,
@@ -2103,6 +2170,7 @@ func run(logger *zap.Logger) error {
 		WebSocket:                     cfg.WebSocketEnable,
 		WebSocketAllowedOrigins:       cfg.WebSocketAllowedOrigins,
 		WebClient:                     embeddedWebClient(cfg, logger),
+		MapTiles:                      mapTileHandler,
 		MaxConnections:                cfg.MTProtoMaxConnections,
 		MaxConnectionsPerIP:           cfg.MTProtoMaxConnectionsPerIP,
 		MaxConcurrentHandshakes:       cfg.MTProtoMaxConcurrentHandshakes,

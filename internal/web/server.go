@@ -48,6 +48,10 @@ type Config struct {
 	// the listener so discovery/auth/token and public links share the exact
 	// externally registered origin behind one reverse proxy.
 	TelegramLogin http.Handler
+	// MapTiles serves GET /maptiles/{z}/{x}/{y}.png (internal/maptiles). The
+	// app config advertises it under PublicBaseURL, which the reverse proxy
+	// forwards to this listener. Optional.
+	MapTiles http.Handler
 }
 
 type StickerSetResolver interface {
@@ -232,6 +236,9 @@ func newHandler(cfg Config, logger *zap.Logger) (http.Handler, error) {
 		mux.Handle("GET /telegram-widget.js", cfg.TelegramLogin)
 		mux.Handle("GET /js/telegram-widget.js", cfg.TelegramLogin)
 		mux.Handle("POST /telegram-widget/resolve", cfg.TelegramLogin)
+	}
+	if cfg.MapTiles != nil {
+		mux.Handle("GET /maptiles/{z}/{x}/{file}", cfg.MapTiles)
 	}
 	mux.HandleFunc("GET /{username}", h.usernameLink)
 	mux.HandleFunc("GET /{username}/{$}", h.usernameLink)

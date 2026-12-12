@@ -265,6 +265,10 @@ type Options struct {
 	// that is not a WebSocket route, on the same port. Needs WebSocket: the
 	// client reaches the server over it.
 	WebClient http.Handler
+	// MapTiles, when set, serves /maptiles/... (internal/maptiles) on the
+	// same-port HTTP side, ahead of the web client. Needs WebSocket, like
+	// every same-port HTTP route.
+	MapTiles http.Handler
 	// ReadTimeout 单次读取超时。默认 5m。
 	ReadTimeout time.Duration
 	// HandshakeIdleTimeout 是连接「建立 session 前」（握手 + 首个加密消息之前）的读超时，
@@ -512,6 +516,7 @@ type Server struct {
 	websocket                bool
 	websocketOrigins         []string
 	webClient                http.Handler
+	mapTiles                 http.Handler
 	readTimeout              time.Duration
 	handshakeTimeout         time.Duration
 	handshakeMaxDur          time.Duration
@@ -584,6 +589,7 @@ func New(opts Options) *Server {
 		websocket:                opts.WebSocket,
 		websocketOrigins:         append([]string(nil), opts.WebSocketAllowedOrigins...),
 		webClient:                opts.WebClient,
+		mapTiles:                 opts.MapTiles,
 		readTimeout:              opts.ReadTimeout,
 		handshakeTimeout:         opts.HandshakeIdleTimeout,
 		handshakeMaxDur:          opts.HandshakeMaxDuration,
@@ -771,12 +777,12 @@ func (s *Server) serveMixed(ctx context.Context, ln net.Listener) error {
 	wsLn := newTransportPacketMessageListener(wsRawLn)
 
 	httpServer := &http.Server{
-		Handler: serverInfoHTTPHandler(
+		Handler: mapTilesRouteHandler(serverInfoHTTPHandler(
 			webClientRouteHandler(websocketRouteHandler(wsHandler, s.websocketOrigins), s.webClient),
 			s.dc,
 			s.pubKeyPEM,
 			s.identityStore,
-		),
+		), s.mapTiles),
 		ReadHeaderTimeout: minDuration(10*time.Second, s.handshakeTimeout),
 		// An idle keep-alive connection (a browser that opened the web client and
 		// went away) must not hold a slot for good. WebSocket connections are

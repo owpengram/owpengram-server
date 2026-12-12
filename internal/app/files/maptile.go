@@ -13,7 +13,8 @@ import (
 // 本文件实现 geo 消息地图缩略图（upload.getWebFile / inputWebFileGeoPointLocation）的
 // 本地占位渲染：服务端按坐标确定性合成一张「街区网格 + 定位针」风格的静态图，
 // 同一 (lat,long,zoom,w,h,scale) 输入字节级可重现，保证客户端分片续传一致。
-// 配置了 Mapbox 代理（maptile_proxy.go）时优先返回真实地图，本渲染降级为故障回退。
+// 配置了 Mapbox 代理（maptile_proxy.go）或 OSM 瓦片（maptile_osm.go）时优先返回真实地图，
+// 本渲染降级为故障回退。
 
 const (
 	mapTileMinEdge  = 16
@@ -32,12 +33,24 @@ func (s *Service) GeoMapTile(lat, long float64, w, h, zoom, scale int) ([]byte, 
 	zoom = clampInt(zoom, mapTileMinZoom, mapTileMaxZoom)
 	scale = clampInt(scale, 1, mapTileMaxScale)
 	// nil receiver 合法：占位渲染是纯函数（既有调用方/测试依赖这一点），代理仅在配置后启用。
-	if s != nil && s.mapTiles != nil {
-		if data, mime, err := s.mapTiles.tile(lat, long, w, h, zoom, scale); err == nil {
-			return data, mime
-		} else if s.log != nil {
-			s.log.Warn("map tile proxy failed, fallback to placeholder",
-				zap.Error(err), zap.Float64("lat", lat), zap.Float64("long", long), zap.Int("zoom", zoom))
+	// 数据源顺序：Mapbox（配置了 token 时）→ 本服务 OSM 瓦片合成（maptile_osm.go）→ 占位图。
+	if s != nil {
+		for _, source := range [...]struct {
+			name  string
+			proxy *mapTileProxy
+		}{{"mapbox", s.mapTiles}, {"osm", s.osmPreviews}} {
+			if source.proxy == nil {
+				continue
+			}
+			data, mime, err := source.proxy.tile(lat, long, w, h, zoom, scale)
+			if err == nil {
+				return data, mime
+			}
+			if s.log != nil {
+				s.log.Warn("map preview source failed, trying next",
+					zap.String("source", source.name), zap.Error(err),
+					zap.Float64("lat", lat), zap.Float64("long", long), zap.Int("zoom", zoom))
+			}
 		}
 	}
 	pw, ph := w*scale, h*scale

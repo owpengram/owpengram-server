@@ -438,7 +438,13 @@ The language-pack file manifest is authoritative. To add a language, place `data
 | Setting | Type / code default | Description and constraints |
 |---|---|---|
 | `TELESRV_MAPBOX_TOKEN` | secret string / empty | Mapbox Static Images access token for `upload.getWebFile` map previews. Empty uses deterministic placeholders. |
-| `TELESRV_MAPTILE_CACHE_DIR` | path / `data/maptiles` | Disk cache for fetched map thumbnails, preserving byte-stable chunk downloads and limiting quota use. |
+| `TELESRV_MAPTILE_CACHE_DIR` | path / `data/maptiles` | Disk cache for fetched map thumbnails, preserving byte-stable chunk downloads and limiting quota use. OpenStreetMap tiles live under its `osm/` subfolder, composed OSM location previews under `osm-static/`. An empty value means the default. |
+| `TELESRV_MAP_TILES_ENABLED` | bool / `true` | Serves OpenStreetMap raster tiles at `GET /maptiles/{z}/{x}/{y}.png` on the public link Web listener and the same-port HTTP side, and composes location previews (`upload.getWebFile`) from them when `TELESRV_MAPBOX_TOKEN` is empty or Mapbox fails. Off: the route answers 404 and previews are deterministic placeholders. |
+| `TELESRV_MAP_TILE_UPSTREAM` | URL template / `https://tile.openstreetmap.org/{z}/{x}/{y}.png` | Tile source fetched on a cache miss; must be an absolute http(s) URL containing `{z}`, `{x}` and `{y}`. |
+| `TELESRV_MAP_TILE_CACHE_DAYS` | int / `30` | Days a cached tile is served before it is revalidated upstream with `If-None-Match`/`If-Modified-Since`. Must be 7..3650 (the OSM policy asks for at least 7 days). |
+| `TELESRV_MAP_TILE_CACHE_MAX_MB` | int / `2048` | Disk cap for cached tiles; the oldest tiles are removed first. At least 16. |
+| `TELESRV_MAP_TILE_PUBLIC_URL` | URL template / empty | Tile URL template advertised in app config `owpengram_map_tile_url`. Empty derives `<TELESRV_PUBLIC_BASE_URL>/maptiles/{z}/{x}/{y}.png`, but only when `TELESRV_PUBLIC_LINK_WEB_ADDR` is set and the base URL is not the built-in default; otherwise the key is not sent. |
+| `TELESRV_MAP_TILE_ATTRIBUTION` | string / `© OpenStreetMap contributors` | Credit sent in app config `owpengram_map_attribution` and drawn on composed location previews. |
 | `TELESRV_EXTERNAL_MEDIA_ENABLE` | bool / `true` | Enables SSRF-protected fetching of external photo/document URLs. |
 | `TELESRV_EXTERNAL_MEDIA_MAX_BYTES` | int bytes / `10485760` | Maximum response body per external-media fetch. Downstream treats `<=0` as the 10 MiB safe default. |
 | `TELESRV_EXTERNAL_MEDIA_RATE_PER_MIN` | int / `60` | Global external-media fetches per minute. Downstream treats `<=0` as its default. |
@@ -451,6 +457,17 @@ The language-pack file manifest is authoritative. To add a language, place `data
 | `TELESRV_UPLOAD_INFLIGHT_MAX_BYTES` | int64 bytes / `4194304000` | Per-user unassembled upload-byte cap; `<=0` means unlimited. |
 | `TELESRV_UPLOAD_INFLIGHT_MAX_PARTS` | int / `8000` | Per-user unassembled upload-part row cap; `<=0` means unlimited. |
 | `TELESRV_UPLOAD_INFLIGHT_MAX_FILES` | int / `64` | Per-user concurrent unassembled `file_id` cap; `<=0` means unlimited. |
+
+### OpenStreetMap tiles
+
+Clients load map tiles from their account's own server, never from a tile provider directly. The server fetches each tile from `TELESRV_MAP_TILE_UPSTREAM` once, caches it on disk and serves it at `GET /maptiles/{z}/{x}/{y}.png` (`z` 0..19, `x`/`y` 0..2^z-1).
+
+- **App config contract.** `owpengram_map_tile_url` is the absolute URL template, e.g. `https://me.owpengram.org/maptiles/{z}/{x}/{y}.png`; `owpengram_map_attribution` is `© OpenStreetMap contributors`. Both are absent when tiles are off or the public address is unknown, and clients should then show no map tiles.
+- **Attribution is required.** Every client map view built on these tiles must show "© OpenStreetMap contributors" (the `owpengram_map_attribution` value), as the OSM licence and tile policy require. Composed location previews carry it in the corner.
+- **OSM tile usage policy** (<https://operations.osmfoundation.org/policies/tiles/>): upstream requests send `User-Agent: OwpenGram-Server/<release> (+https://owpengram.org)` and the server's public base URL as `Referer`; tiles are cached at least 7 days and then revalidated with the upstream's `ETag`/`Last-Modified`; there is no prefetching; at most 4 upstream fetches run at once and 600 per minute in total; parallel requests for one tile share one fetch.
+- **Abuse limits.** Per client IP: 10 tile requests/s (burst 300) and 1 upstream-reaching request/s (burst 60); over the limit is `429`. Behind a reverse proxy on a loopback/private address the client IP comes from `X-Forwarded-For`/`X-Real-IP`.
+- **Responses.** `Cache-Control: public, max-age=604800`, `ETag`, `Last-Modified`, conditional requests answer `304`. Upstream failure with nothing cached is `502` (`504` on timeout, `503` when the fetch budget is used up) and is negatively cached for 30 s; with a stale tile cached, the stale tile is served instead.
+- **Reverse proxy.** The derived URL points at `TELESRV_PUBLIC_BASE_URL`, so the proxy for that host must forward `/maptiles/` to `TELESRV_PUBLIC_LINK_WEB_ADDR` (a catch-all `location /` already does). The same route also answers on the MTProto port's HTTP side.
 
 ## 7. AI compose and business automation
 

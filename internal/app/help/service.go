@@ -95,6 +95,8 @@ type Service struct {
 	walletEnabled            bool
 	publicChannelsLimit      int
 	publicChannelsLimitPrem  int
+	mapTileURL               string
+	mapAttribution           string
 
 	appConfigOnce  sync.Once
 	appConfigCache domain.AppConfig
@@ -138,6 +140,25 @@ func WithAccountUsers(provider AccountUserProvider) Option {
 func WithMapboxToken(token string) Option {
 	return func(s *Service) {
 		s.mapboxToken = token
+	}
+}
+
+// App config keys for the OpenStreetMap tile proxy (internal/maptiles).
+// MapTileURLKey carries the absolute tile URL template on this server, e.g.
+// "https://me.owpengram.org/maptiles/{z}/{x}/{y}.png"; MapAttributionKey the
+// credit clients must show over the map. Both are absent when tiles are off
+// or the server's public address is unknown.
+const (
+	MapTileURLKey     = "owpengram_map_tile_url"
+	MapAttributionKey = "owpengram_map_attribution"
+)
+
+// WithMapTiles sets owpengram_map_tile_url / owpengram_map_attribution. An
+// empty tileURL leaves both keys out.
+func WithMapTiles(tileURL, attribution string) Option {
+	return func(s *Service) {
+		s.mapTileURL = strings.TrimSpace(tileURL)
+		s.mapAttribution = strings.TrimSpace(attribution)
 	}
 }
 
@@ -408,6 +429,39 @@ func withPublicChannelsLimits(cfg domain.AppConfig, defaultLimit, premiumLimit i
 	return domain.AppConfig{Client: cfg.Client, Hash: hash, JSON: bytes.TrimRight(body.Bytes(), "\n")}
 }
 
+// withMapTiles adds the tile URL template and attribution on top of the code
+// default or an operator's DB row. The hash moves by an offset derived from
+// both values, so cached clients refetch when they appear or change.
+func withMapTiles(cfg domain.AppConfig, tileURL, attribution string) domain.AppConfig {
+	if tileURL == "" {
+		return cfg
+	}
+	values := make(map[string]json.RawMessage)
+	if err := json.Unmarshal(cfg.JSON, &values); err != nil {
+		return cfg
+	}
+	urlJSON, err := json.Marshal(tileURL)
+	if err != nil {
+		return cfg
+	}
+	values[MapTileURLKey] = urlJSON
+	if attribution != "" {
+		attrJSON, err := json.Marshal(attribution)
+		if err != nil {
+			return cfg
+		}
+		values[MapAttributionKey] = attrJSON
+	}
+	var body bytes.Buffer
+	enc := json.NewEncoder(&body)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(values); err != nil {
+		return cfg
+	}
+	hash := cfg.Hash + 5000011 + int(crc32.ChecksumIEEE([]byte(tileURL+"\x00"+attribution))&0x3fffff)
+	return domain.AppConfig{Client: cfg.Client, Hash: hash, JSON: bytes.TrimRight(body.Bytes(), "\n")}
+}
+
 func (s *Service) loadAppConfig(ctx context.Context) domain.AppConfig {
 	if s == nil {
 		return withClientFeatures(defaultAppConfig("", false, nil, 0), false, false)
@@ -415,7 +469,7 @@ func (s *Service) loadAppConfig(ctx context.Context) domain.AppConfig {
 	defaultCfg := defaultAppConfig(s.mapboxToken, s.emailSignupEnable, s.emailSignupPhonePrefixes, s.maxUploadFileBytes)
 	s.appConfigOnce.Do(func() {
 		if s.appConfigs == nil {
-			s.appConfigCache = withPublicChannelsLimits(withClientFeatures(defaultCfg, s.newsEnabled, s.walletEnabled), s.publicChannelsLimit, s.publicChannelsLimitPrem)
+			s.appConfigCache = withMapTiles(withPublicChannelsLimits(withClientFeatures(defaultCfg, s.newsEnabled, s.walletEnabled), s.publicChannelsLimit, s.publicChannelsLimitPrem), s.mapTileURL, s.mapAttribution)
 			return
 		}
 		cfg, found, err := s.appConfigs.GetAppConfig(ctx, tdesktopClient)
@@ -425,7 +479,7 @@ func (s *Service) loadAppConfig(ctx context.Context) domain.AppConfig {
 		if err != nil || !found || cfg.Hash < defaultAppConfigHash {
 			cfg = defaultCfg
 		}
-		s.appConfigCache = withPublicChannelsLimits(withClientFeatures(cfg, s.newsEnabled, s.walletEnabled), s.publicChannelsLimit, s.publicChannelsLimitPrem)
+		s.appConfigCache = withMapTiles(withPublicChannelsLimits(withClientFeatures(cfg, s.newsEnabled, s.walletEnabled), s.publicChannelsLimit, s.publicChannelsLimitPrem), s.mapTileURL, s.mapAttribution)
 	})
 	return s.appConfigCache
 }

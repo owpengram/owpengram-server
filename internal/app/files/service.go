@@ -77,6 +77,7 @@ type Service struct {
 	// MaxUploadPartBytes*MaxUploadParts ceiling). See WithMaxUploadFileBytes.
 	maxUploadFileBytes int64
 	mapTiles           *mapTileProxy
+	osmPreviews        *mapTileProxy
 	externalMedia      *externalMediaFetcher
 	webpage            *webpageFetcher
 	// effects 是消息发送特效目录(messages.getAvailableEffects)。全局静态,启动 seedEffects
@@ -305,6 +306,9 @@ func NewService(media store.MediaStore, blobs BlobBackend, dc int, opts ...Optio
 	if s.mapTiles != nil {
 		// 选项应用顺序无关：logger 在全部 Option 跑完后统一注入。
 		s.mapTiles.log = s.log
+	}
+	if s.osmPreviews != nil {
+		s.osmPreviews.log = s.log
 	}
 	if !s.thumbsSet {
 		thumbnailer, err := NewFFmpegVideoThumbnailer()

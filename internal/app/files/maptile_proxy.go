@@ -65,6 +65,11 @@ type memTileEntry struct {
 type mapTileProxy struct {
 	token        string
 	baseURL      string // 默认 https://api.mapbox.com；测试注入 httptest 地址
+	// keyPrefix 区分缓存 key 空间（Mapbox 为 "v1"，OSM 合成预览为 "osm1"）。
+	keyPrefix string
+	// render 非 nil 时替代 Mapbox 抓取（OSM 瓦片合成预览，见 maptile_osm.go）；
+	// 缓存/负缓存/内存兜底/限速规则与 Mapbox 路径完全相同。
+	render func(lat, long float64, w, h, zoom int, retina string) ([]byte, error)
 	dir          string
 	client       *http.Client
 	log          *zap.Logger
@@ -87,15 +92,22 @@ func WithMapboxMapTiles(token, cacheDir string) Option {
 		if token == "" || cacheDir == "" {
 			return
 		}
-		s.mapTiles = &mapTileProxy{
-			token:        token,
-			baseURL:      "https://api.mapbox.com",
-			dir:          cacheDir,
-			client:       &http.Client{Timeout: mapTileFetchTimeout},
-			maxDiskBytes: mapTileDiskMaxBytes,
-			failures:     make(map[string]time.Time),
-			memTiles:     make(map[string]memTileEntry),
-		}
+		p := newMapTileProxy(cacheDir)
+		p.token = token
+		p.baseURL = "https://api.mapbox.com"
+		p.keyPrefix = "v1"
+		s.mapTiles = p
+	}
+}
+
+// newMapTileProxy 返回落盘缓存在 dir 的代理骨架；调用方再设置数据源（token 或 render）。
+func newMapTileProxy(dir string) *mapTileProxy {
+	return &mapTileProxy{
+		dir:          dir,
+		client:       &http.Client{Timeout: mapTileFetchTimeout},
+		maxDiskBytes: mapTileDiskMaxBytes,
+		failures:     make(map[string]time.Time),
+		memTiles:     make(map[string]memTileEntry),
 	}
 }
 
@@ -109,7 +121,11 @@ func (p *mapTileProxy) tile(lat, long float64, w, h, zoom, scale int) ([]byte, s
 	// 尺寸量化收窄客户端可铸造的 key 空间；客户端按目标矩形自适应缩放略大的图。
 	w = quantizeTileEdge(w)
 	h = quantizeTileEdge(h)
-	key := fmt.Sprintf("v1-%.5f-%.5f-%d-%dx%d%s", lat, long, zoom, w, h, retina)
+	prefix := p.keyPrefix
+	if prefix == "" {
+		prefix = "v1"
+	}
+	key := fmt.Sprintf("%s-%.5f-%.5f-%d-%dx%d%s", prefix, lat, long, zoom, w, h, retina)
 	path := p.cachePath(key)
 	if data, err := os.ReadFile(path); err == nil && len(data) > 0 {
 		return data, mapTileMime(data), nil
@@ -132,7 +148,13 @@ func (p *mapTileProxy) tile(lat, long float64, w, h, zoom, scale int) ([]byte, s
 			p.markFailed(key)
 			return nil, errors.New("map tile fetch rate limited")
 		}
-		data, err := p.fetch(lat, long, w, h, zoom, retina)
+		var data []byte
+		var err error
+		if p.render != nil {
+			data, err = p.render(lat, long, w, h, zoom, retina)
+		} else {
+			data, err = p.fetch(lat, long, w, h, zoom, retina)
+		}
 		if err != nil {
 			p.markFailed(key)
 			return nil, err
