@@ -268,11 +268,13 @@ export const CATEGORY_AGE_FIELDS: { key: string; envKey: string; label: string }
 // zone" section instead of listing them alongside Photo/Video/Music/etc.
 export const DANGER_ZONE_CATEGORY_KEYS = new Set(["gif", "avatar"]);
 
-// Mirrors internal/app/files.MaxUploadPartBytes * MaxUploadParts -- the
-// protocol's own upload-part-count ceiling that TELESRV_STORAGE_MAX_UPLOAD_FILE_BYTES
-// can never legally exceed (internal/config validates this server-side too;
+// Mirrors internal/domain.UploadPartBytes and UploadPartBytes * UploadMaxParts
+// -- one upload part, and the protocol's own upload-part-count ceiling that
+// TELESRV_UPLOAD_MAX_FILE_BYTES_DEFAULT/_PREMIUM can never legally exceed
+// (internal/config and the panel's save check validate this server-side too;
 // this is just an early, friendlier warning in the form).
-export const PROTOCOL_UPLOAD_CEILING_BYTES = 524288 * 8000;
+export const UPLOAD_PART_BYTES = 524288;
+export const PROTOCOL_UPLOAD_CEILING_BYTES = UPLOAD_PART_BYTES * 8000;
 
 // parseDurationMinutes reads a Go-style duration string (e.g. "720h", "90m",
 // "1h30m") and returns the total as minutes. Unrecognized/empty input is 0.

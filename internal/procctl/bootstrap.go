@@ -80,6 +80,14 @@ func (m *Manager) identityDir(values map[string]string) string {
 // back for display either way.
 func (m *Manager) BootstrapEnv() (string, error) {
 	fresh := !m.IsInitialized()
+	// Retired keys are rewritten into their replacements before anything
+	// starts. A failure here is not fatal: the server still honours the old
+	// key for the run (with a warning), and the next start tries again.
+	if !fresh {
+		if _, err := m.MigrateEnv(); err != nil {
+			m.logf(".env migration failed, will retry on the next start: %v", err)
+		}
+	}
 	existing, err := m.readEnvFile()
 	if err != nil {
 		return "", err

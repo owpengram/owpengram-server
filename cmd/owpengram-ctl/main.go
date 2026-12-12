@@ -119,13 +119,15 @@ func cmdRun(ctx context.Context, m *procctl.Manager) error {
 	// once).
 	firstRun := !m.StorageConfigured()
 
+	logf := func(format string, args ...any) {
+		fmt.Printf("%s  %s\n", time.Now().Format("15:04:05"), fmt.Sprintf(format, args...))
+	}
+	// BootstrapEnv also migrates retired .env keys; say what it changed.
+	m.Logf = logf
+
 	generatedPassword, err := m.BootstrapEnv()
 	if err != nil {
 		return fmt.Errorf("bootstrap .env: %w", err)
-	}
-
-	logf := func(format string, args ...any) {
-		fmt.Printf("%s  %s\n", time.Now().Format("15:04:05"), fmt.Sprintf(format, args...))
 	}
 
 	// printSummary prints the "Ready." block. On a fresh install the web client

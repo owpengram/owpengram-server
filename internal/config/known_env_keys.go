@@ -346,7 +346,6 @@ var knownEnvKeys = map[string]struct{}{
 	"TELESRV_STORAGE_EVICTION_ENABLE":                   {},
 	"TELESRV_STORAGE_LOW_SPACE_GUARD_ENABLE":            {},
 	"TELESRV_STORAGE_MAX_TOTAL_BYTES":                   {},
-	"TELESRV_STORAGE_MAX_UPLOAD_FILE_BYTES":             {},
 	"TELESRV_STORAGE_MIN_FREE_BYTES":                    {},
 	"TELESRV_STORAGE_OPAQUE_UPLOAD_POLICY":              {},
 	"TELESRV_STORAGE_RETENTION_MAX_AGE":                 {},

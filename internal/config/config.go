@@ -42,6 +42,10 @@ type Config struct {
 	// that no code reads (usually typos), with a "did you mean" hint. Startup
 	// logs them as a warning; they never fail the load.
 	UnknownEnvKeys []string
+	// DeprecatedEnvWarnings are one line each for a retired setting that is
+	// still set (see deprecated_upload_key.go). Startup logs them as warnings;
+	// the value is still applied for that run where it can be.
+	DeprecatedEnvWarnings []string
 	// ListenAddr 是 MTProto TCP 监听地址。
 	// 需与 TDesktop patch 指向的自建 DC 地址/端口一致（记录于 docs/tdesktop-patch-notes.md）。
 	ListenAddr string
@@ -423,13 +427,6 @@ type Config struct {
 	// the s3 backend (no OS-level free space concept), and usable as an
 	// optional soft budget cap on localfs too. <=0 disables this check.
 	StorageMaxTotalBytes int64
-	// StorageMaxUploadFileBytes is the legacy single-tier
-	// TELESRV_STORAGE_MAX_UPLOAD_FILE_BYTES. It is now only a fallback: when
-	// set (>0) and TELESRV_UPLOAD_MAX_FILE_BYTES_DEFAULT is not, it becomes
-	// the free-tier upload limit (PremiumLimits.UploadMaxFileBytes.Default).
-	// Validated to never exceed the protocol ceiling
-	// files.MaxUploadPartBytes*files.MaxUploadParts (~4GB).
-	StorageMaxUploadFileBytes int64
 	// StorageOpaqueUploadPolicy (TELESRV_STORAGE_OPAQUE_UPLOAD_POLICY) controls
 	// regular document uploads that carry a known abuse encryption container
 	// (e.g. ALICEU01) or are opaque random bytes with no file signature:
@@ -1358,7 +1355,6 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		StorageLowSpaceGuardEnable:        envBoolOr("TELESRV_STORAGE_LOW_SPACE_GUARD_ENABLE", true),
 		StorageMinFreeBytes:               envInt64Or("TELESRV_STORAGE_MIN_FREE_BYTES", 1<<30),
 		StorageMaxTotalBytes:              envInt64Or("TELESRV_STORAGE_MAX_TOTAL_BYTES", 0),
-		StorageMaxUploadFileBytes:         envInt64Or("TELESRV_STORAGE_MAX_UPLOAD_FILE_BYTES", 0),
 		StorageOpaqueUploadPolicy:         strings.ToLower(strings.TrimSpace(envOr("TELESRV_STORAGE_OPAQUE_UPLOAD_POLICY", files.OpaqueUploadPolicyBlock))),
 		FrozenAccountPolicy:               strings.ToLower(strings.TrimSpace(envOr("TELESRV_FROZEN_ACCOUNT_POLICY", FrozenAccountPolicyBan))),
 		StorageEncryptedContainerPolicy:   strings.ToLower(strings.TrimSpace(envOr("TELESRV_STORAGE_ENCRYPTED_CONTAINER_POLICY", files.EncryptedContainerPolicyFlag))),
@@ -1650,7 +1646,14 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 	if err := validateCollectibleUsernameConfig(cfg); err != nil {
 		return Config{}, err
 	}
-	premiumLimits, err := loadPremiumLimits(fileEnv, cfg.StorageMaxUploadFileBytes)
+	legacyUploadMax, deprecatedWarning, err := deprecatedUploadMaxFileBytes(fileEnv)
+	if err != nil {
+		return Config{}, err
+	}
+	if deprecatedWarning != "" {
+		cfg.DeprecatedEnvWarnings = append(cfg.DeprecatedEnvWarnings, deprecatedWarning)
+	}
+	premiumLimits, err := loadPremiumLimits(fileEnv, legacyUploadMax)
 	if err != nil {
 		return Config{}, err
 	}
@@ -1824,9 +1827,6 @@ func validateBlobStorageConfig(cfg Config) error {
 	}
 	if cfg.StorageMaxTotalBytes < 0 {
 		return fmt.Errorf("TELESRV_STORAGE_MAX_TOTAL_BYTES must be non-negative")
-	}
-	if err := validateMaxUploadFileBytes(cfg.StorageMaxUploadFileBytes); err != nil {
-		return err
 	}
 	if err := validateOpaqueUploadPolicy(cfg.StorageOpaqueUploadPolicy); err != nil {
 		return err
@@ -2093,9 +2093,6 @@ func validateStorageConfig(cfg Config) error {
 	if cfg.StorageMaxTotalBytes < 0 {
 		return fmt.Errorf("TELESRV_STORAGE_MAX_TOTAL_BYTES must be non-negative")
 	}
-	if err := validateMaxUploadFileBytes(cfg.StorageMaxUploadFileBytes); err != nil {
-		return err
-	}
 	if err := validateOpaqueUploadPolicy(cfg.StorageOpaqueUploadPolicy); err != nil {
 		return err
 	}
@@ -2128,21 +2125,6 @@ func validateStorageConfig(cfg Config) error {
 		// purges nothing -- equivalent to "off" in practice, not dangerous.
 	default:
 		return fmt.Errorf("TELESRV_STORAGE_RETENTION_MODE must be \"off\", \"orphan\", or \"hard\", got %q", cfg.StorageRetentionMode)
-	}
-	return nil
-}
-
-// validateMaxUploadFileBytes checks TELESRV_STORAGE_MAX_UPLOAD_FILE_BYTES: it
-// must be non-negative, and if set (>0) must not exceed the protocol's own
-// part-count upload ceiling -- a larger configured value could never actually
-// be hit, so it's refused as a startup-time misconfiguration.
-func validateMaxUploadFileBytes(v int64) error {
-	if v < 0 {
-		return fmt.Errorf("TELESRV_STORAGE_MAX_UPLOAD_FILE_BYTES must be non-negative")
-	}
-	const protocolCeiling = int64(files.MaxUploadPartBytes) * int64(files.MaxUploadParts)
-	if v > protocolCeiling {
-		return fmt.Errorf("TELESRV_STORAGE_MAX_UPLOAD_FILE_BYTES (%d) must not exceed the protocol upload ceiling of %d bytes (%d parts x %d bytes)", v, protocolCeiling, files.MaxUploadParts, files.MaxUploadPartBytes)
 	}
 	return nil
 }
@@ -2690,8 +2672,8 @@ var premiumLimitSpecs = []premiumLimitSpec{
 }
 
 // loadPremiumLimits reads and validates every two-tier limit, starting from
-// domain.DefaultPremiumLimits. legacyUploadMax is the old single-tier
-// TELESRV_STORAGE_MAX_UPLOAD_FILE_BYTES: when set (>0) it is the fallback
+// domain.DefaultPremiumLimits. legacyUploadMax is the deprecated single-tier
+// upload cap (deprecatedUploadMaxFileBytes): when set (>0) it is the fallback
 // for TELESRV_UPLOAD_MAX_FILE_BYTES_DEFAULT, and the Premium default is
 // raised to it if it is larger than 1 GiB.
 func loadPremiumLimits(e envSource, legacyUploadMax int64) (domain.PremiumLimits, error) {

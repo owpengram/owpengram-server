@@ -13,8 +13,8 @@ var (
 	ErrFilePartTooBig      = errors.New("file part too big")
 	ErrUploadQuotaExceeded = errors.New("upload quota exceeded")
 	// ErrFileTooLarge is returned when a file's total assembled size (sum of
-	// all its parts, not any single part) exceeds the configured
-	// TELESRV_STORAGE_MAX_UPLOAD_FILE_BYTES ceiling. Distinct from
+	// all its parts, not any single part) exceeds the uploader's tier of
+	// TELESRV_UPLOAD_MAX_FILE_BYTES_DEFAULT/_PREMIUM. Distinct from
 	// ErrFilePartTooBig, which is a single oversized part.
 	ErrFileTooLarge    = errors.New("file too large")
 	ErrPhotoInvalid    = errors.New("photo invalid")

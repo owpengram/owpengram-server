@@ -798,6 +798,9 @@ func run(logger *zap.Logger) error {
 		logger.Warn("config: these TELESRV_* settings are not used by anything (typo?) and are ignored",
 			zap.Strings("keys", cfg.UnknownEnvKeys))
 	}
+	for _, warning := range cfg.DeprecatedEnvWarnings {
+		logger.Warn("config: deprecated setting", zap.String("detail", warning))
+	}
 	logger.Info("telesrv starting",
 		zap.String("listen", cfg.ListenAddr),
 		zap.Int("dc", cfg.DC),

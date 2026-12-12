@@ -15,7 +15,8 @@ var envKeyLiteralRE = regexp.MustCompile(`"(TELESRV_[A-Z0-9_]*[A-Z0-9])"`)
 var envKeyExampleRE = regexp.MustCompile(`(?m)^#?\s*(TELESRV_[A-Z0-9_]*[A-Z0-9])=`)
 
 // collectKnownEnvKeys scans the repository the way knownEnvKeys was generated:
-// every "TELESRV_*" literal in non-test Go files plus every key in .env.example.
+// every "TELESRV_*" literal in non-test Go files plus every key in .env.example,
+// minus deprecatedEnvKeys (warned about on their own, never suggested).
 func collectKnownEnvKeys(t *testing.T, root string) []string {
 	t.Helper()
 	set := map[string]bool{}
@@ -54,6 +55,9 @@ func collectKnownEnvKeys(t *testing.T, root string) []string {
 	}
 	keys := make([]string, 0, len(set))
 	for k := range set {
+		if _, deprecated := deprecatedEnvKeys[k]; deprecated {
+			continue
+		}
 		keys = append(keys, k)
 	}
 	sort.Strings(keys)
