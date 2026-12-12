@@ -599,7 +599,8 @@ func (s *Service) CheckUsername(ctx context.Context, userID, channelID int64, us
 		return false, err
 	}
 	username = normalizeChannelUsername(username)
-	if !validChannelUsername(username) {
+	// Names ending in "bot" are for bots only.
+	if !validChannelUsername(username) || domain.BotOnlyUsername(username) {
 		return false, domain.ErrUsernameInvalid
 	}
 	if s.reserved.Contains(username) {
@@ -648,7 +649,7 @@ func (s *Service) UpdateUsername(ctx context.Context, userID int64, req domain.U
 				return domain.Channel{}, err
 			}
 		}
-		if req.Username != "" && (!validChannelUsername(req.Username) || s.reserved.Contains(req.Username)) {
+		if req.Username != "" && (!validChannelUsername(req.Username) || domain.BotOnlyUsername(req.Username) || s.reserved.Contains(req.Username)) {
 			return domain.Channel{}, domain.ErrUsernameInvalid
 		}
 	}

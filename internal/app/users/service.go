@@ -301,7 +301,7 @@ func (s *Service) CheckUsername(ctx context.Context, userID int64, username stri
 		return false, err
 	}
 	username = normalizeUsername(username)
-	if !validUsername(username) {
+	if !validUsername(username) || (!self.Bot && domain.BotOnlyUsername(username)) {
 		return false, domain.ErrUsernameInvalid
 	}
 	// A config.ReservedUsernames name is reported as taken (UpdateUsername
@@ -351,7 +351,9 @@ func (s *Service) updateUsername(ctx context.Context, userID int64, username str
 		return s.projectOne(ctx, self.ID, self)
 	}
 	if username != "" {
-		if !validUsername(username) || (enforceReserved && s.reserved.Contains(username)) {
+		// Names ending in "bot" are for bots only, admin-assigned or not.
+		if !validUsername(username) || (!self.Bot && domain.BotOnlyUsername(username)) ||
+			(enforceReserved && s.reserved.Contains(username)) {
 			return domain.User{}, domain.ErrUsernameInvalid
 		}
 		ok, err := s.checkUsernameAvailable(ctx, self.ID, username)

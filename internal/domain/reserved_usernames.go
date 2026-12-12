@@ -30,3 +30,11 @@ func (s ReservedUsernameSet) Contains(username string) bool {
 	username = strings.ToLower(strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(username), "@")))
 	return s[username]
 }
+
+// BotOnlyUsername reports whether username ends in "bot" (any case). Such
+// names belong to bots only, as on Telegram: accounts and channels may not
+// claim them.
+func BotOnlyUsername(username string) bool {
+	username = strings.ToLower(strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(username), "@")))
+	return strings.HasSuffix(username, "bot")
+}
