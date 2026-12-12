@@ -24,7 +24,9 @@ const (
 	// MaxDialogFolders 限制单用户自定义 filter 数量，避免无界配置拖垮启动同步。
 	MaxDialogFolders = 100
 	// MaxDialogFolderPeers 限制单 filter 中 include/exclude/pinned peer 数。
-	MaxDialogFolderPeers = 100
+	// Hard cap only: the per-account limit is PremiumLimits.DialogFiltersChats
+	// (dialog_filters_chats_limit_*, Premium tier 200 by default).
+	MaxDialogFolderPeers = 200
 	// MaxDialogFolderTitleRunes 对齐 Telegram folder title 的短标题语义。
 	MaxDialogFolderTitleRunes = 64
 	// MaxDialogDraftsPerUser bounds messages.getAllDrafts / clearAllDrafts work.
@@ -42,18 +44,12 @@ const (
 	MaxPinnedDialogsArchiveFolderPremium = 200
 )
 
-// PinnedDialogsLimit 返回 folder 维度的置顶上限档位（premium 双档）。
+// PinnedDialogsLimit 返回 folder 维度的置顶上限档位（premium 双档）, read from
+// the server's CurrentPremiumLimits (TELESRV_DIALOGS_PINNED_LIMIT_* /
+// TELESRV_DIALOGS_FOLDER_PINNED_LIMIT_*); the MaxPinnedDialogs* constants
+// above are the code defaults.
 func PinnedDialogsLimit(folderID int, premium bool) int {
-	if folderID == DialogArchiveFolderID {
-		if premium {
-			return MaxPinnedDialogsArchiveFolderPremium
-		}
-		return MaxPinnedDialogsArchiveFolder
-	}
-	if premium {
-		return MaxPinnedDialogsMainFolderPremium
-	}
-	return MaxPinnedDialogsMainFolder
+	return CurrentPremiumLimits().PinnedDialogs(folderID, premium)
 }
 
 // Peer 是业务层 peer 值对象，不依赖 TL 类型。

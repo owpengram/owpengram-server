@@ -288,6 +288,11 @@ func (s *Service) JoinInvite(ctx context.Context, userID int64, slug string, pee
 	if count >= s.joinedLimit(ctx, userID) {
 		return domain.ChatlistJoinResult{}, domain.ErrChatlistsTooMuch
 	}
+	// Joining creates a folder: check the folder limit before joining any
+	// channel, so a refused join leaves nothing half-done.
+	if err := s.checkDialogFiltersLimit(ctx, userID); err != nil {
+		return domain.ChatlistJoinResult{}, err
+	}
 	channelResults, err := s.joinChannelPeers(ctx, invite.OwnerUserID, userID, selected, date)
 	if err != nil {
 		return domain.ChatlistJoinResult{}, err
@@ -497,6 +502,27 @@ func (s *Service) memberFolderInvite(ctx context.Context, userID int64, localFil
 	return membership, folder, invite, nil
 }
 
+// checkDialogFiltersLimit returns domain.ErrDialogFiltersTooMuch
+// (DIALOG_FILTERS_TOO_MUCH) when the user already has as many chat folders
+// as their tier allows (dialog_filters_limit_*).
+func (s *Service) checkDialogFiltersLimit(ctx context.Context, userID int64) error {
+	list, err := s.dialogs.ListFolders(ctx, userID)
+	if err != nil {
+		return err
+	}
+	custom := 0
+	for _, folder := range list.Folders {
+		if folder.ID >= domain.DialogCustomFolderMinID {
+			custom++
+		}
+	}
+	premium := s != nil && s.premium != nil && s.premium(ctx, userID)
+	if custom >= domain.CurrentPremiumLimits().DialogFilters.For(premium) {
+		return domain.ErrDialogFiltersTooMuch
+	}
+	return nil
+}
+
 func (s *Service) nextLocalFilterID(ctx context.Context, userID int64) (int, error) {
 	list, err := s.dialogs.ListFolders(ctx, userID)
 	if err != nil {
@@ -609,6 +635,20 @@ func (s *Service) joinChannelPeers(ctx context.Context, ownerUserID, userID int6
 		if err != nil {
 			if errors.Is(err, domain.ErrUserAlreadyParticipant) {
 				continue
+			}
+			// Joining through an admin invite reports the joining user's own
+			// membership limit as "user at limit"; for the joiner it is
+			// CHANNELS_TOO_MUCH.
+			if errors.Is(err, domain.ErrUserChannelsTooMuch) {
+				err = domain.ErrChannelsTooMuch
+			}
+			if errors.Is(err, domain.ErrChannelsTooMuch) {
+				// Reaching the limit part-way: undo this call's joins so the
+				// folder is either joined whole or not at all.
+				if rollbackErr := s.leaveJoinedChannelResults(ctx, userID, results, date); rollbackErr != nil {
+					return nil, errors.Join(err, rollbackErr)
+				}
+				return nil, err
 			}
 			return results, err
 		}

@@ -1404,7 +1404,50 @@ func (s *Service) SaveStickerCollectionItem(ctx context.Context, userID int64, k
 	if s == nil || s.stickers == nil || userID == 0 {
 		return nil
 	}
-	return s.stickers.SaveStickerCollectionItem(ctx, userID, kind, documentID, unsave, now, domain.MaxStickerCollectionItems(kind))
+	max := domain.MaxStickerCollectionItems(kind)
+	if !unsave && (kind == domain.StickerCollectionFaved || kind == domain.StickerCollectionGif) {
+		var err error
+		if max, err = s.stickerCollectionAddCapacity(ctx, userID, kind); err != nil {
+			return err
+		}
+	}
+	return s.stickers.SaveStickerCollectionItem(ctx, userID, kind, documentID, unsave, now, max)
+}
+
+// stickerCollectionAddCapacity is the size the faved-sticker / saved-GIF
+// collection is trimmed to after adding one item: the account's tier limit
+// (stickers_faved_limit_* / saved_gifs_limit_*), so adding at the limit
+// replaces the oldest item, as official clients expect. An account already
+// above its limit (Premium expired) keeps its current size instead: the new
+// item still replaces the oldest one, but nothing it saved while it had
+// Premium is trimmed away.
+func (s *Service) stickerCollectionAddCapacity(ctx context.Context, userID int64, kind domain.StickerCollectionKind) (int, error) {
+	limit := domain.StickerCollectionLimit(kind, s.premiumActive(ctx, userID))
+	hardCap := domain.MaxStickerCollectionItems(kind)
+	if limit >= hardCap {
+		return limit, nil
+	}
+	items, err := s.stickers.ListStickerCollection(ctx, userID, kind, hardCap)
+	if err != nil {
+		return 0, err
+	}
+	if len(items) > limit {
+		return len(items), nil
+	}
+	return limit, nil
+}
+
+// premiumActive reports whether userID currently has Premium; false when the
+// user store is not wired (focused tests).
+func (s *Service) premiumActive(ctx context.Context, userID int64) bool {
+	if s == nil || s.users == nil || userID == 0 {
+		return false
+	}
+	u, found, err := s.users.ByID(ctx, userID)
+	if err != nil || !found {
+		return false
+	}
+	return u.PremiumActiveAt(time.Now().Unix())
 }
 
 // ListStickerCollection 取某类个人贴纸集合（最新在前）。

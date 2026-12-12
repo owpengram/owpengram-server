@@ -716,6 +716,9 @@ func (r *Router) channelIDFromLegacyInputPeerChecked(ctx context.Context, userID
 }
 
 func channelInvalidErr(err error) error {
+	if limitErr := premiumLimitErr(err); limitErr != nil {
+		return limitErr
+	}
 	switch {
 	case errors.Is(err, domain.ErrUserFrozen):
 		return frozenMethodInvalidErr()

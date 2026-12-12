@@ -164,6 +164,11 @@ func (r *Router) onMessagesToggleSavedDialogPin(ctx context.Context, req *tg.Mes
 	if r.deps.Messages == nil {
 		return true, nil
 	}
+	if pinned {
+		if err := r.checkSavedDialogPinLimit(ctx, userID, peers[0]); err != nil {
+			return false, err
+		}
+	}
 	changed, err := r.deps.Messages.ToggleSavedDialogPin(ctx, userID, peers[0], pinned)
 	if err != nil {
 		if errors.Is(err, domain.ErrPinnedSavedDialogsTooMuch) {
@@ -211,6 +216,17 @@ func (r *Router) onMessagesReorderPinnedSavedDialogs(ctx context.Context, req *t
 	}
 	if r.deps.Messages == nil {
 		return true, nil
+	}
+	if limits := domain.CurrentPremiumLimits().SavedDialogsPinned; len(peers) > limits.Default {
+		// Only a larger pinned set than the account already has is refused,
+		// so an account whose Premium expired can still reorder its pins.
+		current, err := r.deps.Messages.GetPinnedSavedDialogs(ctx, userID)
+		if err != nil {
+			return false, internalErr()
+		}
+		if len(peers) > len(current.Dialogs) && r.premiumLimitExceeded(ctx, userID, limits, len(peers)) {
+			return false, savedPinnedTooMuchErr()
+		}
 	}
 	if err := r.deps.Messages.ReorderPinnedSavedDialogs(ctx, userID, peers, req.GetForce()); err != nil {
 		if errors.Is(err, domain.ErrPinnedSavedDialogsTooMuch) {

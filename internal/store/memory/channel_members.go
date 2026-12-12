@@ -670,6 +670,28 @@ func (s *ChannelStore) ListAdminedPublicChannels(_ context.Context, userID int64
 	return append([]domain.Channel(nil), out...), nil
 }
 
+// CountJoinedChannels counts live, non-monoforum channels the user is an
+// active member of (channel membership limit).
+func (s *ChannelStore) CountJoinedChannels(_ context.Context, userID int64) (int, error) {
+	if userID == 0 {
+		return 0, nil
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	count := 0
+	for channelID, members := range s.members {
+		if members[userID].Status != domain.ChannelMemberActive {
+			continue
+		}
+		channel, ok := s.channels[channelID]
+		if !ok || channel.Deleted || channel.Monoforum {
+			continue
+		}
+		count++
+	}
+	return count, nil
+}
+
 // CountOwnedPublicChannels counts live channels the user created that have
 // an editable public username (public-link limit).
 func (s *ChannelStore) CountOwnedPublicChannels(ctx context.Context, userID int64) (int, error) {

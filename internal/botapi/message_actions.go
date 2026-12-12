@@ -65,7 +65,7 @@ func (h *handler) editMessageCaption(w http.ResponseWriter, r *http.Request, bot
 	if !ok {
 		return
 	}
-	caption, entities, err := botAPIFormattedTextRaw(values["caption"], values["parse_mode"], values["caption_entities"], domain.MaxEphemeralCaptionLength, false)
+	caption, entities, err := botAPIFormattedTextRaw(values["caption"], values["parse_mode"], values["caption_entities"], domain.BotCaptionLengthLimit(), false)
 	if err != nil {
 		writeAPIError(w, http.StatusBadRequest, err.Error())
 		return

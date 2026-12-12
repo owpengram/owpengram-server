@@ -95,12 +95,9 @@ const (
 	minUsernameLen      = 5
 	maxUsernameLen      = 32
 	maxProfileNameRunes = 64
-	// bio 长度双档，对齐 appConfig about_length_limit_default=70 /
-	// about_length_limit_premium=140；客户端按 self premium flag 选档，
-	// 服务端档位必须 ≥ 客户端宣告档位。
-	maxProfileAboutRunes        = 70
-	maxProfileAboutRunesPremium = 140
-	maxBatchUsers               = 1000
+	// bio 长度双档 comes from domain.CurrentPremiumLimits().AboutLength
+	// (TELESRV_ABOUT_LENGTH_LIMIT_*, advertised as about_length_limit_*).
+	maxBatchUsers = 1000
 	// A dense fan-out materializes one complete domain.User per viewer/owner
 	// cell in both the result and the batch cache. Bound the retained graph.
 	maxBatchViewerProjectionCells = 131072
@@ -393,11 +390,10 @@ func (s *Service) UpdateProfile(ctx context.Context, userID int64, update domain
 	if firstName == "" || utf8.RuneCountInString(firstName) > maxProfileNameRunes || utf8.RuneCountInString(lastName) > maxProfileNameRunes {
 		return domain.User{}, domain.ErrFirstNameInvalid
 	}
-	aboutLimit := maxProfileAboutRunes
-	if self.PremiumActiveAt(time.Now().Unix()) {
-		aboutLimit = maxProfileAboutRunesPremium
-	}
-	if utf8.RuneCountInString(about) > aboutLimit {
+	// Only a changed bio is checked: an account whose Premium expired keeps
+	// its longer bio and can still edit its name without shortening it.
+	aboutLimit := domain.CurrentPremiumLimits().AboutLength.For(self.PremiumActiveAt(time.Now().Unix()))
+	if about != self.About && utf8.RuneCountInString(about) > aboutLimit {
 		return domain.User{}, domain.ErrAboutTooLong
 	}
 	if firstName == self.FirstName && lastName == self.LastName && about == self.About {

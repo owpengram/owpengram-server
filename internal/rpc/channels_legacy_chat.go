@@ -54,13 +54,19 @@ func (r *Router) onMessagesCreateChat(ctx context.Context, req *tg.MessagesCreat
 	var inviteRes domain.CreateChannelResult
 	if len(memberIDs) > 0 {
 		inviteRes, err = r.deps.Channels.InviteToChannel(ctx, userID, createRes.Channel.ID, memberIDs, date)
-		if err != nil {
+		switch {
+		case errors.Is(err, domain.ErrUserChannelsTooMuch):
+			// Every invitee is already in as many channels as they may be:
+			// the group exists, it just starts with the creator alone.
+			inviteRes = domain.CreateChannelResult{}
+		case err != nil:
 			return nil, channelInviteErr(err)
+		default:
+			r.addOnlineChannelMemberships(inviteRes.Channel.ID, channelMemberUserIDs(inviteRes.Members)...)
+			responseRes.Channel = inviteRes.Channel
+			responseRes.Members = mergeChannelMembers(createRes.Members, inviteRes.Members)
+			responseRes.Recipients = uniqueRecipientIDs(append(append([]int64{}, createRes.Recipients...), inviteRes.Recipients...))
 		}
-		r.addOnlineChannelMemberships(inviteRes.Channel.ID, channelMemberUserIDs(inviteRes.Members)...)
-		responseRes.Channel = inviteRes.Channel
-		responseRes.Members = mergeChannelMembers(createRes.Members, inviteRes.Members)
-		responseRes.Recipients = uniqueRecipientIDs(append(append([]int64{}, createRes.Recipients...), inviteRes.Recipients...))
 	}
 
 	cache := newViewerPeerCache(r)

@@ -516,6 +516,9 @@ func (r *Router) pushChatlistJoinedChannelNudges(ctx context.Context, userID int
 }
 
 func chatlistErr(err error) error {
+	if limitErr := premiumLimitErr(err); limitErr != nil {
+		return limitErr
+	}
 	switch {
 	case err == nil:
 		return nil

@@ -34,23 +34,39 @@ const (
 	StickerCollectionGif StickerCollectionKind = "gif"
 )
 
-// 各集合容量上界（最新在前，超出截断最旧）。仅为限制存储增长，非严格 Telegram 配额；
-// faved 不做 premium 分档（用户决策范围外），统一一个上界。
+// 各集合容量上界（最新在前，超出截断最旧）。Faved stickers and saved GIFs are
+// two-tier Telegram limits configured per server (PremiumLimits.FavedStickers
+// / SavedGifs, TELESRV_STICKERS_FAVED_LIMIT_* / TELESRV_SAVED_GIFS_LIMIT_*).
 const (
-	MaxFavedStickers        = 100
 	MaxRecentStickers       = 30
-	MaxSavedGifs            = 200
 	MaxInstalledStickerSets = 200
 	MaxCreatedStickerSets   = 200
 )
 
-// MaxStickerCollectionItems 返回某类集合的容量上界。
+// MaxStickerCollectionItems 返回某类集合的容量上界: the most items any account
+// may hold (the larger, Premium tier for faved/GIFs). Lists are paged with it
+// so an account whose Premium expired still sees everything it saved.
 func MaxStickerCollectionItems(kind StickerCollectionKind) int {
+	limits := CurrentPremiumLimits()
 	switch kind {
 	case StickerCollectionFaved:
-		return MaxFavedStickers
+		return limits.FavedStickers.Max()
 	case StickerCollectionGif:
-		return MaxSavedGifs
+		return limits.SavedGifs.Max()
+	default:
+		return MaxRecentStickers
+	}
+}
+
+// StickerCollectionLimit returns the per-tier capacity for adding to a
+// collection: saving one more item at this size replaces the oldest.
+func StickerCollectionLimit(kind StickerCollectionKind, premium bool) int {
+	limits := CurrentPremiumLimits()
+	switch kind {
+	case StickerCollectionFaved:
+		return limits.FavedStickers.For(premium)
+	case StickerCollectionGif:
+		return limits.SavedGifs.For(premium)
 	default:
 		return MaxRecentStickers
 	}

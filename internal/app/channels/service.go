@@ -37,6 +37,11 @@ type Service struct {
 	publicLimitDefault int
 	publicLimitPremium int
 	premium            PremiumChecker
+	// channelsLimitDefault/channelsLimitPremium/channelsLimitPremiumCheck
+	// implement the channel membership limit -- see WithChannelsLimit.
+	channelsLimitDefault      int
+	channelsLimitPremium      int
+	channelsLimitPremiumCheck PremiumChecker
 }
 
 type Option func(*Service)
@@ -145,6 +150,19 @@ func (s *Service) CreateChannel(ctx context.Context, userID int64, req domain.Cr
 	}
 	if err := s.rejectBlockedBotInvites(ctx, req.MemberUserIDs); err != nil {
 		return domain.CreateChannelResult{}, err
+	}
+	// The creator becomes a member: creating one more channel/group at the
+	// membership limit fails like joining one would. Invitees already at
+	// their own limit are left out rather than failing the creation.
+	if err := s.checkChannelsLimit(ctx, userID, 0); err != nil {
+		return domain.CreateChannelResult{}, err
+	}
+	if len(req.MemberUserIDs) > 0 {
+		members, err := s.filterInviteesAtChannelsLimit(ctx, 0, req.MemberUserIDs)
+		if err != nil && !errors.Is(err, domain.ErrUserChannelsTooMuch) {
+			return domain.CreateChannelResult{}, err
+		}
+		req.MemberUserIDs = members
 	}
 	if !req.Broadcast && !req.Megagroup {
 		req.Broadcast = true
@@ -380,6 +398,10 @@ func (s *Service) InviteToChannel(ctx context.Context, userID, channelID int64, 
 	if err := s.rejectBlockedBotInvites(ctx, userIDs); err != nil {
 		return domain.CreateChannelResult{}, err
 	}
+	userIDs, err := s.filterInviteesAtChannelsLimit(ctx, channelID, userIDs)
+	if err != nil {
+		return domain.CreateChannelResult{}, err
+	}
 	res, err := s.channels.InviteToChannel(ctx, channelID, userID, userIDs, date)
 	if err == nil {
 		s.invalidateActiveChannelIDs(activeMembershipUserIDsFromMembers(0, res.Members)...)
@@ -393,6 +415,9 @@ func (s *Service) InviteToChannel(ctx context.Context, userID, channelID int64, 
 func (s *Service) JoinChannel(ctx context.Context, userID, channelID int64, date int) (domain.CreateChannelResult, error) {
 	if s == nil || s.channels == nil || userID == 0 || channelID == 0 {
 		return domain.CreateChannelResult{}, domain.ErrChannelInvalid
+	}
+	if err := s.checkJoinChannelLimit(ctx, userID, channelID); err != nil {
+		return domain.CreateChannelResult{}, err
 	}
 	res, err := s.channels.JoinChannel(ctx, channelID, userID, date)
 	if err == nil {
@@ -1762,6 +1787,9 @@ func (s *Service) ImportInvite(ctx context.Context, userID int64, req domain.Imp
 		return domain.CreateChannelResult{}, domain.ErrInviteHashEmpty
 	}
 	req.Hash = strings.TrimSpace(req.Hash)
+	if err := s.checkImportInviteLimit(ctx, userID, req); err != nil {
+		return domain.CreateChannelResult{}, err
+	}
 	res, err := s.channels.ImportInvite(ctx, req)
 	if err == nil {
 		s.invalidateActiveChannelIDs(userID)
@@ -1902,6 +1930,15 @@ func (s *Service) HideChatJoinRequest(ctx context.Context, userID int64, req dom
 	}
 	if req.UserID != userID || req.ChannelID == 0 || req.TargetUserID == 0 {
 		return domain.CreateChannelResult{}, domain.ErrChannelInvalid
+	}
+	if req.Approved {
+		at, err := s.atChannelsLimit(ctx, req.TargetUserID, req.ChannelID)
+		if err != nil {
+			return domain.CreateChannelResult{}, err
+		}
+		if at {
+			return domain.CreateChannelResult{}, domain.ErrUserChannelsTooMuch
+		}
 	}
 	res, err := s.channels.HideChatJoinRequest(ctx, req)
 	if err == nil {

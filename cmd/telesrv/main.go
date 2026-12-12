@@ -723,6 +723,10 @@ func run(logger *zap.Logger) error {
 	if err != nil {
 		return fmt.Errorf("load config: %w", err)
 	}
+	// Two-tier (free / Premium) limits: installed before any service is
+	// built, so every enforcement point and help.getAppConfig read the same
+	// configured values (domain.CurrentPremiumLimits).
+	domain.SetPremiumLimits(cfg.PremiumLimits)
 	buildMeta := currentBuildMetadata()
 
 	rsaKey, err := mtprotoedge.LoadOrGenerateRSAKey(cfg.RSAKeyPath)
@@ -1098,7 +1102,6 @@ func run(logger *zap.Logger) error {
 		filesapp.WithUploadPartBackend(localBlobFS),
 		filesapp.WithAdditionalBlobBackend(additionalBlobBackend),
 		filesapp.WithSpaceGuard(spaceGuard),
-		filesapp.WithMaxUploadFileBytes(cfg.StorageMaxUploadFileBytes),
 		filesapp.WithOpaqueUploadPolicy(cfg.StorageOpaqueUploadPolicy),
 		filesapp.WithEncryptedContainerPolicy(cfg.StorageEncryptedContainerPolicy),
 		filesapp.WithStorageRetentionAges(cfg.StorageRetentionMaxAge, cfg.StorageRetentionMaxAgeByCategory, cfg.StorageRetentionMaxAgeAvatar),
@@ -1590,6 +1593,9 @@ func run(logger *zap.Logger) error {
 	// 自定义云主题(Create a New Theme):主题目录与每用户已安装列表均持久化到 postgres。
 	themeService := themesapp.NewService(postgres.NewThemeStore(pool))
 	usersService := users.NewService(userStore, users.WithBaseUserCache(userCache), users.WithContactStore(contactStore), users.WithPhotoProvider(cachedPhotos), users.WithPrivacyEvaluator(privacyService), users.WithAccountFreezeProvider(userProjectionFacts), users.WithHideThirdPartyVerification(cfg.HideThirdPartyVerification), users.WithReservedUsernames(cfg.ReservedUsernames))
+	// The files service is built before the users service; the upload size
+	// tier (TELESRV_UPLOAD_MAX_FILE_BYTES_*) needs the Premium check.
+	filesService.SetPremiumChecker(usersService.PremiumActive)
 	privacyService.ConfigureReadModels(usersService, channelStore)
 	aiComposeService := aiapp.NewService(aiComposeStore, newAIComposeOptions(cfg, rateLimiter, usersService.PremiumActive, logger)...)
 	botsService.SetAIChatGenerator(aiComposeService)
@@ -1628,7 +1634,8 @@ func run(logger *zap.Logger) error {
 		),
 		channelapp.WithSendPermissionChecker(adminService),
 		channelapp.WithReservedUsernames(cfg.ReservedUsernames),
-		channelapp.WithPublicChannelsLimit(cfg.PublicChannelsLimitDefault, cfg.PublicChannelsLimitPremium, usersService),
+		channelapp.WithPublicChannelsLimit(cfg.PremiumLimits.PublicChannels.Default, cfg.PremiumLimits.PublicChannels.Premium, usersService),
+		channelapp.WithChannelsLimit(cfg.PremiumLimits.Channels.Default, cfg.PremiumLimits.Channels.Premium, usersService),
 	)
 	communitiesService := communitiesapp.NewService(communityStore)
 	ephemeralService := ephemeralapp.NewService(ephemeralStore, channelsService, usersService, botsService)
@@ -1927,9 +1934,8 @@ func run(logger *zap.Logger) error {
 			help.WithMapTiles(mapTilePublicURL(cfg), cfg.MapTileAttribution),
 			help.WithEmailSignupEnable(cfg.EmailSignupEnable),
 			help.WithEmailSignupPhonePrefixes(cfg.EmailSignupPhonePrefixes),
-			help.WithMaxUploadFileBytes(cfg.StorageMaxUploadFileBytes),
 			help.WithClientFeatures(cfg.NewsEnabled, cfg.WalletEnabled),
-			help.WithPublicChannelsLimits(cfg.PublicChannelsLimitDefault, cfg.PublicChannelsLimitPremium),
+			help.WithPremiumLimits(cfg.PremiumLimits),
 			help.WithAccountFreezeProvider(adminService),
 			help.WithAccountUsers(userStore),
 		),

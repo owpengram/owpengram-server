@@ -67,7 +67,7 @@ func TestAppConfigPremiumKeys(t *testing.T) {
 		"stargifts_pinned_to_top_limit":             6,
 		"about_length_limit_default":                70,
 		"about_length_limit_premium":                140,
-		"bot_verification_description_length_limit": 70,
+		"bot_verification_description_length_limit": 128,
 		"dialogs_pinned_limit_default":              5,
 		"dialogs_pinned_limit_premium":              10,
 		"dialogs_folder_pinned_limit_default":       100,
@@ -79,14 +79,14 @@ func TestAppConfigPremiumKeys(t *testing.T) {
 		"channels_limit_default":                    500,
 		"channels_limit_premium":                    1000,
 		"dialog_filters_limit_default":              10,
-		"dialog_filters_limit_premium":              20,
+		"dialog_filters_limit_premium":              30,
 		"chatlist_update_period":                    3600,
 		"chatlist_invites_limit_default":            3,
 		"chatlist_invites_limit_premium":            20,
 		"chatlists_joined_limit_default":            2,
 		"chatlists_joined_limit_premium":            20,
-		"upload_max_fileparts_default":              4000,
-		"upload_max_fileparts_premium":              8000,
+		"upload_max_fileparts_default":              512,
+		"upload_max_fileparts_premium":              2048,
 		"aicompose_tone_examples_num":               3,
 		"aicompose_tone_title_length_max":           12,
 		"aicompose_tone_prompt_length_max":          1024,
@@ -103,7 +103,7 @@ func TestAppConfigPremiumKeys(t *testing.T) {
 		}
 	}
 	// 未实现功能族的 key 不得下发（诱导客户端进入未实现路径）。
-	for _, forbidden := range []string{"stories_sent_weekly_limit_default", "premium_bot_username", "premium_invoice_slug"} {
+	for _, forbidden := range []string{"stories_sent_weekly_limit_default", "premium_invoice_slug"} {
 		if _, ok := decoded[forbidden]; ok {
 			t.Errorf("appConfig 不应包含 %q", forbidden)
 		}
@@ -117,66 +117,6 @@ func containsJSONCurrency(values []any, want string) bool {
 		}
 	}
 	return false
-}
-
-func TestAppConfigKeepsStockUploadPartsLimitsByDefault(t *testing.T) {
-	cfg, notModified, err := (*Service)(nil).GetAppConfig(context.Background(), 0, 0)
-	if err != nil || notModified {
-		t.Fatalf("GetAppConfig = notModified %v err %v", notModified, err)
-	}
-	var decoded map[string]any
-	if err := json.Unmarshal(cfg.JSON, &decoded); err != nil {
-		t.Fatalf("app config json invalid: %v", err)
-	}
-	if got := decoded["upload_max_fileparts_default"]; got != float64(4000) {
-		t.Fatalf("upload_max_fileparts_default = %v, want 4000 (unconfigured limit)", got)
-	}
-	if got := decoded["upload_max_fileparts_premium"]; got != float64(8000) {
-		t.Fatalf("upload_max_fileparts_premium = %v, want 8000 (unconfigured limit)", got)
-	}
-}
-
-func TestAppConfigUsesConfiguredMaxUploadFileBytesAndHash(t *testing.T) {
-	// 500MiB / 512KiB-per-part = 1000 parts exactly.
-	svc := NewService(nil, nil, WithMaxUploadFileBytes(500*1024*1024))
-	cfg, notModified, err := svc.GetAppConfig(context.Background(), 0, 0)
-	if err != nil || notModified {
-		t.Fatalf("GetAppConfig = notModified %v err %v", notModified, err)
-	}
-	if cfg.Hash == defaultAppConfigHash {
-		t.Fatalf("hash = %d, want limit-specific hash", cfg.Hash)
-	}
-	if _, notModified, err := svc.GetAppConfig(context.Background(), 0, cfg.Hash); err != nil || !notModified {
-		t.Fatalf("GetAppConfig(hash) = notModified %v err %v, want notModified", notModified, err)
-	}
-	var decoded map[string]any
-	if err := json.Unmarshal(cfg.JSON, &decoded); err != nil {
-		t.Fatalf("app config json invalid: %v", err)
-	}
-	if got := decoded["upload_max_fileparts_default"]; got != float64(1000) {
-		t.Fatalf("upload_max_fileparts_default = %v, want 1000", got)
-	}
-	if got := decoded["upload_max_fileparts_premium"]; got != float64(1000) {
-		t.Fatalf("upload_max_fileparts_premium = %v, want 1000", got)
-	}
-}
-
-func TestMaxUploadFilePartsRoundsUpAndFloorsAtOne(t *testing.T) {
-	cases := []struct {
-		bytes int64
-		want  int64
-	}{
-		{0, 1},
-		{1, 1},
-		{maxUploadFilePartBytes, 1},
-		{maxUploadFilePartBytes + 1, 2},
-		{500 * 1024 * 1024, 1000},
-	}
-	for _, c := range cases {
-		if got := maxUploadFileParts(c.bytes); got != c.want {
-			t.Errorf("maxUploadFileParts(%d) = %d, want %d", c.bytes, got, c.want)
-		}
-	}
 }
 
 func TestAppConfigOmitsMapboxTokenByDefault(t *testing.T) {

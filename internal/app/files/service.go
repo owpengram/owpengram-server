@@ -8,6 +8,7 @@ import (
 	"hash"
 	"io"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"telesrv/internal/domain"
@@ -72,14 +73,18 @@ type Service struct {
 	stickerSetNegCache *stickerSetNegativeCache
 	uploadQuota        domain.UploadPartQuota
 	spaceGuard         SpaceGuard
-	// maxUploadFileBytes caps a single upload's total assembled size (sum of
-	// all parts). <=0 means unlimited (still bounded by the protocol's own
-	// MaxUploadPartBytes*MaxUploadParts ceiling). See WithMaxUploadFileBytes.
-	maxUploadFileBytes int64
-	mapTiles           *mapTileProxy
-	osmPreviews        *mapTileProxy
-	externalMedia      *externalMediaFetcher
-	webpage            *webpageFetcher
+	// uploadLimitDefault/uploadLimitPremium override the per-file upload size
+	// limits (sum of all parts) from domain.CurrentPremiumLimits(); 0 reads
+	// the current limits. See WithUploadFileLimits.
+	uploadLimitDefault int64
+	uploadLimitPremium int64
+	// premium decides which upload tier applies (SetPremiumChecker); nil
+	// treats every uploader as without Premium.
+	premium       atomic.Pointer[PremiumChecker]
+	mapTiles      *mapTileProxy
+	osmPreviews   *mapTileProxy
+	externalMedia *externalMediaFetcher
+	webpage       *webpageFetcher
 	// effects 是消息发送特效目录(messages.getAvailableEffects)。全局静态,启动 seedEffects
 	// 一次写入后只读,故无锁——与各 read-model 缓存一样在服务就绪前完成填充。
 	// effectsHash 在 seed 时算一次,handler 直接比对返回 NotModified,无需每次 RPC 重算。
@@ -181,13 +186,89 @@ func WithSpaceGuard(guard SpaceGuard) Option {
 	}
 }
 
-// WithMaxUploadFileBytes caps a single uploaded file's total assembled size
-// (sum of all parts, not any one part) -- TELESRV_STORAGE_MAX_UPLOAD_FILE_BYTES.
-// <=0 leaves it unlimited (still bounded by MaxUploadPartBytes*MaxUploadParts).
-func WithMaxUploadFileBytes(maxBytes int64) Option {
+// PremiumChecker reports whether a user currently has Premium.
+type PremiumChecker func(ctx context.Context, userID int64) bool
+
+// WithUploadFileLimits overrides the per-file upload size limits (sum of all
+// parts, not any one part) for uploaders without and with Premium. Without
+// it, or with non-positive values, the service reads
+// domain.CurrentPremiumLimits().UploadMaxFileBytes
+// (TELESRV_UPLOAD_MAX_FILE_BYTES_DEFAULT/_PREMIUM). The protocol ceiling
+// MaxUploadPartBytes*MaxUploadParts always applies on top.
+func WithUploadFileLimits(defaultBytes, premiumBytes int64) Option {
 	return func(s *Service) {
-		s.maxUploadFileBytes = maxBytes
+		s.uploadLimitDefault = defaultBytes
+		s.uploadLimitPremium = premiumBytes
 	}
+}
+
+// WithMaxUploadFileBytes sets one per-file upload size limit for every
+// uploader (both tiers). Kept for focused tests; production wires the
+// two-tier limits through domain.CurrentPremiumLimits.
+func WithMaxUploadFileBytes(maxBytes int64) Option {
+	return WithUploadFileLimits(maxBytes, maxBytes)
+}
+
+// SetPremiumChecker installs the Premium check that picks the upload tier.
+// Called at startup once the users service exists (it is built after the
+// files service).
+func (s *Service) SetPremiumChecker(fn PremiumChecker) {
+	if s == nil {
+		return
+	}
+	if fn == nil {
+		s.premium.Store(nil)
+		return
+	}
+	s.premium.Store(&fn)
+}
+
+func (s *Service) premiumActive(ctx context.Context, userID int64) bool {
+	if s == nil || userID == 0 {
+		return false
+	}
+	fn := s.premium.Load()
+	return fn != nil && (*fn)(ctx, userID)
+}
+
+// uploadFileBytesLimit returns the per-file upload size limit for one tier.
+func (s *Service) uploadFileBytesLimit(premium bool) int64 {
+	if s.uploadLimitDefault > 0 {
+		if premium && s.uploadLimitPremium > s.uploadLimitDefault {
+			return s.uploadLimitPremium
+		}
+		return s.uploadLimitDefault
+	}
+	return domain.CurrentPremiumLimits().UploadFileBytes(premium)
+}
+
+// checkUploadPartLimit rejects a part index (and, for big files, a declared
+// part count) beyond the uploader's per-file limit, before anything is
+// written. The Premium lookup only happens past the free tier.
+func (s *Service) checkUploadPartLimit(ctx context.Context, ownerUserID int64, part, totalParts int) error {
+	needed := part + 1
+	if totalParts > needed {
+		needed = totalParts
+	}
+	if needed <= domain.UploadFilePartsForBytes(s.uploadFileBytesLimit(false)) {
+		return nil
+	}
+	if needed <= domain.UploadFilePartsForBytes(s.uploadFileBytesLimit(true)) && s.premiumActive(ctx, ownerUserID) {
+		return nil
+	}
+	return domain.ErrFilePartsInvalid
+}
+
+// checkUploadFileSize rejects an assembled upload larger than the uploader's
+// per-file limit with domain.ErrFileTooLarge (FILE_TOO_BIG).
+func (s *Service) checkUploadFileSize(ctx context.Context, ownerUserID int64, total int64) error {
+	if total <= s.uploadFileBytesLimit(false) {
+		return nil
+	}
+	if total <= s.uploadFileBytesLimit(true) && s.premiumActive(ctx, ownerUserID) {
+		return nil
+	}
+	return domain.ErrFileTooLarge
 }
 
 // WithAdditionalBlobBackend registers a non-active blob backend purely for
@@ -350,6 +431,9 @@ func (s *Service) SaveFilePart(ctx context.Context, ownerUserID, fileID int64, p
 	if err := validatePart(part, len(bytes)); err != nil {
 		return false, err
 	}
+	if err := s.checkUploadPartLimit(ctx, ownerUserID, part, 0); err != nil {
+		return false, err
+	}
 	if err := s.saveFilePart(ctx, domain.UploadPart{
 		OwnerUserID: ownerUserID,
 		FileID:      fileID,
@@ -368,6 +452,9 @@ func (s *Service) SaveBigFilePart(ctx context.Context, ownerUserID, fileID int64
 	}
 	if !ValidBigFileTotalParts(totalParts) {
 		return false, domain.ErrFilePartsInvalid
+	}
+	if err := s.checkUploadPartLimit(ctx, ownerUserID, part, totalParts); err != nil {
+		return false, err
 	}
 	if err := s.saveFilePart(ctx, domain.UploadPart{
 		OwnerUserID: ownerUserID,
@@ -861,8 +948,8 @@ func (s *Service) loadAndValidateUploadParts(ctx context.Context, ownerUserID, f
 	}
 	// Checked against the total assembled size, not any single part --
 	// MaxUploadPartBytes above already bounds each part individually.
-	if s.maxUploadFileBytes > 0 && total > s.maxUploadFileBytes {
-		return nil, 0, domain.ErrFileTooLarge
+	if err := s.checkUploadFileSize(ctx, ownerUserID, total); err != nil {
+		return nil, 0, err
 	}
 	return parts, total, nil
 }

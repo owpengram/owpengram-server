@@ -45,20 +45,21 @@ const tdesktopClient = "tdesktop"
 //   - dialog_filters_enabled=true 必须显式下发：TDesktop settings_main.cpp:394 据此(或账号
 //     已有文件夹)才在 Settings 显示「Folders」入口，缺 key → 新账号看不到文件夹管理、无法
 //     建文件夹/采纳 getSuggestedDialogFilters 模板。
-//   - *_limit_default/_premium 双档限额对齐官方值；其中 about/dialogs_pinned/
-//     dialogs_folder_pinned 有服务端 enforcement 双档，其余（channels/saved_gifs/
-//     stickers_faved/dialog_filters/caption/fileparts 等）服务端为宽兜底或未 enforce，
-//     客户端按 self premium flag 自限。bots_create_limit 故意不下发（服务端统一 20，
-//     见 compatibility-matrix todo）；chatlist_update_period 与 chatlist 双档限额
+//   - The two-tier *_limit_default/_premium keys of domain.PremiumLimits
+//     (upload_max_fileparts, channels_limit, channels_public_limit,
+//     dialog_filters_limit, dialog_filters_chats_limit, caption_length_limit,
+//     saved_gifs_limit, stickers_faved_limit, dialogs_pinned_limit,
+//     dialogs_folder_pinned_limit, saved_dialogs_pinned_limit,
+//     about_length_limit) are all enforced server-side and configured per
+//     server (TELESRV_*_LIMIT_DEFAULT/_PREMIUM, TELESRV_UPLOAD_MAX_FILE_BYTES_*).
+//     The literals below are the code defaults; withPremiumLimits overwrites
+//     them with domain.CurrentPremiumLimits() on top of the default or an
+//     operator's DB row, so clients always show the limits the server
+//     enforces. bots_create_limit 故意不下发（服务端统一 20，见
+//     compatibility-matrix todo）；chatlist_update_period 与 chatlist 双档限额
 //     对齐 shared folders 最小真实实现。story 配额/商业化 key 不下发
 //     （功能全族未实现，下发会诱导客户端走进未实现路径）。stories_stealth_* 是客户端
 //     隐身模式本地 UI/乐观状态用的时间常量，与当前 bounded stealth update stub 保持一致。
-//   - channels_public_limit_default/_premium（官方 10/20，这里默认 5/10）是服务端真正
-//     enforce 的「public links」上限：创建者名下有 editable username 的频道/超级群数量，
-//     channels.checkUsername/updateUsername 与转让所有权在达到上限时返回
-//     CHANNELS_ADMIN_PUBLIC_TOO_MUCH。实际值来自 TELESRV_PUBLIC_CHANNELS_LIMIT_DEFAULT/
-//     _PREMIUM，由 withPublicChannelsLimits 覆盖到最终配置（含运维 DB 行），保证宣告值
-//     与 enforcement 一致。
 //   - aicompose_tone_* 与 domain/app/ai 默认值一致：TDesktop/DrKLO 创建/预览 tone 时
 //     直接读取这些 key 做本地输入限制和示例数量。
 //   - gif_search_username="gif" must be present: the client's GIF picker
@@ -71,10 +72,10 @@ const tdesktopClient = "tdesktop"
 //
 // WebK directly calls Array.some on fragment_prefixes while rendering user profiles,
 // so this compatibility key must always remain an array, even when it is empty.
-const tdesktopDefaultAppConfigBase = `{"chat_read_mark_expire_period":604800,"chat_read_mark_size_threshold":50,"pm_read_date_expire_period":604800,"quote_length_max":1024,"telegram_antispam_group_size_min":200,"telegram_antispam_user_id":"5434988373","fragment_prefixes":["888"],"forum_upgrade_participants_min":2,"reactions_default":{"_":"reactionEmoji","emoticon":"👍"},"reactions_uniq_max":11,"reactions_user_max_default":1,"reactions_user_max_premium":3,"reactions_in_chat_max":3,"boosts_channel_level_max":100,"rich_message_posting":"enabled","ephemeral_welcome_messages_max":5,"upload_markup_video":true,"emojies_send_dice":["🎲","🎯","🏀","⚽","⚽️","🎳","🎰"],"premium_purchase_blocked":false,"stars_purchase_blocked":false,"stargifts_blocked":false,"stargifts_pinned_to_top_limit":6,"giveaway_gifts_purchase_available":true,"giveaway_boosts_per_premium":4,"giveaway_countries_max":10,"giveaway_add_peers_max":10,"giveaway_period_max":604800,"stories_stealth_future_period":1500,"stories_stealth_past_period":300,"stories_stealth_cooldown_period":10800,"quick_replies_limit":100,"quick_reply_messages_limit":20,"business_chat_links_limit":100,"dialog_filters_enabled":true,"chatlist_update_period":3600,"chatlist_invites_limit_default":3,"chatlist_invites_limit_premium":20,"chatlists_joined_limit_default":2,"chatlists_joined_limit_premium":20,"about_length_limit_default":70,"about_length_limit_premium":140,"bot_verification_description_length_limit":128,"caption_length_limit_default":1024,"caption_length_limit_premium":4096,"channels_limit_default":500,"channels_limit_premium":1000,"channels_public_limit_default":5,"channels_public_limit_premium":10,"dialog_filters_limit_default":10,"dialog_filters_limit_premium":20,"dialog_filters_chats_limit_default":100,"dialog_filters_chats_limit_premium":200,"dialogs_pinned_limit_default":5,"dialogs_pinned_limit_premium":10,"dialogs_folder_pinned_limit_default":100,"dialogs_folder_pinned_limit_premium":200,"saved_dialogs_pinned_limit_default":5,"saved_dialogs_pinned_limit_premium":100,"saved_gifs_limit_default":200,"saved_gifs_limit_premium":400,"stickers_faved_limit_default":5,"stickers_faved_limit_premium":10,"recommended_channels_limit_default":10,"recommended_channels_limit_premium":100,"aicompose_tone_examples_num":3,"aicompose_tone_title_length_max":12,"aicompose_tone_prompt_length_max":1024,"aicompose_tone_saved_limit_default":5,"aicompose_tone_saved_limit_premium":20,"upload_max_fileparts_default":4000,"upload_max_fileparts_premium":8000,"settings_display_passkeys":true,"can_edit_factcheck":true,"factcheck_length_limit":1024,"gift_text_length_max":128,"stars_paid_reaction_amount_max":10000,"wallet_available":false,"premium_bot_username":"premiumbot","gif_search_username":"gif"`
+const tdesktopDefaultAppConfigBase = `{"chat_read_mark_expire_period":604800,"chat_read_mark_size_threshold":50,"pm_read_date_expire_period":604800,"quote_length_max":1024,"telegram_antispam_group_size_min":200,"telegram_antispam_user_id":"5434988373","fragment_prefixes":["888"],"forum_upgrade_participants_min":2,"reactions_default":{"_":"reactionEmoji","emoticon":"👍"},"reactions_uniq_max":11,"reactions_user_max_default":1,"reactions_user_max_premium":3,"reactions_in_chat_max":3,"boosts_channel_level_max":100,"rich_message_posting":"enabled","ephemeral_welcome_messages_max":5,"upload_markup_video":true,"emojies_send_dice":["🎲","🎯","🏀","⚽","⚽️","🎳","🎰"],"premium_purchase_blocked":false,"stars_purchase_blocked":false,"stargifts_blocked":false,"stargifts_pinned_to_top_limit":6,"giveaway_gifts_purchase_available":true,"giveaway_boosts_per_premium":4,"giveaway_countries_max":10,"giveaway_add_peers_max":10,"giveaway_period_max":604800,"stories_stealth_future_period":1500,"stories_stealth_past_period":300,"stories_stealth_cooldown_period":10800,"quick_replies_limit":100,"quick_reply_messages_limit":20,"business_chat_links_limit":100,"dialog_filters_enabled":true,"chatlist_update_period":3600,"chatlist_invites_limit_default":3,"chatlist_invites_limit_premium":20,"chatlists_joined_limit_default":2,"chatlists_joined_limit_premium":20,"about_length_limit_default":70,"about_length_limit_premium":140,"bot_verification_description_length_limit":128,"caption_length_limit_default":1024,"caption_length_limit_premium":4096,"channels_limit_default":500,"channels_limit_premium":1000,"channels_public_limit_default":5,"channels_public_limit_premium":20,"dialog_filters_limit_default":10,"dialog_filters_limit_premium":30,"dialog_filters_chats_limit_default":100,"dialog_filters_chats_limit_premium":200,"dialogs_pinned_limit_default":5,"dialogs_pinned_limit_premium":10,"dialogs_folder_pinned_limit_default":100,"dialogs_folder_pinned_limit_premium":200,"saved_dialogs_pinned_limit_default":5,"saved_dialogs_pinned_limit_premium":100,"saved_gifs_limit_default":200,"saved_gifs_limit_premium":400,"stickers_faved_limit_default":5,"stickers_faved_limit_premium":10,"recommended_channels_limit_default":10,"recommended_channels_limit_premium":100,"aicompose_tone_examples_num":3,"aicompose_tone_title_length_max":12,"aicompose_tone_prompt_length_max":1024,"aicompose_tone_saved_limit_default":5,"aicompose_tone_saved_limit_premium":20,"upload_max_fileparts_default":512,"upload_max_fileparts_premium":2048,"settings_display_passkeys":true,"can_edit_factcheck":true,"factcheck_length_limit":1024,"gift_text_length_max":128,"stars_paid_reaction_amount_max":10000,"wallet_available":false,"premium_bot_username":"premiumbot","gif_search_username":"gif"`
 const tdesktopNoForwardsAppConfig = `,"no_forwards_request_expire_period":86400`
 
-const defaultAppConfigHash = 33 // 默认 app config 内容变更时必须递增，否则缓存端只会收到 notModified。
+const defaultAppConfigHash = 34 // 默认 app config 内容变更时必须递增，否则缓存端只会收到 notModified。
 
 // Service 提供客户端启动配置与国家区号目录。
 //
@@ -90,11 +91,9 @@ type Service struct {
 	mapboxToken              string
 	emailSignupEnable        bool
 	emailSignupPhonePrefixes []string
-	maxUploadFileBytes       int64
 	newsEnabled              bool
 	walletEnabled            bool
-	publicChannelsLimit      int
-	publicChannelsLimitPrem  int
+	premiumLimits            *domain.PremiumLimits
 	mapTileURL               string
 	mapAttribution           string
 
@@ -173,15 +172,20 @@ func WithClientFeatures(newsEnabled, walletEnabled bool) Option {
 	}
 }
 
-// WithPublicChannelsLimits sets the advertised channels_public_limit_default/
-// _premium app config keys to the limits the channels service enforces
-// (TELESRV_PUBLIC_CHANNELS_LIMIT_DEFAULT/_PREMIUM). Non-positive values keep
-// whatever the base config carries.
-func WithPublicChannelsLimits(defaultLimit, premiumLimit int) Option {
+// WithPremiumLimits sets the two-tier limits advertised in the app config
+// (domain.PremiumLimits.AppConfigValues). Without it the service advertises
+// domain.CurrentPremiumLimits(), the limits every enforcement point reads.
+func WithPremiumLimits(limits domain.PremiumLimits) Option {
 	return func(s *Service) {
-		s.publicChannelsLimit = defaultLimit
-		s.publicChannelsLimitPrem = premiumLimit
+		s.premiumLimits = &limits
 	}
+}
+
+func (s *Service) advertisedPremiumLimits() domain.PremiumLimits {
+	if s != nil && s.premiumLimits != nil {
+		return *s.premiumLimits
+	}
+	return domain.CurrentPremiumLimits()
 }
 
 // WithEmailSignupEnable 下发 email_signup_enabled，供已适配的客户端在登录/注册入口
@@ -202,42 +206,6 @@ func WithEmailSignupPhonePrefixes(prefixes []string) Option {
 	}
 }
 
-// maxUploadFilePartBytes mirrors internal/app/files.MaxUploadPartBytes (not
-// imported to avoid pulling the whole files package into help just for one
-// constant): the wire size of one upload chunk, used to convert
-// TELESRV_STORAGE_MAX_UPLOAD_FILE_BYTES into the part-count unit
-// upload_max_fileparts_default/_premium are declared in.
-const maxUploadFilePartBytes = 524288
-
-// WithMaxUploadFileBytes overrides the stock upload_max_fileparts_default/
-// _premium app config keys (already in tdesktopDefaultAppConfigBase, values
-// 4000/8000 -- 2000/4000 MB at 512KB/part) with TELESRV_STORAGE_MAX_UPLOAD_FILE_BYTES's
-// part-count equivalent, when configured smaller than the protocol default.
-// tdesktop's Data::PremiumLimits::uploadMaxDefault/Premium already read
-// these two keys (data_premium_limits.cpp) and feed both the pre-upload size
-// check and its warning dialog (localimageloader.cpp's FileSizeLimit/
-// FileSizePremiumLimit, storage_media_prepare.cpp) -- so overriding the
-// number here is enough to make an adapted client warn about (and reject)
-// files above this self-hosted server's real ceiling, instead of only its
-// own hardcoded ~2/4GB assumption. 0 (unlimited, the default) leaves the
-// stock 4000/8000 values untouched.
-func WithMaxUploadFileBytes(bytes int64) Option {
-	return func(s *Service) {
-		s.maxUploadFileBytes = bytes
-	}
-}
-
-// maxUploadFileParts converts a configured byte ceiling to the number of
-// 512KB parts it takes to hold it, rounding up (a partial final part still
-// needs a whole slot) and never below 1.
-func maxUploadFileParts(bytes int64) int64 {
-	parts := (bytes + maxUploadFilePartBytes - 1) / maxUploadFilePartBytes
-	if parts < 1 {
-		return 1
-	}
-	return parts
-}
-
 // NewService 创建 help 服务。
 func NewService(appConfigs store.AppConfigStore, countries store.CountryStore, opts ...Option) *Service {
 	s := &Service{
@@ -252,12 +220,12 @@ func NewService(appConfigs store.AppConfigStore, countries store.CountryStore, o
 	return s
 }
 
-func defaultAppConfig(mapboxToken string, emailSignupEnable bool, emailSignupPhonePrefixes []string, maxUploadFileBytes int64) domain.AppConfig {
-	jsonBytes := defaultAppConfigJSON(mapboxToken, emailSignupEnable, emailSignupPhonePrefixes, maxUploadFileBytes)
-	return domain.AppConfig{Client: tdesktopClient, Hash: defaultAppConfigHashFor(mapboxToken, emailSignupEnable, emailSignupPhonePrefixes, maxUploadFileBytes), JSON: jsonBytes}
+func defaultAppConfig(mapboxToken string, emailSignupEnable bool, emailSignupPhonePrefixes []string) domain.AppConfig {
+	jsonBytes := defaultAppConfigJSON(mapboxToken, emailSignupEnable, emailSignupPhonePrefixes)
+	return domain.AppConfig{Client: tdesktopClient, Hash: defaultAppConfigHashFor(mapboxToken, emailSignupEnable, emailSignupPhonePrefixes), JSON: jsonBytes}
 }
 
-func defaultAppConfigJSON(mapboxToken string, emailSignupEnable bool, emailSignupPhonePrefixes []string, maxUploadFileBytes int64) []byte {
+func defaultAppConfigJSON(mapboxToken string, emailSignupEnable bool, emailSignupPhonePrefixes []string) []byte {
 	androidInvoiceBilling := `,"premium_playmarket_direct_currency_list":` + compatandroid.DirectInvoiceCurrenciesJSON()
 	base := tdesktopDefaultAppConfigBase + tdesktopNoForwardsAppConfig + androidInvoiceBilling
 	if emailSignupEnable {
@@ -267,11 +235,6 @@ func defaultAppConfigJSON(mapboxToken string, emailSignupEnable bool, emailSignu
 				base += `,"email_signup_phone_prefixes":` + string(prefixesJSON)
 			}
 		}
-	}
-	if maxUploadFileBytes > 0 {
-		parts := strconv.FormatInt(maxUploadFileParts(maxUploadFileBytes), 10)
-		base = strings.Replace(base, `"upload_max_fileparts_default":4000`, `"upload_max_fileparts_default":`+parts, 1)
-		base = strings.Replace(base, `"upload_max_fileparts_premium":8000`, `"upload_max_fileparts_premium":`+parts, 1)
 	}
 	if mapboxToken == "" {
 		return []byte(base + `}`)
@@ -284,16 +247,13 @@ func defaultAppConfigJSON(mapboxToken string, emailSignupEnable bool, emailSignu
 	return []byte(base + `,"tdesktop_config_map":{"maps":` + tokenJSON + `,"geo":` + tokenJSON + `,"bmaps":` + tokenJSON + `,"bgeo":` + tokenJSON + `}}`)
 }
 
-func defaultAppConfigHashFor(mapboxToken string, emailSignupEnable bool, emailSignupPhonePrefixes []string, maxUploadFileBytes int64) int {
+func defaultAppConfigHashFor(mapboxToken string, emailSignupEnable bool, emailSignupPhonePrefixes []string) int {
 	h := defaultAppConfigHash
 	if emailSignupEnable {
 		h += 1000003 // large odd offset so toggling the flag always changes the hash
 		if len(emailSignupPhonePrefixes) > 0 {
 			h += 1 + int(crc32.ChecksumIEEE([]byte(strings.Join(emailSignupPhonePrefixes, ",")))&0x3fffffff)
 		}
-	}
-	if maxUploadFileBytes > 0 {
-		h += 1 + int(crc32.ChecksumIEEE([]byte(strconv.FormatInt(maxUploadFileBytes, 10)))&0x3fffffff)
 	}
 	if mapboxToken == "" {
 		return h
@@ -399,33 +359,41 @@ func withClientFeatures(cfg domain.AppConfig, newsEnabled, walletEnabled bool) d
 	return domain.AppConfig{Client: cfg.Client, Hash: hash, JSON: bytes.TrimRight(body.Bytes(), "\n")}
 }
 
-// withPublicChannelsLimits overwrites channels_public_limit_default/_premium
-// with the enforced limits, on top of the code default or an operator's DB
-// row, so the advertised values always match the server-side check. When
-// the values change the content, the hash moves by a small deterministic
-// offset derived from them so cached clients refetch instead of getting
-// notModified.
-func withPublicChannelsLimits(cfg domain.AppConfig, defaultLimit, premiumLimit int) domain.AppConfig {
-	if defaultLimit <= 0 || premiumLimit <= 0 {
-		return cfg
-	}
+// withPremiumLimits overwrites every two-tier limit key
+// (domain.PremiumLimits.AppConfigValues) with the enforced limits, on top of
+// the code default or an operator's DB row, so the advertised values always
+// match the server-side checks. When that changes the content, the hash
+// moves by a deterministic offset derived from the values so cached clients
+// refetch instead of getting notModified.
+func withPremiumLimits(cfg domain.AppConfig, limits domain.PremiumLimits) domain.AppConfig {
 	values := make(map[string]json.RawMessage)
 	if err := json.Unmarshal(cfg.JSON, &values); err != nil {
 		return cfg
 	}
-	def, prem := strconv.Itoa(defaultLimit), strconv.Itoa(premiumLimit)
-	if string(values["channels_public_limit_default"]) == def && string(values["channels_public_limit_premium"]) == prem {
+	changed := false
+	var signature strings.Builder
+	for _, item := range limits.AppConfigValues() {
+		v := strconv.FormatInt(item.Value, 10)
+		signature.WriteString(item.Key)
+		signature.WriteByte('=')
+		signature.WriteString(v)
+		signature.WriteByte(';')
+		if string(values[item.Key]) == v {
+			continue
+		}
+		values[item.Key] = json.RawMessage(v)
+		changed = true
+	}
+	if !changed {
 		return cfg
 	}
-	values["channels_public_limit_default"] = json.RawMessage(def)
-	values["channels_public_limit_premium"] = json.RawMessage(prem)
 	var body bytes.Buffer
 	enc := json.NewEncoder(&body)
 	enc.SetEscapeHTML(false)
 	if err := enc.Encode(values); err != nil {
 		return cfg
 	}
-	hash := cfg.Hash + 4000037 + defaultLimit*1009 + premiumLimit
+	hash := cfg.Hash + 4000037 + int(crc32.ChecksumIEEE([]byte(signature.String()))&0x3fffff)
 	return domain.AppConfig{Client: cfg.Client, Hash: hash, JSON: bytes.TrimRight(body.Bytes(), "\n")}
 }
 
@@ -464,12 +432,13 @@ func withMapTiles(cfg domain.AppConfig, tileURL, attribution string) domain.AppC
 
 func (s *Service) loadAppConfig(ctx context.Context) domain.AppConfig {
 	if s == nil {
-		return withClientFeatures(defaultAppConfig("", false, nil, 0), false, false)
+		return withPremiumLimits(withClientFeatures(defaultAppConfig("", false, nil), false, false), domain.CurrentPremiumLimits())
 	}
-	defaultCfg := defaultAppConfig(s.mapboxToken, s.emailSignupEnable, s.emailSignupPhonePrefixes, s.maxUploadFileBytes)
+	defaultCfg := defaultAppConfig(s.mapboxToken, s.emailSignupEnable, s.emailSignupPhonePrefixes)
+	limits := s.advertisedPremiumLimits()
 	s.appConfigOnce.Do(func() {
 		if s.appConfigs == nil {
-			s.appConfigCache = withMapTiles(withPublicChannelsLimits(withClientFeatures(defaultCfg, s.newsEnabled, s.walletEnabled), s.publicChannelsLimit, s.publicChannelsLimitPrem), s.mapTileURL, s.mapAttribution)
+			s.appConfigCache = withMapTiles(withPremiumLimits(withClientFeatures(defaultCfg, s.newsEnabled, s.walletEnabled), limits), s.mapTileURL, s.mapAttribution)
 			return
 		}
 		cfg, found, err := s.appConfigs.GetAppConfig(ctx, tdesktopClient)
@@ -479,7 +448,7 @@ func (s *Service) loadAppConfig(ctx context.Context) domain.AppConfig {
 		if err != nil || !found || cfg.Hash < defaultAppConfigHash {
 			cfg = defaultCfg
 		}
-		s.appConfigCache = withMapTiles(withPublicChannelsLimits(withClientFeatures(cfg, s.newsEnabled, s.walletEnabled), s.publicChannelsLimit, s.publicChannelsLimitPrem), s.mapTileURL, s.mapAttribution)
+		s.appConfigCache = withMapTiles(withPremiumLimits(withClientFeatures(cfg, s.newsEnabled, s.walletEnabled), limits), s.mapTileURL, s.mapAttribution)
 	})
 	return s.appConfigCache
 }
