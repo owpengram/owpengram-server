@@ -235,7 +235,19 @@ func (s *Service) ListAttachMenuBots(ctx context.Context) ([]domain.BotAttachMen
 	if s == nil || s.bots == nil {
 		return nil, nil
 	}
-	return s.bots.ListAttachMenuBots(ctx)
+	bots, err := s.bots.ListAttachMenuBots(ctx)
+	if err != nil {
+		return nil, err
+	}
+	// The built-in mini apps open from their chats' menu button only; they are
+	// not offered in everyone's attachment/side menu.
+	out := make([]domain.BotAttachMenuBot, 0, len(bots))
+	for _, b := range bots {
+		if !IsBuiltinMiniAppBot(b.BotUserID) {
+			out = append(out, b)
+		}
+	}
+	return out, nil
 }
 
 func (s *Service) GetAttachMenuState(ctx context.Context, userID, botUserID int64) (domain.BotAttachMenuState, bool, error) {

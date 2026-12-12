@@ -25,7 +25,7 @@ func TestWebViewInitDataValidatesWithMiniAppsVerifier(t *testing.T) {
 	}
 	data := u.Query().Get("tgWebAppData")
 	if data == "" {
-		data = fragmentValue(u.Fragment, "tgWebAppData")
+		data = fragmentValue(u.EscapedFragment(), "tgWebAppData")
 	}
 	token := domain.FormatBotToken(profile.BotUserID, profile.TokenSecret)
 	got, err := miniapps.ValidateInitData(data, token, now.Add(time.Minute), time.Hour)

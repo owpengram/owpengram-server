@@ -687,12 +687,20 @@ func webViewURLWithInitData(rawURL, botQueryID string, profile domain.BotProfile
 	if err != nil {
 		return "", err
 	}
-	q := parsed.Query()
-	q.Set("tgWebAppData", initData)
-	q.Set("tgWebAppVersion", "6.0")
-	q.Set("tgWebAppPlatform", platform)
-	parsed.RawQuery = q.Encode()
-	return parsed.String(), nil
+	// Launch params go in the fragment, as Telegram sends them: the official
+	// telegram-web-app.js (and every SDK built on it) reads location.hash, so
+	// params in the query left third-party mini apps without initData.
+	params := url.Values{}
+	params.Set("tgWebAppData", initData)
+	params.Set("tgWebAppVersion", "6.0")
+	params.Set("tgWebAppPlatform", platform)
+	fragment := params.Encode()
+	if existing := parsed.EscapedFragment(); existing != "" {
+		fragment = existing + "&" + fragment
+	}
+	parsed.Fragment = ""
+	parsed.RawFragment = ""
+	return parsed.String() + "#" + fragment, nil
 }
 
 func signedWebViewInitData(botQueryID string, profile domain.BotProfile, user domain.User, startParam string, now time.Time) (string, error) {

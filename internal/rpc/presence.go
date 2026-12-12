@@ -902,7 +902,10 @@ func applyBotProfileFlags(out *tg.User, profile domain.BotProfile) {
 	if profile.HasMainApp {
 		out.SetBotHasMainApp(true)
 	}
-	if profile.HasAttachMenu {
+	// The built-in @BotFather/@PremiumBot mini apps are first-party: flagging
+	// them as attach-menu bots makes clients ask for the third-party mini app
+	// Terms of Use before every first launch (tweb, Android).
+	if profile.HasAttachMenu && profile.BotUserID != domain.BotFatherUserID && profile.BotUserID != domain.PremiumBotUserID {
 		out.SetBotAttachMenu(true)
 	}
 }

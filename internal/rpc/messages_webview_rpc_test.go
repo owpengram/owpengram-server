@@ -416,7 +416,14 @@ func webViewInitDataFromURL(t *testing.T, raw string) url.Values {
 	if err != nil {
 		t.Fatalf("parse webview url: %v", err)
 	}
-	initData := parsed.Query().Get("tgWebAppData")
+	if parsed.Query().Get("tgWebAppData") != "" {
+		t.Fatalf("launch params must be in the fragment, not the query: %q", raw)
+	}
+	fragment, err := url.ParseQuery(parsed.EscapedFragment())
+	if err != nil {
+		t.Fatalf("parse webview fragment: %v", err)
+	}
+	initData := fragment.Get("tgWebAppData")
 	if initData == "" {
 		t.Fatalf("webview url missing tgWebAppData: %q", raw)
 	}
