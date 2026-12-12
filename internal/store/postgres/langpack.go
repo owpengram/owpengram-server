@@ -370,6 +370,31 @@ func replacePackWithQueries(ctx context.Context, q *sqlcgen.Queries, pack domain
 	return nil
 }
 
+// GetLangPackProjectionState reads a small persistent value of the langpack
+// service (langpack.ProjectionStateStore), kept in seed_states.
+func (s *LangPackStore) GetLangPackProjectionState(ctx context.Context, key string) (string, bool, error) {
+	value, err := s.q.GetLangPackSeedHash(ctx, langPackProjectionStateKey(key))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, fmt.Errorf("get langpack projection state %q: %w", key, err)
+	}
+	return value, true, nil
+}
+
+// PutLangPackProjectionState stores a value read by GetLangPackProjectionState.
+func (s *LangPackStore) PutLangPackProjectionState(ctx context.Context, key, value string) error {
+	if err := s.q.PutLangPackSeedHash(ctx, sqlcgen.PutLangPackSeedHashParams{Key: langPackProjectionStateKey(key), ContentHash: value}); err != nil {
+		return fmt.Errorf("put langpack projection state %q: %w", key, err)
+	}
+	return nil
+}
+
+func langPackProjectionStateKey(key string) string {
+	return "langpack:projection:" + key
+}
+
 func langPackSeedStateKey(langPack, langCode string) string {
 	return "langpack:v1:entry:" + langPack + ":" + langCode
 }

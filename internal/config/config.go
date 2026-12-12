@@ -20,6 +20,7 @@ import (
 	"telesrv/internal/embeddedpg"
 	"telesrv/internal/links"
 	"telesrv/internal/maptiles"
+	"telesrv/internal/premiumtext"
 )
 
 // Storage retention modes for TELESRV_STORAGE_RETENTION_MODE. See
@@ -522,6 +523,12 @@ type Config struct {
 	// PremiumPromoSeedDir 是 help.getPremiumPromo 视频与缩略图导出目录。
 	// 目录缺失时保留无视频兼容响应；目录存在但内容非法时启动失败。
 	PremiumPromoSeedDir string
+	// PremiumPromoHide lists the Premium feature ids left out of the app
+	// config key premium_promo_order and of help.getPremiumPromo's videos
+	// (TELESRV_PREMIUM_PROMO_HIDE), so the Premium screen lists only what
+	// this server delivers. Default premiumtext.DefaultPromoHide; "none"
+	// hides nothing.
+	PremiumPromoHide []string
 	// GifSeedDir is a directory of plain .gif/.mp4 files to import into the
 	// admin-curated GIF catalog on startup (files.Service.SeedGifs) -- unlike
 	// StickerSeedDir, this expects no export manifest, just raw files dropped
@@ -532,9 +539,11 @@ type Config struct {
 	// and /owpengram/server-icon -- see internal/identity. Read fresh on every
 	// request, so admin edits apply immediately with no server restart.
 	IdentityDir string
-	// BusinessAIProvider 控制服务端 Business automation 回复生成器。
-	// 空值/"echo" 回显触发私聊文本，用于跑通后续 AI provider 链路；
-	// "template" 使用 quick reply 模板。
+	// BusinessAIProvider selects the Business greeting/away reply generator.
+	// "template" (the default; an empty value means the same) sends the
+	// account owner's own quick-reply messages; "echo" repeats the
+	// customer's text back and exists only to test the pipeline; "ai" uses
+	// the TELESRV_AI_PROVIDERS chain.
 	BusinessAIProvider string
 	// AIEnabled 控制客户端输入框 AI 改写/润色能力；关闭时 getTones 返回空集合以隐藏入口。
 	AIEnabled bool
@@ -1349,6 +1358,7 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		StickerSeedDir:                    envOr("TELESRV_STICKER_SEED_DIR", "data/sticker-seed"),
 		StickerSeedMaxSets:                envIntOr("TELESRV_STICKER_SEED_MAX_SETS", 300),
 		PremiumPromoSeedDir:               envOr("TELESRV_PREMIUM_PROMO_SEED_DIR", "data/premium-promo"),
+		PremiumPromoHide:                  envListOr("TELESRV_PREMIUM_PROMO_HIDE", premiumtext.DefaultPromoHide),
 		GifSeedDir:                        envOr("TELESRV_GIF_SEED_DIR", "data/gifs"),
 		IdentityDir:                       envOr("TELESRV_IDENTITY_DIR", "data/identity"),
 		MapboxToken:                       envOr("TELESRV_MAPBOX_TOKEN", ""),
@@ -1366,7 +1376,7 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		WebPagePreviewEnable:              envBoolOr("TELESRV_WEBPAGE_PREVIEW_ENABLE", true),
 		WebPagePreviewMaxBytes:            int64(envIntOr("TELESRV_WEBPAGE_PREVIEW_MAX_BYTES", 5<<20)),
 		WebPagePreviewRatePerMin:          envIntOr("TELESRV_WEBPAGE_PREVIEW_RATE_PER_MIN", 300),
-		BusinessAIProvider:                envOr("TELESRV_BUSINESS_AI_PROVIDER", "echo"),
+		BusinessAIProvider:                envOr("TELESRV_BUSINESS_AI_PROVIDER", "template"),
 		AIEnabled:                         envBoolOr("TELESRV_AI_ENABLED", true),
 		AIProviders:                       loadAIProviders(fileEnv),
 		AITimeout:                         envDurationOr("TELESRV_AI_TIMEOUT", 15*time.Second),
@@ -1651,6 +1661,11 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 	}
 	if err := validateStorageConfig(cfg); err != nil {
 		return Config{}, err
+	}
+	if hide, err := premiumtext.ParsePromoHide(cfg.PremiumPromoHide); err != nil {
+		return Config{}, fmt.Errorf("TELESRV_PREMIUM_PROMO_HIDE: %w", err)
+	} else {
+		cfg.PremiumPromoHide = hide
 	}
 	if cfg.MapTileCacheDir == "" {
 		cfg.MapTileCacheDir = "data/maptiles"

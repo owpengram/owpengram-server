@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -952,7 +953,7 @@ func TestLoadBusinessAIProvider(t *testing.T) {
 	}
 }
 
-func TestLoadBusinessAIProviderDefaultsToEcho(t *testing.T) {
+func TestLoadBusinessAIProviderDefaultsToTemplate(t *testing.T) {
 	disableDefaultConfigFile(t)
 	t.Setenv("TELESRV_BUSINESS_AI_PROVIDER", "")
 
@@ -960,8 +961,8 @@ func TestLoadBusinessAIProviderDefaultsToEcho(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if cfg.BusinessAIProvider != "echo" {
-		t.Fatalf("BusinessAIProvider = %q, want echo", cfg.BusinessAIProvider)
+	if cfg.BusinessAIProvider != "template" {
+		t.Fatalf("BusinessAIProvider = %q, want template", cfg.BusinessAIProvider)
 	}
 }
 
@@ -1820,5 +1821,32 @@ func TestLoadCollectibleUsernameSalesConfig(t *testing.T) {
 				t.Fatalf("Load accepted prices %q", invalid)
 			}
 		})
+	}
+}
+
+func TestLoadPremiumPromoHide(t *testing.T) {
+	disableDefaultConfigFile(t)
+	t.Setenv("TELESRV_PREMIUM_PROMO_HIDE", "")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if strings.Join(cfg.PremiumPromoHide, ",") != "no_ads,premium_stickers,todo,pm_noforwards,folder_tags,app_icons" {
+		t.Fatalf("default PremiumPromoHide = %v", cfg.PremiumPromoHide)
+	}
+
+	t.Setenv("TELESRV_PREMIUM_PROMO_HIDE", "none")
+	if cfg, err = Load(); err != nil || len(cfg.PremiumPromoHide) != 0 {
+		t.Fatalf("none = %v, %v", cfg.PremiumPromoHide, err)
+	}
+
+	t.Setenv("TELESRV_PREMIUM_PROMO_HIDE", " No_Ads , business ")
+	if cfg, err = Load(); err != nil || strings.Join(cfg.PremiumPromoHide, ",") != "no_ads,business" {
+		t.Fatalf("custom = %v, %v", cfg.PremiumPromoHide, err)
+	}
+
+	t.Setenv("TELESRV_PREMIUM_PROMO_HIDE", "no_adz")
+	if _, err = Load(); err == nil || !strings.Contains(err.Error(), "TELESRV_PREMIUM_PROMO_HIDE") {
+		t.Fatalf("unknown id: err = %v", err)
 	}
 }

@@ -9,6 +9,7 @@ import (
 
 	"telesrv/internal/branding"
 	"telesrv/internal/domain"
+	"telesrv/internal/premiumtext"
 	"telesrv/internal/store"
 )
 
@@ -20,6 +21,10 @@ type Service struct {
 	packLoads     singleflight.Group
 	languageLoads singleflight.Group
 	publicBaseURL string
+	// premiumLimits, when set, rewrites the Premium limit strings
+	// (premium_limits.go); versionBump is added to every served version.
+	premiumLimits *premiumtext.Limits
+	versionBump   int
 }
 
 // Option configures user-visible language-pack projection.
@@ -175,7 +180,7 @@ func (s *Service) rawPack(ctx context.Context, langPack, langCode string) (domai
 		if err != nil {
 			return domain.LangPack{}, err
 		}
-		return s.brandPack(pack), nil
+		return s.applyPremiumLimits(s.brandPack(pack)), nil
 	})
 }
 

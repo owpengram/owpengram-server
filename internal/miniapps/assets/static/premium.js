@@ -54,16 +54,29 @@
     ]);
   }
 
-  var FEATURES = [
-    ['folder', 'g-blue', 'Doubled Limits', 'Up to 1000 channels, 20 folders, 10 pinned chats and more saved GIFs and favorite stickers.'],
-    ['upload', 'g-violet', 'Larger Uploads', 'Send files of up to 4 GB each.'],
-    ['text', 'g-teal', 'Longer Texts', 'Captions of up to 4096 characters and a longer bio.'],
-    ['smile', 'g-orange', 'Emoji Status', 'Show an emoji next to your name.'],
-    ['palette', 'g-pink', 'Profile Colors', 'Pick a color and a background pattern for your name and profile.'],
-    ['badge', 'g-gold', 'Premium Badge', 'A special badge next to your name shows you support ' + PRODUCT + '.'],
-    ['sparkle', 'g-red', 'More AI Tones', 'Save more writing tones for AI compose.'],
-    ['star', 'g-green', 'Support the Server', 'Premium helps keep this ' + PRODUCT + ' server running.']
-  ];
+  /* The feature list (titles, texts and the limit numbers in them) comes
+     from the server's configuration in state.features; only the icon of
+     each feature id is drawn here. */
+  var FEATURE_ICONS = {
+    double_limits: ['folder', 'g-blue'],
+    more_upload: ['upload', 'g-violet'],
+    longer_texts: ['text', 'g-teal'],
+    emoji_status: ['smile', 'g-orange'],
+    peer_colors: ['palette', 'g-pink'],
+    profile_badge: ['badge', 'g-gold'],
+    ai_compose: ['sparkle', 'g-red'],
+    business: ['briefcase', 'g-blue'],
+    saved_tags: ['tag', 'g-orange'],
+    infinite_reactions: ['heart', 'g-pink'],
+    voice_to_text: ['mic', 'g-violet'],
+    translations: ['globe', 'g-teal'],
+    stories: ['story', 'g-green'],
+    support: ['star', 'g-green']
+  };
+  function featureIcon(f) {
+    var i = FEATURE_ICONS[f.id] || ['star', 'g-violet'];
+    return h('span', { class: 'tile-icon ' + i[1] }, ui.icon(i[0], ''));
+  }
 
   /* ---------- home ---------- */
 
@@ -75,7 +88,7 @@
         h('div', { class: 'hero-title', text: active ? PREMIUM + ' is active' : PREMIUM }),
         h('p', { class: 'hero-sub', text: active
           ? 'Your subscription is active until ' + ui.formatDate(s.premium.until) + '. Manage it in the chat with @' + BOT + '.'
-          : 'Unlock doubled limits, larger uploads and more. All prices are in ' + STARS + '.' })
+          : 'Higher limits, larger uploads, AI tools and more. All prices are in ' + STARS + '.' })
       ]));
       if (active) {
         var latest = (s.history || []).filter(function (e) { return e.status === 'active'; })[0];
@@ -101,9 +114,7 @@
         tiles.push(tile('clock', 'g-blue', 'History', 'Your purchases', function () { ui.push(history, {}); }));
       }
       root.appendChild(h('div', { class: 'tiles' }, tiles));
-      var strip = h('div', { class: 'features-strip' }, FEATURES.map(function (f) {
-        return h('span', { class: 'tile-icon ' + f[1] }, ui.icon(f[0], ''));
-      }));
+      var strip = h('div', { class: 'features-strip' }, (s.features || []).slice(0, 8).map(featureIcon));
       root.appendChild(h('button', { class: 'features-card', type: 'button', onclick: function () { ui.push(features, {}); } }, [
         h('div', { class: 'features-head' }, [h('span', { class: 'grow', text: 'Premium features' }), ui.icon('chevron', 'row-chevron')]),
         strip
@@ -244,12 +255,14 @@
   }
 
   function features(root) {
-    root.appendChild(ui.hero('star', 'Premium features', 'Everything ' + PREMIUM + ' adds on this server.'));
-    root.appendChild(ui.list(FEATURES.map(function (f) {
-      return ui.row({ avatar: h('span', { class: 'tile-icon ' + f[1] }, ui.icon(f[0], '')), title: f[2], sub: f[3] });
-    })));
-    ui.mainButton(state && state.premium.active ? 'Got It' : 'Get Premium', function () {
-      if (state && state.premium.active) ui.pop(); else ui.push(plans, {});
+    ui.load(root, function () { return state ? Promise.resolve(state) : loadState(); }, function (s) {
+      root.appendChild(ui.hero('star', 'Premium features', 'What ' + PREMIUM + ' adds on this server.'));
+      root.appendChild(ui.list((s.features || []).map(function (f) {
+        return ui.row({ avatar: featureIcon(f), title: f.title, sub: f.text });
+      })));
+      ui.mainButton(s.premium.active ? 'Got It' : 'Get Premium', function () {
+        if (s.premium.active) ui.pop(); else ui.push(plans, {});
+      });
     });
   }
 

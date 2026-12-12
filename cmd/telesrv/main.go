@@ -83,6 +83,7 @@ import (
 	"telesrv/internal/otpdelivery"
 	otpsmtp "telesrv/internal/otpdelivery/smtp"
 	otpwebhook "telesrv/internal/otpdelivery/webhook"
+	"telesrv/internal/premiumtext"
 	"telesrv/internal/rpc"
 	"telesrv/internal/seed/catalog"
 	freezeseed "telesrv/internal/seed/freeze"
@@ -147,10 +148,11 @@ func newBusinessAutomationOptions(cfg config.Config, online messageapp.BusinessA
 	}
 	provider := strings.ToLower(strings.TrimSpace(cfg.BusinessAIProvider))
 	switch provider {
-	case "", "echo":
+	case "echo":
+		// Test-only: greeting/away replies repeat the customer's message.
 		opts = append(opts, messageapp.WithBusinessAutomationReplyProvider(messageapp.NewEchoBusinessAutomationProvider()))
-		logger.Info("Business automation reply provider", zap.String("provider", "echo"))
-	case "template", "quick_reply", "quick-reply":
+		logger.Warn("Business automation reply provider is echo: replies repeat the customer's message; use template in production", zap.String("provider", "echo"))
+	case "", "template", "quick_reply", "quick-reply":
 		logger.Info("Business automation reply provider", zap.String("provider", "template"))
 	case "ai", "compose_ai", "ai_compose", "aicompose", "kimi":
 		if generator == nil {
@@ -1333,7 +1335,10 @@ func run(logger *zap.Logger) error {
 		cfg.UploadPartGCInterval,
 		cfg.UploadPartGCBatch,
 	).Run(ctx)
-	langPackService := langpack.NewService(langPackStore, langpack.WithPublicBaseURL(cfg.PublicBaseURL))
+	langPackService := langpack.NewService(langPackStore,
+		langpack.WithPublicBaseURL(cfg.PublicBaseURL),
+		langpack.WithPremiumLimits(premiumtext.Current()),
+	)
 	privacyService := privacyapp.NewService(privacyStore, contactStore)
 	contactsService := contacts.NewService(contactStore, userStore).Configure(
 		contacts.WithPhotoProvider(cachedPhotos),
@@ -1346,6 +1351,11 @@ func run(logger *zap.Logger) error {
 		return fmt.Errorf("seed langpack: %w", err)
 	} else if seeded > 0 {
 		logger.Info("langpack seed import complete", zap.String("dir", cfg.LangPackSeedDir), zap.Int("strings", seeded))
+	}
+	if bump, err := langPackService.SyncPremiumLimitsVersion(ctx); err != nil {
+		return fmt.Errorf("langpack premium limits: %w", err)
+	} else {
+		logger.Info("langpack premium limit strings follow the server limits", zap.Int("version_bump", bump))
 	}
 	// Country dialing code catalog: idempotently upsert the full official set
 	// (~235 countries) baked into the catalog into PG, overriding the migration's
@@ -1941,6 +1951,7 @@ func run(logger *zap.Logger) error {
 			help.WithPremiumLimits(cfg.PremiumLimits),
 			help.WithPremiumGating(cfg.PremiumGating),
 			help.WithTranscribeTrialProvider(transcriptionapp.NewTrialCooldown(userStore, transcribeTrialStore, cfg.PremiumGating)),
+			help.WithPremiumPromoHide(cfg.PremiumPromoHide),
 			help.WithAccountFreezeProvider(adminService),
 			help.WithAccountUsers(userStore),
 		),
