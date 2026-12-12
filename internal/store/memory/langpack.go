@@ -16,6 +16,7 @@ type LangPackStore struct {
 	m          map[string]domain.LangPack
 	seedHashes map[string]string
 	catalogs   map[string]domain.LangPackSeedCatalog
+	projection map[string]string
 }
 
 // NewLangPackStore 创建内存 LangPackStore。
@@ -204,6 +205,25 @@ func (s *LangPackStore) UpsertPack(_ context.Context, pack domain.LangPack) erro
 	delete(s.seedHashes, key)
 	clear(s.catalogs)
 	s.mu.Unlock()
+	return nil
+}
+
+// GetLangPackProjectionState implements langpack.ProjectionStateStore.
+func (s *LangPackStore) GetLangPackProjectionState(_ context.Context, key string) (string, bool, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	value, ok := s.projection[key]
+	return value, ok, nil
+}
+
+// PutLangPackProjectionState implements langpack.ProjectionStateStore.
+func (s *LangPackStore) PutLangPackProjectionState(_ context.Context, key, value string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.projection == nil {
+		s.projection = make(map[string]string)
+	}
+	s.projection[key] = value
 	return nil
 }
 

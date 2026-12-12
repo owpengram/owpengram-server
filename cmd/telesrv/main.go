@@ -83,6 +83,7 @@ import (
 	"telesrv/internal/otpdelivery"
 	otpsmtp "telesrv/internal/otpdelivery/smtp"
 	otpwebhook "telesrv/internal/otpdelivery/webhook"
+	"telesrv/internal/premiumtext"
 	"telesrv/internal/rpc"
 	"telesrv/internal/seed/catalog"
 	freezeseed "telesrv/internal/seed/freeze"
@@ -1334,7 +1335,10 @@ func run(logger *zap.Logger) error {
 		cfg.UploadPartGCInterval,
 		cfg.UploadPartGCBatch,
 	).Run(ctx)
-	langPackService := langpack.NewService(langPackStore, langpack.WithPublicBaseURL(cfg.PublicBaseURL))
+	langPackService := langpack.NewService(langPackStore,
+		langpack.WithPublicBaseURL(cfg.PublicBaseURL),
+		langpack.WithPremiumLimits(premiumtext.Current()),
+	)
 	privacyService := privacyapp.NewService(privacyStore, contactStore)
 	contactsService := contacts.NewService(contactStore, userStore).Configure(
 		contacts.WithPhotoProvider(cachedPhotos),
@@ -1347,6 +1351,11 @@ func run(logger *zap.Logger) error {
 		return fmt.Errorf("seed langpack: %w", err)
 	} else if seeded > 0 {
 		logger.Info("langpack seed import complete", zap.String("dir", cfg.LangPackSeedDir), zap.Int("strings", seeded))
+	}
+	if bump, err := langPackService.SyncPremiumLimitsVersion(ctx); err != nil {
+		return fmt.Errorf("langpack premium limits: %w", err)
+	} else {
+		logger.Info("langpack premium limit strings follow the server limits", zap.Int("version_bump", bump))
 	}
 	// Country dialing code catalog: idempotently upsert the full official set
 	// (~235 countries) baked into the catalog into PG, overriding the migration's
