@@ -27,6 +27,7 @@ import (
 
 	"telesrv/internal/branding"
 	"telesrv/internal/domain"
+	"telesrv/internal/premiumtext"
 )
 
 //go:embed assets
@@ -96,8 +97,12 @@ type Config struct {
 	Enabled   bool
 	BotFather BotFatherBackend
 	Premium   PremiumBackend
-	Users     Users
-	Tokens    Tokens
+	// PremiumLimits overrides the per-tier limits the Premium feature list
+	// shows (tests); zero means premiumtext.Current(), the limits this
+	// server enforces (domain.CurrentPremiumLimits).
+	PremiumLimits premiumtext.Limits
+	Users         Users
+	Tokens        Tokens
 	// FrameAncestors are the origins allowed to embed the pages in an iframe
 	// (the web client); see FrameAncestors.
 	FrameAncestors []string

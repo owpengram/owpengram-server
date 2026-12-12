@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"telesrv/internal/domain"
+	"telesrv/internal/premiumtext"
 )
 
 // @PremiumBot mini app API, under /miniapps/api/premium/:
@@ -53,6 +54,10 @@ type apiPremiumState struct {
 		CooldownDays int   `json:"cooldown_days"`
 	} `json:"claim"`
 	History []apiEntitlement `json:"history"`
+	// Limits and Features describe what Premium adds on this server, with
+	// the numbers taken from its configuration.
+	Limits   apiPremiumLimits    `json:"limits"`
+	Features []apiPremiumFeature `json:"features"`
 }
 
 func (h *Handler) servePremiumAPI(w http.ResponseWriter, r *http.Request, rest string) {
@@ -124,6 +129,12 @@ func (h *Handler) premiumState(w http.ResponseWriter, r *http.Request, user doma
 			StartsAt: e.StartsAt, ExpiresAt: e.ExpiresAt,
 		})
 	}
+	limits := h.cfg.PremiumLimits
+	if limits == (premiumtext.Limits{}) {
+		limits = premiumtext.Current()
+	}
+	out.Limits = premiumLimitsJSON(limits)
+	out.Features = premiumFeatures(limits)
 	writeJSON(w, http.StatusOK, out)
 }
 

@@ -65,7 +65,12 @@
     text: '<path d="M5 6h14M5 11h14M5 16h9"/>',
     folder: '<path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
     sparkle: '<path d="M12 3.5l1.8 5 5 1.8-5 1.8-1.8 5-1.8-5-5-1.8 5-1.8z"/><path d="M19 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>',
-    robot: '<rect x="5" y="8" width="14" height="11" rx="3.5"/><path d="M12 8V4.5M12 4.5h.01M9.3 13h.01M14.7 13h.01M9.5 16.2h5M3 12.5v3M21 12.5v3"/>'
+    robot: '<rect x="5" y="8" width="14" height="11" rx="3.5"/><path d="M12 8V4.5M12 4.5h.01M9.3 13h.01M14.7 13h.01M9.5 16.2h5M3 12.5v3M21 12.5v3"/>',
+    tag: '<path d="M3.5 12.5v-8a1 1 0 0 1 1-1h8l8 8-9 9z"/><circle cx="8" cy="8" r="1.5"/>',
+    mic: '<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
+    heart: '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>',
+    briefcase: '<rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M9 7.5v-2A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2M3.5 13h17"/>',
+    story: '<circle cx="12" cy="12" r="8.5" stroke-dasharray="4 2.2"/><circle cx="12" cy="12" r="4.5"/>'
   };
   function icon(name, cls) {
     var span = doc.createElement('span');
