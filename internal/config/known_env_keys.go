@@ -89,6 +89,7 @@ var knownEnvKeys = map[string]struct{}{
 	"TELESRV_BROADCAST_WORKER_INTERVAL":                 {},
 	"TELESRV_BROADCAST_WORKER_LEASE":                    {},
 	"TELESRV_BROADCAST_WORKER_MATERIALIZE_BATCH":        {},
+	"TELESRV_BUILTIN_MINIAPPS_ENABLED":                  {},
 	"TELESRV_BUSINESS_AI_PROVIDER":                      {},
 	"TELESRV_CALL_EXPIRY_INTERVAL":                      {},
 	"TELESRV_CALL_FORCE_RELAY":                          {},
