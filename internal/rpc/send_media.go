@@ -316,6 +316,10 @@ func (r *Router) onMessagesSendMedia(ctx context.Context, req *tg.MessagesSendMe
 	if !ok || peer.ID == 0 {
 		return nil, peerIDInvalidErr()
 	}
+	entities, err = r.gateCustomEmojiEntities(ctx, userID, peer, entities)
+	if err != nil {
+		return nil, err
+	}
 	suggestedInput, hasSuggestedPost := req.GetSuggestedPost()
 	var mono domain.Channel
 	var monoforum, monoforumAdmin bool
@@ -363,8 +367,8 @@ func (r *Router) onMessagesSendMedia(ctx context.Context, req *tg.MessagesSendMe
 			}
 			return r.monoforumSendUpdatesStrict(ctx, userID, replay.channel.Channel, savedPeer, replay.channel)
 		}
-		if r.messageEffectInvalid(ctx, req.Effect) {
-			return nil, effectIDInvalidErr()
+		if err := r.messageEffectErr(ctx, userID, req.Effect); err != nil {
+			return nil, err
 		}
 		if err := r.checkSendRateLimit(ctx, userID, 1); err != nil {
 			return nil, err
@@ -407,8 +411,8 @@ func (r *Router) onMessagesSendMedia(ctx context.Context, req *tg.MessagesSendMe
 		return r.outgoingReplayUpdates(ctx, userID, peer, req.RandomID, replay), nil
 	}
 	// 消息特效：仅接受 catalog 内的合法 effect id（非法 id → EFFECT_ID_INVALID，官方行为）。
-	if r.messageEffectInvalid(ctx, req.Effect) {
-		return nil, effectIDInvalidErr()
+	if err := r.messageEffectErr(ctx, userID, req.Effect); err != nil {
+		return nil, err
 	}
 	if err := r.checkSendRateLimit(ctx, userID, 1); err != nil {
 		return nil, err
@@ -629,12 +633,16 @@ func (r *Router) onMessagesSendMultiMedia(ctx context.Context, req *tg.MessagesS
 		if media == nil {
 			return nil, mediaInvalidErr()
 		}
+		itemEntities, err := r.gateCustomEmojiEntities(ctx, userID, peer, r.augmentAutoEntities(item.Message, item.Entities))
+		if err != nil {
+			return nil, err
+		}
 		p := outgoingSend{
 			randomID:               item.RandomID,
 			idempotencyFingerprint: idempotencyFingerprint,
 			idempotencyPreflighted: replays[i].checked,
 			message:                item.Message,
-			entities:               r.augmentAutoEntities(item.Message, item.Entities),
+			entities:               itemEntities,
 			media:                  media,
 			silent:                 req.Silent,
 			noforwards:             req.Noforwards,

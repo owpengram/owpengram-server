@@ -431,6 +431,12 @@ func (r *Router) sendSingleSendMessage(ctx context.Context, req *tg.MessagesSend
 	if req.RichMessage == nil {
 		entities = r.augmentAutoEntities(req.Message, entities)
 	}
+	// Custom emoji the sender may not use (no Premium) are dropped, not
+	// rejected; this also covers the scheduled and monoforum branches below.
+	entities, err = r.gateCustomEmojiEntities(ctx, userID, peer, entities)
+	if err != nil {
+		return nil, false, err
+	}
 	suggestedInput, hasSuggestedPost := req.GetSuggestedPost()
 	// monoforum 普通用户发送不带 reply_to，saved_peer 必须由服务端推导为自己；管理员回复才必须
 	// 显式携带 monoforum_peer_id。仅凭 reply_to 判路由会把用户请求误送进普通 megagroup 路径。
@@ -510,8 +516,8 @@ func (r *Router) sendSingleSendMessage(ctx context.Context, req *tg.MessagesSend
 	}
 	// Mutable catalog state, rate accounting and access checks are intentionally after exact
 	// replay lookup: a committed send remains acknowledgeable after those states change.
-	if r.messageEffectInvalid(ctx, req.Effect) {
-		return nil, false, effectIDInvalidErr()
+	if err := r.messageEffectErr(ctx, userID, req.Effect); err != nil {
+		return nil, false, err
 	}
 	if err := r.checkSendRateLimit(ctx, userID, 1); err != nil {
 		return nil, false, err

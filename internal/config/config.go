@@ -174,6 +174,10 @@ type Config struct {
 	// PublicChannelsLimitDefault/Premium. main installs it with
 	// domain.SetPremiumLimits at startup.
 	PremiumLimits domain.PremiumLimits
+	// PremiumGating holds the free/premium limits the server enforces for
+	// stories and voice transcription (TELESRV_STORIES_*, TELESRV_STORY_*,
+	// TELESRV_TRANSCRIBE_TRIAL_*); help.getAppConfig advertises the same values.
+	PremiumGating domain.PremiumGatingLimits
 	// PublicLinkWebAddr 是公开链接落地页监听地址；为空关闭。
 	// 生产应只监听 loopback，并由 nginx 将 /<username>、/addstickers/、/addemoji/、
 	// /addlist/ 与 hash-only /appeal/ 路由反代到该地址。
@@ -1626,6 +1630,10 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 	cfg.PremiumLimits = premiumLimits
 	cfg.PublicChannelsLimitDefault = premiumLimits.PublicChannels.Default
 	cfg.PublicChannelsLimitPremium = premiumLimits.PublicChannels.Premium
+	cfg.PremiumGating = loadPremiumGatingLimits(fileEnv)
+	if err := cfg.PremiumGating.Validate(); err != nil {
+		return Config{}, fmt.Errorf("premium gating: %w", err)
+	}
 	if err := validateVerificationConfig(cfg); err != nil {
 		return Config{}, err
 	}

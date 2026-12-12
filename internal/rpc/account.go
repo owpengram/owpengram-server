@@ -1957,6 +1957,18 @@ func (r *Router) onAccountUpdateColor(ctx context.Context, req *tg.AccountUpdate
 	if err != nil {
 		return false, err
 	}
+	// Without Premium only a basic name colour (ids 0..6, no background
+	// emoji) or a reset is allowed; profile colours, patterns and collectible
+	// colours are Premium (the official clients offer none of it otherwise).
+	if !domain.FreePeerColor(color, req.GetForProfile()) {
+		premium, err := r.senderPremium(ctx, userID)
+		if err != nil {
+			return false, err
+		}
+		if !premium {
+			return false, premiumAccountRequiredErr()
+		}
+	}
 	svc, ok := r.deps.Users.(UserColorService)
 	if !ok {
 		return true, nil // 精简测试装配或旧 wiring 未接入时保持兼容 stub 语义。

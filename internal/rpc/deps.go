@@ -1249,8 +1249,11 @@ type Deps struct {
 	// Transcriptions runs voice-message speech-to-text (app/transcription);
 	// nil keeps messages.transcribeAudio failing with TRANSCRIPTION_FAILED.
 	Transcriptions TranscriptionService
-	Passkey        PasskeyService
-	Themes         ThemeService
+	// TranscribeTrials counts the weekly voice-to-text trial of accounts
+	// without Premium; nil leaves non-premium accounts without a trial.
+	TranscribeTrials store.TranscribeTrialStore
+	Passkey          PasskeyService
+	Themes           ThemeService
 	// GeoIP resolves a session IP into the country/region text of
 	// account.getAuthorizations; nil keeps the "Unknown" placeholder.
 	GeoIP geoip.Resolver

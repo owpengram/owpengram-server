@@ -7048,7 +7048,7 @@ func TestStoriesSendStoryUsesDefaultPeriodWhenFlagAbsent(t *testing.T) {
 func TestStoriesCaptionEntitiesRejectMalformedInputsBeforePeerAndMutation(t *testing.T) {
 	ctx := context.Background()
 	userStore := memory.NewUserStore()
-	user, err := userStore.Create(ctx, domain.User{AccessHash: 92081, Phone: "15550092081", FirstName: "Author"})
+	user, err := userStore.Create(ctx, domain.User{AccessHash: 92081, Phone: "15550092081", FirstName: "Author", PremiumUntil: 2_000_000_000})
 	if err != nil {
 		t.Fatalf("create user: %v", err)
 	}

@@ -1879,6 +1879,8 @@ func run(logger *zap.Logger) error {
 		},
 		logger.Named("transcription"),
 	)
+	// Voice-to-text trial of accounts without Premium (premium gating).
+	transcribeTrialStore := postgres.NewTranscribeTrialStore(pool)
 	router := rpc.New(rpc.Config{
 		DC:                       cfg.DC,
 		DefaultCountryCode:       cfg.DefaultCountryCode,
@@ -1920,6 +1922,7 @@ func run(logger *zap.Logger) error {
 		PresenceLastSeenBatchQueue:     cfg.PresenceLastSeenBatchQueue,
 		PresenceLastSeenBatchTimeout:   cfg.PresenceLastSeenBatchTimeout,
 		PresenceLastSeenDrainTimeout:   cfg.PresenceLastSeenDrainTimeout,
+		PremiumGating:                  cfg.PremiumGating,
 	}, rpc.Deps{
 		Auth:                 authService,
 		AuthDeliveryReports:  authDeliveryReportService,
@@ -1936,6 +1939,8 @@ func run(logger *zap.Logger) error {
 			help.WithEmailSignupPhonePrefixes(cfg.EmailSignupPhonePrefixes),
 			help.WithClientFeatures(cfg.NewsEnabled, cfg.WalletEnabled),
 			help.WithPremiumLimits(cfg.PremiumLimits),
+			help.WithPremiumGating(cfg.PremiumGating),
+			help.WithTranscribeTrialProvider(transcriptionapp.NewTrialCooldown(userStore, transcribeTrialStore, cfg.PremiumGating)),
 			help.WithAccountFreezeProvider(adminService),
 			help.WithAccountUsers(userStore),
 		),
@@ -1980,6 +1985,7 @@ func run(logger *zap.Logger) error {
 		AccountRatings:               ratingService,
 		MainTabs:                     postgres.NewPeerMainTabStore(pool),
 		Transcriptions:               transcriptionService,
+		TranscribeTrials:             transcribeTrialStore,
 		Passkey:                      passkeyService,
 		Themes:                       themeService,
 		GeoIP:                        geoIPResolver,

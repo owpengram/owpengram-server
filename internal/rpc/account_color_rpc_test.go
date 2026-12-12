@@ -17,7 +17,7 @@ import (
 func TestAccountUpdateColorPersistsExplicitZeroAndPushesSelfUser(t *testing.T) {
 	ctx := context.Background()
 	userStore := memory.NewUserStore()
-	owner, err := userStore.Create(ctx, domain.User{AccessHash: 11, Phone: "15550003201", FirstName: "Owner"})
+	owner, err := userStore.Create(ctx, domain.User{AccessHash: 11, Phone: "15550003201", FirstName: "Owner", PremiumUntil: 2_000_000_000})
 	if err != nil {
 		t.Fatalf("create owner: %v", err)
 	}
@@ -65,7 +65,7 @@ func TestAccountUpdateColorPersistsExplicitZeroAndPushesSelfUser(t *testing.T) {
 func TestAccountUpdateColorProfileSetAndClear(t *testing.T) {
 	ctx := context.Background()
 	userStore := memory.NewUserStore()
-	owner, err := userStore.Create(ctx, domain.User{AccessHash: 12, Phone: "15550003202", FirstName: "Owner"})
+	owner, err := userStore.Create(ctx, domain.User{AccessHash: 12, Phone: "15550003202", FirstName: "Owner", PremiumUntil: 2_000_000_000})
 	if err != nil {
 		t.Fatalf("create owner: %v", err)
 	}
@@ -157,7 +157,7 @@ func (s *collectibleColorGiftService) GiftByID(_ context.Context, id int64) (dom
 func TestAccountUpdateColorCollectible(t *testing.T) {
 	ctx := context.Background()
 	store := memory.NewUserStore()
-	owner, err := store.Create(ctx, domain.User{AccessHash: 1, Phone: "15550009103", FirstName: "Owner"})
+	owner, err := store.Create(ctx, domain.User{AccessHash: 1, Phone: "15550009103", FirstName: "Owner", PremiumUntil: 2_000_000_000})
 	if err != nil {
 		t.Fatal(err)
 	}

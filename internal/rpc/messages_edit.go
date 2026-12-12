@@ -75,6 +75,12 @@ func (r *Router) onMessagesEditMessage(ctx context.Context, req *tg.MessagesEdit
 			return nil, err
 		}
 	}
+	// Edits (scheduled ones included) re-check custom emoji: a sender whose
+	// Premium lapsed cannot add or keep them by editing.
+	entities, err = r.gateCustomEmojiEntities(ctx, userID, peer, entities)
+	if err != nil {
+		return nil, err
+	}
 	if hasScheduleDate {
 		if media, ok := req.GetMedia(); ok && !editMessageMediaCanDegradeToText(media) {
 			return nil, mediaInvalidErr()

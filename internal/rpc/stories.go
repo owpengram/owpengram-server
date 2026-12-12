@@ -1166,6 +1166,15 @@ func (r *Router) onStoriesCanSendStory(ctx context.Context, peer tg.InputPeerCla
 	if err != nil {
 		return nil, storyErr(err)
 	}
+	if domainPeer.Type == domain.PeerTypeUser && domainPeer.ID == userID {
+		premium, err := r.storyPosterPremium(ctx, userID)
+		if err != nil {
+			return nil, err
+		}
+		if count, err = r.storyPostingRemaining(ctx, userID, domainPeer, premium); err != nil {
+			return nil, err
+		}
+	}
 	return &tg.StoriesCanSendStoryCount{CountRemains: count}, nil
 }
 
@@ -1220,6 +1229,10 @@ func (r *Router) onStoriesSendStory(ctx context.Context, req *tg.StoriesSendStor
 	if r.deps.Stories == nil || userID == 0 {
 		return nil, peerIDInvalidErr()
 	}
+	captionEntities, err := r.gateStorySend(ctx, userID, peer, req, period)
+	if err != nil {
+		return nil, err
+	}
 	now := int(r.clock.Now().Unix())
 	forward, err := r.domainStoryForwardFromSend(ctx, userID, req, now)
 	if err != nil {
@@ -1252,7 +1265,7 @@ func (r *Router) onStoriesSendStory(ctx context.Context, req *tg.StoriesSendStor
 		AllowUserIDs:     visibility.AllowUserIDs,
 		DisallowUserIDs:  visibility.DisallowUserIDs,
 		Caption:          req.Caption,
-		Entities:         domainMessageEntitiesForViewer(userID, req.Entities),
+		Entities:         domainMessageEntitiesForViewer(userID, captionEntities),
 		Media:            media,
 		MediaAreas:       mediaAreas,
 		Forward:          forward,
@@ -1388,6 +1401,9 @@ func (r *Router) onStoriesEditStory(ctx context.Context, req *tg.StoriesEditStor
 	entities := req.Entities
 	if _, ok := req.GetEntities(); !ok {
 		entities = nil
+	}
+	if entities, err = r.gateStoryEdit(ctx, userID, req, entities); err != nil {
+		return nil, err
 	}
 	rules, updatePrivacy := req.GetPrivacyRules()
 	visibility, err := r.storyVisibilityFromInputPrivacyRules(ctx, userID, rules)

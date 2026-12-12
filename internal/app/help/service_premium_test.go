@@ -103,7 +103,7 @@ func TestAppConfigPremiumKeys(t *testing.T) {
 		}
 	}
 	// 未实现功能族的 key 不得下发（诱导客户端进入未实现路径）。
-	for _, forbidden := range []string{"stories_sent_weekly_limit_default", "premium_invoice_slug"} {
+	for _, forbidden := range []string{"premium_invoice_slug"} {
 		if _, ok := decoded[forbidden]; ok {
 			t.Errorf("appConfig 不应包含 %q", forbidden)
 		}

@@ -34,6 +34,10 @@ func (r *Router) registerPhotos(d *tlprofile.Dispatcher) {
 
 }
 
+// Video profile pictures are not a Premium feature on Telegram: every account
+// may upload one. What Premium changes is client-side only (the clients play a
+// Premium user's video avatar in chat lists, decided from user.premium), so no
+// server gate applies here.
 func (r *Router) onPhotosUploadProfilePhoto(ctx context.Context, req *tg.PhotosUploadProfilePhotoRequest) (*tg.PhotosPhoto, error) {
 	if r.deps.Files == nil {
 		return nil, notImplementedErr()

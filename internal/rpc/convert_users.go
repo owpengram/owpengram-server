@@ -180,11 +180,16 @@ func tgUserEmojiStatusValue(value domain.UserEmojiStatus) tg.EmojiStatusClass {
 	return status
 }
 
+// applyTgUserColorFields projects the name and profile colours. Like the
+// emoji status, Premium-only colours of an account whose Premium has lapsed
+// are hidden (stored values are kept, so renewing brings them back): the name
+// keeps a basic colour without its background emoji, the profile colour goes.
 func applyTgUserColorFields(out *tg.User, u domain.User) {
-	if color := tgUserPeerColor(u.Color); color != nil {
+	now := time.Now().Unix()
+	if color := tgUserPeerColor(u.VisiblePeerColor(now)); color != nil {
 		out.SetColor(color)
 	}
-	if color := tgUserPeerColor(u.ProfileColor); color != nil {
+	if color := tgUserPeerColor(u.VisibleProfileColor(now)); color != nil {
 		out.SetProfileColor(color)
 	}
 }

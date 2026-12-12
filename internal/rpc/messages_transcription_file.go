@@ -74,6 +74,12 @@ func (r *Router) onMessagesTranscribeAudioFile(ctx context.Context, req *tg.Mess
 	if !ok {
 		return nil, tgerr400("TRANSCRIPTION_FAILED")
 	}
+	// Each upload is a new document, so every non-premium call spends a
+	// trial use; the check runs before the document is created.
+	trial, err := r.checkTranscribeTrial(ctx, userID, domain.Document{}, false)
+	if err != nil {
+		return nil, err
+	}
 	// Reject an oversized upload before a permanent document is created.
 	size, err := r.deps.Files.UploadedFileSize(ctx, ref)
 	if err != nil || size <= 0 || size > maxTranscriptionFileBytes {
@@ -90,9 +96,16 @@ func (r *Router) onMessagesTranscribeAudioFile(ctx context.Context, req *tg.Mess
 	if err != nil {
 		return nil, transcriptionErr(err)
 	}
-	return &tg.MessagesTranscribedAudio{
+	out := &tg.MessagesTranscribedAudio{
 		Pending:         res.Pending,
 		TranscriptionID: res.TranscriptionID,
 		Text:            res.Text,
-	}, nil
+	}
+	if trial != nil {
+		trial.documentID = document.ID
+	}
+	if err := trial.spend(ctx, r, out); err != nil {
+		return nil, err
+	}
+	return out, nil
 }

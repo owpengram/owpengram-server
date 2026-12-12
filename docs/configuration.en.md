@@ -506,7 +506,7 @@ The following fallback keys are accepted from the **process environment only**. 
 
 ### 7.1 Voice transcription (speech-to-text)
 
-`messages.transcribeAudio` (voice notes and round videos) and `messages.transcribeAudioFile` run on a self-hosted [whisper.cpp](https://github.com/ggml-org/whisper.cpp) `whisper-server`; `deploy/whisper/` builds, downloads a pinned model for, and runs one on `127.0.0.1:8178` under pm2. Results are cached per document, so a repeated tap or another viewer of the same message never re-runs ASR. No Premium check is made by the server.
+`messages.transcribeAudio` (voice notes and round videos) and `messages.transcribeAudioFile` run on a self-hosted [whisper.cpp](https://github.com/ggml-org/whisper.cpp) `whisper-server`; `deploy/whisper/` builds, downloads a pinned model for, and runs one on `127.0.0.1:8178` under pm2. Results are cached per document, so a repeated tap or another viewer of the same message never re-runs ASR. Premium accounts transcribe without limit; other accounts get the weekly trial described in [10.1](#101-premium-only-features-server-enforced).
 
 | Setting | Type / code default | Description and constraints |
 |---|---|---|
@@ -602,6 +602,34 @@ path. `TELESRV_PUBLIC_BASE_URL` must resolve to that proxy for moderation freeze
 | `TELESRV_STARS_MONTHLY_CLAIM_INTERVAL` | duration / `720h` | Cooldown between successful `/claim` uses, counted from the previous claim. |
 | `TELESRV_PREMIUM_SWEEP_INTERVAL` | duration / `1m` | Expired-premium cleanup/push interval. Read paths derive expiry independently. |
 | `TELESRV_PREMIUM_SWEEP_BATCH` | int / `500` | Maximum expired premium rows processed per sweep. |
+
+### 10.1 Premium-only features (server-enforced)
+
+Features Telegram reserves for Premium are enforced by the server with Telegram's rules and error strings, so the official clients show their usual Premium offer. Expiry is graceful: nothing stored is rewritten when Premium lapses; only new actions are checked, and Premium-only appearance is projected as the default. Bots are never Premium; the built-in system accounts are exempt.
+
+- **Custom emoji in messages**: `messageEntityCustomEmoji` from a sender without Premium is dropped (the message is sent with the plain fallback emoji, not rejected) on send, media/album captions, scheduled messages, edits, quick reply templates and the Bot API. Allowed without Premium: Saved Messages, emoji whose document is marked `free`, and emoji from the supergroup's own emoji pack.
+- **Name/profile colours** (`account.updateColor`): without Premium only one of the seven basic name colours (ids 0–6) without background emoji, or a reset; anything else returns `PREMIUM_ACCOUNT_REQUIRED`. After expiry the stored colours stay but are shown as the default (basic name colour kept, its background emoji and the profile colour hidden).
+- **Message effects**: effects whose catalog entry is `premium_required` return `PREMIUM_ACCOUNT_REQUIRED` for senders without Premium (Bot API bots may use every effect).
+- **Stories**: the limits below on the user's own stories (`STORIES_TOO_MUCH`, `STORY_SEND_FLOOD_WEEKLY_<unix time>`, `STORY_SEND_FLOOD_MONTHLY_<unix time>`, also answered by `stories.canSendStory`), caption length (`MEDIA_CAPTION_TOO_LONG`), reaction areas, and `PREMIUM_ACCOUNT_REQUIRED` for 6h/12h/48h lifetimes (24h is free). Links and formatting in a non-premium caption are dropped (`stories_entities` = `premium`).
+- **Voice-to-text**: Premium is unlimited; other accounts get a weekly trial (rolling 7 days, a message already counted is free to ask again). Answers carry `trial_remains_num` / `trial_remains_until_date`; an exhausted trial returns `FLOOD_WAIT_<seconds>` (what Telegram Android/iOS read as the trial cooldown) and the app config carries the account's `transcribe_audio_trial_cooldown_until`; a longer message than the trial maximum returns `MSG_VOICE_TOO_LONG`; bots get `PREMIUM_ACCOUNT_REQUIRED`.
+- Video profile pictures need no gate: Telegram lets everybody set one; clients animate a Premium user's video avatar in chat lists based on `user.premium`.
+
+Every limit is also advertised in `help.getAppConfig` under Telegram's key (named in brackets). Premium values must be `>=` the default ones.
+
+| Setting | Type / code default | Description and constraints |
+|---|---|---|
+| `TELESRV_STORIES_ACTIVE_LIMIT_DEFAULT` | int / `3` | Active stories without Premium (`story_expiring_limit_default`, also `stories_all_active_limit_default`). |
+| `TELESRV_STORIES_ACTIVE_LIMIT_PREMIUM` | int / `100` | Same with Premium (`story_expiring_limit_premium`). |
+| `TELESRV_STORIES_WEEKLY_LIMIT_DEFAULT` | int / `7` | Stories posted per rolling 7 days without Premium (`stories_sent_weekly_limit_default`). Deleted stories still count. |
+| `TELESRV_STORIES_WEEKLY_LIMIT_PREMIUM` | int / `700` | Same with Premium (`stories_sent_weekly_limit_premium`). |
+| `TELESRV_STORIES_MONTHLY_LIMIT_DEFAULT` | int / `30` | Stories posted per rolling 30 days without Premium (`stories_sent_monthly_limit_default`). |
+| `TELESRV_STORIES_MONTHLY_LIMIT_PREMIUM` | int / `3000` | Same with Premium (`stories_sent_monthly_limit_premium`). |
+| `TELESRV_STORY_CAPTION_LIMIT_DEFAULT` | int / `200` | Story caption characters without Premium (`story_caption_length_limit_default`). |
+| `TELESRV_STORY_CAPTION_LIMIT_PREMIUM` | int / `2048` | Same with Premium (`story_caption_length_limit_premium`); at most `4096`. |
+| `TELESRV_STORY_SUGGESTED_REACTIONS_LIMIT_DEFAULT` | int / `1` | Reaction areas on one story without Premium (`stories_suggested_reactions_limit_default`); more, up to the Premium limit, returns `PREMIUM_ACCOUNT_REQUIRED`, beyond it `LIMIT_INVALID`. |
+| `TELESRV_STORY_SUGGESTED_REACTIONS_LIMIT_PREMIUM` | int / `5` | Same with Premium (`stories_suggested_reactions_limit_premium`). |
+| `TELESRV_TRANSCRIBE_TRIAL_WEEKLY` | int / `2` | Voice/round messages an account without Premium may transcribe per rolling week (`transcribe_audio_trial_weekly_number`). `0` turns the trial off (Premium only). `0`–`1000`. |
+| `TELESRV_TRANSCRIBE_TRIAL_DURATION_MAX` | int seconds / `300` | Longest message a trial transcription accepts (`transcribe_audio_trial_duration_max`). `1`–`86400`. |
 
 ### Composite account rating and collectible usernames
 

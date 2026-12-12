@@ -126,6 +126,9 @@ type Config struct {
 	PresenceLastSeenBatchQueue   int
 	PresenceLastSeenBatchTimeout time.Duration
 	PresenceLastSeenDrainTimeout time.Duration
+	// PremiumGating holds the free/premium limits for stories and the voice
+	// transcription trial; the zero value means Telegram's values.
+	PremiumGating domain.PremiumGatingLimits
 }
 
 // Router 把解密后的 RPC 请求按 semantic method 路由到 typed handler（tlprofile.Dispatcher）。

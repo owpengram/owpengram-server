@@ -119,6 +119,11 @@ func (r *Router) botAPIEditSentMessage(ctx context.Context, botID, chatID int64,
 			return domain.Message{}, errors.New("MESSAGE_HAS_NO_CAPTION")
 		}
 		entities = r.augmentBotAPIAutoEntities(caption, entities)
+		gated, err := r.gateCustomEmojiDomainEntities(ctx, botID, peer, entities)
+		if err != nil {
+			return domain.Message{}, err
+		}
+		entities = gated
 	}
 	editDate := int(r.clock.Now().Unix())
 	if peer.Type == domain.PeerTypeChannel {

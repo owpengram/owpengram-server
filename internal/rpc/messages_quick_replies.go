@@ -202,12 +202,18 @@ func (r *Router) onMessagesSendQuickReplyMessages(ctx context.Context, req *tg.M
 	res := domain.ForwardPrivateMessagesResult{OwnerUserID: userID}
 	now := int(r.clock.Now().Unix())
 	for i, template := range list.Messages {
+		// Stored templates keep their entities; sending one re-checks them, so
+		// custom emoji saved under Premium are dropped once it has lapsed.
+		templateEntities, err := r.gateCustomEmojiDomainEntities(ctx, userID, peer, append([]domain.MessageEntity(nil), template.Entities...))
+		if err != nil {
+			return nil, err
+		}
 		sent, err := r.deps.Messages.SendPrivateText(ctx, userID, domain.SendPrivateTextRequest{
 			SenderUserID:     userID,
 			RecipientUserID:  peer.ID,
 			RandomID:         randomIDs[i],
 			Message:          template.Message,
-			Entities:         append([]domain.MessageEntity(nil), template.Entities...),
+			Entities:         templateEntities,
 			Date:             now,
 			OriginAuthKeyID:  rawAuthKeyIDForOrigin(ctx),
 			OriginSessionID:  sessionID,
@@ -267,12 +273,19 @@ func (r *Router) onMessagesSaveQuickReplyText(ctx context.Context, req *tg.Messa
 	if !ok {
 		return nil, premiumAccountRequiredErr()
 	}
+	// A template is written to Saved Messages but sent to other chats, so the
+	// Saved Messages custom emoji exception does not apply: gate it as a send
+	// to an ordinary chat (the empty peer).
+	templateEntities, err := r.gateCustomEmojiEntities(ctx, userID, domain.Peer{}, r.augmentAutoEntities(req.Message, req.Entities))
+	if err != nil {
+		return nil, err
+	}
 	mutation, err := svc.SaveQuickReplyText(ctx, userID, shortcut, domain.QuickReplyMessage{
 		RandomID: req.RandomID,
 		Date:     int(r.clock.Now().Unix()),
 		Message:  req.Message,
 		// 快速回复模板与普通发送一致补服务端自动实体（url/@mention/#hashtag/bot command）。
-		Entities: domainMessageEntitiesForViewer(userID, r.augmentAutoEntities(req.Message, req.Entities)),
+		Entities: domainMessageEntitiesForViewer(userID, templateEntities),
 	})
 	if err != nil {
 		return nil, businessAutomationErr(err)

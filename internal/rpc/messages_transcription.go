@@ -14,8 +14,8 @@ import (
 // ASR task, waits briefly (TELESRV_ASR_SYNC_WAIT) so a short message is answered with its text at
 // once, and otherwise answers pending=true and pushes updateTranscribedAudio via
 // PushTranscribedAudioUpdate on completion (the official flow: the client waits for the update).
-// No Premium check: the server grants transcription to every account; the clients' own Premium
-// gating is satisfied by the server's default Premium grant.
+// Premium accounts transcribe without limit; everybody else spends the weekly trial
+// (premium_gating_transcription.go).
 func (r *Router) onMessagesTranscribeAudio(
 	ctx context.Context,
 	req *tg.MessagesTranscribeAudioRequest,
@@ -35,15 +35,23 @@ func (r *Router) onMessagesTranscribeAudio(
 	if !ok {
 		return nil, tgerr400("TRANSCRIPTION_FAILED")
 	}
+	trial, err := r.checkTranscribeTrial(ctx, userID, document, true)
+	if err != nil {
+		return nil, err
+	}
 	res, err := r.deps.Transcriptions.Transcribe(ctx, userID, peer, req.MsgID, document)
 	if err != nil {
 		return nil, transcriptionErr(err)
 	}
-	return &tg.MessagesTranscribedAudio{
+	out := &tg.MessagesTranscribedAudio{
 		Pending:         res.Pending,
 		TranscriptionID: res.TranscriptionID,
 		Text:            res.Text,
-	}, nil
+	}
+	if err := trial.spend(ctx, r, out); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 // voiceMessageDocument loads the voice document at (peer, msgID) from the viewer's perspective,
