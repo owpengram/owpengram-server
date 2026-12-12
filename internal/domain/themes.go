@@ -70,6 +70,12 @@ func (s WallpaperSettings) Empty() bool {
 
 // Wallpaper 是频道/私聊当前 wallpaper 的 domain-only 描述。NoFile=true 对应
 // wallPaperNoFile；否则 ID+AccessHash/Slug 引用 catalog/document wallpaper。
+//
+// Document is set only for a user-uploaded wallpaper (account.uploadWallPaper):
+// a snapshot of its immutable image document, so every place that keeps a
+// wallpaper (service messages, private chat sides, channels) can project the
+// full wallPaper without another lookup. Catalog wallpapers leave it nil and
+// are resolved from the seed catalog by ID+AccessHash/Slug.
 type Wallpaper struct {
 	ID         int64             `json:"id,omitempty"`
 	AccessHash int64             `json:"access_hash,omitempty"`
@@ -79,6 +85,7 @@ type Wallpaper struct {
 	Pattern    bool              `json:"pattern,omitempty"`
 	Dark       bool              `json:"dark,omitempty"`
 	Settings   WallpaperSettings `json:"settings,omitempty"`
+	Document   *Document         `json:"document,omitempty"`
 }
 
 // CloneWallpaperPtr returns a detached wallpaper pointer.
@@ -87,15 +94,48 @@ func CloneWallpaperPtr(in *Wallpaper) *Wallpaper {
 		return nil
 	}
 	out := *in
+	if in.Document != nil {
+		doc := CloneDocument(*in.Document)
+		out.Document = &doc
+	}
 	return &out
 }
 
-// WallpaperEqual compares optional wallpapers by value.
+// WallpaperEqual compares optional wallpapers by value. Documents are
+// immutable, so their identity (id, access_hash) stands for their content.
 func WallpaperEqual(a, b *Wallpaper) bool {
 	if a == nil || b == nil {
 		return a == nil && b == nil
 	}
-	return *a == *b
+	left, right := *a, *b
+	leftDoc, rightDoc := left.Document, right.Document
+	left.Document, right.Document = nil, nil
+	if left != right {
+		return false
+	}
+	if leftDoc == nil || rightDoc == nil {
+		return leftDoc == nil && rightDoc == nil
+	}
+	return leftDoc.ID == rightDoc.ID && leftDoc.AccessHash == rightDoc.AccessHash
+}
+
+// CloneDocument returns a copy of doc that shares no slices with it.
+func CloneDocument(doc Document) Document {
+	out := doc
+	out.FileReference = append([]byte(nil), doc.FileReference...)
+	if doc.Attributes != nil {
+		out.Attributes = append([]DocumentAttribute(nil), doc.Attributes...)
+	}
+	if doc.Thumbs != nil {
+		out.Thumbs = make([]PhotoSize, len(doc.Thumbs))
+		for i, thumb := range doc.Thumbs {
+			thumb.Bytes = append([]byte(nil), thumb.Bytes...)
+			thumb.Sizes = append([]int(nil), thumb.Sizes...)
+			thumb.BackgroundColors = append([]int(nil), thumb.BackgroundColors...)
+			out.Thumbs[i] = thumb
+		}
+	}
+	return out
 }
 
 // ThemeSettingsSpec 是一个 base theme 下的配色(对应 themeSettings/inputThemeSettings)。

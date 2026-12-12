@@ -518,6 +518,7 @@ func purgeDeletedBotPrivateState(ctx context.Context, tx pgx.Tx, userID int64, n
 		`DELETE FROM theme_user_installs WHERE user_id = $1`,
 		`DELETE FROM peer_translation_settings WHERE user_id = $1`,
 		`DELETE FROM private_chat_wallpapers WHERE user_id = $1 OR peer_user_id = $1`,
+		`DELETE FROM user_wallpaper_saves WHERE user_id = $1`,
 		`DELETE FROM ai_compose_tone_saves WHERE user_id = $1`,
 		`DELETE FROM ai_compose_tones WHERE owner_user_id = $1`,
 		`DELETE FROM business_automation_deliveries WHERE owner_user_id = $1 OR peer_user_id = $1`,

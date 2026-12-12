@@ -267,10 +267,6 @@
   status: planned
   priority: P2
   note: Custom notification sounds.
-- match: account.uploadWallPaper
-  status: planned
-  priority: P2
-  note: Custom chat wallpaper from a photo.
 - match: phone.inviteToGroupCall
   status: planned
   priority: P2
