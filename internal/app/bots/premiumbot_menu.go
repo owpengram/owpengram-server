@@ -210,38 +210,32 @@ func (s *Service) premiumMainMenu(ctx context.Context, userID int64) botReply {
 	acc := s.premiumAccount(ctx, userID)
 	stars := branding.StarsName()
 
+	// Kept deliberately short: the menu must fit a phone screen without
+	// scrolling, and button labels must not get truncated.
 	var t premiumText
-	t.plain("⭐ ")
-	t.bold(branding.PremiumName())
-	t.plain(" unlocks extra features for your account on this server.\n")
-	t.plain("💰 ")
-	t.bold(stars)
-	t.plain(" are the in-app currency: pay for Premium, send gifts and more.\n\n")
 	switch {
 	case !acc.activeUntil.IsZero():
-		t.plain("Premium: active until ")
+		t.plain("⭐ Premium until ")
 		t.bold(acc.activeUntil.Format("2006-01-02"))
-		t.plain(" (UTC)\n")
 	case acc.known:
-		t.plain("Premium: not active\n")
+		t.plain("⭐ Premium: not active")
+	default:
+		t.plain("⭐ ")
+		t.bold(branding.PremiumName())
 	}
 	if acc.hasBalance {
-		t.plain("Balance: ")
+		t.plain("\n💰 ")
 		t.bold(strconv.FormatInt(acc.balance, 10))
-		t.plain(" " + stars + "\n")
+		t.plain(" " + stars)
 	}
-	t.plain("\nChoose an option below 👇")
 
 	status := "⭐ Get Premium"
 	if !acc.activeUntil.IsZero() {
-		status = "⭐ Premium · active until " + acc.activeUntil.Format("2006-01-02")
+		status = "⭐ Premium until " + acc.activeUntil.Format("2006-01-02")
 	}
-	if acc.hasBalance {
-		status += fmt.Sprintf(" · 💰 %d %s", acc.balance, premiumStarsShort())
-	}
-	starsButton := "⭐ " + premiumStarsShort() + " balance"
+	starsButton := "⭐ " + premiumStarsShort()
 	if s.premiumClaimEnabled() {
-		starsButton = "⭐ Claim free " + premiumStarsShort()
+		starsButton = "⭐ Free " + premiumStarsShort()
 	}
 	rows := [][]domain.MarkupButton{
 		{premiumCallbackButton(status, premiumCBStatus)},

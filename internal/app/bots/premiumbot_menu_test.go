@@ -238,7 +238,7 @@ func TestPremiumBotMainMenuRender(t *testing.T) {
 	}
 	menu := f.send(t, "/start")
 	assertPremiumKeyboard(t, menu)
-	for _, want := range []string{"Premium", "Stars", "active until 2027-01-21", "Balance: 250"} {
+	for _, want := range []string{"Premium until", "2027-01-21", "250", "Stars"} {
 		if !strings.Contains(menu.Body, want) {
 			t.Fatalf("header %q lacks %q", menu.Body, want)
 		}
@@ -256,11 +256,11 @@ func TestPremiumBotMainMenuRender(t *testing.T) {
 			t.Fatalf("row %d = %q, want %d buttons", i, rows[i], n)
 		}
 	}
-	if rows[0][0] != "⭐ Premium · active until 2027-01-21 · 💰 250 Stars" {
+	if rows[0][0] != "⭐ Premium until 2027-01-21" {
 		t.Fatalf("status row = %q", rows[0][0])
 	}
 	if rows[1][0] != "💎 Buy Premium" || rows[1][1] != "🎁 Gift Premium" ||
-		rows[2][0] != "⭐ Claim free Stars" || rows[2][1] != "📜 History" || rows[3][0] != "ℹ️ About" {
+		rows[2][0] != "⭐ Free Stars" || rows[2][1] != "📜 History" || rows[3][0] != "ℹ️ About" {
 		t.Fatalf("rows = %q", rows)
 	}
 	if _, ok := premiumFindButton(menu, "Open app"); ok {
@@ -276,7 +276,7 @@ func TestPremiumBotMainMenuWithoutPremiumAndWithMiniApp(t *testing.T) {
 	menu := f.send(t, "hello there")
 	assertPremiumKeyboard(t, menu)
 	rows := menu.ReplyMarkup.Inline
-	if got := rows[0][0].Text; got != "⭐ Get Premium · 💰 250 Stars" {
+	if got := rows[0][0].Text; got != "⭐ Get Premium" {
 		t.Fatalf("status row = %q", got)
 	}
 	last := rows[len(rows)-1]
@@ -291,10 +291,10 @@ func TestPremiumBotMainMenuWithoutPremiumAndWithMiniApp(t *testing.T) {
 func TestPremiumBotMenuWithoutClaimShowsBalanceButton(t *testing.T) {
 	f := newPremiumBotFixture(t, WithStarsMonthlyClaim(0, 0))
 	menu := f.send(t, "/menu")
-	if _, ok := premiumFindButton(menu, "⭐ Stars balance"); !ok {
+	if _, ok := premiumFindButton(menu, "⭐ Stars"); !ok {
 		t.Fatalf("rows = %q", rowTexts(menu))
 	}
-	_, page := f.press(t, menu, "Stars balance")
+	_, page := f.press(t, menu, "⭐ Stars")
 	if _, ok := premiumFindButton(page, "Claim"); ok {
 		t.Fatalf("claim offered while disabled: %q", rowTexts(page))
 	}
@@ -312,7 +312,7 @@ func TestPremiumBotMenuNavigatesInPlace(t *testing.T) {
 		{"Get Premium", "Premium status"},
 		{"Buy Premium", "Choose a plan"},
 		{"Gift Premium", "To gift"},
-		{"Claim free Stars", "Your balance: 250"},
+		{"Free Stars", "Your balance: 250"},
 		{"History", "no Premium purchases yet"},
 		{"About", "/premium - buy Premium"},
 	}
@@ -384,7 +384,7 @@ func TestPremiumBotBuyPlanSendsInvoice(t *testing.T) {
 func TestPremiumBotClaimButton(t *testing.T) {
 	f := newPremiumBotFixture(t)
 	menu := f.send(t, "/menu")
-	_, stars := f.press(t, menu, "Claim free Stars")
+	_, stars := f.press(t, menu, "Free Stars")
 	if !strings.Contains(stars.Body, "100 free Stars") || !strings.Contains(stars.Body, "once a month") {
 		t.Fatalf("stars page = %q", stars.Body)
 	}
@@ -406,7 +406,7 @@ func TestPremiumBotClaimWithheldKeepsAntiAbuseWording(t *testing.T) {
 	f := newPremiumBotFixture(t)
 	f.stars.withheld = true
 	menu := f.send(t, "/menu")
-	_, stars := f.press(t, menu, "Claim free Stars")
+	_, stars := f.press(t, menu, "Free Stars")
 	_, page := f.press(t, stars, "Claim 100 Stars")
 	if !strings.Contains(page.Body, "claim is not available for this account right now") {
 		t.Fatalf("page = %q", page.Body)
@@ -428,7 +428,7 @@ func TestPremiumBotStaleAndNoopCallbacks(t *testing.T) {
 	if answer.Message != premiumStaleButtonText {
 		t.Fatalf("stale answer = %+v", answer)
 	}
-	if got := f.reload(t, page); !strings.Contains(got.Body, "Choose an option") {
+	if got := f.reload(t, page); !strings.Contains(got.Body, "⭐ Premium") {
 		t.Fatalf("stale tap should refresh to the main menu, got %q", got.Body)
 	}
 	if answer := f.pressData(t, page, premiumCBNoop); answer != (domain.BotCallbackAnswer{}) {
@@ -459,7 +459,7 @@ func TestPremiumBotCallbackOnNonMenuMessagePostsNewMessage(t *testing.T) {
 	// An invoice (media) message is never rewritten into a text page.
 	f.pressData(t, inv, premiumCBMain)
 	msgs := f.botMessages(t)
-	if len(msgs) != 3 || msgs[1].Media == nil || !strings.Contains(msgs[2].Body, "Choose an option") {
+	if len(msgs) != 3 || msgs[1].Media == nil || !strings.Contains(msgs[2].Body, "⭐ Premium") {
 		t.Fatalf("messages = %d", len(msgs))
 	}
 }
@@ -475,8 +475,8 @@ func TestPremiumBotSlashCommandsStillWork(t *testing.T) {
 		{"/gift", "To gift"},
 		{"/help", "/claim - claim"},
 		{"/claim", "You claimed 100"},
-		{"/menu", "Choose an option"},
-		{"/whatever", "Choose an option"},
+		{"/menu", "⭐ Premium"},
+		{"/whatever", "⭐ Premium"},
 		{"/start settings", "Choose a plan"},
 	}
 	for _, c := range cases {
