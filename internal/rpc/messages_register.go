@@ -904,6 +904,9 @@ func (r *Router) registerMessages(d *tlprofile.Dispatcher) {
 	registerRPC[*tg.MessagesSendReactionRequest](d, tlprofile.SemanticMethodMessagesSendReaction, func(ctx context.Context, layerRequest *tg.MessagesSendReactionRequest) (any, error) {
 		return r.onMessagesSendReaction(ctx, layerRequest)
 	})
+	registerRPC[*tg.MessagesComposeRichMessageWithAIRequest](d, tlprofile.SemanticMethodMessagesComposeRichMessageWithAI, func(ctx context.Context, layerRequest *tg.MessagesComposeRichMessageWithAIRequest) (any, error) {
+		return r.onMessagesComposeRichMessageWithAI(ctx, layerRequest)
+	})
 	registerRPC[*tg.MessagesComposeMessageWithAIRequest](d, tlprofile.SemanticMethodMessagesComposeMessageWithAI, func(ctx context.Context, layerRequest *tg.MessagesComposeMessageWithAIRequest) (any, error) {
 		return r.onMessagesComposeMessageWithAI(ctx, layerRequest)
 	})

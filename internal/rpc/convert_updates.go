@@ -401,6 +401,10 @@ func tgOtherUpdateFromEvent(event domain.UpdateEvent) tg.UpdateClass {
 			if event.Date > 0 {
 				empty.SetDate(event.Date)
 			}
+			// A cleared draft keeps the chat's AI style (enrichDraftMessageEvent).
+			if event.Draft != nil && event.Draft.AIStyle != nil {
+				empty.SetAiStyle(tgAIComposeStyle(*event.Draft.AIStyle))
+			}
 			draft = empty
 		}
 		update := &tg.UpdateDraftMessage{Peer: peer, Draft: draft}

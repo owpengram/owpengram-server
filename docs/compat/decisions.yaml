@@ -354,9 +354,7 @@
   priority: P3
   note: Needs the translation backend.
 - match: messages.composeRichMessageWithAI
-  status: planned
-  priority: P3
-  note: Needs an AI backend.
+  note: Rewrites/translates the text blocks of a rich message keeping formatting, or writes one from a prompt (Premium; needs an AI provider, e.g. deploy/llm).
 - match: users.suggestBirthday
   status: planned
   priority: P3
@@ -442,9 +440,7 @@
   priority: P2
   note: Invite users to a bot (NOT_IMPLEMENTED in gramsrv too).
 - match: aicompose.setChatStyle
-  status: planned
-  priority: P3
-  note: AI writing style per chat; needs an AI backend.
+  note: AI writing style per chat (Premium), synced to other sessions through the chat's draft (ai_style).
 - match: payments.getResaleStarGiftsMerged
   status: planned
   priority: P2

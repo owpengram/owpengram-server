@@ -189,7 +189,12 @@ func tgDialog(d domain.Dialog) *tg.Dialog {
 func tgDialogDraft(d domain.DialogDraft) tg.DraftMessageClass {
 	if d.Empty() {
 		out := &tg.DraftMessageEmpty{}
-		out.SetDate(d.Date)
+		if d.Date > 0 || d.AIStyle == nil {
+			out.SetDate(d.Date)
+		}
+		if d.AIStyle != nil {
+			out.SetAiStyle(tgAIComposeStyle(*d.AIStyle))
+		}
 		return out
 	}
 	out := &tg.DraftMessage{
@@ -207,6 +212,9 @@ func tgDialogDraft(d domain.DialogDraft) tg.DraftMessageClass {
 	}
 	if suggested, ok := tgSuggestedPost(d.SuggestedPost); ok {
 		out.SetSuggestedPost(suggested)
+	}
+	if d.AIStyle != nil {
+		out.SetAiStyle(tgAIComposeStyle(*d.AIStyle))
 	}
 	return out
 }

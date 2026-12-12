@@ -2,6 +2,7 @@ package bots
 
 import (
 	"context"
+	"errors"
 	"sort"
 	"strings"
 	"time"
@@ -33,6 +34,7 @@ func chatBotInstruction() string {
 
 const (
 	chatBotUnavailableText = "AI chat is not available right now. Please try again later."
+	chatBotPremiumText     = "AI chat is a Premium feature. Subscribe to Premium to talk to me."
 	chatBotTextOnlyText    = "Send me a text message and I will reply."
 	chatBotResetText       = "Done. I cleared the local AI context for this chat."
 	chatBotUnknownCommand  = "Unknown command. Send /help for available commands."
@@ -89,6 +91,10 @@ func (s *Service) respondAsChatBot(userID int64, msg domain.Message) {
 		streamer.emit(ctx, out.Text, false)
 		return nil
 	})
+	if errors.Is(err, domain.ErrAIComposePremiumRequired) {
+		s.finishChatBotReply(ctx, userID, &streamer, chatBotPremiumText)
+		return
+	}
 	if err != nil {
 		s.log.Warn("chatbot: ai generation failed", zap.Int64("user_id", userID), zap.Error(err))
 		s.finishChatBotReply(ctx, userID, &streamer, chatBotUnavailableText)

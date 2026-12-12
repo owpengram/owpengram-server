@@ -167,12 +167,27 @@ func newBusinessAutomationOptions(cfg config.Config, online messageapp.BusinessA
 	return opts
 }
 
-func newAIComposeOptions(cfg config.Config, limiter aiapp.RateLimiter, premium aiapp.PremiumChecker, logger *zap.Logger) []aiapp.Option {
+// newAIProviderLimiters builds one concurrency limiter per configured
+// provider. AI compose and translation create separate provider instances
+// for the same model server; sharing the limiter makes
+// TELESRV_AI_<NAME>_MAX_CONCURRENCY bound the server as a whole.
+func newAIProviderLimiters(cfg config.Config) map[string]*aiapp.ConcurrencyLimiter {
+	out := make(map[string]*aiapp.ConcurrencyLimiter, len(cfg.AIProviders))
+	for _, pc := range cfg.AIProviders {
+		if l := aiapp.NewConcurrencyLimiter(pc.MaxConcurrency, pc.MaxQueue); l != nil {
+			out[pc.Name] = l
+		}
+	}
+	return out
+}
+
+func newAIComposeOptions(cfg config.Config, limiter aiapp.RateLimiter, premium aiapp.PremiumChecker, providerLimiters map[string]*aiapp.ConcurrencyLimiter, logger *zap.Logger) []aiapp.Option {
 	opts := []aiapp.Option{
 		aiapp.WithEnabled(cfg.AIEnabled),
 		aiapp.WithTimeout(cfg.AITimeout),
 		aiapp.WithRateLimiter(limiter, cfg.AIRateLimit, cfg.AIRateWindow),
 		aiapp.WithPremiumChecker(premium),
+		aiapp.WithPremiumOnly(cfg.AIPremiumOnly),
 		aiapp.WithLogger(logger.Named("app").Named("ai")),
 		aiapp.WithPrivacyLogContent(cfg.AIPrivacyLogContent),
 	}
@@ -189,6 +204,7 @@ func newAIComposeOptions(cfg config.Config, limiter aiapp.RateLimiter, premium a
 			Temperature:     pc.Temperature,
 			OmitTemperature: pc.OmitTemperature,
 			Thinking:        pc.Thinking,
+			Limiter:         providerLimiters[pc.Name],
 		})
 		if err != nil {
 			logger.Warn("AI compose provider skipped", zap.String("provider", pc.Name), zap.String("kind", pc.Kind), zap.Error(err))
@@ -203,7 +219,7 @@ func newAIComposeOptions(cfg config.Config, limiter aiapp.RateLimiter, premium a
 	return opts
 }
 
-func newTranslationOptions(cfg config.Config, limiter translationapp.RateLimiter, logger *zap.Logger) []translationapp.Option {
+func newTranslationOptions(cfg config.Config, limiter translationapp.RateLimiter, providerLimiters map[string]*aiapp.ConcurrencyLimiter, logger *zap.Logger) []translationapp.Option {
 	opts := []translationapp.Option{
 		translationapp.WithEnabled(cfg.TranslationEnabled),
 		translationapp.WithTimeout(cfg.TranslationTimeout),
@@ -228,6 +244,7 @@ func newTranslationOptions(cfg config.Config, limiter translationapp.RateLimiter
 			APIKey: pc.APIKey, Model: pc.Model, Timeout: cfg.TranslationTimeout,
 			MaxOutputTokens: max(pc.MaxOutputTokens, 8192), Temperature: pc.Temperature,
 			OmitTemperature: pc.OmitTemperature, Thinking: pc.Thinking,
+			Limiter: providerLimiters[pc.Name],
 		})
 		if err != nil {
 			logger.Warn("translation provider skipped", zap.String("provider", pc.Name), zap.Error(err))
@@ -242,6 +259,34 @@ func newTranslationOptions(cfg config.Config, limiter translationapp.RateLimiter
 		logger.Warn("translation is enabled but has no remote provider; messages.translateText will return TRANSLATIONS_DISABLED")
 	}
 	return opts
+}
+
+// translationAvailable reports whether messages.translateText has a
+// provider, i.e. whether clients should show their translate buttons.
+func translationAvailable(cfg config.Config) bool {
+	if !cfg.TranslationEnabled {
+		return false
+	}
+	selected := make(map[string]struct{}, len(cfg.TranslationProviders))
+	for _, name := range cfg.TranslationProviders {
+		selected[strings.ToLower(strings.TrimSpace(name))] = struct{}{}
+	}
+	for _, pc := range cfg.AIProviders {
+		if aiapp.ProviderKind(pc.Kind) == aiapp.ProviderKindLocal {
+			continue
+		}
+		if len(selected) > 0 {
+			if _, ok := selected[strings.ToLower(pc.Name)]; !ok {
+				continue
+			}
+		}
+		if _, err := aiapp.NewProviderFromConfig(aiapp.ProviderConfig{
+			Name: pc.Name, Kind: aiapp.ProviderKind(pc.Kind), BaseURL: pc.BaseURL, APIKey: pc.APIKey, Model: pc.Model,
+		}); err == nil {
+			return true
+		}
+	}
+	return false
 }
 
 // startDebugServer 在 addr 上挂起 net/http/pprof 调试端点（addr 为空则关闭）。
@@ -1607,7 +1652,8 @@ func run(logger *zap.Logger) error {
 	// tier (TELESRV_UPLOAD_MAX_FILE_BYTES_*) needs the Premium check.
 	filesService.SetPremiumChecker(usersService.PremiumActive)
 	privacyService.ConfigureReadModels(usersService, channelStore)
-	aiComposeService := aiapp.NewService(aiComposeStore, newAIComposeOptions(cfg, rateLimiter, usersService.PremiumActive, logger)...)
+	aiProviderLimiters := newAIProviderLimiters(cfg)
+	aiComposeService := aiapp.NewService(aiComposeStore, newAIComposeOptions(cfg, rateLimiter, usersService.PremiumActive, aiProviderLimiters, logger)...)
 	botsService.SetAIChatGenerator(aiComposeService)
 	dialogsService := dialogs.NewService(dialogStore, channelStore).Configure(
 		dialogs.WithContactStore(contactStore),
@@ -1738,7 +1784,7 @@ func run(logger *zap.Logger) error {
 		messagesService,
 		channelsService,
 		dialogStore,
-		newTranslationOptions(cfg, rateLimiter, logger)...,
+		newTranslationOptions(cfg, rateLimiter, aiProviderLimiters, logger)...,
 	)
 	// Session geolocation: country/region in account.getAuthorizations and
 	// {{location}} in login notices. Without endpoints the resolver is nil and
@@ -1952,6 +1998,7 @@ func run(logger *zap.Logger) error {
 			help.WithPremiumGating(cfg.PremiumGating),
 			help.WithTranscribeTrialProvider(transcriptionapp.NewTrialCooldown(userStore, transcribeTrialStore, cfg.PremiumGating)),
 			help.WithPremiumPromoHide(cfg.PremiumPromoHide),
+			help.WithTranslations(translationAvailable(cfg)),
 			help.WithAccountFreezeProvider(adminService),
 			help.WithAccountUsers(userStore),
 		),
@@ -1962,6 +2009,7 @@ func run(logger *zap.Logger) error {
 		AccountFreezeNotifications:   adminService,
 		AccountDeletionNotifications: accountLifecycleStore,
 		AICompose:                    aiComposeService,
+		TranslationChatPremiumOnly:   cfg.TranslationChatPremiumOnly,
 		Ephemeral:                    ephemeralService,
 		EphemeralPush:                ephemeralStore,
 		WelcomeMessages:              welcomeMessageService,

@@ -19,3 +19,13 @@ type AIComposeStore interface {
 	UnsaveAIComposeTone(ctx context.Context, userID, toneID int64) error
 	SavedAIComposeToneCount(ctx context.Context, userID int64) (int, error)
 }
+
+// AIComposeChatStyleStore persists per-chat AI writing styles
+// (aicompose.setChatStyle). It is a separate capability so test doubles of
+// AIComposeStore need not implement it; the AI service type-asserts it.
+type AIComposeChatStyleStore interface {
+	SetAIComposeChatStyle(ctx context.Context, userID int64, peer domain.Peer, style domain.AIComposeStyle) error
+	DeleteAIComposeChatStyle(ctx context.Context, userID int64, peer domain.Peer) error
+	GetAIComposeChatStyle(ctx context.Context, userID int64, peer domain.Peer) (domain.AIComposeStyle, bool, error)
+	ListAIComposeChatStyles(ctx context.Context, userID int64) ([]domain.AIComposeChatStyle, error)
+}

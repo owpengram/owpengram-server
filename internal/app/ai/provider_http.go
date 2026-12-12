@@ -37,6 +37,19 @@ type ProviderConfig struct {
 	Temperature     float64
 	OmitTemperature bool
 	Thinking        string
+	// Limiter bounds concurrent requests to the model server; shared by all
+	// provider instances pointing at the same server. nil = unbounded.
+	Limiter *ConcurrencyLimiter
+}
+
+// selfHosted reports an OpenAI-compatible server the operator runs
+// (llama-server, Ollama, vLLM): it has a base URL and may need no API key.
+func (cfg ProviderConfig) selfHosted() bool {
+	switch cfg.Kind {
+	case ProviderKindOpenAIChat, ProviderKindOpenAIResponses:
+		return strings.TrimSpace(cfg.BaseURL) != ""
+	}
+	return false
 }
 
 func NewProviderFromConfig(cfg ProviderConfig) (Provider, error) {
@@ -50,7 +63,7 @@ func NewProviderFromConfig(cfg ProviderConfig) (Provider, error) {
 	case ProviderKindLocal:
 		return LocalProvider{}, nil
 	case ProviderKindOpenAIResponses, ProviderKindOpenAIChat, ProviderKindGemini, ProviderKindAnthropic:
-		if strings.TrimSpace(cfg.APIKey) == "" {
+		if strings.TrimSpace(cfg.APIKey) == "" && !cfg.selfHosted() {
 			return nil, fmt.Errorf("%s api key is empty", cfg.Name)
 		}
 		if cfg.Model == "" {
@@ -86,10 +99,12 @@ type HTTPProvider struct {
 func (p *HTTPProvider) Name() string { return p.cfg.Name }
 
 func (p *HTTPProvider) Compose(ctx context.Context, req ProviderRequest) (domain.AIComposeText, error) {
-	var (
-		text string
-		err  error
-	)
+	release, err := p.cfg.Limiter.Acquire(ctx)
+	if err != nil {
+		return domain.AIComposeText{}, err
+	}
+	defer release()
+	var text string
 	switch p.cfg.Kind {
 	case ProviderKindOpenAIResponses:
 		text, err = p.composeOpenAIResponses(ctx, req)
@@ -122,7 +137,12 @@ func (p *HTTPProvider) ComposeStream(ctx context.Context, req ProviderRequest, e
 	)
 	switch p.cfg.Kind {
 	case ProviderKindOpenAIChat:
+		release, acquireErr := p.cfg.Limiter.Acquire(ctx)
+		if acquireErr != nil {
+			return domain.AIComposeText{}, acquireErr
+		}
 		text, err = p.composeOpenAIChatStream(ctx, req, emit)
+		release()
 	default:
 		var out domain.AIComposeText
 		out, err = p.Compose(ctx, req)
@@ -153,7 +173,7 @@ func (p *HTTPProvider) composeOpenAIResponses(ctx context.Context, req ProviderR
 			{"role": "system", "content": []map[string]string{{"type": "input_text", "text": req.Instruction}}},
 			{"role": "user", "content": []map[string]string{{"type": "input_text", "text": providerUserText(req)}}},
 		},
-		"max_output_tokens": p.cfg.MaxOutputTokens,
+		"max_output_tokens": p.maxTokens(req),
 	}
 	p.addTemperature(body)
 	raw, err := p.postJSON(ctx, p.openAIEndpoint("responses"), bearerHeaders(p.cfg.APIKey), body)
@@ -297,7 +317,7 @@ func (p *HTTPProvider) openAIChatBody(req ProviderRequest, stream bool) map[stri
 			{"role": "system", "content": req.Instruction},
 			{"role": "user", "content": providerUserText(req)},
 		},
-		"max_tokens": p.cfg.MaxOutputTokens,
+		"max_tokens": p.maxTokens(req),
 	}
 	if stream {
 		body["stream"] = true
@@ -340,7 +360,7 @@ func openAIChatStreamDelta(data string) (string, error) {
 
 func (p *HTTPProvider) composeGemini(ctx context.Context, req ProviderRequest) (string, error) {
 	generationConfig := map[string]any{
-		"maxOutputTokens": p.cfg.MaxOutputTokens,
+		"maxOutputTokens": p.maxTokens(req),
 	}
 	p.addTemperature(generationConfig)
 	body := map[string]any{
@@ -386,7 +406,7 @@ func (p *HTTPProvider) composeGemini(ctx context.Context, req ProviderRequest) (
 func (p *HTTPProvider) composeAnthropic(ctx context.Context, req ProviderRequest) (string, error) {
 	body := map[string]any{
 		"model":      p.cfg.Model,
-		"max_tokens": p.cfg.MaxOutputTokens,
+		"max_tokens": p.maxTokens(req),
 		"system":     req.Instruction,
 		"messages": []map[string]string{
 			{"role": "user", "content": providerUserText(req)},
@@ -497,7 +517,20 @@ func (p *HTTPProvider) anthropicEndpoint() string {
 	return base + "/messages"
 }
 
+// maxTokens is the provider's cap, lowered for requests that know their
+// answer is short (a translation is about as long as its source). On a CPU
+// model this bounds the damage when a small model starts repeating itself.
+func (p *HTTPProvider) maxTokens(req ProviderRequest) int {
+	if req.MaxOutputTokens > 0 && req.MaxOutputTokens < p.cfg.MaxOutputTokens {
+		return req.MaxOutputTokens
+	}
+	return p.cfg.MaxOutputTokens
+}
+
 func bearerHeaders(key string) map[string]string {
+	if strings.TrimSpace(key) == "" {
+		return nil // self-hosted server without auth
+	}
 	return map[string]string{"authorization": "Bearer " + key}
 }
 

@@ -156,6 +156,10 @@ type DialogDraft struct {
 	Effect        int64
 	SuggestedPost *SuggestedPost
 	RichMessage   *MessageRichMessage
+	// AIStyle is the chat's AI writing style (aicompose.setChatStyle). It is
+	// not part of the stored draft: the RPC layer overlays it when it sends
+	// a top-level draft (or an empty draft that only carries the style).
+	AIStyle *AIComposeStyle
 }
 
 // Empty reports whether this draft should clear the cloud draft slot.

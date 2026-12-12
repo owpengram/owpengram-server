@@ -365,3 +365,19 @@ type chatBotHookRecorder struct {
 func (h *chatBotHookRecorder) PushBotTextDraft(_ context.Context, botUserID, userID, randomID int64, text string) {
 	h.drafts = append(h.drafts, chatBotDraftPush{botUserID: botUserID, userID: userID, randomID: randomID, text: text})
 }
+
+func TestChatBotTellsFreeAccountsItIsPremium(t *testing.T) {
+	ai := &fakeChatAI{err: domain.ErrAIComposePremiumRequired}
+	svc, users, _, messages := newChatBotTestService(t, ai)
+	owner := newOwner(t, users, "+4009")
+
+	svc.respondAsChatBot(owner.ID, domain.Message{
+		From: domain.Peer{Type: domain.PeerTypeUser, ID: owner.ID},
+		Peer: domain.Peer{Type: domain.PeerTypeUser, ID: domain.ChatBotUserID},
+		Body: "hello",
+	})
+
+	if reply := latestChatBotReply(t, messages, owner.ID); reply.Body != chatBotPremiumText {
+		t.Fatalf("reply body = %q, want the Premium notice", reply.Body)
+	}
+}

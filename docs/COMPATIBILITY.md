@@ -13,7 +13,7 @@ Every TL method the server's protocol library knows for Layers 225–237, and wh
 | ❌ missing | no handler: the client gets `METHOD_NOT_FOUND`-style failure |
 | ⚪ not planned | missing or stubbed on purpose, see the note (docs/compat/decisions.yaml) |
 
-**Total: 916 methods** — ✅ works 683 · 🔵 static 35 · 🟡 partial 8 · 🟠 stub 0 · ❌ missing 102 · ⚪ not planned 88 · served 87%
+**Total: 916 methods** — ✅ works 685 · 🔵 static 35 · 🟡 partial 8 · 🟠 stub 0 · ❌ missing 100 · ⚪ not planned 88 · served 87%
 
 ## By namespace
 
@@ -21,7 +21,7 @@ Every TL method the server's protocol library knows for Layers 225–237, and wh
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | [(core)](#core) | 11 | 11 | 0 | 0 | 0 | 0 | 0 | 100% |
 | [account](#account) | 135 | 95 | 9 | 0 | 0 | 15 | 16 | 87% |
-| [aicompose](#aicompose) | 8 | 7 | 0 | 0 | 0 | 1 | 0 | 87% |
+| [aicompose](#aicompose) | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 100% |
 | [auth](#auth) | 30 | 22 | 1 | 0 | 0 | 2 | 5 | 92% |
 | [bots](#bots) | 45 | 37 | 0 | 0 | 0 | 8 | 0 | 82% |
 | [channels](#channels) | 59 | 59 | 0 | 0 | 0 | 0 | 0 | 100% |
@@ -34,7 +34,7 @@ Every TL method the server's protocol library knows for Layers 225–237, and wh
 | [fragment](#fragment) | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 100% |
 | [help](#help) | 25 | 7 | 8 | 0 | 0 | 5 | 5 | 75% |
 | [langpack](#langpack) | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 100% |
-| [messages](#messages) | 274 | 240 | 6 | 3 | 0 | 22 | 3 | 91% |
+| [messages](#messages) | 274 | 241 | 6 | 3 | 0 | 21 | 3 | 92% |
 | [payments](#payments) | 86 | 38 | 2 | 4 | 0 | 27 | 15 | 61% |
 | [phone](#phone) | 43 | 32 | 3 | 1 | 0 | 7 | 0 | 83% |
 | [photos](#photos) | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 100% |
@@ -96,11 +96,9 @@ Methods clients can call that the server does not fully serve, highest priority 
 | P2 | `stickers.setStickerSetThumb` | ❌ missing | all | Custom thumbnail for your sticker set. |
 | P3 | `account.finishTakeoutSession` | ❌ missing | all | Data export. |
 | P3 | `account.initTakeoutSession` | ❌ missing | all | Data export (desktop "Export Telegram data"). |
-| P3 | `aicompose.setChatStyle` | ❌ missing | 234+ | AI writing style per chat; needs an AI backend. |
 | P3 | `feed.translatePosts` | 🔵 static | 237+ | Answers TRANSLATIONS_DISABLED; needs the translation backend. |
 | P3 | `messages.checkHistoryImport` | ❌ missing | all | History import. |
 | P3 | `messages.checkHistoryImportPeer` | ❌ missing | all | History import. |
-| P3 | `messages.composeRichMessageWithAI` | ❌ missing | 228+ | Needs an AI backend. |
 | P3 | `messages.getVoipModels` | ❌ missing | 235+ | Call quality models; an empty list is enough. |
 | P3 | `messages.initHistoryImport` | ❌ missing | all | Import chats from WhatsApp and others. |
 | P3 | `messages.sendScreenshotNotification` | ❌ missing | all | Screenshot notice in secret chats. |
@@ -338,7 +336,7 @@ Methods clients can call that the server does not fully serve, highest priority 
 | `aicompose.getToneExample` | ✅ works | all | `onAicomposeGetToneExample` |  |
 | `aicompose.getTones` | ✅ works | all | `onAicomposeGetTones` |  |
 | `aicompose.saveTone` | ✅ works | all | `onAicomposeSaveTone` |  |
-| `aicompose.setChatStyle` | ❌ missing | 234+ | — | AI writing style per chat; needs an AI backend. |
+| `aicompose.setChatStyle` | ✅ works | 234+ | `onAicomposeSetChatStyle` | AI writing style per chat (Premium), synced to other sessions through the chat's draft (ai_style). |
 | `aicompose.updateTone` | ✅ works | all | `onAicomposeUpdateTone` |  |
 
 ### auth
@@ -659,7 +657,7 @@ Methods clients can call that the server does not fully serve, highest priority 
 | `messages.clearRecentStickers` | ✅ works | all | `onMessagesClearRecentStickers` |  |
 | `messages.clickSponsoredMessage` | ⚪ not planned | all | — | No ad network. |
 | `messages.composeMessageWithAI` | ✅ works | all | `onMessagesComposeMessageWithAI` |  |
-| `messages.composeRichMessageWithAI` | ❌ missing | 228+ | — | Needs an AI backend. |
+| `messages.composeRichMessageWithAI` | ✅ works | 228+ | `onMessagesComposeRichMessageWithAI` | Rewrites/translates the text blocks of a rich message keeping formatting, or writes one from a prompt (Premium; needs an AI provider, e.g. deploy/llm). |
 | `messages.createChat` | ✅ works | all | `onMessagesCreateChat` |  |
 | `messages.createForumTopic` | ✅ works | all | `onMessagesCreateForumTopic` |  |
 | `messages.declineUrlAuth` | ✅ works | all | `onMessagesDeclineURLAuth` |  |

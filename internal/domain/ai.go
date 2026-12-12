@@ -24,6 +24,12 @@ var (
 	ErrAIComposeRateLimited         = errors.New("ai compose rate limited")
 	ErrAIComposeProviderUnavailable = errors.New("ai compose provider unavailable")
 	ErrAIComposeProviderTimeout     = errors.New("ai compose provider timeout")
+	// ErrAIComposeProviderBusy: the model server's queue is full; the request
+	// was not started. Callers report it like a timeout.
+	ErrAIComposeProviderBusy = errors.New("ai compose provider busy")
+	// ErrAIComposePremiumRequired: AI tools are Premium-only on this server.
+	ErrAIComposePremiumRequired = errors.New("ai compose premium required")
+	ErrAIComposeLanguageInvalid = errors.New("ai compose language invalid")
 )
 
 type AIComposeText struct {
@@ -43,18 +49,56 @@ const (
 	AIComposeToneRefDefault AIComposeToneRefKind = "default"
 	AIComposeToneRefID      AIComposeToneRefKind = "id"
 	AIComposeToneRefSlug    AIComposeToneRefKind = "slug"
+	// AIComposeToneRefSingleUse is inputAiComposeToneSingleUse (layer 237):
+	// a one-off style prompt, never stored. "Create with AI" sends the user's
+	// request this way.
+	AIComposeToneRefSingleUse AIComposeToneRefKind = "single_use"
 )
 
 type AIComposeToneRef struct {
-	Kind        AIComposeToneRefKind
-	DefaultTone string
-	ID          int64
-	AccessHash  int64
-	Slug        string
+	Kind         AIComposeToneRefKind
+	DefaultTone  string
+	ID           int64
+	AccessHash   int64
+	Slug         string
+	CustomPrompt string
 }
 
 func (r AIComposeToneRef) Empty() bool {
-	return r.Kind == "" && r.DefaultTone == "" && r.ID == 0 && r.Slug == ""
+	return r.Kind == "" && r.DefaultTone == "" && r.ID == 0 && r.Slug == "" && r.CustomPrompt == ""
+}
+
+// AIComposeStyle is a per-chat AI writing style (aicompose.setChatStyle,
+// inputAiComposeStyle): clients apply it to every message they send in that
+// chat. It travels back to clients inside the chat's draft (ai_style).
+type AIComposeStyle struct {
+	Tone      AIComposeToneRef
+	ToLang    string
+	Emojify   bool
+	Proofread bool
+}
+
+func (s AIComposeStyle) Empty() bool {
+	return s.Tone.Empty() && s.ToLang == "" && !s.Emojify && !s.Proofread
+}
+
+// AIComposeChatStyle is one stored chat style.
+type AIComposeChatStyle struct {
+	Peer  Peer
+	Style AIComposeStyle
+}
+
+// AIComposeRichRequest is messages.composeRichMessageWithAI. Segments are
+// the text pieces of a rich message (one per block) in aimarkup form; with
+// no segments the request asks the model to write a new message from the
+// single-use tone's prompt ("Create with AI").
+type AIComposeRichRequest struct {
+	UserID          int64
+	Segments        []string
+	Proofread       bool
+	Emojify         bool
+	TranslateToLang string
+	Tone            AIComposeToneRef
 }
 
 type AIComposeRequest struct {

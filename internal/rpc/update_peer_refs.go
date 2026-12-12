@@ -214,10 +214,16 @@ func (r *Router) enrichDraftMessageEvent(ctx context.Context, viewerUserID int64
 	if r.deps.Dialogs == nil || event.Peer.ID == 0 {
 		return event
 	}
+	style := r.aiChatStyleFor(ctx, viewerUserID, event.Peer, event.MaxID)
 	draft, found, err := r.deps.Dialogs.GetDraft(ctx, viewerUserID, event.Peer, event.MaxID)
 	if err != nil || !found {
+		if style != nil {
+			// No draft text, but the chat's AI style must survive the update.
+			event.Draft = &domain.DialogDraft{Peer: event.Peer, AIStyle: style}
+		}
 		return event
 	}
+	draft.AIStyle = style
 	event.Draft = &draft
 	return event
 }
