@@ -180,7 +180,7 @@ func (s *Service) rawPack(ctx context.Context, langPack, langCode string) (domai
 		if err != nil {
 			return domain.LangPack{}, err
 		}
-		return s.applyPremiumLimits(s.brandPack(pack)), nil
+		return s.applyPremiumLimits(s.brandPack(s.applyNeutralLimitTexts(pack))), nil
 	})
 }
 

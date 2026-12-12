@@ -34,8 +34,10 @@ import (
 // langpack.getDifference.
 
 // premiumLimitRulesRevision must change whenever premiumLimitRules changes,
-// so the next start bumps every pack version once more.
-const premiumLimitRulesRevision = "premium-limits-v1"
+// so the next start bumps every pack version once more. The ratio-neutral
+// copy table (neutral_limits.json) is covered by its own digest in the
+// fingerprint. v2: ratio-neutral "increase the limit" copy.
+const premiumLimitRulesRevision = "premium-limits-v2"
 
 // premiumLimitsStateKey stores {fingerprint, epoch} in the langpack store.
 const premiumLimitsStateKey = "premium-limits"
@@ -143,7 +145,7 @@ func (s *Service) SyncPremiumLimitsVersion(ctx context.Context) (int, error) {
 	if s == nil || s.premiumLimits == nil {
 		return 0, nil
 	}
-	fingerprint := premiumLimitRulesRevision + ":" + s.premiumLimits.Fingerprint()
+	fingerprint := premiumLimitRulesFingerprint(*s.premiumLimits)
 	stateStore, ok := s.packs.(ProjectionStateStore)
 	if !ok {
 		return s.versionBump, nil
@@ -172,6 +174,12 @@ func (s *Service) SyncPremiumLimitsVersion(ctx context.Context) (int, error) {
 	s.versionBump = state.Epoch
 	s.flushCaches()
 	return state.Epoch, nil
+}
+
+// premiumLimitRulesFingerprint identifies the served Premium copy: the
+// number rules, the ratio-neutral table and the configured limits.
+func premiumLimitRulesFingerprint(limits premiumtext.Limits) string {
+	return premiumLimitRulesRevision + ":" + neutralLimitTexts.digest + ":" + limits.Fingerprint()
 }
 
 // applyPremiumLimits rewrites the Premium limit strings of one raw pack and

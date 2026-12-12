@@ -1,0 +1,292 @@
+{
+  "_doc": "Ratio-neutral Premium limit copy. 'keys' lists, per seeded pack, the strings whose upstream text says Premium doubles a limit. 'phrases' lists, per language, ordered exact replacements applied to those strings only (every plural form). Replacements never touch placeholders or markup. See neutral_limits.go and its tests.",
+  "keys": {
+    "tdesktop": [
+      "lng_caption_limit2",
+      "lng_channels_limit2",
+      "lng_file_size_limit2",
+      "lng_filter_pin_limit2",
+      "lng_filters_limit2",
+      "lng_links_limit2",
+      "lng_premium_summary_subtitle_double_limits"
+    ],
+    "android": [
+      "ChannelCaptionLimitPremiumPromo",
+      "DoubledLimits",
+      "LimitReachedCommunities",
+      "LimitReachedFileSize",
+      "LimitReachedFolders",
+      "LimitReachedPinDialogs",
+      "LimitReachedPinSavedDialogs",
+      "LimitReachedPublicLinks",
+      "PremiumPreviewLimits",
+      "PremiumPreviewUploadsDescription"
+    ],
+    "android_x": [
+      "PremiumLimitCreateFolder"
+    ],
+    "ios": [
+      "Group.Username.RemoveExistingUsernamesOrExtendInfo",
+      "OldChannels.TooManyCommunitiesCreateText",
+      "OldChannels.TooManyCommunitiesText",
+      "OldChannels.TooManyCommunitiesUpgradeText",
+      "Premium.DoubledLimits",
+      "Premium.Limits.Title",
+      "Premium.MaxFileSizeText",
+      "Premium.MaxFoldersCountText",
+      "Premium.MaxPinsText",
+      "Premium.MaxSavedPinsText",
+      "Premium.UploadSizeInfo",
+      "SettingsSearch.Synonyms.Premium.DoubledLimits"
+    ],
+    "macos": [
+      "Premium.Boarding.Double.Title",
+      "Premium.GetPremium.Double",
+      "Premium.Limit.About.Info",
+      "Premium.Limit.Caption.Info",
+      "Premium.Limit.Channels.Info",
+      "Premium.Limit.ChatInFolders.Info",
+      "Premium.Limit.FaveStickers.Info",
+      "Premium.Limit.FileSize.Info",
+      "Premium.Limit.Folders.Info",
+      "Premium.Limit.Pin.Info",
+      "Premium.Limit.PinInArchive.Info",
+      "Premium.Limit.PinInFolders.Info",
+      "Premium.Limit.PublicLink.Info",
+      "Premium.Limit.SavedGifs.Info"
+    ],
+    "weba": [
+      "LimitReachedCommunities",
+      "LimitReachedFileSize",
+      "LimitReachedFolders",
+      "LimitReachedPinDialogs",
+      "LimitReachedPublicLinks",
+      "PremiumPreviewLimits",
+      "PremiumPreviewUploadsDescription"
+    ],
+    "webk": [
+      "LimitReachedCommunities",
+      "LimitReachedFolders",
+      "LimitReachedPinDialogs",
+      "LimitReachedSharedFolderInvites",
+      "Premium.Boarding.Double.Title",
+      "Premium.Boarding.FileSize.Info"
+    ]
+  },
+  "phrases": {
+    "en": [
+      ["Doubled Limits", "Increased Limits"],
+      ["Double the Limit", "Increase the Limit"],
+      ["Double this limit", "Increase this limit"],
+      ["double this limit", "increase this limit"],
+      ["double the limit", "increase the limit"]
+    ],
+    "uk": [
+      ["Подвоєння лімітів", "Збільшені ліміти"],
+      ["Подвоєні ліміти", "Збільшені ліміти"],
+      ["Подвоєні обмеження", "Збільшені обмеження"],
+      ["Подвоїти", "Збільшити"],
+      ["подвоїти", "збільшити"],
+      ["подвойте", "збільште"]
+    ],
+    "ru": [
+      ["Удвоенные лимиты", "Увеличенные лимиты"],
+      ["Удвоить", "Увеличить"]
+    ],
+    "be": [
+      ["Падвоеныя ліміты", "Павялічаныя ліміты"],
+      ["Двайныя ліміты", "Павялічаныя ліміты"],
+      ["Ліміты ўдвоены", "Ліміты павялічаны"],
+      ["Падвоіць", "Павялічыць"],
+      ["падвоіць", "павялічыць"],
+      ["падваення", "павелічэння"]
+    ],
+    "kk": [
+      ["Екі есе артық", "Ұлғайтылған шектеулер"],
+      ["екі есе ұлғайтыңыз", "ұлғайтыңыз"]
+    ],
+    "uz": [
+      ["Ikki marta oshirilgan limitlar", "Oshirilgan limitlar"]
+    ],
+    "de": [
+      ["Verdopplung der Upload-Größe", "Erhöhung der Upload-Größe"],
+      ["Limits verdoppelt", "Erhöhte Limits"],
+      ["Verdopple", "Erhöhe"],
+      ["verdoppeln", "erhöhen"]
+    ],
+    "fr": [
+      ["Limites doublées", "Limites augmentées"],
+      ["Doublez", "Augmentez"],
+      ["Doubler", "Augmenter"],
+      ["doubler", "augmenter"],
+      ["doublés", "augmentées"]
+    ],
+    "es": [
+      ["Límites duplicados", "Límites aumentados"],
+      ["Doble\nAumentados", "Límites\nAumentados"],
+      ["Duplica", "Aumenta"],
+      ["duplicar", "aumentar"]
+    ],
+    "ca": [
+      ["Límits duplicats", "Límits augmentats"],
+      ["Limits duplicats", "Limits augmentats"],
+      ["Límits dobles", "Límits més alts"],
+      ["Limits dobles", "Limits més alts"],
+      ["Dobles", "Més alts"],
+      ["Duplicats", "Augmentats"],
+      ["Dupliqueu", "Augmenteu"],
+      ["duplicar", "augmentar"]
+    ],
+    "it": [
+      ["Limiti raddoppiati", "Limiti aumentati"],
+      ["Raddoppia", "Aumenta"],
+      ["raddoppiare", "aumentare"]
+    ],
+    "pt-br": [
+      ["Limites Dobrados", "Limites Aumentados"],
+      ["Dobre os Limites", "Aumente os Limites"],
+      ["Duplique", "Aumente"],
+      ["dobrar", "aumentar"]
+    ],
+    "ro": [
+      ["Limite Dublate", "Limite Mărite"],
+      ["Limite dublate", "Limite mărite"],
+      ["Dublate", "Mărite"],
+      ["Doubled", "Increased"],
+      ["Dublează", "Mărește"],
+      ["dubla ", "mări "]
+    ],
+    "pl": [
+      ["Podwojone limity", "Zwiększone limity"],
+      ["Podwój", "Zwiększ"],
+      ["podwoić", "zwiększyć"]
+    ],
+    "cs": [
+      ["Dvojnásobné limity", "Vyšší limity"],
+      ["Zdvojnásobit", "Zvýšit"],
+      ["zdvojnásobíte", "zvýšíte"],
+      ["zdvojnásobili", "zvýšili"],
+      ["zdvojnásobit", "zvýšit"],
+      ["zdvojnásobte", "zvyšte"],
+      ["zdvojnásobí", "zvýší"]
+    ],
+    "sk": [
+      ["Dvojnásobné limity", "Vyššie limity"],
+      ["dvojíte limity", "vyššie limity"],
+      ["dvojitý limit", "vyšší limit"],
+      ["zdvojnásobenie", "zvýšenie"],
+      ["zdvojnásobíte", "zvýšite"],
+      ["zdvojnásobili", "zvýšili"],
+      ["zdvojnásobiť", "zvýšiť"],
+      ["zdvojnásobte", "zvýšte"]
+    ],
+    "hr": [
+      ["Duplo veći limiti", "Veći limiti"],
+      ["Udvostručite", "Povećajte"],
+      ["udvostručite", "povećajte"],
+      ["udvostručiti", "povećati"],
+      ["udvostručili", "povećali"]
+    ],
+    "sr": [
+      ["Удвостручена ограничења", "Повећана ограничења"],
+      ["Удвостручите", "Повећајте"],
+      ["Удвостручи", "Повећај"],
+      ["удвостручити", "повећати"],
+      ["удвостручили", "повећали"]
+    ],
+    "hu": [
+      ["Megduplázott limitek", "Megnövelt limitek"],
+      ["megduplázott limitek", "megnövelt limitek"],
+      ["kétszerezett limit", "megnövelt limit"],
+      ["dupla limitek", "magasabb limitek"],
+      ["megduplázd a **%1$s** karakteres korlátot", "**%1$s** karakterre növeld a korlátot"],
+      ["Megduplázhatod", "Megnövelheted"],
+      ["megduplázhatod", "megnövelheted"],
+      ["megduplázd", "megnöveld"]
+    ],
+    "nl": [
+      ["Verdubbelde limieten", "Verhoogde limieten"],
+      ["Verdubbel", "Verhoog"],
+      ["verdubbelen", "verhogen"]
+    ],
+    "nb": [
+      ["Doble grenser", "Høyere grenser"],
+      ["Doble grensen", "Øk grensen"],
+      ["Doble denne", "Øk denne"],
+      ["doble ", "øke "]
+    ],
+    "sv": [
+      ["Fördubblade gränser", "Höjda gränser"],
+      ["Dubblade gränser", "Höjda gränser"],
+      ["Dubbla", "Höj"],
+      ["dubbla", "höja"]
+    ],
+    "id": [
+      ["Limit Dua Kali Lipat", "Limit Lebih Tinggi"],
+      ["untuk limit dua kali lipat menjadi", "untuk meningkatkan limit menjadi"],
+      [" dua kali lipat", ""]
+    ],
+    "ms": [
+      ["Had Dua Kali Ganda", "Had Lebih Tinggi"],
+      ["Dua Kali Ganda Had", "Tingkatkan Had"],
+      ["Dua Kali Had", "Had Lebih Tinggi"],
+      ["had dua kali ganda", "had lebih tinggi"],
+      ["Dua kali gandakan", "Tingkatkan"],
+      ["dua kali ganda had **", "tingkatkan had ke **"],
+      ["dua kali ganda had", "tingkatkan had"],
+      ["ganda dua kali had", "tingkatkan had"],
+      ["dua kalai ganda had", "tingkatkan had"],
+      ["dua kali ganda ke", "tingkatkan had ke"]
+    ],
+    "ko": [
+      ["두 배의 한도", "더 높은 한도"],
+      ["제한 두배 상승", "제한 상승"],
+      ["두 배로 올려", "늘려"],
+      ["** 두 배로 늘리세요", "**까지 늘리세요"],
+      ["두 배로 ", ""],
+      ["두 배 ", ""],
+      ["두배인 ", ""],
+      ["두배 ", ""]
+    ],
+    "zh-hans": [
+      ["上限双倍", "更高上限"],
+      ["双倍上限", "更高上限"],
+      ["双倍限制", "提高限制"],
+      ["翻倍至", "提高至"],
+      ["翻倍到", "提高到"],
+      ["加倍至", "提高至"],
+      ["上限加倍", "更高上限"]
+    ],
+    "zh-hant": [
+      ["將 **%2$@** 個聊天室的上限加倍", "將聊天室的上限提高到 **%2$@** 個"],
+      ["翻倍到", "提高到"],
+      ["翻倍至", "提高至"],
+      ["翻為", "提高為"],
+      ["上限翻倍", "更高上限"]
+    ],
+    "vi": [
+      ["tăng gấp đôi", "tăng"],
+      ["Gấp đôi giới hạn đến", "Tăng giới hạn đến"],
+      ["Gấp đôi giới hạn", "Giới hạn cao hơn"],
+      ["gấp đôi", "tăng"]
+    ],
+    "tr": [
+      ["İki Katı Sınırlar", "Artırılmış Sınırlar"],
+      ["ikiye katlayabilirsiniz", "artırabilirsiniz"],
+      ["ikiye katlamak", "artırmak"],
+      ["iki katına çıkarmak", "artırmak"],
+      ["ikiye katlayın", "artırın"],
+      ["ikiye katlayıp", "artırıp"],
+      ["ikiye katlayarak ", ""]
+    ],
+    "ar": [
+      ["حدود مضاعفة", "حدود أعلى"],
+      ["مضاعفة", "زيادة"]
+    ],
+    "he": [
+      ["מגבלות מוכפלות", "מגבלות מוגדלות"],
+      ["להכפיל", "להגדיל"],
+      ["הכפל את", "הגדל את"]
+    ]
+  }
+}
