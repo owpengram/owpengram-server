@@ -222,3 +222,31 @@ func tgUpdatePeerWallpaper(peer domain.Peer, wallpaper *domain.Wallpaper) *tg.Up
 	}
 	return update
 }
+
+// tgMessageActionSetChatWallPaper projects a private-chat wallpaper service
+// message. A malformed snapshot degrades to messageActionEmpty instead of
+// encoding a nil required wallpaper.
+func tgMessageActionSetChatWallPaper(action *domain.MessageChatWallpaperAction) tg.MessageActionClass {
+	if action == nil {
+		return &tg.MessageActionEmpty{}
+	}
+	wallpaper := action.Wallpaper
+	wp := tgWallpaper(&wallpaper)
+	if wp == nil {
+		return &tg.MessageActionEmpty{}
+	}
+	out := &tg.MessageActionSetChatWallPaper{Wallpaper: wp}
+	out.SetSame(action.Same)
+	out.SetForBoth(action.ForBoth)
+	return out
+}
+
+// tgUpdatePrivatePeerWallpaper is the viewer's own side of a private chat
+// wallpaper: wallpaper_overridden tells the client the other side forced it.
+func tgUpdatePrivatePeerWallpaper(peerUserID int64, state domain.PrivateChatWallpaperState) *tg.UpdatePeerWallpaper {
+	update := tgUpdatePeerWallpaper(domain.Peer{Type: domain.PeerTypeUser, ID: peerUserID}, state.Wallpaper)
+	if state.Wallpaper != nil && state.Overridden {
+		update.SetWallpaperOverridden(true)
+	}
+	return update
+}

@@ -373,6 +373,9 @@ func (r *Router) buildUserFullProjection(ctx context.Context, currentUserID int6
 			break
 		}
 	}
+	if err := r.fillUserFullWallpaper(ctx, currentUserID, u.ID, &full); err != nil {
+		return tg.UserFull{}, err
+	}
 	if err := r.fillUserFullPhotos(ctx, currentUserID, u.ID, visibility[domain.PrivacyKeyProfilePhoto], &full); err != nil {
 		return tg.UserFull{}, err
 	}

@@ -725,6 +725,14 @@ type PrivateNoForwardsService interface {
 	TogglePrivateNoForwards(ctx context.Context, userID int64, req domain.TogglePrivateNoForwardsRequest) (domain.TogglePrivateNoForwardsResult, error)
 }
 
+// PrivateChatWallpaperService is the optional MessagesService capability
+// behind messages.setChatWallPaper on a user peer and the userFull.wallpaper
+// projection.
+type PrivateChatWallpaperService interface {
+	GetPrivateChatWallpaper(ctx context.Context, userID, peerUserID int64) (domain.PrivateChatWallpaperState, error)
+	SetPrivateChatWallpaper(ctx context.Context, userID int64, req domain.SetPrivateChatWallpaperRequest) (domain.SetPrivateChatWallpaperResult, error)
+}
+
 // TranslationService owns read-only translation and the durable per-account
 // peer preference. It only exposes domain values to the RPC edge.
 type TranslationService interface {

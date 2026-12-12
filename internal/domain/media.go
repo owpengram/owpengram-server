@@ -597,6 +597,9 @@ const (
 	// MessageServiceActionSetChatTheme 映射 messageActionSetChatTheme：
 	// 私聊双方共享的 chat theme token 变更。
 	MessageServiceActionSetChatTheme MessageServiceActionKind = "set_chat_theme"
+	// MessageServiceActionSetChatWallpaper maps messageActionSetChatWallPaper
+	// in a private chat; the payload is ChatWallpaper.
+	MessageServiceActionSetChatWallpaper MessageServiceActionKind = "set_chat_wallpaper"
 	// MessageServiceActionNoForwardsToggle / Request 映射私聊内容保护的
 	// 状态切换与关闭请求。会话级保护不能写入普通消息的 NoForwards 字段。
 	MessageServiceActionNoForwardsToggle  MessageServiceActionKind = "no_forwards_toggle"
@@ -705,6 +708,7 @@ type MessageServiceAction struct {
 	WebViewData           *MessageWebViewDataAction           `json:"web_view_data,omitempty"`
 	RequestedPeer         *MessageRequestedPeerAction         `json:"requested_peer,omitempty"`
 	ChatThemeEmoticon     string                              `json:"chat_theme_emoticon,omitempty"`
+	ChatWallpaper         *MessageChatWallpaperAction         `json:"chat_wallpaper,omitempty"`
 	NoForwards            *MessageNoForwardsAction            `json:"no_forwards,omitempty"`
 	StarGift              *MessageStarGiftAction              `json:"star_gift,omitempty"`
 	StarGiftUnique        *MessageStarGiftUniqueAction        `json:"star_gift_unique,omitempty"`

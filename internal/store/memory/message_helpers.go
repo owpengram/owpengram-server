@@ -127,6 +127,10 @@ func cloneRequestedPeerMedia(media *domain.MessageMedia) *domain.MessageMedia {
 		noForwards := *media.ServiceAction.NoForwards
 		action.NoForwards = &noForwards
 	}
+	if media.ServiceAction.ChatWallpaper != nil {
+		wallpaper := *media.ServiceAction.ChatWallpaper
+		action.ChatWallpaper = &wallpaper
+	}
 	if media.ServiceAction.RequestedPeer == nil {
 		clone.ServiceAction = &action
 		return &clone

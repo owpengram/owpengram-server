@@ -558,7 +558,7 @@ func (r *Router) onMessagesSetChatWallPaper(ctx context.Context, req *tg.Message
 		if peer.ID == 0 {
 			return nil, peerIDInvalidErr()
 		}
-		return tgEmptyUpdates(int(r.clock.Now().Unix())), nil
+		return r.setPrivateChatWallpaper(ctx, userID, peer.ID, req, wallpaper)
 	case domain.PeerTypeChannel:
 		if r.deps.Channels == nil || peer.ID == 0 {
 			return nil, peerIDInvalidErr()

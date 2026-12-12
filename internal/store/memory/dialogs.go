@@ -20,6 +20,8 @@ type DialogStore struct {
 	// archivePinned 记录 archive folder 行置顶状态；无记录时官方默认 true。
 	archivePinned map[int64]bool
 	translations  map[translationPreferenceKey]bool
+	// wallpapers keeps private-chat wallpapers by (owner, peer user).
+	wallpapers map[privateChatWallpaperKey]domain.PrivateChatWallpaperState
 }
 
 type translationPreferenceKey struct {

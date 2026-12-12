@@ -189,6 +189,8 @@ func tgMessageServiceAction(msg domain.Message) tg.MessageActionClass {
 		return &tg.MessageActionSetChatTheme{
 			Theme: &tg.ChatTheme{Emoticon: m.ServiceAction.ChatThemeEmoticon},
 		}
+	case domain.MessageServiceActionSetChatWallpaper:
+		return tgMessageActionSetChatWallPaper(m.ServiceAction.ChatWallpaper)
 	case domain.MessageServiceActionNoForwardsToggle:
 		action := m.ServiceAction.NoForwards
 		if action == nil {
