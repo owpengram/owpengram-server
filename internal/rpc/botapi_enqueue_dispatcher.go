@@ -43,7 +43,12 @@ func newBotAPIEnqueueDispatcher(log *zap.Logger, buffer int) *botAPIEnqueueDispa
 
 // RunBotAPIEnqueue 启动 Bot API enqueue 后台 worker，由 main 与其它 dispatcher 一同 go 起。
 // 阻塞到 ctx 取消；未调用前 enqueue 同步执行（行为同旧版，测试/未装配场景不变）。
+// It also runs the archive-policy worker (archivePolicyQueue), which needs
+// the same lifecycle.
 func (r *Router) RunBotAPIEnqueue(ctx context.Context) {
+	if r.archivePolicyQueue != nil {
+		go r.archivePolicyQueue.Run(ctx)
+	}
 	r.botAPIEnqueueQueue.Run(ctx)
 }
 

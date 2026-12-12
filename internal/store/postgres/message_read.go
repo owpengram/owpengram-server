@@ -265,16 +265,23 @@ func (s *MessageStore) GetOutboxReadDate(ctx context.Context, req domain.OutboxR
 	if req.OwnerUserID == 0 || req.Peer.Type != domain.PeerTypeUser || req.Peer.ID == 0 || req.ID <= 0 || req.ID > domain.MaxMessageBoxID {
 		return 0, domain.ErrMessageIDInvalid
 	}
-	if _, err := s.q.GetOutboxMessageForReadDate(ctx, sqlcgen.GetOutboxMessageForReadDateParams{
-		OwnerUserID: req.OwnerUserID,
-		PeerType:    string(req.Peer.Type),
-		PeerID:      req.Peer.ID,
-		BoxID:       int32(req.ID),
-	}); err != nil {
+	var messageDate int32
+	if err := s.db.QueryRow(ctx, `
+SELECT message_date
+FROM message_boxes
+WHERE owner_user_id = $1
+  AND peer_type = $2
+  AND peer_id = $3
+  AND box_id = $4
+  AND outgoing
+  AND NOT deleted`, req.OwnerUserID, string(req.Peer.Type), req.Peer.ID, int32(req.ID)).Scan(&messageDate); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return 0, domain.ErrMessageIDInvalid
 		}
 		return 0, fmt.Errorf("get outbox message for read date: %w", err)
+	}
+	if req.MinMessageDate > 0 && int(messageDate) < req.MinMessageDate {
+		return 0, domain.ErrMessageTooOld
 	}
 	date, err := s.q.GetOutboxReadDate(ctx, sqlcgen.GetOutboxReadDateParams{
 		UserID:    req.OwnerUserID,

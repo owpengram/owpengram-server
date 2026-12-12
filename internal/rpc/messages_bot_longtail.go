@@ -70,6 +70,7 @@ func (r *Router) onMessagesSendWebViewData(ctx context.Context, req *tg.Messages
 		return nil, messageSendErr(err)
 	}
 	r.enqueueBotAPIPrivateMessageUpdateAsync(ctx, res)
+	r.applyIncomingPrivateArchivePolicyAsync(ctx, res)
 	var users []tg.UserClass
 	var chats []tg.ChatClass
 	if !res.Duplicate {
@@ -179,6 +180,7 @@ func (r *Router) onMessagesSendBotRequestedPeer(ctx context.Context, req *tg.Mes
 		return nil, internalErr()
 	}
 	r.enqueueBotAPIPrivateMessageUpdateAsync(ctx, res)
+	r.applyIncomingPrivateArchivePolicyAsync(ctx, res)
 	if fromWebApp {
 		_ = r.deps.Bots.DeleteRequestedWebViewButton(ctx, botUser.ID, userID, webAppReqID)
 	}

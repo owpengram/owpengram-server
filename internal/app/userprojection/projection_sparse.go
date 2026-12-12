@@ -27,6 +27,12 @@ type SparsePrivacyEvaluator interface {
 	) (map[int64]map[int64]map[domain.PrivacyKey]bool, error)
 }
 
+// SparseStatusReciprocityEvaluator is the sparse form of
+// StatusReciprocityEvaluator; it reuses the projector's contact rows.
+type SparseStatusReciprocityEvaluator interface {
+	StatusHiddenByViewersSparse(ctx context.Context, ownerUserIDsByViewer map[int64][]int64, contactsByViewer map[int64]map[int64]domain.Contact) (map[int64]map[int64]bool, error)
+}
+
 // ForViewerUserIDs projects a sparse viewer->owner graph. Viewer-independent
 // facts are loaded for the union once; viewer-specific facts are read only for
 // graph edges that occur in the request (plus their inverse contact edge needed
@@ -125,6 +131,16 @@ func (p *Projector) ForViewerUserIDs(ctx context.Context, userIDsByViewer map[in
 			return nil, err
 		}
 	}
+	var hiddenByViewer map[int64]map[int64]bool
+	if len(privacyPairs) > 0 {
+		if evaluator, ok := p.privacy.(SparseStatusReciprocityEvaluator); ok {
+			var err error
+			hiddenByViewer, err = evaluator.StatusHiddenByViewersSparse(ctx, privacyPairs, contactBatch.Contacts)
+			if err != nil {
+				return nil, err
+			}
+		}
+	}
 
 	for viewerID, ids := range requested {
 		projected := sparseBaseUsers(ids, baseByID)
@@ -144,7 +160,7 @@ func (p *Projector) ForViewerUserIDs(ctx context.Context, userIDsByViewer map[in
 					vis = visibility[user.ID][viewerID]
 				}
 				var err error
-				user, err = applyPrivacy(ctx, p.privacy, viewerID, user, found && contact.Phone != "", vis, profileRefs, fallbackRefs, personalRefs)
+				user, err = applyPrivacy(ctx, p.privacy, viewerID, user, found && contact.Phone != "", vis, hiddenByViewer[viewerID][user.ID], profileRefs, fallbackRefs, personalRefs)
 				if err != nil {
 					return nil, err
 				}

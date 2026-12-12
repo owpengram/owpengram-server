@@ -237,7 +237,7 @@ func TestStoriesGetAllStoriesPaginatesByPeerState(t *testing.T) {
 	if !first.HasMore || first.Count != domain.MaxStoryListLimit+1 || len(first.PeerStories) != domain.MaxStoryListLimit {
 		t.Fatalf("first page count/more/peers = count %d more %v peers %d", first.Count, first.HasMore, len(first.PeerStories))
 	}
-	if !strings.HasPrefix(first.State, "tsc1:") {
+	if !strings.HasPrefix(first.State, "tsc2:") {
 		t.Fatalf("first page state = %q, want cursor state", first.State)
 	}
 	if len(first.PeerStories[0].Stories) != 2 {
@@ -5923,37 +5923,10 @@ func TestStoriesLongtailCompatHandlers(t *testing.T) {
 	activateBoth := &tg.StoriesActivateStealthModeRequest{}
 	activateBoth.SetPast(true)
 	activateBoth.SetFuture(true)
-	updates, err := r.onStoriesActivateStealthMode(reqCtx, activateBoth)
-	if err != nil {
-		t.Fatalf("activate stealth mode: %v", err)
-	}
-	got, ok := updates.(*tg.Updates)
-	if !ok || len(got.Updates) != 1 || got.Date != 1700000100 {
-		t.Fatalf("stealth updates = %T %+v, want one update at fixed date", updates, updates)
-	}
-	stealthUpdate, ok := got.Updates[0].(*tg.UpdateStoriesStealthMode)
-	if !ok {
-		t.Fatalf("stealth update = %T %+v, want updateStoriesStealthMode", got.Updates[0], got.Updates[0])
-	}
-	if active, ok := stealthUpdate.StealthMode.GetActiveUntilDate(); !ok || active != 1700000100+storyStealthFuturePeriodSeconds {
-		t.Fatalf("stealth active_until = %d %v, want %d", active, ok, 1700000100+storyStealthFuturePeriodSeconds)
-	}
-	if cooldown, ok := stealthUpdate.StealthMode.GetCooldownUntilDate(); !ok || cooldown != 1700000100+storyStealthCooldownSeconds {
-		t.Fatalf("stealth cooldown_until = %d %v, want %d", cooldown, ok, 1700000100+storyStealthCooldownSeconds)
-	}
-	activatePastOnly := &tg.StoriesActivateStealthModeRequest{}
-	activatePastOnly.SetPast(true)
-	updates, err = r.onStoriesActivateStealthMode(reqCtx, activatePastOnly)
-	if err != nil {
-		t.Fatalf("activate stealth past-only: %v", err)
-	}
-	got = updates.(*tg.Updates)
-	stealthUpdate = got.Updates[0].(*tg.UpdateStoriesStealthMode)
-	if active, ok := stealthUpdate.StealthMode.GetActiveUntilDate(); ok || active != 0 {
-		t.Fatalf("past-only stealth active_until = %d %v, want absent", active, ok)
-	}
-	if cooldown, ok := stealthUpdate.StealthMode.GetCooldownUntilDate(); !ok || cooldown != 1700000100+storyStealthCooldownSeconds {
-		t.Fatalf("past-only stealth cooldown_until = %d %v, want %d", cooldown, ok, 1700000100+storyStealthCooldownSeconds)
+	// Stealth mode is Premium-only; the full behaviour is covered in
+	// stories_privacy_test.go.
+	if _, err := r.onStoriesActivateStealthMode(reqCtx, activateBoth); err == nil || !tgerr.Is(err, "PREMIUM_ACCOUNT_REQUIRED") {
+		t.Fatalf("activate stealth without premium err = %v, want PREMIUM_ACCOUNT_REQUIRED", err)
 	}
 
 	if _, err := r.onStoriesReport(reqCtx, &tg.StoriesReportRequest{

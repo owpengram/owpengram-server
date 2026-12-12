@@ -37,4 +37,13 @@ type StoryStore interface {
 	TogglePinned(ctx context.Context, peer domain.Peer, ids []int, pinned bool, date int) (domain.StoryMutationResult, error)
 	TogglePinnedToTop(ctx context.Context, peer domain.Peer, ids []int) error
 	SetPeerHidden(ctx context.Context, viewerUserID int64, peer domain.Peer, hidden bool) error
+	// GetStoryStealthMode returns the user's persisted stealth timers (zero
+	// when never activated).
+	GetStoryStealthMode(ctx context.Context, userID int64) (domain.StoryStealthMode, error)
+	// ActivateStoryStealthMode applies stories.activateStealthMode at now
+	// atomically: refused (Activated=false) while the cooldown runs;
+	// otherwise starts the cooldown, sets the future window when future is
+	// set and, when past is set, deletes the user's reaction-less views
+	// recorded in the last StoryStealthPastPeriod seconds.
+	ActivateStoryStealthMode(ctx context.Context, userID int64, now int, past, future bool) (domain.StoryStealthActivation, error)
 }

@@ -95,6 +95,7 @@ func TestAppConfigPremiumKeys(t *testing.T) {
 		"stories_stealth_future_period":             1500,
 		"stories_stealth_past_period":               300,
 		"stories_stealth_cooldown_period":           10800,
+		"story_viewers_expire_period":               86400,
 	}
 	for key, want := range wantNumbers {
 		got, ok := decoded[key].(float64)

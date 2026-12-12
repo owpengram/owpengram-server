@@ -348,6 +348,7 @@ func (r *Router) onMessagesForwardMessages(ctx context.Context, req *tg.Messages
 			}
 			if !sent.Duplicate {
 				r.enqueueBotAPIPrivateMessageUpdateAsync(ctx, sent)
+				r.applyIncomingPrivateArchivePolicyAsync(ctx, sent)
 				if sent.PaidStars != nil {
 					paid = sent.PaidStars
 				}

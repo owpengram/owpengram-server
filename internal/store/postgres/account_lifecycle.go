@@ -538,6 +538,7 @@ func purgeDeletedBotPrivateState(ctx context.Context, tx pgx.Tx, userID int64, n
 		`DELETE FROM story_exposures WHERE viewer_user_id = $1 OR (owner_peer_type = 'user' AND owner_peer_id = $1)`,
 		`DELETE FROM story_read_states WHERE viewer_user_id = $1 OR (owner_peer_type = 'user' AND owner_peer_id = $1)`,
 		`DELETE FROM story_hidden_peers WHERE viewer_user_id = $1 OR (owner_peer_type = 'user' AND owner_peer_id = $1)`,
+		`DELETE FROM story_stealth_modes WHERE user_id = $1`,
 		`DELETE FROM stories WHERE owner_peer_type = 'user' AND owner_peer_id = $1`,
 		`DELETE FROM group_call_schedule_subscribers WHERE user_id = $1`,
 		`DELETE FROM group_call_participants WHERE user_id = $1`,

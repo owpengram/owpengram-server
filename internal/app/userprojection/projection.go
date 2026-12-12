@@ -46,6 +46,38 @@ type MatrixPrivacyEvaluator interface {
 	CanSeeMatrix(ctx context.Context, ownerUserIDs, viewerUserIDs []int64, keys []domain.PrivacyKey) (map[int64]map[int64]map[domain.PrivacyKey]bool, error)
 }
 
+// StatusReciprocityEvaluator evaluates Telegram's last-seen reciprocity:
+// map[viewer][owner] = true when the viewer hides their own exact last seen
+// from owner and has no Premium, so the owner's exact status is replaced by an
+// approximate one with by_me set. Optional: privacy.Service implements it.
+type StatusReciprocityEvaluator interface {
+	StatusHiddenByViewers(ctx context.Context, viewerUserIDs, ownerUserIDs []int64) (map[int64]map[int64]bool, error)
+}
+
+// statusHiddenByViewers is the nil-safe wrapper used by the projectors.
+func statusHiddenByViewers(ctx context.Context, privacy PrivacyEvaluator, viewerUserIDs []int64, users []domain.User) (map[int64]map[int64]bool, error) {
+	evaluator, ok := privacy.(StatusReciprocityEvaluator)
+	if !ok || privacy == nil || len(viewerUserIDs) == 0 {
+		return nil, nil
+	}
+	owners := make([]int64, 0, len(users))
+	seen := make(map[int64]struct{}, len(users))
+	for _, u := range users {
+		if u.ID == 0 || u.Deleted || u.ID == domain.OfficialSystemUserID || u.Bot {
+			continue
+		}
+		if _, ok := seen[u.ID]; ok {
+			continue
+		}
+		seen[u.ID] = struct{}{}
+		owners = append(owners, u.ID)
+	}
+	if len(owners) == 0 {
+		return nil, nil
+	}
+	return evaluator.StatusHiddenByViewers(ctx, viewerUserIDs, owners)
+}
+
 // privacyProjectionKeys 是 projectBatch 投影会用到的 privacy key（phone/status/photo）。
 var privacyProjectionKeys = []domain.PrivacyKey{
 	domain.PrivacyKeyPhoneNumber,
@@ -186,6 +218,12 @@ func (p *Projector) ForViewers(ctx context.Context, viewerUserIDs []int64, users
 			return err
 		})
 	}
+	var hiddenByViewer map[int64]map[int64]bool
+	g.Go(func() error {
+		var err error
+		hiddenByViewer, err = statusHiddenByViewers(gctx, p.privacy, viewers, users)
+		return err
+	})
 	if err := g.Wait(); err != nil {
 		return nil, err
 	}
@@ -217,7 +255,7 @@ func (p *Projector) ForViewers(ctx context.Context, viewerUserIDs []int64, users
 				}
 				var perr error
 				hasKnownContactPhone := found && contact.Phone != ""
-				pj, perr = applyPrivacy(ctx, p.privacy, viewer, pj, hasKnownContactPhone, vis, profileRefs, fallbackRefs, personalRefs)
+				pj, perr = applyPrivacy(ctx, p.privacy, viewer, pj, hasKnownContactPhone, vis, hiddenByViewer[viewer][u.ID], profileRefs, fallbackRefs, personalRefs)
 				if perr != nil {
 					return nil, perr
 				}
@@ -449,6 +487,17 @@ func projectBatch(ctx context.Context, contacts store.ContactStore, photos Profi
 			return nil
 		})
 	}
+	var hiddenByViewer map[int64]bool
+	if viewerUserID != 0 {
+		g.Go(func() error {
+			m, err := statusHiddenByViewers(gctx, privacy, []int64{viewerUserID}, out)
+			if err != nil {
+				return err
+			}
+			hiddenByViewer = m[viewerUserID]
+			return nil
+		})
+	}
 	if err := g.Wait(); err != nil {
 		return nil, err
 	}
@@ -474,7 +523,7 @@ func projectBatch(ctx context.Context, contacts store.ContactStore, photos Profi
 			projected = applyContactProjection(projected, contact, found)
 			hasKnownContactPhone := found && contact.Phone != ""
 			var err error
-			projected, err = applyPrivacy(ctx, privacy, viewerUserID, projected, hasKnownContactPhone, visibility[u.ID], profileRefs, fallbackRefs, personalRefs)
+			projected, err = applyPrivacy(ctx, privacy, viewerUserID, projected, hasKnownContactPhone, visibility[u.ID], hiddenByViewer[u.ID], profileRefs, fallbackRefs, personalRefs)
 			if err != nil {
 				return nil, err
 			}
@@ -631,7 +680,10 @@ func applyContactProjection(user domain.User, contact domain.Contact, found bool
 	return user
 }
 
-func applyPrivacy(ctx context.Context, privacy PrivacyEvaluator, viewerUserID int64, user domain.User, hasKnownContactPhone bool, vis map[domain.PrivacyKey]bool, profileRefs, fallbackRefs, personalRefs map[int64]domain.ProfilePhotoRef) (domain.User, error) {
+// statusHiddenByMe: the owner allows the viewer to see the exact status, but
+// the viewer hides their own from the owner and has no Premium (Telegram
+// last-seen reciprocity); the approximate status then carries by_me.
+func applyPrivacy(ctx context.Context, privacy PrivacyEvaluator, viewerUserID int64, user domain.User, hasKnownContactPhone bool, vis map[domain.PrivacyKey]bool, statusHiddenByMe bool, profileRefs, fallbackRefs, personalRefs map[int64]domain.ProfilePhotoRef) (domain.User, error) {
 	if user.Deleted {
 		return user.DeletedTombstone(), nil
 	}
@@ -664,6 +716,10 @@ func applyPrivacy(ctx context.Context, privacy PrivacyEvaluator, viewerUserID in
 	}
 	if !statusAllowed {
 		user.Status = domain.ApproximateUserStatus(user.LastSeenAt, int(time.Now().Unix()))
+		user.LastSeenAt = 0
+	} else if statusHiddenByMe {
+		user.Status = domain.ApproximateUserStatus(user.LastSeenAt, int(time.Now().Unix()))
+		user.Status.ByMe = user.Status.Kind != domain.UserStatusEmpty
 		user.LastSeenAt = 0
 	}
 	if ref, ok := personalRefs[user.ID]; ok && ref.PhotoID != 0 {

@@ -67,6 +67,7 @@ func TestAppConfigIncludesStoryStealthPeriods(t *testing.T) {
 		"stories_stealth_future_period":   1500,
 		"stories_stealth_past_period":     300,
 		"stories_stealth_cooldown_period": 10800,
+		"story_viewers_expire_period":     86400,
 		"giveaway_boosts_per_premium":     4,
 		"giveaway_countries_max":          10,
 		"giveaway_add_peers_max":          10,

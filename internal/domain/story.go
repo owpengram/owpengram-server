@@ -251,6 +251,11 @@ type StoryViewListRequest struct {
 	JustContacts   bool
 	ReactionsFirst bool
 	ForwardsFirst  bool
+	// RestrictExpired limits the list of a user story expired for more than
+	// StoryViewersListGracePeriod at Now to viewers who reacted (non-Premium
+	// author).
+	RestrictExpired bool
+	Now             int
 }
 
 // StoryViewList is a bounded page for stories.getStoryViewsList.
@@ -261,6 +266,8 @@ type StoryViewList struct {
 	ReactionsCount int
 	Views          []StoryView
 	NextOffset     string
+	// ReactionsOnly reports that RestrictExpired applied.
+	ReactionsOnly bool
 }
 
 // StoryReactionListRequest pages peers that reacted to one story.
@@ -332,7 +339,10 @@ type StoryList struct {
 	State   string
 	HasMore bool
 	// Hidden reports that this list is the viewer's hidden story source list.
-	Hidden  bool
+	Hidden bool
+	// Cursor is the getAllStories seek position after the last returned peer
+	// (set by paged feed listings).
+	Cursor  StoryListCursor
 	Stories []Story
 	// PinnedToTop contains the owner-visible top-pinned story IDs in display
 	// order for stories.stories.pinned_to_top.
@@ -344,7 +354,9 @@ type StoryList struct {
 
 // StoryListCursor is the opaque getAllStories seek position after one peer.
 type StoryListCursor struct {
-	Set  bool
+	Set bool
+	// Rank is the StoryFeedRank group of the last returned peer.
+	Rank int
 	Date int
 	Peer Peer
 }

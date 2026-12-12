@@ -240,6 +240,10 @@ func (s *Service) IncrementViews(ctx context.Context, viewerUserID int64, peer d
 	if s == nil || s.stories == nil || viewerUserID == 0 {
 		return 0, nil
 	}
+	// Stealth mode: the viewer's views are not recorded while it is active.
+	if hidden, err := s.stealthActive(ctx, viewerUserID, date); err != nil || hidden {
+		return 0, err
+	}
 	return s.stories.IncrementViews(ctx, viewerUserID, peer, ids, date)
 }
 
@@ -511,7 +515,7 @@ func validateStoryListCursor(cursor domain.StoryListCursor) error {
 	if !cursor.Set {
 		return nil
 	}
-	if cursor.Date <= 0 || cursor.Peer.ID <= 0 {
+	if cursor.Date <= 0 || cursor.Peer.ID <= 0 || cursor.Rank < 0 || cursor.Rank > domain.StoryFeedRankMax {
 		return domain.ErrStoryOffsetInvalid
 	}
 	switch cursor.Peer.Type {

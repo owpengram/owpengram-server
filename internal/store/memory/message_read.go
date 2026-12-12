@@ -108,14 +108,19 @@ func (s *MessageStore) GetOutboxReadDate(_ context.Context, req domain.OutboxRea
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	found := false
+	messageDate := 0
 	for _, msg := range s.m[req.OwnerUserID] {
 		if msg.ID == req.ID && msg.Peer == req.Peer && msg.Out {
 			found = true
+			messageDate = msg.Date
 			break
 		}
 	}
 	if !found {
 		return 0, domain.ErrMessageIDInvalid
+	}
+	if req.MinMessageDate > 0 && messageDate < req.MinMessageDate {
+		return 0, domain.ErrMessageTooOld
 	}
 	date := s.readOutboxDates[readOutboxDateKey{ownerUserID: req.OwnerUserID, peerID: req.Peer.ID, msgID: req.ID}]
 	if date == 0 {

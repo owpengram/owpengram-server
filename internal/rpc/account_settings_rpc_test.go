@@ -20,6 +20,9 @@ func accountSettingsRouter(t *testing.T) *Router {
 	passwordStore := memory.NewPasswordStore()
 	return New(Config{}, Deps{
 		Account: appaccount.NewService(passwordStore, appaccount.WithAccountSettings(passwordStore)),
+		// Premium: archive_and_mute_new_noncontact_peers is a Premium setting
+		// (AUTOARCHIVE_NOT_AVAILABLE otherwise, see premium_privacy_rpc_test.go).
+		Users: staticUsersService{user: domain.User{ID: 1000000001, AccessHash: 1, FirstName: "Settings", PremiumUntil: 4102444800}},
 	}, zaptest.NewLogger(t), clock.System)
 }
 

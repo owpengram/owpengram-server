@@ -8,6 +8,9 @@ var (
 	ErrMessageAuthorRequired = errors.New("message author required")
 	ErrMessageNotModified    = errors.New("message not modified")
 	ErrMessageNotReadYet     = errors.New("message not read yet")
+	// ErrMessageTooOld: the outgoing message is older than
+	// pm_read_date_expire_period, so its read date is no longer available.
+	ErrMessageTooOld = errors.New("message too old")
 	// ErrFactCheckInvalid 表示事实核查标签本身不合法（空文本、非法国家码）。
 	ErrFactCheckInvalid = errors.New("fact check invalid")
 	// ErrFactCheckTooLong 表示事实核查结论文本超过客户端上限。
