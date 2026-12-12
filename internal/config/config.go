@@ -788,6 +788,11 @@ type Config struct {
 	// StarsMonthlyClaimInterval is the cooldown between successful /claim
 	// uses, counted from the previous successful claim.
 	StarsMonthlyClaimInterval time.Duration
+	// BuiltinMiniAppsEnabled (TELESRV_BUILTIN_MINIAPPS_ENABLED, default true)
+	// lets built-in bots offer their server-hosted mini apps, e.g. the
+	// @premiumbot menu's "Open app" button. The button additionally needs a
+	// real public TELESRV_PUBLIC_BASE_URL served by this installation.
+	BuiltinMiniAppsEnabled bool
 	// StarsAntiFarmGuardEnabled withholds the starting grant and /claim when
 	// the requesting device_model+system_version+platform+ip fingerprint
 	// already received one on a DIFFERENT account -- the same heuristic the
@@ -1465,6 +1470,7 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		StarsStartingGrant:          envInt64Or("TELESRV_STARS_STARTING_GRANT", 1000),
 		StarsMonthlyClaimAmount:     envInt64Or("TELESRV_STARS_MONTHLY_CLAIM_AMOUNT", 100),
 		StarsMonthlyClaimInterval:   envDurationOr("TELESRV_STARS_MONTHLY_CLAIM_INTERVAL", 30*24*time.Hour),
+		BuiltinMiniAppsEnabled:      envBoolOr("TELESRV_BUILTIN_MINIAPPS_ENABLED", true),
 		StarsAntiFarmGuardEnabled:   envBoolOr("TELESRV_STARS_ANTI_FARM_GUARD_ENABLED", true),
 		StarsAntiFarmGuardThreshold: int(envInt64Or("TELESRV_STARS_ANTI_FARM_GUARD_THRESHOLD", 3)),
 		RatingEnabled:               envBoolOr("TELESRV_RATING_ENABLED", true),

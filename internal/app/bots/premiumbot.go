@@ -36,12 +36,13 @@ func pausePremiumBotReply(ctx context.Context) bool {
 
 func premiumBotHelpText() string {
 	return "Buy " + branding.ProductName() + " Premium for yourself or as a gift. All prices are in " + branding.StarsName() + ".\n\n" +
+		"/menu - open the menu\n" +
 		"/premium - buy Premium for yourself\n" +
 		"/status - check your current Premium status\n" +
 		"/history - your last Premium purchases\n" +
 		"/gift - how to gift Premium to someone\n" +
 		"/claim - claim your free monthly " + branding.StarsName() + "\n" +
-		"/help - show this message"
+		"/help - about this bot"
 }
 
 func premiumBotGiftText() string {
@@ -70,11 +71,10 @@ func (s *Service) NotifyStarsGrantWithheld(ctx context.Context, userID int64) {
 }
 
 // respondAsPremium answers a private message to the built-in @premiumbot.
-// Unlike @Stickers/@BotFather, this bot has no stateful multi-step flow: the
-// server has no invoice-message media type to send a buyable card into a
-// chat (that infrastructure doesn't exist here), so every command answers
-// with plain text and points at the app's own working Settings -> Premium
-// purchase/gift UI rather than pretending to replicate it in chat.
+// The bot is an inline-button menu (premiumbot_menu.go): /start, /menu and any
+// unrecognised text open the main menu, and the slash commands open the
+// matching menu page as a new message. /premium keeps posting the invoices
+// directly.
 func (s *Service) respondAsPremium(userID int64, msg domain.Message) {
 	mu := s.serviceBotReplyLock(domain.PremiumBotUserID, userID)
 	mu.Lock()
@@ -83,32 +83,39 @@ func (s *Service) respondAsPremium(userID int64, msg domain.Message) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
+	reply := func(r botReply) { s.sendServiceBotReply(ctx, domain.PremiumBotUserID, userID, r) }
 	cmd, ok := parseBotCommand(strings.TrimSpace(msg.Body))
 	if !ok {
-		s.sendServiceBotReply(ctx, domain.PremiumBotUserID, userID, botReply{Text: premiumBotHelpText()})
+		reply(s.premiumMainMenu(ctx, userID))
 		return
 	}
 	switch cmd {
 	case "start":
 		// Settings → Premium → Subscribe opens this chat with /start <ref>
-		// (appconfig premium_bot_username), so answer with the plans to pay.
-		s.sendServiceBotReply(ctx, domain.PremiumBotUserID, userID, botReply{Text: premiumBotHelpText()})
-		s.sendPremiumBotInvoices(ctx, userID, 0)
-	case "help":
-		s.sendServiceBotReply(ctx, domain.PremiumBotUserID, userID, botReply{Text: premiumBotHelpText()})
+		// (appconfig premium_bot_username): answer that deep link with the
+		// plans, one tap from paying. A bare /start opens the main menu.
+		if premiumBotCommandArgument(msg.Body) != "" {
+			reply(s.premiumBuyPage(ctx))
+			return
+		}
+		reply(s.premiumMainMenu(ctx, userID))
+	case "menu":
+		reply(s.premiumMainMenu(ctx, userID))
+	case "help", "about":
+		reply(s.premiumAboutPage())
 	case "premium", "buy":
 		months, _ := strconv.Atoi(premiumBotCommandArgument(msg.Body))
 		s.sendPremiumBotInvoices(ctx, userID, months)
 	case "status":
-		s.sendServiceBotReply(ctx, domain.PremiumBotUserID, userID, botReply{Text: s.premiumBotStatusText(ctx, userID)})
+		reply(s.premiumStatusPage(ctx, userID))
 	case "history":
-		s.sendServiceBotReply(ctx, domain.PremiumBotUserID, userID, botReply{Text: s.premiumBotHistoryText(ctx, userID)})
+		reply(s.premiumHistoryPage(ctx, userID))
 	case "gift":
-		s.sendServiceBotReply(ctx, domain.PremiumBotUserID, userID, botReply{Text: premiumBotGiftText()})
+		reply(s.premiumGiftPage())
 	case "claim":
-		s.sendServiceBotReply(ctx, domain.PremiumBotUserID, userID, botReply{Text: s.premiumBotClaimText(ctx, userID)})
+		reply(s.premiumClaimPage(ctx, userID))
 	default:
-		s.sendServiceBotReply(ctx, domain.PremiumBotUserID, userID, botReply{Text: "Unrecognized command. Send /help for a list of commands."})
+		reply(s.premiumMainMenu(ctx, userID))
 	}
 }
 
@@ -199,21 +206,6 @@ func (s *Service) premiumBotPlansText(ctx context.Context) string {
 	return b.String()
 }
 
-func (s *Service) premiumBotStatusText(ctx context.Context, userID int64) string {
-	if s.users == nil {
-		return "Could not check your Premium status right now."
-	}
-	user, found, err := s.users.ByID(ctx, userID)
-	if err != nil || !found {
-		return "Could not check your Premium status right now."
-	}
-	if user.PremiumUntil > 0 && int64(user.PremiumUntil) > s.now().Unix() {
-		until := time.Unix(int64(user.PremiumUntil), 0).UTC().Format("2006-01-02")
-		return fmt.Sprintf("You have Premium until %s (UTC).", until)
-	}
-	return "You do not have an active Premium subscription. Send /premium to see available plans."
-}
-
 func (s *Service) premiumBotClaimText(ctx context.Context, userID int64) string {
 	if s.stars == nil || s.starsMonthlyClaim <= 0 {
 		return "The free " + branding.StarsName() + " claim is not available right now."
@@ -244,7 +236,7 @@ func (s *Service) premiumBotHistoryText(ctx context.Context, userID int64) strin
 		return "Could not load your purchase history right now."
 	}
 	if len(entitlements) == 0 {
-		return "You have no Premium purchases yet. Send /premium to see available plans."
+		return "You have no Premium purchases yet. Tap 💎 Buy Premium in the /menu to see the plans."
 	}
 	var b strings.Builder
 	b.WriteString("Your last Premium entitlements:\n\n")

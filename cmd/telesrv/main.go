@@ -1392,7 +1392,11 @@ func run(logger *zap.Logger) error {
 		botsapp.WithBotAPIURL(cfg.BotAPIPublicURL),
 		botsapp.WithHideThirdPartyVerification(cfg.HideThirdPartyVerification),
 		botsapp.WithReservedUsernames(cfg.ReservedUsernames),
-		botsapp.WithStarsMonthlyClaim(cfg.StarsMonthlyClaimAmount, cfg.StarsMonthlyClaimInterval))
+		botsapp.WithStarsMonthlyClaim(cfg.StarsMonthlyClaimAmount, cfg.StarsMonthlyClaimInterval),
+		// "Open app" in the @premiumbot menu: only for a real public address
+		// this installation serves (same rule as mapTilePublicURL).
+		botsapp.WithPremiumMiniAppURL(botsapp.PremiumMiniAppURL(cfg.PublicBaseURL,
+			strings.TrimSpace(cfg.PublicLinkWebAddr) != "", cfg.BuiltinMiniAppsEnabled)))
 	// The built-in ChatBot, StickersBot and PremiumBot are seeded with the
 	// default product name (and, for PremiumBot, "Telegram Stars" --
 	// literally unbranded even in the original seed) in their bio

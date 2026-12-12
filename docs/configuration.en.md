@@ -571,6 +571,7 @@ path. `TELESRV_PUBLIC_BASE_URL` must resolve to that proxy for moderation freeze
 | `TELESRV_STARS_STARTING_GRANT` | int64 / `1000` | Idempotent lazy starting Stars balance for all accounts; `0` disables automatic grant. |
 | `TELESRV_STARS_MONTHLY_CLAIM_AMOUNT` | int64 / `100` | Stars the built-in @premiumbot's `/claim` command grants once per `TELESRV_STARS_MONTHLY_CLAIM_INTERVAL`; `<=0` disables the command. |
 | `TELESRV_STARS_MONTHLY_CLAIM_INTERVAL` | duration / `720h` | Cooldown between successful `/claim` uses, counted from the previous claim. |
+| `TELESRV_BUILTIN_MINIAPPS_ENABLED` | bool / `true` | Lets built-in bots offer their server-hosted mini apps, e.g. the full-width "Open app" button of the @premiumbot menu (`<TELESRV_PUBLIC_BASE_URL>/miniapps/premium/`). The button is shown only when `TELESRV_PUBLIC_BASE_URL` is a real `https` address of this installation (not the project default) and `TELESRV_PUBLIC_LINK_WEB_ADDR` is set. |
 | `TELESRV_PREMIUM_SWEEP_INTERVAL` | duration / `1m` | Expired-premium cleanup/push interval. Read paths derive expiry independently. |
 | `TELESRV_PREMIUM_SWEEP_BATCH` | int / `500` | Maximum expired premium rows processed per sweep. |
 

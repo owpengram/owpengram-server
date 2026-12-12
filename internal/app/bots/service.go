@@ -157,6 +157,9 @@ type Service struct {
 	now                       func() time.Time
 	chatBotStreamThrottle     time.Duration
 	publicBaseURL             string
+	// premiumMiniAppURL is the @premiumbot mini app ("Open app" button); empty
+	// hides the button. See WithPremiumMiniAppURL.
+	premiumMiniAppURL string
 	// botAPIURL is the public Bot API base URL shown with every token.
 	botAPIURL string
 	// hideThirdPartyVerification mirrors config.HideThirdPartyVerification: while
