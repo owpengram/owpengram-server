@@ -1,0 +1,590 @@
+// Package cryptopay is the server's self-hosted, watch-only crypto payment
+// receiver: users buy Stars with on-chain coins, nothing else.
+//
+// There are no user crypto balances, withdrawals or transfers, and no
+// private key ever reaches the server. Each invoice gets its own deposit
+// address derived from the operator's extended PUBLIC key (BIP32/BIP44,
+// m/44'/60'/0'/0/<index> on EVM chains); the operator keeps the seed in
+// their own wallet and sweeps the addresses offline (cmd/cryptopay-sweep).
+// A fully compromised server cannot move funds.
+//
+// One shared watcher per chain polls every TELESRV_CRYPTOPAY_POLL_INTERVAL,
+// keeps its scan cursor and every observation in the store (so it resumes
+// after a restart), backs off on RPC errors, and credits an invoice's Stars
+// through the Stars ledger exactly once, after the payment has the chain's
+// required confirmations.
+package cryptopay
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"math/big"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"go.uber.org/zap"
+
+	"telesrv/internal/app/cryptopay/hdkey"
+	"telesrv/internal/domain"
+	"telesrv/internal/store"
+)
+
+const (
+	// MaxOpenInvoicesPerUser bounds how many unpaid, unexpired invoices one
+	// account may hold (each burns a derivation index).
+	MaxOpenInvoicesPerUser = 3
+	// CreditActorWatcher is CreditedBy for automatic credits.
+	CreditActorWatcher = "watcher"
+
+	maxWatchedPerChain  = 5000
+	startHeightMargin   = 2
+	checkNowMinInterval = 2 * time.Second
+	maxBackoff          = 5 * time.Minute
+)
+
+var (
+	ErrDisabled            = errors.New("crypto payments are disabled")
+	ErrUnknownPackage      = errors.New("unknown Stars package")
+	ErrUnknownCoin         = errors.New("unknown coin")
+	ErrTooManyOpenInvoices = errors.New("too many open crypto invoices")
+	ErrChainUnavailable    = errors.New("chain is not reachable right now")
+)
+
+// Notifier is told about invoice changes the user should see (the
+// @premiumbot invoice message). Calls arrive on the service's own goroutine,
+// never while the service holds a lock.
+type Notifier interface {
+	// CryptoInvoiceChanged: status, amounts or confirmations changed.
+	CryptoInvoiceChanged(ctx context.Context, inv domain.CryptoInvoice)
+	// CryptoInvoiceCredited: Stars were just credited for the invoice.
+	CryptoInvoiceCredited(ctx context.Context, inv domain.CryptoInvoice)
+}
+
+// Option configures the Service.
+type Option func(*Service)
+
+// WithLogger sets the logger.
+func WithLogger(l *zap.Logger) Option {
+	return func(s *Service) {
+		if l != nil {
+			s.log = l
+		}
+	}
+}
+
+// WithClock injects the clock (tests).
+func WithClock(now func() time.Time) Option {
+	return func(s *Service) {
+		if now != nil {
+			s.now = now
+		}
+	}
+}
+
+// WithRates replaces the fixed configured rates.
+func WithRates(r RateProvider) Option {
+	return func(s *Service) {
+		if r != nil {
+			s.rates = r
+		}
+	}
+}
+
+// Service is the receiver.
+type Service struct {
+	settings Settings
+	store    store.CryptoPayStore
+	rates    RateProvider
+	chains   map[string]*chainRuntime
+	order    []string
+	log      *zap.Logger
+	now      func() time.Time
+
+	notifyMu sync.RWMutex
+	notifier Notifier
+	events   chan event
+	running  atomic.Bool
+}
+
+type chainRuntime struct {
+	cfg         ChainConfig
+	driver      Driver
+	mu          sync.Mutex
+	lastSync    time.Time
+	backoff     time.Duration
+	nextAttempt time.Time
+}
+
+type event struct {
+	inv      domain.CryptoInvoice
+	credited bool
+}
+
+// NewService wires the receiver. Every configured chain needs a driver.
+func NewService(settings Settings, st store.CryptoPayStore, drivers []Driver, opts ...Option) (*Service, error) {
+	s := &Service{
+		settings: settings,
+		store:    st,
+		rates:    FixedRatesFromCoins(settings.Coins),
+		chains:   map[string]*chainRuntime{},
+		events:   make(chan event, 256),
+		log:      zap.NewNop(),
+		now:      time.Now,
+	}
+	for _, o := range opts {
+		o(s)
+	}
+	if !settings.Enabled {
+		return s, nil
+	}
+	if st == nil {
+		return nil, errors.New("cryptopay: store is required")
+	}
+	byKey := map[string]Driver{}
+	for _, d := range drivers {
+		byKey[d.Chain().Key] = d
+	}
+	for _, c := range settings.Chains {
+		d := byKey[c.Key]
+		if d == nil {
+			return nil, fmt.Errorf("cryptopay: no driver for chain %s", c.Key)
+		}
+		s.chains[c.Key] = &chainRuntime{cfg: c, driver: d}
+		s.order = append(s.order, c.Key)
+	}
+	return s, nil
+}
+
+// Enabled reports whether the feature is on.
+func (s *Service) Enabled() bool { return s != nil && s.settings.Enabled }
+
+// Testnet reports whether every configured chain is a testnet.
+func (s *Service) Testnet() bool { return s.Enabled() && s.settings.Testnet() }
+
+// Packages returns the Stars packages.
+func (s *Service) Packages() []Package {
+	if !s.Enabled() {
+		return nil
+	}
+	return append([]Package(nil), s.settings.Packages...)
+}
+
+// Coins returns the payable coins.
+func (s *Service) Coins() []Coin {
+	if !s.Enabled() {
+		return nil
+	}
+	return append([]Coin(nil), s.settings.Coins...)
+}
+
+// InvoiceTTL is how long a new invoice stays payable.
+func (s *Service) InvoiceTTL() time.Duration { return s.settings.InvoiceTTL }
+
+// SetNotifier wires the bot (constructed before this service).
+func (s *Service) SetNotifier(n Notifier) {
+	if s == nil {
+		return
+	}
+	s.notifyMu.Lock()
+	s.notifier = n
+	s.notifyMu.Unlock()
+}
+
+func (s *Service) pkg(stars int64) (Package, bool) {
+	for _, p := range s.settings.Packages {
+		if p.Stars == stars {
+			return p, true
+		}
+	}
+	return Package{}, false
+}
+
+func (s *Service) coin(key string) (Coin, bool) {
+	for _, c := range s.settings.Coins {
+		if c.Asset.Key() == key {
+			return c, true
+		}
+	}
+	return Coin{}, false
+}
+
+// Quote is a package priced in a coin.
+type Quote struct {
+	Package   Package
+	Coin      Coin
+	Rate      *big.Rat
+	AmountRaw *big.Int
+}
+
+// Amount formats the quoted amount ("0.002997").
+func (q Quote) Amount() string { return FormatAmount(q.AmountRaw, q.Coin.Asset.Decimals) }
+
+// Quote prices a package in a coin at the current rate.
+func (s *Service) Quote(ctx context.Context, stars int64, coinKey string) (Quote, error) {
+	if !s.Enabled() {
+		return Quote{}, ErrDisabled
+	}
+	p, ok := s.pkg(stars)
+	if !ok {
+		return Quote{}, ErrUnknownPackage
+	}
+	c, ok := s.coin(coinKey)
+	if !ok {
+		return Quote{}, ErrUnknownCoin
+	}
+	rate, err := s.rates.USDRate(ctx, c.Asset)
+	if err != nil {
+		return Quote{}, err
+	}
+	amount, err := QuoteAmount(p.USDCents, rate, c.Asset)
+	if err != nil {
+		return Quote{}, err
+	}
+	return Quote{Package: p, Coin: c, Rate: rate, AmountRaw: amount}, nil
+}
+
+// CreateInvoice opens an invoice for one package in one coin: it locks the
+// rate, allocates the next derivation index and derives the address.
+func (s *Service) CreateInvoice(ctx context.Context, userID, stars int64, coinKey string) (domain.CryptoInvoice, error) {
+	if !s.Enabled() {
+		return domain.CryptoInvoice{}, ErrDisabled
+	}
+	if userID <= 0 {
+		return domain.CryptoInvoice{}, domain.ErrCryptoInvoiceInvalid
+	}
+	q, err := s.Quote(ctx, stars, coinKey)
+	if err != nil {
+		return domain.CryptoInvoice{}, err
+	}
+	ch := s.chains[q.Coin.Asset.Chain]
+	if ch == nil {
+		return domain.CryptoInvoice{}, ErrUnknownCoin
+	}
+	now := s.now()
+	open, err := s.store.CountOpenInvoices(ctx, userID, now)
+	if err != nil {
+		return domain.CryptoInvoice{}, err
+	}
+	if open >= MaxOpenInvoicesPerUser {
+		return domain.CryptoInvoice{}, ErrTooManyOpenInvoices
+	}
+	head, err := ch.driver.Head(ctx)
+	if err != nil {
+		s.log.Warn("cryptopay: chain head for a new invoice", zap.String("chain", ch.cfg.Key), zap.Error(err))
+		return domain.CryptoInvoice{}, ErrChainUnavailable
+	}
+	var (
+		index int64
+		addr  string
+	)
+	for attempt := 0; ; attempt++ {
+		index, err = s.store.AllocateDerivationIndex(ctx, s.settings.KeyID)
+		if err != nil {
+			return domain.CryptoInvoice{}, err
+		}
+		if index < 0 || index >= int64(hdkey.HardenedOffset) {
+			return domain.CryptoInvoice{}, errors.New("cryptopay: derivation index space exhausted")
+		}
+		addr, err = ch.driver.DeriveAddress(uint32(index))
+		if err == nil {
+			break
+		}
+		if !errors.Is(err, hdkey.ErrInvalidChild) || attempt >= 3 {
+			return domain.CryptoInvoice{}, err
+		}
+	}
+	start := head - startHeightMargin
+	if start < 0 {
+		start = 0
+	}
+	inv := domain.CryptoInvoice{
+		UserID:             userID,
+		Chain:              q.Coin.Asset.Chain,
+		Asset:              q.Coin.Asset.Symbol,
+		AssetContract:      q.Coin.Asset.Contract,
+		Decimals:           q.Coin.Asset.Decimals,
+		KeyID:              s.settings.KeyID,
+		DerivationIndex:    index,
+		Address:            addr,
+		Stars:              q.Package.Stars,
+		USDCents:           q.Package.USDCents,
+		RateUSD:            RateString(q.Rate),
+		AmountRaw:          q.AmountRaw.String(),
+		ReceivedRaw:        "0",
+		ConfirmedRaw:       "0",
+		SurplusRaw:         "0",
+		SurplusResolvedRaw: "0",
+		Confirmations:      ch.cfg.Confirmations,
+		Status:             domain.CryptoInvoicePending,
+		StartHeight:        start,
+		TxURLTemplate:      ch.cfg.TxURLTemplate(),
+		AddressURLTemplate: ch.cfg.AddressURLTemplate(),
+		CreatedAt:          now,
+		ExpiresAt:          now.Add(s.settings.InvoiceTTL),
+		UpdatedAt:          now,
+	}
+	created, err := s.store.CreateInvoice(ctx, inv)
+	if err != nil {
+		return domain.CryptoInvoice{}, err
+	}
+	s.log.Info("cryptopay: invoice created", zap.Int64("invoice_id", created.ID), zap.Int64("user_id", userID),
+		zap.String("coin", q.Coin.Asset.Key()), zap.Int64("stars", stars), zap.Int64("index", index))
+	return created, nil
+}
+
+// Invoice loads one invoice.
+func (s *Service) Invoice(ctx context.Context, id int64) (domain.CryptoInvoice, bool, error) {
+	if !s.Enabled() {
+		return domain.CryptoInvoice{}, false, ErrDisabled
+	}
+	return s.store.GetInvoice(ctx, id)
+}
+
+// SetInvoiceMessage records the bot message that shows the invoice.
+func (s *Service) SetInvoiceMessage(ctx context.Context, id int64, messageID int) error {
+	if !s.Enabled() {
+		return ErrDisabled
+	}
+	return s.store.SetInvoiceMessage(ctx, id, messageID)
+}
+
+// PaymentURI is the wallet link for an invoice's remaining amount.
+func (s *Service) PaymentURI(inv domain.CryptoInvoice) string {
+	ch := s.chains[inv.Chain]
+	if ch == nil {
+		return ""
+	}
+	amount := ParseRaw(inv.AmountRaw)
+	if rem := new(big.Int).Sub(amount, ParseRaw(inv.ReceivedRaw)); rem.Sign() > 0 && rem.Cmp(amount) < 0 {
+		amount = rem
+	}
+	return ch.driver.PaymentURI(invoiceAsset(inv), inv.Address, amount)
+}
+
+func invoiceAsset(inv domain.CryptoInvoice) Asset {
+	return Asset{Chain: inv.Chain, Symbol: inv.Asset, Decimals: inv.Decimals, Contract: inv.AssetContract}
+}
+
+// InvoiceView is what the bot shows for an invoice.
+type InvoiceView struct {
+	Invoice    domain.CryptoInvoice
+	ChainName  string
+	Testnet    bool
+	USD        string
+	Amount     string
+	Received   string
+	Remaining  string // "" when nothing is missing
+	Surplus    string // "" when nothing was overpaid
+	PaymentURI string
+	// Confirmations is the lowest depth among the counted, not yet
+	// confirmed payments (the "k" of "k/N"); Required is N.
+	Confirmations int64
+	Required      int
+	TxHash        string
+	TxURL         string
+}
+
+// View builds the invoice's display data (loading its payments).
+func (s *Service) View(ctx context.Context, inv domain.CryptoInvoice) (InvoiceView, error) {
+	if !s.Enabled() {
+		return InvoiceView{}, ErrDisabled
+	}
+	v := InvoiceView{
+		Invoice:  inv,
+		USD:      FormatUSD(inv.USDCents),
+		Amount:   FormatRaw(inv.AmountRaw, inv.Decimals),
+		Received: FormatRaw(inv.ReceivedRaw, inv.Decimals),
+		Required: inv.Confirmations,
+	}
+	if ch := s.chains[inv.Chain]; ch != nil {
+		v.ChainName, v.Testnet = ch.cfg.Name, ch.cfg.Testnet
+	} else {
+		v.ChainName = inv.Chain
+	}
+	amount, received := ParseRaw(inv.AmountRaw), ParseRaw(inv.ReceivedRaw)
+	if rem := new(big.Int).Sub(amount, received); rem.Sign() > 0 && received.Sign() > 0 {
+		v.Remaining = FormatAmount(rem, inv.Decimals)
+	}
+	if sur := ParseRaw(inv.SurplusRaw); sur.Sign() > 0 {
+		v.Surplus = FormatAmount(sur, inv.Decimals)
+	}
+	v.PaymentURI = s.PaymentURI(inv)
+	payments, err := s.store.ListPayments(ctx, []int64{inv.ID})
+	if err != nil {
+		return InvoiceView{}, err
+	}
+	v.Confirmations = -1
+	var latest domain.CryptoPayment
+	for _, p := range payments[inv.ID] {
+		if p.Status == domain.CryptoPaymentSeen && (v.Confirmations < 0 || p.Confirmations < v.Confirmations) {
+			v.Confirmations = p.Confirmations
+		}
+		if (p.Status == domain.CryptoPaymentSeen || p.Status == domain.CryptoPaymentConfirmed) && !p.FirstSeenAt.Before(latest.FirstSeenAt) {
+			latest = p
+		}
+	}
+	if v.Confirmations < 0 {
+		v.Confirmations = 0
+	}
+	v.TxHash = inv.CreditTxHash
+	if v.TxHash == "" {
+		v.TxHash = latest.TxHash
+	}
+	if v.TxHash != "" && inv.TxURLTemplate != "" {
+		v.TxURL = strings.ReplaceAll(inv.TxURLTemplate, "{tx}", v.TxHash)
+	}
+	return v, nil
+}
+
+// CheckNow runs one watcher pass for the invoice's chain right away (the
+// bot's "Check payment" button; a pass that ran moments ago is reused) and
+// returns the invoice as it stands afterwards.
+func (s *Service) CheckNow(ctx context.Context, id int64) (domain.CryptoInvoice, error) {
+	if !s.Enabled() {
+		return domain.CryptoInvoice{}, ErrDisabled
+	}
+	inv, ok, err := s.store.GetInvoice(ctx, id)
+	if err != nil {
+		return domain.CryptoInvoice{}, err
+	}
+	if !ok {
+		return domain.CryptoInvoice{}, domain.ErrCryptoInvoiceNotFound
+	}
+	ch := s.chains[inv.Chain]
+	if ch == nil {
+		return inv, nil
+	}
+	ch.mu.Lock()
+	fresh := s.now().Sub(ch.lastSync) < checkNowMinInterval
+	ch.mu.Unlock()
+	if !fresh {
+		if err := s.syncChain(ctx, ch); err != nil {
+			s.log.Debug("cryptopay: check now", zap.String("chain", ch.cfg.Key), zap.Error(err))
+		}
+	}
+	inv, ok, err = s.store.GetInvoice(ctx, id)
+	if err != nil {
+		return domain.CryptoInvoice{}, err
+	}
+	if !ok {
+		return domain.CryptoInvoice{}, domain.ErrCryptoInvoiceNotFound
+	}
+	return inv, nil
+}
+
+// AdminCredit credits an invoice's Stars by hand (a stuck payment, an
+// underpaid or expired invoice the operator accepts). Idempotent: an
+// already credited invoice is returned unchanged with Credited=false.
+func (s *Service) AdminCredit(ctx context.Context, id int64, actor, note string) (domain.CryptoCreditResult, error) {
+	if !s.Enabled() {
+		return domain.CryptoCreditResult{}, ErrDisabled
+	}
+	inv, ok, err := s.store.GetInvoice(ctx, id)
+	if err != nil {
+		return domain.CryptoCreditResult{}, err
+	}
+	if !ok {
+		return domain.CryptoCreditResult{}, domain.ErrCryptoInvoiceNotFound
+	}
+	if inv.Status.Credited() {
+		return domain.CryptoCreditResult{Invoice: inv}, nil
+	}
+	if inv.UserID <= 0 {
+		return domain.CryptoCreditResult{}, domain.ErrCryptoInvoiceOwnerGone
+	}
+	payments, err := s.store.ListPayments(ctx, []int64{id})
+	if err != nil {
+		return domain.CryptoCreditResult{}, err
+	}
+	sum := sumPayments(payments[id])
+	status := domain.CryptoInvoiceCredited
+	surplus := new(big.Int).Sub(sum.confirmed, ParseRaw(inv.AmountRaw))
+	if surplus.Sign() > 0 {
+		status = domain.CryptoInvoiceOverpaid
+	} else {
+		surplus.SetInt64(0)
+	}
+	res, err := s.store.CreditInvoice(ctx, domain.CryptoCreditRequest{
+		InvoiceID:    id,
+		TxHash:       sum.lastTx,
+		Actor:        "admin:" + actor,
+		Status:       status,
+		ReceivedRaw:  sum.received.String(),
+		ConfirmedRaw: sum.confirmed.String(),
+		SurplusRaw:   surplus.String(),
+		Late:         inv.Late,
+		Title:        "Crypto purchase",
+		Description:  creditDescription(inv, sum.lastTx) + " · manual",
+		Note:         note,
+		Date:         s.now(),
+	})
+	if err != nil {
+		return domain.CryptoCreditResult{}, err
+	}
+	if res.Credited {
+		s.log.Info("cryptopay: invoice credited by admin", zap.Int64("invoice_id", id), zap.String("actor", actor))
+		s.emit(ctx, []event{{inv: res.Invoice, credited: true}})
+	}
+	return res, nil
+}
+
+// AdminResolve marks an invoice handled without crediting Stars: the surplus
+// of an overpaid invoice was dealt with out of band, or the Stars were
+// already given some other way.
+func (s *Service) AdminResolve(ctx context.Context, id int64, actor, note string) (domain.CryptoInvoice, error) {
+	if !s.Enabled() {
+		return domain.CryptoInvoice{}, ErrDisabled
+	}
+	inv, err := s.store.ResolveInvoice(ctx, domain.CryptoResolveRequest{InvoiceID: id, Actor: "admin:" + actor, Note: note, Date: s.now()})
+	if err != nil {
+		return domain.CryptoInvoice{}, err
+	}
+	s.emit(ctx, []event{{inv: inv}})
+	return inv, nil
+}
+
+func creditDescription(inv domain.CryptoInvoice, tx string) string {
+	d := fmt.Sprintf("%d Stars · %s %s (%s) · invoice #%d", inv.Stars, FormatRaw(inv.AmountRaw, inv.Decimals), inv.Asset, inv.Chain, inv.ID)
+	if tx != "" {
+		d += " · tx " + tx
+	}
+	return d
+}
+
+// emit hands events to the notifier: through the Run loop's dispatcher when
+// it is running (never under a caller's lock), synchronously otherwise.
+func (s *Service) emit(ctx context.Context, evs []event) {
+	if len(evs) == 0 {
+		return
+	}
+	if s.running.Load() {
+		for _, e := range evs {
+			select {
+			case s.events <- e:
+			case <-ctx.Done():
+				return
+			}
+		}
+		return
+	}
+	s.dispatch(ctx, evs)
+}
+
+func (s *Service) dispatch(ctx context.Context, evs []event) {
+	s.notifyMu.RLock()
+	n := s.notifier
+	s.notifyMu.RUnlock()
+	if n == nil {
+		return
+	}
+	for _, e := range evs {
+		if e.credited {
+			n.CryptoInvoiceCredited(ctx, e.inv)
+		} else {
+			n.CryptoInvoiceChanged(ctx, e.inv)
+		}
+	}
+}

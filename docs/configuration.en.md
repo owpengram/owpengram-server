@@ -755,6 +755,27 @@ deployment can run several verifier companies, and filing with a second one is n
 validated even when the feature is disabled, and the per-verifier bound is checked against the storage bound, so a key
 that cannot do what it says fails startup instead of being silently unreachable.
 
+### 10.2 Crypto payments (Stars bought with crypto)
+
+A self-hosted, **watch-only** receiver lets users buy Stars with on-chain coins in @premiumbot (Stars → Buy Stars → package → coin → invoice). Each invoice gets its own deposit address derived from the configured extended **public** key; the server never holds a private key and cannot move the funds. Payments are credited through the ordinary Stars ledger (reason `crypto_purchase`) once they have the required confirmations. Premium is still bought with Stars. Setup, testing on Sepolia and sweeping the funds: [crypto-payments.md](crypto-payments.md).
+
+| Setting | Type / code default | Description and constraints |
+|---|---|---|
+| `TELESRV_CRYPTOPAY_ENABLED` | bool / `false` | Turns the receiver and the @premiumbot "Buy Stars" button on. Off = no change anywhere. |
+| `TELESRV_CRYPTOPAY_CHAINS` | list / `sepolia` | Chains to accept: `sepolia` (testnet, default RPC), `ethereum`, `base`, `bsc`, `polygon` (mainnets need their own RPC URL). |
+| `TELESRV_CRYPTOPAY_RPC_URL` | URL or `chain=url,...` / chain default | Ethereum JSON-RPC endpoint (http/https). Sepolia defaults to a public endpoint; your own node is better. The endpoint's `eth_chainId` must match the chain. Errors never log the URL (it may contain an API key). |
+| `TELESRV_CRYPTOPAY_XPUB` | string / empty | Required when enabled. BIP44 account xpub (`m/44'/60'/0'`, depth 3) or its external chain (`m/44'/60'/0'/0`, depth 4); addresses are `…/0/<index>`. Anything that looks like private material (xprv/tprv, a 64-hex key, a seed phrase, WIF) fails startup **even when the feature is disabled**. |
+| `TELESRV_CRYPTOPAY_CONFIRMATIONS` | int or `chain=N,...` / chain default | Blocks before crediting (Sepolia 3, Ethereum/Base 12, BSC 15, Polygon 64). Range 1..1000. |
+| `TELESRV_CRYPTOPAY_EXPLORER_URL` | https URL or `chain=url,...` / chain default | Explorer base for transaction links (`<base>/tx/<hash>`). |
+| `TELESRV_CRYPTOPAY_TOKENS` | list / empty | Extra ERC-20 coins: `chain:SYMBOL:0xcontract:decimals`. |
+| `TELESRV_CRYPTOPAY_PACKAGES` | list / `100:1.99,500:8.99,1000:16.99,2500:39.99` | **Placeholder** Stars packages `stars:usd` (at most 8). Replace with your own prices. |
+| `TELESRV_CRYPTOPAY_RATES` | list / `ETH:3000` | **Placeholder** fixed USD price per whole coin, `SYMBOL:usd` or `chain:SYMBOL:usd`; every offered coin needs one. Locked into each invoice at creation. No market price source is used. |
+| `TELESRV_CRYPTOPAY_INVOICE_TTL` | duration / `60m` | How long an invoice's amount stays valid (5m..24h). An underpaid invoice can be topped up to the same address until then. |
+| `TELESRV_CRYPTOPAY_POLL_INTERVAL` | duration / `5s` | Watcher poll interval (1s..10m); per-chain exponential backoff up to 5m on RPC errors. |
+| `TELESRV_CRYPTOPAY_LATE_WINDOW` | duration / `72h` | Payments that arrive this long after expiry are still credited (and logged as late). 0..720h. |
+
+Invoice states: `pending` → `seen` (in a block, not deep enough) → `paid` → `credited`; also `underpaid`, `expired` and `overpaid` (the package is credited, the surplus is recorded for manual handling — no extra Stars). A payment that a reorg removes before it is deep enough stops counting. Crediting is idempotent per invoice (`cryptopay_credits` row in the same transaction as the ledger credit). Account deletion keeps the invoices for accounting but detaches them (`user_id = 0`) and never credits them; the admin panel's Crypto payments page lists invoices and can credit or resolve one by hand.
+
 ## 11. Private calls, group calls, TURN, SFU, and livestream
 
 | Setting | Type / code default | Description and constraints |

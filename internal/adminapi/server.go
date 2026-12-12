@@ -46,6 +46,8 @@ type Service interface {
 	GrantStars(ctx context.Context, req admin.GrantStarsRequest) (admin.CommandResult, error)
 	DebitStars(ctx context.Context, req admin.DebitStarsRequest) (admin.CommandResult, error)
 	GrantStarsAll(ctx context.Context, req admin.GrantStarsAllRequest) (admin.CommandResult, error)
+	CreditCryptoInvoice(ctx context.Context, req admin.CryptoPayInvoiceRequest) (admin.CommandResult, error)
+	ResolveCryptoInvoice(ctx context.Context, req admin.CryptoPayInvoiceRequest) (admin.CommandResult, error)
 	DeleteAccount(ctx context.Context, req admin.DeleteAccountRequest) (admin.CommandResult, error)
 	AutoSubscribeBackfill(ctx context.Context, req admin.AutoSubscribeBackfillRequest) (admin.CommandResult, error)
 	UpsertPremiumPlan(ctx context.Context, req admin.UpsertPremiumPlanRequest) (admin.CommandResult, error)
@@ -226,6 +228,8 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("POST /v1/channels/auto-subscribe-backfill", s.authenticated(s.handleAutoSubscribeBackfill))
 	mux.HandleFunc("POST /v1/premium/plans/upsert", s.authorized(PermissionPremiumManage, s.handleUpsertPremiumPlan))
 	mux.HandleFunc("POST /v1/premium/refund", s.authorized(PermissionPremiumManage, s.handleRefundPremium))
+	mux.HandleFunc("POST /v1/cryptopay/credit", s.authorized(PermissionPremiumManage, s.handleCreditCryptoInvoice))
+	mux.HandleFunc("POST /v1/cryptopay/resolve", s.authorized(PermissionPremiumManage, s.handleResolveCryptoInvoice))
 	mux.HandleFunc("POST /v1/accounts/set-verified", s.authenticated(s.handleSetVerified))
 	mux.HandleFunc("POST /v1/accounts/set-flags", s.authenticated(s.handleSetUserFlags))
 	mux.HandleFunc("POST /v1/accounts/set-support", s.authenticated(s.handleSetSupport))
@@ -410,6 +414,24 @@ func (s *Server) handleGrantStarsAll(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	result, err := s.svc.GrantStarsAll(r.Context(), req)
+	writeCommandResult(w, result, err)
+}
+
+func (s *Server) handleCreditCryptoInvoice(w http.ResponseWriter, r *http.Request) {
+	var req admin.CryptoPayInvoiceRequest
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	result, err := s.svc.CreditCryptoInvoice(r.Context(), req)
+	writeCommandResult(w, result, err)
+}
+
+func (s *Server) handleResolveCryptoInvoice(w http.ResponseWriter, r *http.Request) {
+	var req admin.CryptoPayInvoiceRequest
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	result, err := s.svc.ResolveCryptoInvoice(r.Context(), req)
 	writeCommandResult(w, result, err)
 }
 

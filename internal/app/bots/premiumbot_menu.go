@@ -294,7 +294,13 @@ func (s *Service) premiumStarsPage(ctx context.Context, userID int64) botReply {
 		t.plain(" " + stars + ".\n\n")
 	}
 	t.plain(stars + " pay for Premium and gifts.")
-	rows := make([][]domain.MarkupButton, 0, 2)
+	rows := make([][]domain.MarkupButton, 0, 3)
+	if s.cryptoPayOpen() {
+		t.plain("\n\nBuy more with crypto: tap ")
+		t.bold("Buy " + premiumStarsShort())
+		t.plain(".")
+		rows = append(rows, []domain.MarkupButton{premiumCallbackButton("⭐ Buy "+premiumStarsShort(), premiumCBCrypto)})
+	}
 	if s.premiumClaimEnabled() {
 		t.plain("\n\nYou can also claim ")
 		t.bold(fmt.Sprintf("%d free %s", s.starsMonthlyClaim, premiumStarsShort()))
@@ -355,6 +361,10 @@ func (s *Service) premiumAboutPage() botReply {
 // left waiting for the callback timeout.
 func (s *Service) onPremiumCallback(ctx context.Context, query domain.BotCallbackQuery) (domain.BotCallbackAnswer, bool, error) {
 	userID := query.UserID
+	if strings.HasPrefix(string(query.Data), premiumCBCryptoCheck) {
+		// Outside the reply lock: see onPremiumCryptoCheck.
+		return s.onPremiumCryptoCheck(ctx, query)
+	}
 	mu := s.serviceBotReplyLock(domain.PremiumBotUserID, userID)
 	mu.Lock()
 	defer mu.Unlock()
@@ -398,6 +408,12 @@ func (s *Service) onPremiumCallback(ctx context.Context, query domain.BotCallbac
 		page = s.premiumHistoryPage(sendCtx, userID)
 	case data == premiumCBAbout:
 		page = s.premiumAboutPage()
+	case data == premiumCBCrypto || strings.HasPrefix(data, premiumCBCrypto+":"):
+		var show bool
+		answer, page, show = s.onPremiumCryptoCallback(sendCtx, query, data)
+		if !show {
+			return answer, true, nil
+		}
 	default:
 		// A button of an older menu layout (another version segment, a page
 		// that no longer exists) or data nobody rendered: refresh the menu.

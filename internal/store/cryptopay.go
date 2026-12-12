@@ -1,0 +1,58 @@
+package store
+
+import (
+	"context"
+	"time"
+
+	"telesrv/internal/domain"
+)
+
+// CryptoPayStore persists the crypto payment receiver (app/cryptopay):
+// invoices, the transfers seen for them, the per-key derivation index and the
+// per-chain scan cursor.
+type CryptoPayStore interface {
+	// AllocateDerivationIndex atomically returns the next unused derivation
+	// index for keyID (0, 1, 2, ...). An index is never handed out twice,
+	// even across restarts.
+	AllocateDerivationIndex(ctx context.Context, keyID string) (int64, error)
+	// CreateInvoice stores a new invoice and returns it with its id.
+	CreateInvoice(ctx context.Context, inv domain.CryptoInvoice) (domain.CryptoInvoice, error)
+	// GetInvoice loads one invoice.
+	GetInvoice(ctx context.Context, id int64) (domain.CryptoInvoice, bool, error)
+	// CountOpenInvoices counts userID's invoices that are still open
+	// (pending/seen/underpaid/paid) and not past expiresAfter.
+	CountOpenInvoices(ctx context.Context, userID int64, expiresAfter time.Time) (int, error)
+	// ListWatchedInvoices returns chain's invoices the watcher still looks
+	// at: every open invoice, plus expired/credited ones whose ExpiresAt is
+	// after lateSince (late payments and surplus), oldest first.
+	ListWatchedInvoices(ctx context.Context, chain string, lateSince time.Time, limit int) ([]domain.CryptoInvoice, error)
+	// ListPayments returns the payments of the given invoices, keyed by
+	// invoice id.
+	ListPayments(ctx context.Context, invoiceIDs []int64) (map[int64][]domain.CryptoPayment, error)
+	// UpsertPayment inserts a payment or updates the existing one with the
+	// same (InvoiceID, TxHash, TxIndex); FirstSeenAt of an existing row is
+	// kept.
+	UpsertPayment(ctx context.Context, p domain.CryptoPayment) (domain.CryptoPayment, error)
+	// UpdateInvoiceProgress writes the watcher's observation. It never
+	// moves a credited/overpaid invoice back to an uncredited status: for
+	// those only the amounts, surplus and scanned height change (and status
+	// between credited and overpaid).
+	UpdateInvoiceProgress(ctx context.Context, p domain.CryptoInvoiceProgress) (domain.CryptoInvoice, error)
+	// MarkScanned advances ScannedHeight of the given invoices.
+	MarkScanned(ctx context.Context, invoiceIDs []int64, height int64) error
+	// SetInvoiceMessage records the bot message showing the invoice.
+	SetInvoiceMessage(ctx context.Context, invoiceID int64, messageID int) error
+	// CreditInvoice credits the invoice's Stars through the Stars ledger and
+	// marks it credited in one transaction; idempotent per invoice.
+	CreditInvoice(ctx context.Context, req domain.CryptoCreditRequest) (domain.CryptoCreditResult, error)
+	// ResolveInvoice marks an invoice handled without crediting Stars: an
+	// overpaid invoice's surplus becomes resolved, an uncredited invoice
+	// becomes credited with StarsCredited=0.
+	ResolveInvoice(ctx context.Context, req domain.CryptoResolveRequest) (domain.CryptoInvoice, error)
+	// GetCursor / SetCursor persist a chain driver's opaque scan cursor.
+	GetCursor(ctx context.Context, chain string) ([]byte, error)
+	SetCursor(ctx context.Context, chain string, cursor []byte) error
+	// AnonymizeUser detaches a deleted account from its invoices: they are
+	// kept for accounting with UserID=0, and the open ones are expired.
+	AnonymizeUser(ctx context.Context, userID int64, now time.Time) error
+}

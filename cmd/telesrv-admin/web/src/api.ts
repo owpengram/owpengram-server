@@ -13,6 +13,7 @@ import type {
   AccountRatingListResponse,
   StarsTopResponse,
   StarsLedgerResponse,
+  CryptoInvoiceListResponse,
   AccountRatingDetail,
   StarGiftCatalogListResponse,
   StarGiftCollectiblePreview,
@@ -226,6 +227,8 @@ export const api = {
   auditLogs: (params: URLSearchParams) => request<AuditLogListResponse>(`/api/audit-logs?${params.toString()}`),
   premiumPlans: () => request<PremiumPlanListResponse>("/api/premium/plans"),
   premiumPayment: (id: string) => request<PremiumPaymentIntent>(`/api/premium/payments/${encodeURIComponent(id)}`),
+  cryptoInvoices: (params: URLSearchParams) =>
+    request<CryptoInvoiceListResponse>(`/api/cryptopay/invoices?${params.toString()}`),
   starsTop: (params: URLSearchParams) => request<StarsTopResponse>(`/api/stars/top?${params.toString()}`),
   starsLedger: (userID: string, params: URLSearchParams) =>
     request<StarsLedgerResponse>(`/api/stars/ledger/${encodeURIComponent(userID)}?${params.toString()}`),

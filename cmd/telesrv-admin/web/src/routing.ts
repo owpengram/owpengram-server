@@ -36,6 +36,7 @@ export const ROUTES: { prefix: string; title: string; section: string }[] = [
   { prefix: "/wallpapers", title: "Wallpapers", section: "Content" },
   { prefix: "/premium", title: "Premium", section: "Economy" },
   { prefix: "/stars", title: "Stars", section: "Economy" },
+  { prefix: "/crypto-payments", title: "Crypto payments", section: "Economy" },
   { prefix: "/account-ratings", title: "Ratings", section: "Economy" },
   { prefix: "/star-gift-catalog", title: "Gift catalog", section: "Economy" },
   { prefix: "/give-gifts", title: "Give gifts", section: "Economy" },

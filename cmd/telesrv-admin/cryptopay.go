@@ -1,0 +1,263 @@
+package main
+
+// Crypto payments (app/cryptopay): the invoice list is read straight from
+// the database; the manual credit/resolve actions go through the admin API
+// command log like every other write.
+
+import (
+	"context"
+	"fmt"
+	"math/big"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"telesrv/internal/admin"
+)
+
+const (
+	cryptoPayListDefaultLimit = 50
+	cryptoPayListMaxLimit     = 200
+)
+
+// CryptoInvoiceRow is one invoice with its latest transfer, for the list.
+// Amounts are decimal strings in whole coins (already scaled by decimals).
+type CryptoInvoiceRow struct {
+	ID              int64 `json:"ID,string"`
+	UserID          int64 `json:"UserID,string"`
+	Username        string
+	FirstName       string
+	Deleted         bool
+	Chain           string
+	Asset           string
+	Stars           int64 `json:"Stars,string"`
+	USDCents        int64 `json:"USDCents,string"`
+	Rate            string
+	Address         string
+	Amount          string
+	Received        string
+	Confirmed       string
+	Surplus         string
+	SurplusResolved bool
+	Status          string
+	Late            bool
+	Confirmations   int
+	TxHash          string
+	TxConfirmations int64 `json:"TxConfirmations,string"`
+	TxURL           string
+	AddressURL      string
+	StarsCredited   int64 `json:"StarsCredited,string"`
+	CreditedBy      string
+	Note            string
+	CreatedAt       time.Time
+	ExpiresAt       time.Time
+	CreditedAt      *time.Time
+}
+
+// CryptoPayTotals is the strip above the list.
+type CryptoPayTotals struct {
+	Invoices       int64 `json:"Invoices,string"`
+	Credited       int64 `json:"Credited,string"`
+	StarsCredited  int64 `json:"StarsCredited,string"`
+	USDCredited    int64 `json:"USDCredited,string"` // cents
+	NeedsAttention int64 `json:"NeedsAttention,string"`
+}
+
+func cryptoScale(raw string, decimals int) string {
+	n, ok := new(big.Int).SetString(strings.TrimSpace(raw), 10)
+	if !ok {
+		return "0"
+	}
+	s := n.String()
+	if decimals <= 0 {
+		return s
+	}
+	if len(s) <= decimals {
+		s = strings.Repeat("0", decimals-len(s)+1) + s
+	}
+	whole, frac := s[:len(s)-decimals], strings.TrimRight(s[len(s)-decimals:], "0")
+	if frac == "" {
+		return whole
+	}
+	return whole + "." + frac
+}
+
+// cryptoPayStatusFilters maps the UI filter to SQL status sets.
+var cryptoPayStatusFilters = map[string][]string{
+	"open":      {"pending", "seen", "underpaid"},
+	"paid":      {"paid"},
+	"credited":  {"credited"},
+	"overpaid":  {"overpaid"},
+	"expired":   {"expired"},
+	"attention": {"paid", "overpaid", "underpaid"},
+}
+
+// ListCryptoInvoices pages invoices newest first (keyset on id). status is
+// "" (all) or a cryptoPayStatusFilters key; q matches the invoice id, the
+// user id, the deposit address or a transaction hash.
+func (s *readStore) ListCryptoInvoices(ctx context.Context, beforeID int64, limit int, status, q string) ([]CryptoInvoiceRow, bool, error) {
+	if limit <= 0 {
+		limit = cryptoPayListDefaultLimit
+	}
+	if limit > cryptoPayListMaxLimit {
+		limit = cryptoPayListMaxLimit
+	}
+	var statuses []string
+	if status != "" {
+		var ok bool
+		if statuses, ok = cryptoPayStatusFilters[status]; !ok {
+			return nil, false, fmt.Errorf("unknown status filter %q", status)
+		}
+	}
+	q = strings.ToLower(strings.TrimSpace(q))
+	qID := int64(0)
+	if n, err := strconv.ParseInt(strings.TrimPrefix(q, "#"), 10, 64); err == nil && n > 0 {
+		qID = n
+	}
+	rows, err := s.pool.Query(ctx, `
+SELECT i.id, i.user_id, COALESCE(u.username, ''), COALESCE(u.first_name, ''), COALESCE(u.deleted_at IS NOT NULL, false),
+	i.chain, i.asset, i.decimals, i.stars, i.usd_cents, i.rate_usd, i.address,
+	i.amount_raw::text, i.received_raw::text, i.confirmed_raw::text, i.surplus_raw::text,
+	i.surplus_resolved_raw >= i.surplus_raw, i.status, i.late, i.confirmations,
+	COALESCE(NULLIF(i.credit_tx_hash, ''), lp.tx_hash, ''), COALESCE(lp.confirmations, 0),
+	i.tx_url_template, i.address_url_template, i.stars_credited, i.credited_by, i.note,
+	i.created_at, i.expires_at, i.credited_at
+FROM cryptopay_invoices i
+LEFT JOIN users u ON u.id = i.user_id AND i.user_id <> 0
+LEFT JOIN LATERAL (
+	SELECT p.tx_hash, p.confirmations FROM cryptopay_payments p
+	WHERE p.invoice_id = i.id AND p.status IN ('seen','confirmed')
+	ORDER BY p.first_seen_at DESC, p.id DESC LIMIT 1
+) lp ON true
+WHERE ($1::bigint = 0 OR i.id < $1)
+	AND (COALESCE(cardinality($2::text[]), 0) = 0 OR i.status = ANY($2))
+	AND ($3::text = '' OR ($4::bigint <> 0 AND (i.id = $4 OR i.user_id = $4))
+		OR lower(i.address) = $3
+		OR EXISTS (SELECT 1 FROM cryptopay_payments p2 WHERE p2.invoice_id = i.id AND lower(p2.tx_hash) = $3))
+ORDER BY i.id DESC
+LIMIT $5`, beforeID, statuses, q, qID, limit+1)
+	if err != nil {
+		return nil, false, fmt.Errorf("list crypto invoices: %w", err)
+	}
+	defer rows.Close()
+	out := make([]CryptoInvoiceRow, 0, limit+1)
+	for rows.Next() {
+		var r CryptoInvoiceRow
+		var decimals int
+		var amount, received, confirmed, surplus, txTemplate, addrTemplate string
+		if err := rows.Scan(&r.ID, &r.UserID, &r.Username, &r.FirstName, &r.Deleted,
+			&r.Chain, &r.Asset, &decimals, &r.Stars, &r.USDCents, &r.Rate, &r.Address,
+			&amount, &received, &confirmed, &surplus,
+			&r.SurplusResolved, &r.Status, &r.Late, &r.Confirmations,
+			&r.TxHash, &r.TxConfirmations,
+			&txTemplate, &addrTemplate, &r.StarsCredited, &r.CreditedBy, &r.Note,
+			&r.CreatedAt, &r.ExpiresAt, &r.CreditedAt); err != nil {
+			return nil, false, err
+		}
+		r.Amount, r.Received = cryptoScale(amount, decimals), cryptoScale(received, decimals)
+		r.Confirmed, r.Surplus = cryptoScale(confirmed, decimals), cryptoScale(surplus, decimals)
+		if r.TxHash != "" && txTemplate != "" {
+			r.TxURL = strings.ReplaceAll(txTemplate, "{tx}", r.TxHash)
+		}
+		if addrTemplate != "" {
+			r.AddressURL = strings.ReplaceAll(addrTemplate, "{address}", r.Address)
+		}
+		out = append(out, r)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, false, err
+	}
+	hasMore := len(out) > limit
+	if hasMore {
+		out = out[:limit]
+	}
+	return out, hasMore, nil
+}
+
+// CryptoPayTotals sums the invoices for the header strip.
+func (s *readStore) CryptoPayTotals(ctx context.Context) (CryptoPayTotals, error) {
+	var out CryptoPayTotals
+	err := s.pool.QueryRow(ctx, `
+SELECT count(*),
+	count(*) FILTER (WHERE status IN ('credited','overpaid')),
+	COALESCE(sum(stars_credited), 0)::bigint,
+	COALESCE(sum(usd_cents) FILTER (WHERE stars_credited > 0), 0)::bigint,
+	count(*) FILTER (WHERE status = 'paid' OR (status = 'overpaid' AND surplus_resolved_raw < surplus_raw))
+FROM cryptopay_invoices`).Scan(&out.Invoices, &out.Credited, &out.StarsCredited, &out.USDCredited, &out.NeedsAttention)
+	if err != nil {
+		return CryptoPayTotals{}, fmt.Errorf("crypto payment totals: %w", err)
+	}
+	return out, nil
+}
+
+func (s *server) handleCryptoInvoicesAPI(w http.ResponseWriter, r *http.Request) {
+	if s.read == nil {
+		writeAPIError(w, http.StatusServiceUnavailable, "read store is not configured")
+		return
+	}
+	query := r.URL.Query()
+	beforeID, err := parseInt64(query.Get("before_id"))
+	if err != nil || beforeID < 0 {
+		writeAPIError(w, http.StatusBadRequest, "invalid before_id")
+		return
+	}
+	limit, err := parseInt(query.Get("limit"))
+	if err != nil || limit < 0 {
+		writeAPIError(w, http.StatusBadRequest, "invalid limit")
+		return
+	}
+	status := strings.TrimSpace(query.Get("status"))
+	if _, ok := cryptoPayStatusFilters[status]; status != "" && !ok {
+		writeAPIError(w, http.StatusBadRequest, "invalid status")
+		return
+	}
+	rows, hasMore, err := s.read.ListCryptoInvoices(r.Context(), beforeID, limit, status, query.Get("q"))
+	if err != nil {
+		writeAPIError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	nextBeforeID := ""
+	if hasMore && len(rows) > 0 {
+		nextBeforeID = strconv.FormatInt(rows[len(rows)-1].ID, 10)
+	}
+	out := map[string]any{"rows": rows, "has_more": hasMore, "next_before_id": nextBeforeID}
+	if beforeID == 0 {
+		if totals, err := s.read.CryptoPayTotals(r.Context()); err == nil {
+			out["totals"] = totals
+		}
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+type cryptoInvoiceActionAPIRequest struct {
+	CommandID string `json:"command_id"`
+	Reason    string `json:"reason"`
+	Confirm   bool   `json:"confirm"`
+	InvoiceID int64  `json:"invoice_id"`
+}
+
+func (s *server) cryptoInvoiceAction(w http.ResponseWriter, r *http.Request, path, prefix string) {
+	var body cryptoInvoiceActionAPIRequest
+	if !decodeAction(w, r, &body) {
+		return
+	}
+	if body.InvoiceID <= 0 {
+		writeAPIError(w, http.StatusBadRequest, "invoice_id is required")
+		return
+	}
+	req := admin.CryptoPayInvoiceRequest{
+		CommandMeta: s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, prefix),
+		InvoiceID:   body.InvoiceID,
+	}
+	result, err := s.callAdminAPI(r.Context(), path, req)
+	writeCommandResultAPI(w, result, err)
+}
+
+func (s *server) handleCryptoCreditAPI(w http.ResponseWriter, r *http.Request) {
+	s.cryptoInvoiceAction(w, r, "/v1/cryptopay/credit", "cryptopay-credit")
+}
+
+func (s *server) handleCryptoResolveAPI(w http.ResponseWriter, r *http.Request) {
+	s.cryptoInvoiceAction(w, r, "/v1/cryptopay/resolve", "cryptopay-resolve")
+}

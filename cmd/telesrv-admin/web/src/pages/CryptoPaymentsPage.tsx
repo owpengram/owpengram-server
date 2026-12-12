@@ -1,0 +1,303 @@
+import { ArrowsRotateRight, Magnifier } from "@gravity-ui/icons";
+import { useEffect, useState } from "react";
+import { api, errorMessage } from "../api";
+import { ActionButton } from "../components/ActionButton";
+import { DataTable, type Column } from "../components/DataTable";
+import { Check, Star } from "../components/icons";
+import { Alert, Badge, Metric, PageFrame } from "../components/ui";
+import { displayUsername, formatDate, formatQuantity, formatRelative, toNumeric } from "../lib/format";
+import { useDebounced } from "../lib/useDebounced";
+import { permissionPremiumManage, useCan } from "../permissions";
+import type { Navigate } from "../routing";
+import type { CryptoInvoiceRow, CryptoPayTotals } from "../types";
+
+const statusFilters: { value: string; label: string }[] = [
+  { value: "", label: "All" },
+  { value: "attention", label: "Needs attention" },
+  { value: "open", label: "Open" },
+  { value: "paid", label: "Paid, not credited" },
+  { value: "credited", label: "Credited" },
+  { value: "overpaid", label: "Overpaid" },
+  { value: "expired", label: "Expired" }
+];
+
+function statusTone(row: CryptoInvoiceRow): "neutral" | "good" | "danger" | "warn" {
+  switch (row.Status) {
+    case "credited":
+      return "good";
+    case "overpaid":
+      return row.SurplusResolved ? "good" : "warn";
+    case "paid":
+    case "underpaid":
+      return "warn";
+    case "expired":
+      return "neutral";
+    default:
+      return "neutral";
+  }
+}
+
+function usd(cents: string): string {
+  const n = toNumeric(cents);
+  return `$${(n / 100).toFixed(2)}`;
+}
+
+function shortHash(value: string): string {
+  return value.length > 18 ? `${value.slice(0, 10)}…${value.slice(-6)}` : value;
+}
+
+// Crypto payments: invoices of the watch-only receiver (Stars bought with
+// crypto in @premiumbot), with manual credit/resolve for the ones the watcher
+// could not settle on its own.
+export function CryptoPaymentsPage({ navigate }: { navigate: Navigate }) {
+  const [search, setSearch] = useState("");
+  const query = useDebounced(search.trim());
+  const [status, setStatus] = useState("");
+  const [rows, setRows] = useState<CryptoInvoiceRow[]>([]);
+  const [totals, setTotals] = useState<CryptoPayTotals | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [cursor, setCursor] = useState("");
+  const [loaded, setLoaded] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const canManage = useCan(permissionPremiumManage);
+
+  async function load(next = false) {
+    setBusy(true);
+    setError("");
+    const params = new URLSearchParams({ limit: "50" });
+    if (query) params.set("q", query);
+    if (status) params.set("status", status);
+    if (next && cursor) params.set("before_id", cursor);
+    try {
+      const result = await api.cryptoInvoices(params);
+      const page = result.rows ?? [];
+      setRows((current) => (next ? [...current, ...page] : page));
+      if (result.totals) setTotals(result.totals);
+      setCursor(result.next_before_id ?? "");
+      setHasMore(Boolean(result.has_more));
+      setLoaded(true);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  useEffect(() => {
+    void load(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, status]);
+
+  const columns: Column<CryptoInvoiceRow>[] = [
+    { key: "id", label: "Invoice", className: "mono", sortValue: (row) => toNumeric(row.ID), render: (row) => `#${row.ID}` },
+    {
+      key: "user",
+      label: "Account",
+      sortValue: (row) => toNumeric(row.UserID),
+      render: (row) =>
+        row.UserID === "0" ? (
+          <Badge tone="danger">Deleted account</Badge>
+        ) : (
+          <span>
+            <a
+              href={`/stars/${row.UserID}`}
+              onClick={(event) => {
+                event.preventDefault();
+                navigate(`/stars/${row.UserID}`);
+              }}
+            >
+              {row.FirstName || displayUsername(row.Username) || row.UserID}
+            </a>
+            <span className="cell-sub mono"> {row.UserID}</span>
+          </span>
+        )
+    },
+    {
+      key: "status",
+      label: "Status",
+      sortValue: (row) => row.Status,
+      render: (row) => (
+        <span>
+          <Badge tone={statusTone(row)}>{row.Status}</Badge>
+          {row.Late && <> <Badge tone="warn">late</Badge></>}
+          {row.Status === "overpaid" && row.SurplusResolved && <> <Badge>resolved</Badge></>}
+        </span>
+      )
+    },
+    {
+      key: "package",
+      label: "Package",
+      align: "right",
+      sortValue: (row) => toNumeric(row.Stars),
+      render: (row) => (
+        <span>
+          {formatQuantity(row.Stars)} Stars<span className="cell-sub"> {usd(row.USDCents)}</span>
+        </span>
+      )
+    },
+    {
+      key: "amount",
+      label: "Amount",
+      align: "right",
+      sortValue: (row) => Number(row.Amount) || 0,
+      render: (row) => (
+        <span title={`Rate ${row.Rate} USD per ${row.Asset}`}>
+          <span className="mono">{row.Amount}</span> {row.Asset}
+          <span className="cell-sub"> {row.Chain}</span>
+        </span>
+      )
+    },
+    {
+      key: "received",
+      label: "Received",
+      align: "right",
+      sortValue: (row) => Number(row.Received) || 0,
+      render: (row) => (
+        <span>
+          <span className="mono">{row.Received}</span>
+          {row.Surplus !== "0" && <span className="cell-sub"> +{row.Surplus} surplus</span>}
+        </span>
+      )
+    },
+    {
+      key: "tx",
+      label: "Transaction",
+      render: (row) =>
+        row.TxHash ? (
+          <span>
+            {row.TxURL ? (
+              <a className="mono" href={row.TxURL} target="_blank" rel="noreferrer noopener">
+                {shortHash(row.TxHash)}
+              </a>
+            ) : (
+              <span className="mono">{shortHash(row.TxHash)}</span>
+            )}
+            <span className="cell-sub">
+              {" "}
+              {formatQuantity(row.TxConfirmations)}/{row.Confirmations} conf.
+            </span>
+          </span>
+        ) : row.AddressURL ? (
+          <a className="mono muted-cell" href={row.AddressURL} target="_blank" rel="noreferrer noopener" title={row.Address}>
+            {shortHash(row.Address)}
+          </a>
+        ) : (
+          <span className="mono muted-cell" title={row.Address}>{shortHash(row.Address)}</span>
+        )
+    },
+    {
+      key: "created",
+      label: "Created",
+      firstDir: "desc",
+      sortValue: (row) => new Date(row.CreatedAt).getTime() || 0,
+      render: (row) => <span title={`Created ${formatDate(row.CreatedAt)}, expires ${formatDate(row.ExpiresAt)}`}>{formatRelative(row.CreatedAt)}</span>
+    },
+    {
+      key: "credited",
+      label: "Credited",
+      render: (row) =>
+        row.CreditedAt ? (
+          <span title={[formatDate(row.CreditedAt), row.Note].filter(Boolean).join(" · ")}>
+            {row.StarsCredited !== "0" ? `${formatQuantity(row.StarsCredited)} ★` : "resolved"}
+            <span className="cell-sub"> {row.CreditedBy}</span>
+          </span>
+        ) : (
+          <span className="muted-cell">—</span>
+        )
+    }
+  ];
+  if (canManage) {
+    columns.push({
+      key: "actions",
+      label: "",
+      render: (row) => {
+        const credited = row.Status === "credited" || row.Status === "overpaid";
+        return (
+          <span className="action-stack">
+            {!credited && row.UserID !== "0" && (
+              <ActionButton
+                compact
+                tone="warn"
+                label={"Credit"}
+                icon={<Star size={14} />}
+                path="/api/actions/cryptopay-credit"
+                payload={() => ({ invoice_id: Number(row.ID) })}
+                onDone={() => void load(false)}
+              />
+            )}
+            {(!credited || (row.Status === "overpaid" && !row.SurplusResolved)) && (
+              <ActionButton
+                compact
+                tone="neutral"
+                label={"Resolve"}
+                icon={<Check size={14} />}
+                path="/api/actions/cryptopay-resolve"
+                payload={() => ({ invoice_id: Number(row.ID) })}
+                onDone={() => void load(false)}
+              />
+            )}
+          </span>
+        );
+      }
+    });
+  }
+
+  return (
+    <PageFrame
+      title="Crypto payments"
+      actions={
+        <button className="icon-btn" type="button" aria-label="Refresh" title="Refresh" onClick={() => void load(false)} disabled={busy}>
+          <ArrowsRotateRight className={busy ? "spin" : undefined} />
+        </button>
+      }
+    >
+      {error && <Alert>{error}</Alert>}
+      <div className="metric-row">
+        <Metric label="Invoices" value={formatQuantity(totals?.Invoices ?? "0")} loading={!loaded} />
+        <Metric label="Credited" value={formatQuantity(totals?.Credited ?? "0")} tone="good" loading={!loaded} />
+        <Metric label="Stars sold" value={formatQuantity(totals?.StarsCredited ?? "0")} loading={!loaded} />
+        <Metric label="Sales (USD at invoice rate)" value={usd(totals?.USDCredited ?? "0")} loading={!loaded} />
+        <Metric label="Needs attention" value={formatQuantity(totals?.NeedsAttention ?? "0")} tone="warn" loading={!loaded} />
+      </div>
+      <p className="muted-cell">
+        Watch-only receiver: the server derives one deposit address per invoice from the configured xpub and never holds a
+        private key. Credit settles an invoice the watcher could not (underpaid, expired, paid elsewhere) by crediting its
+        Stars once; Resolve marks an invoice handled without Stars (e.g. an overpayment refunded by hand).
+      </p>
+      <div className="list-controls">
+        <label className="searchbox">
+          <Magnifier />
+          <input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Invoice #, user ID, address or tx hash"
+            aria-label="Search crypto invoices"
+          />
+        </label>
+        <select value={status} onChange={(event) => setStatus(event.target.value)} aria-label="Status filter">
+          {statusFilters.map((f) => (
+            <option key={f.value} value={f.value}>
+              {f.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <DataTable
+        columns={columns}
+        rows={rows}
+        rowKey={(row) => row.ID}
+        loading={busy && !loaded}
+        empty={query || status ? "No invoices match." : "No crypto invoices yet. Enable TELESRV_CRYPTOPAY_ENABLED to start."}
+      />
+      <div className="table-footer">
+        <span>{rows.length > 0 ? `${rows.length} shown` : ""}</span>
+        {hasMore && (
+          <button className="btn" type="button" onClick={() => void load(true)} disabled={busy}>
+            Load more
+          </button>
+        )}
+      </div>
+    </PageFrame>
+  );
+}

@@ -1643,6 +1643,12 @@ func run(logger *zap.Logger) error {
 	botsService.SetPremiumSource(premiumService)
 	botsService.SetStarsSource(starsService)
 	starsService.SetAntiAbuseNotifier(botsService)
+	cryptoPayService, err := newCryptoPayService(cfg.CryptoPay, postgres.NewCryptoPayStore(pool), logger.Named("cryptopay"))
+	if err != nil {
+		return fmt.Errorf("init crypto payments: %w", err)
+	}
+	cryptoPayService.SetNotifier(botsService)
+	botsService.SetCryptoPay(cryptoPayService, filesService)
 	// Passkey:凭据持久化走 postgres;一次性挑战走进程内内存(短 TTL,与 QR 登录 token
 	// 同属进程内一次性凭据,不跨实例)。
 	passkeyStore := postgres.NewPasskeyStore(pool)
@@ -2114,6 +2120,7 @@ func run(logger *zap.Logger) error {
 		Users:                  usersService,
 		Premium:                premiumService,
 		Stars:                  starsService,
+		CryptoPay:              cryptoPayService,
 		UserNotifier:           router,
 		UserModerationNotifier: router,
 		FreezeNotifier:         router,
@@ -2256,6 +2263,7 @@ func run(logger *zap.Logger) error {
 	go router.RunPresenceLastSeenBatch(ctx)
 	go router.RunPresenceSweeper(ctx, time.Minute)
 	go serverstats.NewCollector(pool, logger.Named("serverstats")).Run(ctx)
+	go cryptoPayService.Run(ctx)
 	go activeSessions.RunPendingSweeper(ctx, time.Minute)
 	go router.RunPremiumSweeper(ctx, cfg.PremiumSweepInterval, cfg.PremiumSweepBatch)
 	go router.RunAccountLifecycle(ctx, time.Minute, 500)

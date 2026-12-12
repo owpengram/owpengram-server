@@ -355,7 +355,7 @@ func validateMarkupButton(b MarkupButton, replyKeyboard bool) error {
 			return ErrButtonDataInvalid
 		}
 	case MarkupButtonURL:
-		if err := validateButtonURL(b.URL); err != nil {
+		if err := validateButtonURL(b.URL); err != nil && !IsPaymentURI(b.URL) {
 			return err
 		}
 	case MarkupButtonLoginURL:
@@ -400,6 +400,26 @@ func validateButtonURL(raw string) error {
 		return ErrButtonURLInvalid
 	}
 	return nil
+}
+
+// paymentURISchemes are the wallet payment links a URL button may open
+// besides https: EIP-681 "ethereum:" payment requests, which the built-in
+// @premiumbot's crypto invoices use for "Open in wallet". Clients hand such a
+// link to the OS, which opens the user's wallet app.
+var paymentURISchemes = map[string]bool{"ethereum": true}
+
+// IsPaymentURI reports whether raw is a wallet payment link (an opaque URI
+// with one of paymentURISchemes, e.g. "ethereum:0x...@11155111?value=1").
+func IsPaymentURI(raw string) bool {
+	raw = strings.TrimSpace(raw)
+	if raw == "" || len(raw) > MaxBotMenuButtonURLLen {
+		return false
+	}
+	u, err := url.Parse(raw)
+	if err != nil || !paymentURISchemes[strings.ToLower(u.Scheme)] || u.Opaque == "" || u.Host != "" {
+		return false
+	}
+	return true
 }
 
 // validateLoginButtonURL performs only the protocol-shape validation shared by

@@ -321,6 +321,14 @@ func (fakeService) GrantStarsAll(_ context.Context, req admin.GrantStarsAllReque
 	return admin.CommandResult{CommandID: req.CommandID, Status: "completed", DryRun: req.DryRun}, nil
 }
 
+func (fakeService) CreditCryptoInvoice(_ context.Context, req admin.CryptoPayInvoiceRequest) (admin.CommandResult, error) {
+	return admin.CommandResult{CommandID: req.CommandID, Action: admin.ActionCryptoPayCredit, Status: "ok"}, nil
+}
+
+func (fakeService) ResolveCryptoInvoice(_ context.Context, req admin.CryptoPayInvoiceRequest) (admin.CommandResult, error) {
+	return admin.CommandResult{CommandID: req.CommandID, Action: admin.ActionCryptoPayResolve, Status: "ok"}, nil
+}
+
 func (fakeService) DeleteAccount(_ context.Context, req admin.DeleteAccountRequest) (admin.CommandResult, error) {
 	return admin.CommandResult{CommandID: req.CommandID, Status: "completed", DryRun: req.DryRun}, nil
 }

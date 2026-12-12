@@ -139,6 +139,53 @@ export type StarsTopResponse = {
   totals?: StarsTotals;
 };
 
+export type CryptoInvoiceRow = {
+  ID: string;
+  UserID: string;
+  Username: string;
+  FirstName: string;
+  Deleted: boolean;
+  Chain: string;
+  Asset: string;
+  Stars: string;
+  USDCents: string;
+  Rate: string;
+  Address: string;
+  Amount: string;
+  Received: string;
+  Confirmed: string;
+  Surplus: string;
+  SurplusResolved: boolean;
+  Status: string;
+  Late: boolean;
+  Confirmations: number;
+  TxHash: string;
+  TxConfirmations: string;
+  TxURL: string;
+  AddressURL: string;
+  StarsCredited: string;
+  CreditedBy: string;
+  Note: string;
+  CreatedAt: string;
+  ExpiresAt: string;
+  CreditedAt: string | null;
+};
+
+export type CryptoPayTotals = {
+  Invoices: string;
+  Credited: string;
+  StarsCredited: string;
+  USDCredited: string;
+  NeedsAttention: string;
+};
+
+export type CryptoInvoiceListResponse = {
+  rows: CryptoInvoiceRow[];
+  has_more: boolean;
+  next_before_id: string;
+  totals?: CryptoPayTotals;
+};
+
 export type StarsLedgerEntryRow = {
   ID: string;
   Amount: string;

@@ -18,7 +18,13 @@ func TestReadEnvGroupsSensitiveFlag(t *testing.T) {
 		"# desc\n" +
 		"TELESRV_ADMIN_PASSWORD=\n" +
 		"# desc\n" +
-		"TELESRV_BOT_API_KEY=\n"
+		"TELESRV_BOT_API_KEY=\n" +
+		"# desc\n" +
+		"TELESRV_CRYPTOPAY_RPC_URL=\n" +
+		"# desc\n" +
+		"TELESRV_CRYPTOPAY_XPUB=\n" +
+		"# desc\n" +
+		"TELESRV_CRYPTOPAY_CONFIRMATIONS=\n"
 	if err := os.WriteFile(filepath.Join(root, ".env.example"), []byte(tmpl), 0o644); err != nil {
 		t.Fatalf("write .env.example: %v", err)
 	}
@@ -42,5 +48,13 @@ func TestReadEnvGroupsSensitiveFlag(t *testing.T) {
 	}
 	if !got["TELESRV_BOT_API_KEY"] {
 		t.Errorf("TELESRV_BOT_API_KEY not marked sensitive, want sensitive")
+	}
+	for _, key := range []string{"TELESRV_CRYPTOPAY_RPC_URL", "TELESRV_CRYPTOPAY_XPUB"} {
+		if !got[key] {
+			t.Errorf("%s not marked sensitive, want sensitive", key)
+		}
+	}
+	if got["TELESRV_CRYPTOPAY_CONFIRMATIONS"] {
+		t.Errorf("TELESRV_CRYPTOPAY_CONFIRMATIONS marked sensitive, want not")
 	}
 }

@@ -14,6 +14,7 @@ import (
 
 	"golang.org/x/text/language"
 
+	"telesrv/internal/app/cryptopay"
 	"telesrv/internal/app/files"
 	"telesrv/internal/branding"
 	"telesrv/internal/domain"
@@ -819,6 +820,11 @@ type Config struct {
 	// StarsMonthlyClaimInterval is the cooldown between successful /claim
 	// uses, counted from the previous successful claim.
 	StarsMonthlyClaimInterval time.Duration
+	// CryptoPay is the self-hosted, watch-only crypto payment receiver
+	// (TELESRV_CRYPTOPAY_*): Stars bought with on-chain coins through
+	// @premiumbot. Disabled by default; validated by cryptopay.ParseSettings,
+	// which refuses any private key material in TELESRV_CRYPTOPAY_XPUB.
+	CryptoPay cryptopay.Settings
 	// StarsAntiFarmGuardEnabled withholds the starting grant and /claim when
 	// the requesting device_model+system_version+platform+ip fingerprint
 	// already received one on a DIFFERENT account -- the same heuristic the
@@ -1192,6 +1198,23 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 	if err != nil {
 		return Config{}, fmt.Errorf("TELESRV_AUTOSUBSCRIBE_CHANNELS: %w", err)
 	}
+	cryptoPay, err := cryptopay.ParseSettings(cryptopay.RawSettings{
+		Enabled:       envBoolOr("TELESRV_CRYPTOPAY_ENABLED", false),
+		Chains:        envOr("TELESRV_CRYPTOPAY_CHAINS", "sepolia"),
+		RPCURL:        envAllowEmptyOr("TELESRV_CRYPTOPAY_RPC_URL", ""),
+		XPub:          envAllowEmptyOr("TELESRV_CRYPTOPAY_XPUB", ""),
+		Confirmations: envAllowEmptyOr("TELESRV_CRYPTOPAY_CONFIRMATIONS", ""),
+		ExplorerURL:   envAllowEmptyOr("TELESRV_CRYPTOPAY_EXPLORER_URL", ""),
+		Tokens:        envAllowEmptyOr("TELESRV_CRYPTOPAY_TOKENS", ""),
+		Packages:      envOr("TELESRV_CRYPTOPAY_PACKAGES", cryptopay.DefaultPackages),
+		Rates:         envOr("TELESRV_CRYPTOPAY_RATES", cryptopay.DefaultRates),
+		InvoiceTTL:    envDurationOr("TELESRV_CRYPTOPAY_INVOICE_TTL", time.Hour),
+		PollInterval:  envDurationOr("TELESRV_CRYPTOPAY_POLL_INTERVAL", 5*time.Second),
+		LateWindow:    envDurationOr("TELESRV_CRYPTOPAY_LATE_WINDOW", 72*time.Hour),
+	})
+	if err != nil {
+		return Config{}, err
+	}
 	cfg := Config{
 		ListenAddr:      envOr("TELESRV_LISTEN", "0.0.0.0:2398"),
 		WebSocketEnable: envBoolOr("TELESRV_WEBSOCKET_ENABLE", true),
@@ -1513,6 +1536,7 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		StarsMonthlyClaimAmount:     envInt64Or("TELESRV_STARS_MONTHLY_CLAIM_AMOUNT", 100),
 		StarsMonthlyClaimInterval:   envDurationOr("TELESRV_STARS_MONTHLY_CLAIM_INTERVAL", 30*24*time.Hour),
 		StarsAntiFarmGuardEnabled:   envBoolOr("TELESRV_STARS_ANTI_FARM_GUARD_ENABLED", true),
+		CryptoPay:                   cryptoPay,
 		StarsAntiFarmGuardThreshold: int(envInt64Or("TELESRV_STARS_ANTI_FARM_GUARD_THRESHOLD", 3)),
 		RatingEnabled:               envBoolOr("TELESRV_RATING_ENABLED", true),
 		RatingPendingDelay:          envDurationOr("TELESRV_RATING_PENDING_DELAY", 24*time.Hour),

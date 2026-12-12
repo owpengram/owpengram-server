@@ -331,7 +331,9 @@ func (m *Manager) RestartServer() error {
 var (
 	activeFieldRe    = regexp.MustCompile(`^(TELESRV_[A-Z0-9_]+)=(.*)$`)
 	commentedFieldRe = regexp.MustCompile(`^#\s*(TELESRV_[A-Z0-9_]+)=(.*)$`)
-	sensitiveKeyRe   = regexp.MustCompile(`(PASSWORD|SECRET|_TOKEN|API_KEY)`)
+	// CRYPTOPAY_RPC_URL often embeds a provider API key; CRYPTOPAY_XPUB is
+	// not a secret but reveals every deposit address (and so every payment).
+	sensitiveKeyRe = regexp.MustCompile(`(PASSWORD|SECRET|_TOKEN|API_KEY|CRYPTOPAY_RPC_URL|CRYPTOPAY_XPUB)`)
 	// sensitiveKeyExceptRe excludes names that trip sensitiveKeyRe on the
 	// word "SECRET" while meaning Telegram's secret-chat feature, not a
 	// credential (e.g. TELESRV_SECRET_CHAT_DELETE_FILE_AFTER_DOWNLOAD) --

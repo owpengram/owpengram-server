@@ -132,20 +132,24 @@ const replyLockStripes = 256
 
 // Service 提供 bot 账号业务。
 type Service struct {
-	users                     store.UserStore
-	bots                      store.BotStore
-	messages                  store.MessageStore
-	blocker                   blockChecker
-	channels                  publicChannelUsernameResolver
-	stickers                  stickerSetCreator
-	installer                 userStickerSetInstaller
-	aiChat                    aiChatGenerator
-	verification              verificationApplications
-	customVerification        customVerifications
-	verifierTargets           verifierBotTargets
-	gifCatalog                gifCatalogSource
-	premium                   premiumSource
-	stars                     starsClaimSource
+	users              store.UserStore
+	bots               store.BotStore
+	messages           store.MessageStore
+	blocker            blockChecker
+	channels           publicChannelUsernameResolver
+	stickers           stickerSetCreator
+	installer          userStickerSetInstaller
+	aiChat             aiChatGenerator
+	verification       verificationApplications
+	customVerification customVerifications
+	verifierTargets    verifierBotTargets
+	gifCatalog         gifCatalogSource
+	premium            premiumSource
+	stars              starsClaimSource
+	// cryptoPay is @premiumbot's "Buy Stars" with crypto (premiumbot_crypto.go);
+	// nil or disabled hides it. cryptoPhotos stores the invoice QR codes.
+	cryptoPay                 cryptoPaySource
+	cryptoPhotos              cryptoPhotoCreator
 	starsMonthlyClaim         int64
 	starsMonthlyClaimCooldown time.Duration
 	telegramLogin             *telegramloginapp.Service

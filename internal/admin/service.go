@@ -572,13 +572,16 @@ type AccountRatingService interface {
 }
 
 type Dependencies struct {
-	Commands               CommandRepository
-	Restrictions           RestrictionStore
-	Auth                   AuthService
-	Revoker                AuthKeyRevoker
-	Users                  UsersService
-	Premium                PremiumService
-	Stars                  StarsService
+	Commands     CommandRepository
+	Restrictions RestrictionStore
+	Auth         AuthService
+	Revoker      AuthKeyRevoker
+	Users        UsersService
+	Premium      PremiumService
+	Stars        StarsService
+	// CryptoPay is the crypto payment receiver's manual actions (credit,
+	// resolve); see cryptopay.go.
+	CryptoPay              CryptoPayService
 	UserNotifier           UserNotifier
 	UserModerationNotifier UserModerationNotifier
 	FreezeNotifier         AccountFreezeNotifier
@@ -633,6 +636,7 @@ type Service struct {
 	users                  UsersService
 	premium                PremiumService
 	stars                  StarsService
+	cryptoPay              CryptoPayService
 	userNotifier           UserNotifier
 	userModerationNotifier UserModerationNotifier
 	freezeNotifier         AccountFreezeNotifier
@@ -690,6 +694,9 @@ func (s *Service) Configure(deps Dependencies) *Service {
 	}
 	if deps.Stars != nil {
 		s.stars = deps.Stars
+	}
+	if deps.CryptoPay != nil {
+		s.cryptoPay = deps.CryptoPay
 	}
 	if deps.UserNotifier != nil {
 		s.userNotifier = deps.UserNotifier

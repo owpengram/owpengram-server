@@ -1,0 +1,216 @@
+package domain
+
+import (
+	"errors"
+	"time"
+)
+
+// Crypto payments: Stars bought with on-chain coins through the server's own
+// watch-only receiver (internal/app/cryptopay). The server never holds a
+// private key; it derives one fresh deposit address per invoice from the
+// operator's extended public key and watches the chain for transfers to it.
+//
+// Amounts are kept as decimal strings of the coin's base units (wei for ETH,
+// 10^-6 for a 6-decimals token) so no backend ever rounds them through a
+// float, and every chain's integer width fits (numeric(78,0) in Postgres).
+
+// StarsReasonCryptoPurchase marks a Stars credit for a confirmed crypto
+// invoice (app/cryptopay). The ledger row's description carries the invoice
+// number and the transaction hash.
+const StarsReasonCryptoPurchase StarsTransactionReason = "crypto_purchase"
+
+// CryptoInvoiceStatus is one step of an invoice's life.
+//
+//	pending   -> nothing received yet
+//	seen      -> the full amount arrived but is not yet confirmed deep enough
+//	underpaid -> less than the amount arrived; the user may top up the same address
+//	paid      -> confirmed in full but not credited (only while crediting, or
+//	             when the owner account no longer exists)
+//	credited  -> Stars credited (final)
+//	overpaid  -> Stars credited, and more than the amount arrived; the surplus
+//	             waits for manual handling
+//	expired   -> the invoice ran out before the amount was paid; a late payment
+//	             that still completes it is credited during the late window
+type CryptoInvoiceStatus string
+
+const (
+	CryptoInvoicePending   CryptoInvoiceStatus = "pending"
+	CryptoInvoiceSeen      CryptoInvoiceStatus = "seen"
+	CryptoInvoiceUnderpaid CryptoInvoiceStatus = "underpaid"
+	CryptoInvoicePaid      CryptoInvoiceStatus = "paid"
+	CryptoInvoiceCredited  CryptoInvoiceStatus = "credited"
+	CryptoInvoiceOverpaid  CryptoInvoiceStatus = "overpaid"
+	CryptoInvoiceExpired   CryptoInvoiceStatus = "expired"
+)
+
+// Valid reports whether s is one of the known statuses.
+func (s CryptoInvoiceStatus) Valid() bool {
+	switch s {
+	case CryptoInvoicePending, CryptoInvoiceSeen, CryptoInvoiceUnderpaid, CryptoInvoicePaid,
+		CryptoInvoiceCredited, CryptoInvoiceOverpaid, CryptoInvoiceExpired:
+		return true
+	}
+	return false
+}
+
+// Credited reports whether the invoice's Stars were already credited.
+func (s CryptoInvoiceStatus) Credited() bool {
+	return s == CryptoInvoiceCredited || s == CryptoInvoiceOverpaid
+}
+
+// CryptoInvoice is one Stars package priced in one coin, payable to its own
+// deposit address.
+type CryptoInvoice struct {
+	ID     int64
+	UserID int64 // 0 once the owning account was deleted (anonymised)
+
+	Chain         string // chain key, e.g. "sepolia"
+	Asset         string // coin symbol, e.g. "ETH", "USDC"
+	AssetContract string // "" for the chain's native coin
+	Decimals      int
+
+	// KeyID names the extended public key the address was derived from (a
+	// digest, never the key itself); DerivationIndex is the last path
+	// element under it (m/44'/60'/0'/0/<index> for EVM).
+	KeyID           string
+	DerivationIndex int64
+	Address         string
+
+	Stars    int64
+	USDCents int64
+	RateUSD  string // locked USD price of one whole coin, decimal string
+
+	AmountRaw    string // amount to pay, base units
+	ReceivedRaw  string // seen in blocks (any depth), base units
+	ConfirmedRaw string // with the required confirmations, base units
+	SurplusRaw   string // confirmed beyond AmountRaw, base units
+	// SurplusResolvedRaw is the surplus an operator has already handled
+	// ("mark resolved"); the invoice is overpaid while SurplusRaw exceeds it.
+	SurplusResolvedRaw string
+
+	Confirmations int // required confirmations
+	Status        CryptoInvoiceStatus
+	Late          bool // completed by a payment first seen after ExpiresAt
+
+	// StartHeight is the chain height when the invoice was created (minus a
+	// small margin); ScannedHeight is the height the watcher has scanned up
+	// to while this invoice was watched (0 = not scanned yet).
+	StartHeight   int64
+	ScannedHeight int64
+
+	BotMessageID int // the invoice message in @premiumbot's own box, 0 = none
+
+	// TxURLTemplate / AddressURLTemplate are the explorer links ("{tx}" /
+	// "{address}" placeholders) snapshotted from the chain config.
+	TxURLTemplate      string
+	AddressURLTemplate string
+
+	CreatedAt  time.Time
+	ExpiresAt  time.Time
+	PaidAt     time.Time // zero = not paid in full yet
+	CreditedAt time.Time // zero = not credited
+
+	StarsCredited int64
+	CreditTxHash  string // transaction that completed the payment ("" for a manual credit without one)
+	CreditedBy    string // "watcher" or "admin:<actor>"
+	Note          string
+	UpdatedAt     time.Time
+}
+
+// Open reports whether the invoice still waits for (more) payment.
+func (inv CryptoInvoice) Open() bool {
+	switch inv.Status {
+	case CryptoInvoicePending, CryptoInvoiceSeen, CryptoInvoiceUnderpaid, CryptoInvoicePaid:
+		return true
+	}
+	return false
+}
+
+// CryptoPaymentStatus is one observed transfer's state.
+type CryptoPaymentStatus string
+
+const (
+	// CryptoPaymentSeen: in a block, not yet deep enough.
+	CryptoPaymentSeen CryptoPaymentStatus = "seen"
+	// CryptoPaymentConfirmed: has the invoice's required confirmations.
+	CryptoPaymentConfirmed CryptoPaymentStatus = "confirmed"
+	// CryptoPaymentDropped: was seen, then left the canonical chain (reorg)
+	// and is not (yet) back. It counts for nothing until it is seen again.
+	CryptoPaymentDropped CryptoPaymentStatus = "dropped"
+	// CryptoPaymentFailed: mined but reverted; never counts.
+	CryptoPaymentFailed CryptoPaymentStatus = "failed"
+)
+
+// CryptoPayment is one transfer to an invoice address. (InvoiceID, TxHash,
+// TxIndex) is unique: TxIndex is the transfer's ordinal among the matching
+// transfers inside that transaction (0 for a native transfer), so a re-mined
+// transaction keeps its identity even when its log index changes.
+type CryptoPayment struct {
+	ID            int64
+	InvoiceID     int64
+	TxHash        string
+	TxIndex       int
+	LogIndex      int // -1 for a native transfer
+	AmountRaw     string
+	Height        int64
+	BlockHash     string
+	Confirmations int64
+	Status        CryptoPaymentStatus
+	FirstSeenAt   time.Time
+	UpdatedAt     time.Time
+}
+
+// CryptoInvoiceProgress is the watcher's periodic write of an invoice's
+// observed state (never a credit; see CryptoCreditRequest).
+type CryptoInvoiceProgress struct {
+	InvoiceID    int64
+	Status       CryptoInvoiceStatus
+	ReceivedRaw  string
+	ConfirmedRaw string
+	SurplusRaw   string
+	PaidAt       time.Time
+	UpdatedAt    time.Time
+}
+
+// CryptoCreditRequest credits an invoice's Stars through the Stars ledger,
+// atomically with marking the invoice credited. A second request for the
+// same invoice is a no-op (CryptoCreditResult.Credited=false).
+type CryptoCreditRequest struct {
+	InvoiceID    int64
+	TxHash       string // the transaction that completed the payment; "" for a manual credit
+	Actor        string // "watcher" or "admin:<actor>"
+	Status       CryptoInvoiceStatus
+	ReceivedRaw  string
+	ConfirmedRaw string
+	SurplusRaw   string
+	Late         bool
+	Title        string
+	Description  string
+	Note         string
+	Date         time.Time
+}
+
+// CryptoCreditResult is the outcome of CryptoCreditRequest.
+type CryptoCreditResult struct {
+	Invoice  CryptoInvoice
+	Balance  StarsBalance
+	Credited bool // false when the invoice had already been credited
+}
+
+// CryptoResolveRequest marks an invoice handled without a ledger write: the
+// surplus of an overpaid invoice was dealt with out of band, or Stars were
+// already credited some other way.
+type CryptoResolveRequest struct {
+	InvoiceID int64
+	Actor     string
+	Note      string
+	Date      time.Time
+}
+
+var (
+	ErrCryptoInvoiceNotFound = errors.New("crypto invoice not found")
+	ErrCryptoInvoiceInvalid  = errors.New("crypto invoice invalid")
+	// ErrCryptoInvoiceOwnerGone: the invoice's account was deleted, so there
+	// is nobody to credit.
+	ErrCryptoInvoiceOwnerGone = errors.New("crypto invoice owner account was deleted")
+)
