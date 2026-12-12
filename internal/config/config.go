@@ -349,6 +349,12 @@ type Config struct {
 	// (internal/maptiles) and lets geo previews use them when there is no
 	// Mapbox token. Off: the route answers 404 and previews stay placeholders.
 	MapTilesEnabled bool
+	// BuiltinMiniAppsEnabled serves the @BotFather and @PremiumBot Mini Apps
+	// at /miniapps/... (internal/miniapps) and points those bots' menu
+	// buttons at them, when TELESRV_PUBLIC_BASE_URL is a real https address
+	// served by the public link Web listener. Off: the routes answer 404 and
+	// a menu button set earlier is reset.
+	BuiltinMiniAppsEnabled bool
 	// MapTileUpstream is the tile URL template fetched on a cache miss.
 	MapTileUpstream string
 	// MapTileCacheDays is how long a cached tile is served before it is
@@ -788,11 +794,6 @@ type Config struct {
 	// StarsMonthlyClaimInterval is the cooldown between successful /claim
 	// uses, counted from the previous successful claim.
 	StarsMonthlyClaimInterval time.Duration
-	// BuiltinMiniAppsEnabled (TELESRV_BUILTIN_MINIAPPS_ENABLED, default true)
-	// lets built-in bots offer their server-hosted mini apps, e.g. the
-	// @premiumbot menu's "Open app" button. The button additionally needs a
-	// real public TELESRV_PUBLIC_BASE_URL served by this installation.
-	BuiltinMiniAppsEnabled bool
 	// StarsAntiFarmGuardEnabled withholds the starting grant and /claim when
 	// the requesting device_model+system_version+platform+ip fingerprint
 	// already received one on a DIFFERENT account -- the same heuristic the
@@ -1336,6 +1337,7 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		MapboxToken:                       envOr("TELESRV_MAPBOX_TOKEN", ""),
 		MapTileCacheDir:                   strings.TrimSpace(envOr("TELESRV_MAPTILE_CACHE_DIR", "data/maptiles")),
 		MapTilesEnabled:                   envBoolOr("TELESRV_MAP_TILES_ENABLED", true),
+		BuiltinMiniAppsEnabled:            envBoolOr("TELESRV_BUILTIN_MINIAPPS_ENABLED", true),
 		MapTileUpstream:                   strings.TrimSpace(envOr("TELESRV_MAP_TILE_UPSTREAM", maptiles.DefaultUpstream)),
 		MapTileCacheDays:                  envIntOr("TELESRV_MAP_TILE_CACHE_DAYS", 30),
 		MapTileCacheMaxMB:                 envIntOr("TELESRV_MAP_TILE_CACHE_MAX_MB", 2048),
@@ -1470,7 +1472,6 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		StarsStartingGrant:          envInt64Or("TELESRV_STARS_STARTING_GRANT", 1000),
 		StarsMonthlyClaimAmount:     envInt64Or("TELESRV_STARS_MONTHLY_CLAIM_AMOUNT", 100),
 		StarsMonthlyClaimInterval:   envDurationOr("TELESRV_STARS_MONTHLY_CLAIM_INTERVAL", 30*24*time.Hour),
-		BuiltinMiniAppsEnabled:      envBoolOr("TELESRV_BUILTIN_MINIAPPS_ENABLED", true),
 		StarsAntiFarmGuardEnabled:   envBoolOr("TELESRV_STARS_ANTI_FARM_GUARD_ENABLED", true),
 		StarsAntiFarmGuardThreshold: int(envInt64Or("TELESRV_STARS_ANTI_FARM_GUARD_THRESHOLD", 3)),
 		RatingEnabled:               envBoolOr("TELESRV_RATING_ENABLED", true),
