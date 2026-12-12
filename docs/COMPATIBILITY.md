@@ -13,7 +13,7 @@ Every TL method the server's protocol library knows for Layers 225–237, and wh
 | ❌ missing | no handler: the client gets `METHOD_NOT_FOUND`-style failure |
 | ⚪ not planned | missing or stubbed on purpose, see the note (docs/compat/decisions.yaml) |
 
-**Total: 916 methods** — ✅ works 686 · 🔵 static 35 · 🟡 partial 8 · 🟠 stub 0 · ❌ missing 99 · ⚪ not planned 88 · served 87%
+**Total: 916 methods** — ✅ works 686 · 🔵 static 35 · 🟡 partial 8 · 🟠 stub 0 · ❌ missing 99 · ⚪ not planned 88 · served 88%
 
 ## By namespace
 
