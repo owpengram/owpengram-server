@@ -447,6 +447,9 @@ func (r *Router) onMessagesUpdateDialogFilter(ctx context.Context, req *tg.Messa
 		if err != nil {
 			return false, err
 		}
+		if err := r.checkDialogFilterLimits(ctx, userID, parsed); err != nil {
+			return false, err
+		}
 		folder = &parsed
 		if r.deps.Dialogs != nil {
 			if err := r.deps.Dialogs.SaveDialogFolder(ctx, userID, parsed); err != nil {
@@ -774,7 +777,9 @@ func (r *Router) onMessagesReorderPinnedDialogs(ctx context.Context, req *tg.Mes
 	if req.FolderID != 0 && req.FolderID != domain.DialogArchiveFolderID {
 		return false, folderIDInvalidErr()
 	}
-	if len(req.Order) > maxDialogInputPeers {
+	// The archive allows up to 200 pins with Premium
+	// (dialogs_folder_pinned_limit_premium), more than other peer vectors.
+	if len(req.Order) > domain.MaxPinnedFolderDialogsCap {
 		return false, limitInvalidErr()
 	}
 	peers, err := r.dialogPeersFromInput(ctx, userID, req.Order)
@@ -792,7 +797,15 @@ func (r *Router) onMessagesReorderPinnedDialogs(ctx context.Context, req *tg.Mes
 		}
 	}
 	if len(peers) > domain.PinnedDialogsLimit(req.FolderID, r.userIsPremium(ctx, userID)) {
-		return false, pinnedTooMuchErr()
+		// Reordering is not pinning more: an account whose Premium expired
+		// may still reorder the larger pinned set it already has.
+		current, err := r.combinedPinnedDialogsList(ctx, userID, req.FolderID)
+		if err != nil {
+			return false, internalErr()
+		}
+		if len(peers) > len(combinedPinnedDialogPeers(current)) {
+			return false, pinnedTooMuchErr()
+		}
 	}
 	if r.deps.Dialogs == nil && r.deps.Communities == nil {
 		return true, nil

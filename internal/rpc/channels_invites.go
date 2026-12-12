@@ -459,6 +459,9 @@ func channelInviteHashFromLink(link string) (string, error) {
 }
 
 func channelInviteErr(err error) error {
+	if limitErr := premiumLimitErr(err); limitErr != nil {
+		return limitErr
+	}
 	switch {
 	case errors.Is(err, domain.ErrInviteHashEmpty):
 		return tgerr400("INVITE_HASH_EMPTY")

@@ -565,6 +565,29 @@ LIMIT $2`, userID, domain.MaxAdminedPublicChannels)
 	return out, nil
 }
 
+// CountJoinedChannels counts live channels/supergroups the user is an active
+// member of (left, kicked and banned rows have another status) -- the
+// channel membership limit's count (channels app WithChannelsLimit).
+// Monoforum (channel Direct Messages) containers are not memberships.
+func (s *ChannelStore) CountJoinedChannels(ctx context.Context, userID int64) (int, error) {
+	if userID == 0 {
+		return 0, nil
+	}
+	var count int
+	if err := s.db.QueryRow(ctx, `
+SELECT count(*)
+FROM user_channel_member_index i
+JOIN channels c ON c.id = i.channel_id
+WHERE i.user_id = $1
+  AND i.status = 'active'
+  AND NOT i.deleted
+  AND NOT c.deleted
+  AND NOT c.monoforum`, userID).Scan(&count); err != nil {
+		return 0, fmt.Errorf("count joined channels: %w", err)
+	}
+	return count, nil
+}
+
 // CountOwnedPublicChannels counts live channels/supergroups the user created
 // that have an editable public username -- the public-link limit's count
 // (channels app WithPublicChannelsLimit). It reads the per-user member index

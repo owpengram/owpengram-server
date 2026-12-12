@@ -112,7 +112,7 @@ func (r *Router) botAPIEditSentMessage(ctx context.Context, botID, chatID int64,
 	if preserveText {
 		caption, entities = stored.body, stored.entities
 	} else {
-		if utf8.RuneCountInString(caption) > domain.MaxEphemeralCaptionLength {
+		if utf8.RuneCountInString(caption) > domain.BotCaptionLengthLimit() {
 			return domain.Message{}, errors.New("MESSAGE_TOO_LONG")
 		}
 		if !stored.captionable() {

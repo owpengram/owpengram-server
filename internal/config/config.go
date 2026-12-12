@@ -167,6 +167,13 @@ type Config struct {
 	// owners keep their links; they just cannot add more.
 	PublicChannelsLimitDefault int
 	PublicChannelsLimitPremium int
+	// PremiumLimits holds every two-tier (free / Premium) limit the server
+	// enforces and advertises in help.getAppConfig: TELESRV_*_LIMIT_DEFAULT /
+	// _PREMIUM (see premiumLimitSpecs) plus
+	// TELESRV_UPLOAD_MAX_FILE_BYTES_DEFAULT/_PREMIUM. PublicChannels mirrors
+	// PublicChannelsLimitDefault/Premium. main installs it with
+	// domain.SetPremiumLimits at startup.
+	PremiumLimits domain.PremiumLimits
 	// PublicLinkWebAddr 是公开链接落地页监听地址；为空关闭。
 	// 生产应只监听 loopback，并由 nginx 将 /<username>、/addstickers/、/addemoji/、
 	// /addlist/ 与 hash-only /appeal/ 路由反代到该地址。
@@ -411,14 +418,12 @@ type Config struct {
 	// the s3 backend (no OS-level free space concept), and usable as an
 	// optional soft budget cap on localfs too. <=0 disables this check.
 	StorageMaxTotalBytes int64
-	// StorageMaxUploadFileBytes caps the total assembled size of a single
-	// uploaded file (sum of all its parts, not any one part) -- rejected at
-	// upload-finalize time with a FILE_TOO_BIG rpc error. <=0 disables this
-	// check (the only remaining ceiling is then the protocol's own part-count
-	// limit, files.MaxUploadPartBytes*files.MaxUploadParts, ~4GB). Validated
-	// at config-load time to never exceed that protocol ceiling -- a larger
-	// value could never actually be reached, so it's refused as a
-	// startup-time misconfiguration rather than silently accepted as a no-op.
+	// StorageMaxUploadFileBytes is the legacy single-tier
+	// TELESRV_STORAGE_MAX_UPLOAD_FILE_BYTES. It is now only a fallback: when
+	// set (>0) and TELESRV_UPLOAD_MAX_FILE_BYTES_DEFAULT is not, it becomes
+	// the free-tier upload limit (PremiumLimits.UploadMaxFileBytes.Default).
+	// Validated to never exceed the protocol ceiling
+	// files.MaxUploadPartBytes*files.MaxUploadParts (~4GB).
 	StorageMaxUploadFileBytes int64
 	// StorageOpaqueUploadPolicy (TELESRV_STORAGE_OPAQUE_UPLOAD_POLICY) controls
 	// regular document uploads that carry a known abuse encryption container
@@ -1239,8 +1244,6 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		ReservedUsernames: envListOr("TELESRV_RESERVED_USERNAMES", []string{
 			"owpengram", "admin", "administrator", "support", "staff", "moderator", "official", "root", "owner",
 		}),
-		PublicChannelsLimitDefault:     envIntOr("TELESRV_PUBLIC_CHANNELS_LIMIT_DEFAULT", DefaultPublicChannelsLimit),
-		PublicChannelsLimitPremium:     envIntOr("TELESRV_PUBLIC_CHANNELS_LIMIT_PREMIUM", DefaultPublicChannelsLimitPremium),
 		PublicLinkWebAddr:              envAllowEmptyOr("TELESRV_PUBLIC_LINK_WEB_ADDR", ""),
 		TelegramLoginEnabled:           envBoolOr("TELESRV_TELEGRAM_LOGIN_ENABLE", false),
 		TelegramLoginIssuer:            strings.TrimSuffix(envOr("TELESRV_TELEGRAM_LOGIN_ISSUER", publicBaseURL), "/"),
@@ -1616,9 +1619,13 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 	if err := validateCollectibleUsernameConfig(cfg); err != nil {
 		return Config{}, err
 	}
-	if err := validatePublicChannelsLimitConfig(cfg); err != nil {
+	premiumLimits, err := loadPremiumLimits(fileEnv, cfg.StorageMaxUploadFileBytes)
+	if err != nil {
 		return Config{}, err
 	}
+	cfg.PremiumLimits = premiumLimits
+	cfg.PublicChannelsLimitDefault = premiumLimits.PublicChannels.Default
+	cfg.PublicChannelsLimitPremium = premiumLimits.PublicChannels.Premium
 	if err := validateVerificationConfig(cfg); err != nil {
 		return Config{}, err
 	}
@@ -2607,23 +2614,103 @@ func normalizeEmailDomains(in []string) []string {
 
 // DefaultPublicChannelsLimit / DefaultPublicChannelsLimitPremium are the
 // TELESRV_PUBLIC_CHANNELS_LIMIT_DEFAULT/_PREMIUM code defaults.
-const (
-	DefaultPublicChannelsLimit        = 5
-	DefaultPublicChannelsLimitPremium = 10
-	// maxPublicChannelsLimit keeps the limit within what
-	// channels.getAdminedPublicChannels can list (domain.MaxAdminedPublicChannels),
-	// so the client's "revoke a link" sheet always shows every owned link.
-	maxPublicChannelsLimit = domain.MaxAdminedPublicChannels
+var (
+	DefaultPublicChannelsLimit        = domain.DefaultPremiumLimits().PublicChannels.Default
+	DefaultPublicChannelsLimitPremium = domain.DefaultPremiumLimits().PublicChannels.Premium
 )
 
-func validatePublicChannelsLimitConfig(cfg Config) error {
-	if cfg.PublicChannelsLimitDefault < 1 || cfg.PublicChannelsLimitDefault > maxPublicChannelsLimit {
-		return fmt.Errorf("TELESRV_PUBLIC_CHANNELS_LIMIT_DEFAULT must be between 1 and %d", maxPublicChannelsLimit)
+// premiumLimitSpec describes one two-tier limit read from its _DEFAULT and
+// _PREMIUM keys. Both must be base-10 integers in [1, Max] with
+// _PREMIUM >= _DEFAULT.
+type premiumLimitSpec struct {
+	DefaultKey string
+	PremiumKey string
+	Max        int
+	Field      func(*domain.PremiumLimits) *domain.PremiumLimitPair
+}
+
+// premiumLimitSpecs lists the TELESRV_*_LIMIT_DEFAULT/_PREMIUM keys. Each
+// Max is the hard cap the rest of the server is sized for.
+var premiumLimitSpecs = []premiumLimitSpec{
+	{"TELESRV_CHANNELS_LIMIT_DEFAULT", "TELESRV_CHANNELS_LIMIT_PREMIUM", domain.MaxChannelsJoinedCap, func(l *domain.PremiumLimits) *domain.PremiumLimitPair { return &l.Channels }},
+	// Kept within what channels.getAdminedPublicChannels can list, so the
+	// client's "revoke a link" sheet always shows every owned link.
+	{"TELESRV_PUBLIC_CHANNELS_LIMIT_DEFAULT", "TELESRV_PUBLIC_CHANNELS_LIMIT_PREMIUM", domain.MaxPublicChannelsLimitCap, func(l *domain.PremiumLimits) *domain.PremiumLimitPair { return &l.PublicChannels }},
+	{"TELESRV_DIALOG_FILTERS_LIMIT_DEFAULT", "TELESRV_DIALOG_FILTERS_LIMIT_PREMIUM", domain.MaxDialogFiltersCountCap, func(l *domain.PremiumLimits) *domain.PremiumLimitPair { return &l.DialogFilters }},
+	{"TELESRV_DIALOG_FILTERS_CHATS_LIMIT_DEFAULT", "TELESRV_DIALOG_FILTERS_CHATS_LIMIT_PREMIUM", domain.MaxDialogFilterChatsCap, func(l *domain.PremiumLimits) *domain.PremiumLimitPair { return &l.DialogFiltersChats }},
+	{"TELESRV_CAPTION_LENGTH_LIMIT_DEFAULT", "TELESRV_CAPTION_LENGTH_LIMIT_PREMIUM", domain.MaxCaptionLengthCap, func(l *domain.PremiumLimits) *domain.PremiumLimitPair { return &l.CaptionLength }},
+	{"TELESRV_SAVED_GIFS_LIMIT_DEFAULT", "TELESRV_SAVED_GIFS_LIMIT_PREMIUM", domain.MaxSavedGifsCap, func(l *domain.PremiumLimits) *domain.PremiumLimitPair { return &l.SavedGifs }},
+	{"TELESRV_STICKERS_FAVED_LIMIT_DEFAULT", "TELESRV_STICKERS_FAVED_LIMIT_PREMIUM", domain.MaxFavedStickersCap, func(l *domain.PremiumLimits) *domain.PremiumLimitPair { return &l.FavedStickers }},
+	{"TELESRV_DIALOGS_PINNED_LIMIT_DEFAULT", "TELESRV_DIALOGS_PINNED_LIMIT_PREMIUM", domain.MaxPinnedDialogsCap, func(l *domain.PremiumLimits) *domain.PremiumLimitPair { return &l.DialogsPinned }},
+	{"TELESRV_DIALOGS_FOLDER_PINNED_LIMIT_DEFAULT", "TELESRV_DIALOGS_FOLDER_PINNED_LIMIT_PREMIUM", domain.MaxPinnedFolderDialogsCap, func(l *domain.PremiumLimits) *domain.PremiumLimitPair { return &l.DialogsFolderPinned }},
+	{"TELESRV_SAVED_DIALOGS_PINNED_LIMIT_DEFAULT", "TELESRV_SAVED_DIALOGS_PINNED_LIMIT_PREMIUM", domain.MaxPinnedSavedDialogsCap, func(l *domain.PremiumLimits) *domain.PremiumLimitPair { return &l.SavedDialogsPinned }},
+	{"TELESRV_ABOUT_LENGTH_LIMIT_DEFAULT", "TELESRV_ABOUT_LENGTH_LIMIT_PREMIUM", domain.MaxAboutLengthCap, func(l *domain.PremiumLimits) *domain.PremiumLimitPair { return &l.AboutLength }},
+}
+
+// loadPremiumLimits reads and validates every two-tier limit, starting from
+// domain.DefaultPremiumLimits. legacyUploadMax is the old single-tier
+// TELESRV_STORAGE_MAX_UPLOAD_FILE_BYTES: when set (>0) it is the fallback
+// for TELESRV_UPLOAD_MAX_FILE_BYTES_DEFAULT, and the Premium default is
+// raised to it if it is larger than 1 GiB.
+func loadPremiumLimits(e envSource, legacyUploadMax int64) (domain.PremiumLimits, error) {
+	limits := domain.DefaultPremiumLimits()
+	for _, spec := range premiumLimitSpecs {
+		pair := spec.Field(&limits)
+		def, err := strictEnvInt64(e, spec.DefaultKey, int64(pair.Default))
+		if err != nil {
+			return limits, err
+		}
+		prem, err := strictEnvInt64(e, spec.PremiumKey, int64(pair.Premium))
+		if err != nil {
+			return limits, err
+		}
+		if def < 1 || def > int64(spec.Max) {
+			return limits, fmt.Errorf("%s must be between 1 and %d", spec.DefaultKey, spec.Max)
+		}
+		if prem < def || prem > int64(spec.Max) {
+			return limits, fmt.Errorf("%s must be between %s and %d", spec.PremiumKey, spec.DefaultKey, spec.Max)
+		}
+		pair.Default, pair.Premium = int(def), int(prem)
 	}
-	if cfg.PublicChannelsLimitPremium < cfg.PublicChannelsLimitDefault || cfg.PublicChannelsLimitPremium > maxPublicChannelsLimit {
-		return fmt.Errorf("TELESRV_PUBLIC_CHANNELS_LIMIT_PREMIUM must be between TELESRV_PUBLIC_CHANNELS_LIMIT_DEFAULT and %d", maxPublicChannelsLimit)
+	uploadDefault := limits.UploadMaxFileBytes.Default
+	if legacyUploadMax > 0 {
+		uploadDefault = legacyUploadMax
 	}
-	return nil
+	uploadPremium := limits.UploadMaxFileBytes.Premium
+	if uploadPremium < uploadDefault {
+		uploadPremium = uploadDefault
+	}
+	def, err := strictEnvInt64(e, "TELESRV_UPLOAD_MAX_FILE_BYTES_DEFAULT", uploadDefault)
+	if err != nil {
+		return limits, err
+	}
+	prem, err := strictEnvInt64(e, "TELESRV_UPLOAD_MAX_FILE_BYTES_PREMIUM", uploadPremium)
+	if err != nil {
+		return limits, err
+	}
+	if def < 1 || def > domain.MaxUploadFileBytesCap {
+		return limits, fmt.Errorf("TELESRV_UPLOAD_MAX_FILE_BYTES_DEFAULT must be between 1 and %d (%d parts x %d bytes)", domain.MaxUploadFileBytesCap, domain.UploadMaxParts, domain.UploadPartBytes)
+	}
+	if prem < def || prem > domain.MaxUploadFileBytesCap {
+		return limits, fmt.Errorf("TELESRV_UPLOAD_MAX_FILE_BYTES_PREMIUM must be between TELESRV_UPLOAD_MAX_FILE_BYTES_DEFAULT and %d", domain.MaxUploadFileBytesCap)
+	}
+	limits.UploadMaxFileBytes.Default = def
+	limits.UploadMaxFileBytes.Premium = prem
+	return limits, nil
+}
+
+// strictEnvInt64 returns def when key is unset or empty, and refuses a value
+// that is not a base-10 integer instead of silently ignoring it.
+func strictEnvInt64(e envSource, key string, def int64) (int64, error) {
+	raw := strings.TrimSpace(e.envOr(key, ""))
+	if raw == "" {
+		return def, nil
+	}
+	n, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil {
+		return 0, fmt.Errorf("%s must be a base-10 integer: %w", key, err)
+	}
+	return n, nil
 }
 
 func isDigitsOnly(s string) bool {

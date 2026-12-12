@@ -171,86 +171,151 @@ func TestCreatePhotoFromUploadReceiptReplaysAfterPartCleanup(t *testing.T) {
 	}
 }
 
-// TestMaxUploadFileBytesRejectsOversizedAssembledDocument covers
-// TELESRV_STORAGE_MAX_UPLOAD_FILE_BYTES enforcement (WithMaxUploadFileBytes):
-// the check must fire against the TOTAL assembled size (sum of every part),
-// not any single part -- each individual part here is well under the limit,
-// only their sum exceeds it.
-func TestMaxUploadFileBytesRejectsOversizedAssembledDocument(t *testing.T) {
+// fixedPremium is a PremiumChecker answering the same for every user.
+func fixedPremium(premium bool) PremiumChecker {
+	return func(context.Context, int64) bool { return premium }
+}
+
+// TestUploadFileLimitRejectsAssembledSizeOverTier covers the per-file size
+// limit (TELESRV_UPLOAD_MAX_FILE_BYTES_DEFAULT/_PREMIUM) at assembly time:
+// it is checked against the TOTAL assembled size, and the Premium tier
+// allows more. An uploader whose Premium expired is back on the free tier.
+func TestUploadFileLimitRejectsAssembledSizeOverTier(t *testing.T) {
+	ctx := context.Background()
+	const freeLimit, premiumLimit = 2048, 4096
+	for _, tc := range []struct {
+		name    string
+		premium bool
+		size    int
+		wantErr error
+	}{
+		{"free at limit", false, freeLimit, nil},
+		{"free over limit", false, freeLimit + 1, domain.ErrFileTooLarge},
+		{"premium over free limit", true, freeLimit + 1, nil},
+		{"premium at premium limit", true, premiumLimit, nil},
+		{"premium over premium limit", true, premiumLimit + 1, domain.ErrFileTooLarge},
+		{"expired premium over free limit", false, premiumLimit, domain.ErrFileTooLarge},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			media := newFakeMediaStore()
+			local, err := NewLocalFS(t.TempDir())
+			if err != nil {
+				t.Fatalf("NewLocalFS: %v", err)
+			}
+			svc := NewService(media, local, 2, WithVideoThumbnailer(nil), WithUploadFileLimits(freeLimit, premiumLimit))
+			svc.SetPremiumChecker(fixedPremium(tc.premium))
+			if _, err := svc.SaveBigFilePart(ctx, 10, 300, 0, 1, []byte(strings.Repeat("a", tc.size))); err != nil {
+				t.Fatalf("SaveBigFilePart: %v", err)
+			}
+			doc, err := svc.CreateDocumentFromUpload(ctx,
+				domain.UploadedFileRef{OwnerUserID: 10, FileID: 300, Parts: 1, Name: "big.bin", Big: true},
+				domain.DocumentSpec{MimeType: "application/octet-stream"},
+			)
+			if tc.wantErr != nil {
+				if !errors.Is(err, tc.wantErr) {
+					t.Fatalf("CreateDocumentFromUpload err = %v, want %v", err, tc.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("CreateDocumentFromUpload: %v", err)
+			}
+			if doc.Size != int64(tc.size) {
+				t.Fatalf("doc size = %d, want %d", doc.Size, tc.size)
+			}
+		})
+	}
+}
+
+// TestUploadFileLimitRejectsPartsBeyondTier: a part index or declared part
+// count beyond ceil(limit/512KB) is refused up front with FILE_PARTS_INVALID,
+// before anything is written; Premium raises the bound.
+func TestUploadFileLimitRejectsPartsBeyondTier(t *testing.T) {
 	ctx := context.Background()
 	media := newFakeMediaStore()
 	local, err := NewLocalFS(t.TempDir())
 	if err != nil {
 		t.Fatalf("NewLocalFS: %v", err)
 	}
-	const partSize = 1024
-	const maxUploadFileBytes = 2 * partSize // exactly 2 parts' worth; 3 parts must be rejected
-	svc := NewService(media, local, 2, WithVideoThumbnailer(nil), WithMaxUploadFileBytes(maxUploadFileBytes))
-
-	parts := []string{
-		strings.Repeat("a", partSize),
-		strings.Repeat("b", partSize),
-		strings.Repeat("c", partSize),
+	// 2 parts free, 4 parts with Premium.
+	svc := NewService(media, local, 2, WithVideoThumbnailer(nil), WithUploadFileLimits(2*MaxUploadPartBytes, 4*MaxUploadPartBytes))
+	premium := false
+	svc.SetPremiumChecker(func(context.Context, int64) bool { return premium })
+	part := []byte("x")
+	if _, err := svc.SaveBigFilePart(ctx, 10, 400, 1, 2, part); err != nil {
+		t.Fatalf("free part 1 of 2: %v", err)
 	}
-	for i, part := range parts {
-		if _, err := svc.SaveBigFilePart(ctx, 10, 300, i, len(parts), []byte(part)); err != nil {
-			t.Fatalf("SaveBigFilePart %d: %v", i, err)
-		}
+	if _, err := svc.SaveBigFilePart(ctx, 10, 401, 0, 3, part); !errors.Is(err, domain.ErrFilePartsInvalid) {
+		t.Fatalf("free declared 3 parts err = %v, want ErrFilePartsInvalid", err)
 	}
-	_, err = svc.CreateDocumentFromUpload(ctx,
-		domain.UploadedFileRef{OwnerUserID: 10, FileID: 300, Parts: len(parts), Name: "big.bin", Big: true},
-		domain.DocumentSpec{MimeType: "application/octet-stream"},
-	)
-	if !errors.Is(err, domain.ErrFileTooLarge) {
-		t.Fatalf("CreateDocumentFromUpload over max size err = %v, want ErrFileTooLarge", err)
+	if _, err := svc.SaveBigFilePart(ctx, 10, 402, 2, UnknownBigFileTotalParts, part); !errors.Is(err, domain.ErrFilePartsInvalid) {
+		t.Fatalf("free part index 2 err = %v, want ErrFilePartsInvalid", err)
 	}
-}
-
-// TestMaxUploadFileBytesAllowsAssembledSizeAtOrUnderLimit ensures the check
-// is an upper bound, not an off-by-one trap: a total exactly at the
-// configured ceiling must still succeed.
-func TestMaxUploadFileBytesAllowsAssembledSizeAtOrUnderLimit(t *testing.T) {
-	ctx := context.Background()
-	media := newFakeMediaStore()
-	local, err := NewLocalFS(t.TempDir())
-	if err != nil {
-		t.Fatalf("NewLocalFS: %v", err)
+	if _, err := svc.SaveFilePart(ctx, 10, 403, 2, part); !errors.Is(err, domain.ErrFilePartsInvalid) {
+		t.Fatalf("free small-file part index 2 err = %v, want ErrFilePartsInvalid", err)
 	}
-	const partSize = 1024
-	const maxUploadFileBytes = 2 * partSize
-	svc := NewService(media, local, 2, WithVideoThumbnailer(nil), WithMaxUploadFileBytes(maxUploadFileBytes))
-
-	parts := []string{strings.Repeat("a", partSize), strings.Repeat("b", partSize)}
-	for i, part := range parts {
-		if _, err := svc.SaveBigFilePart(ctx, 10, 301, i, len(parts), []byte(part)); err != nil {
-			t.Fatalf("SaveBigFilePart %d: %v", i, err)
-		}
+	premium = true
+	if _, err := svc.SaveBigFilePart(ctx, 10, 404, 3, 4, part); err != nil {
+		t.Fatalf("premium part 3 of 4: %v", err)
 	}
-	doc, err := svc.CreateDocumentFromUpload(ctx,
-		domain.UploadedFileRef{OwnerUserID: 10, FileID: 301, Parts: len(parts), Name: "exact.bin", Big: true},
-		domain.DocumentSpec{MimeType: "application/octet-stream"},
-	)
-	if err != nil {
-		t.Fatalf("CreateDocumentFromUpload at exact max size: %v", err)
-	}
-	if doc.Size != int64(maxUploadFileBytes) {
-		t.Fatalf("doc size = %d, want %d", doc.Size, maxUploadFileBytes)
+	if _, err := svc.SaveBigFilePart(ctx, 10, 405, 0, 5, part); !errors.Is(err, domain.ErrFilePartsInvalid) {
+		t.Fatalf("premium declared 5 parts err = %v, want ErrFilePartsInvalid", err)
 	}
 }
 
-// TestMaxUploadFileBytesUnlimitedByDefault ensures leaving
-// WithMaxUploadFileBytes unset (or 0) never rejects on size -- only the
-// protocol's own MaxUploadPartBytes/MaxUploadParts ceiling still applies.
-func TestMaxUploadFileBytesUnlimitedByDefault(t *testing.T) {
+// TestUploadFileLimitDefaultsToCurrentPremiumLimits: without an override the
+// service enforces domain.CurrentPremiumLimits -- 256 MB (512 parts) free,
+// 1 GB (2048 parts) with Premium by default.
+func TestUploadFileLimitDefaultsToCurrentPremiumLimits(t *testing.T) {
 	ctx := context.Background()
 	media := newFakeMediaStore()
 	svc, _ := newUploadPartTestService(t, media, domain.UploadPartQuota{})
+	part := []byte("x")
+	if _, err := svc.SaveBigFilePart(ctx, 10, 500, 511, 512, part); err != nil {
+		t.Fatalf("free part 511 of 512: %v", err)
+	}
+	if _, err := svc.SaveBigFilePart(ctx, 10, 501, 0, 513, part); !errors.Is(err, domain.ErrFilePartsInvalid) {
+		t.Fatalf("free 513 parts err = %v, want ErrFilePartsInvalid", err)
+	}
+	svc.SetPremiumChecker(fixedPremium(true))
+	if _, err := svc.SaveBigFilePart(ctx, 10, 502, 2047, 2048, part); err != nil {
+		t.Fatalf("premium part 2047 of 2048: %v", err)
+	}
+	if _, err := svc.SaveBigFilePart(ctx, 10, 503, 0, 2049, part); !errors.Is(err, domain.ErrFilePartsInvalid) {
+		t.Fatalf("premium 2049 parts err = %v, want ErrFilePartsInvalid", err)
+	}
+	limits := domain.DefaultPremiumLimits()
+	limits.UploadMaxFileBytes.Default = 3 * MaxUploadPartBytes
+	limits.UploadMaxFileBytes.Premium = 3 * MaxUploadPartBytes
+	domain.SetPremiumLimits(limits)
+	t.Cleanup(domain.ResetPremiumLimits)
+	if _, err := svc.SaveBigFilePart(ctx, 10, 504, 3, 4, part); !errors.Is(err, domain.ErrFilePartsInvalid) {
+		t.Fatalf("configured 3-part limit err = %v, want ErrFilePartsInvalid", err)
+	}
+}
+
+func TestUploadPartBytesMatchesDomain(t *testing.T) {
+	if MaxUploadPartBytes != domain.UploadPartBytes || MaxUploadParts != domain.UploadMaxParts {
+		t.Fatalf("files %d/%d != domain %d/%d", MaxUploadPartBytes, MaxUploadParts, domain.UploadPartBytes, domain.UploadMaxParts)
+	}
+}
+
+// TestSmallUploadAcceptedUnderDefaultLimit: an ordinary small upload is far
+// below every tier and never touches the Premium check.
+func TestSmallUploadAcceptedUnderDefaultLimit(t *testing.T) {
+	ctx := context.Background()
+	media := newFakeMediaStore()
+	svc, _ := newUploadPartTestService(t, media, domain.UploadPartQuota{})
+	svc.SetPremiumChecker(func(context.Context, int64) bool {
+		t.Fatal("premium checked for a small upload")
+		return false
+	})
 	file := domain.UploadedFileRef{OwnerUserID: 10, FileID: 302, Parts: 1, Name: "photo.jpg"}
 	if _, err := svc.SaveFilePart(ctx, file.OwnerUserID, file.FileID, 0, []byte(strings.Repeat("z", 4096))); err != nil {
 		t.Fatalf("SaveFilePart: %v", err)
 	}
 	if _, err := svc.CreatePhotoFromUpload(ctx, file); err != nil {
-		t.Fatalf("CreatePhotoFromUpload with no configured max size: %v", err)
+		t.Fatalf("CreatePhotoFromUpload: %v", err)
 	}
 }
 

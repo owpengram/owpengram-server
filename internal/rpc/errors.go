@@ -148,6 +148,29 @@ func gifIDInvalidErr() error { return tgerr.New(400, "GIF_ID_INVALID") }
 
 func mediaCaptionTooLongErr() error { return tgerr.New(400, "MEDIA_CAPTION_TOO_LONG") }
 
+// Two-tier (Premium) limit errors; official clients answer each with their
+// "limit reached" sheet (domain.PremiumLimits).
+func channelsTooMuchErr() error      { return tgerr.New(400, "CHANNELS_TOO_MUCH") }
+func userChannelsTooMuchErr() error  { return tgerr.New(400, "USER_CHANNELS_TOO_MUCH") }
+func dialogFiltersTooMuchErr() error { return tgerr.New(400, "DIALOG_FILTERS_TOO_MUCH") }
+func filterIncludeTooMuchErr() error { return tgerr.New(400, "FILTER_INCLUDE_TOO_MUCH") }
+
+// premiumLimitErr maps the domain premium-limit errors to their rpc_error,
+// and returns nil for any other error.
+func premiumLimitErr(err error) error {
+	switch {
+	case errors.Is(err, domain.ErrChannelsTooMuch):
+		return channelsTooMuchErr()
+	case errors.Is(err, domain.ErrUserChannelsTooMuch):
+		return userChannelsTooMuchErr()
+	case errors.Is(err, domain.ErrDialogFiltersTooMuch):
+		return dialogFiltersTooMuchErr()
+	case errors.Is(err, domain.ErrFilterIncludeTooMuch):
+		return filterIncludeTooMuchErr()
+	}
+	return nil
+}
+
 func replyMarkupInvalidErr() error { return tgerr.New(400, "REPLY_MARKUP_INVALID") }
 
 // accessTokenInvalidErr 是 auth.importBotAuthorization 的 bot token 校验失败

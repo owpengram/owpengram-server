@@ -10,8 +10,8 @@ func TestLoadPublicChannelsLimitDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if cfg.PublicChannelsLimitDefault != 5 || cfg.PublicChannelsLimitPremium != 10 {
-		t.Fatalf("public channels limit = %d/%d, want 5/10", cfg.PublicChannelsLimitDefault, cfg.PublicChannelsLimitPremium)
+	if cfg.PublicChannelsLimitDefault != 5 || cfg.PublicChannelsLimitPremium != 20 {
+		t.Fatalf("public channels limit = %d/%d, want 5/20", cfg.PublicChannelsLimitDefault, cfg.PublicChannelsLimitPremium)
 	}
 	if len(cfg.EmailAllowedDomains) != 0 {
 		t.Fatalf("EmailAllowedDomains default = %v, want empty (off)", cfg.EmailAllowedDomains)

@@ -68,6 +68,13 @@ func (r *Router) onMessagesEditMessage(ctx context.Context, req *tg.MessagesEdit
 	if err != nil {
 		return nil, err
 	}
+	if hasMessage {
+		media, hasMedia := req.GetMedia()
+		newMedia := hasMedia && editMessageMediaReplaceable(media)
+		if err := r.checkEditedCaptionLength(ctx, userID, peer, req.ID, message, newMedia, hasScheduleDate); err != nil {
+			return nil, err
+		}
+	}
 	if hasScheduleDate {
 		if media, ok := req.GetMedia(); ok && !editMessageMediaCanDegradeToText(media) {
 			return nil, mediaInvalidErr()

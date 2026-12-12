@@ -6,6 +6,7 @@ import (
 
 	"github.com/owpengram/owpengram-td/tg"
 
+	"telesrv/internal/domain"
 	"telesrv/internal/links"
 )
 
@@ -61,7 +62,7 @@ func BuildConfig(dc int, ip string, port int, now time.Time, publicBaseURL, upda
 		CallConnectTimeoutMs: 30000,
 		CallPacketTimeoutMs:  10000,
 		MeURLPrefix:          meURLPrefix,
-		CaptionLengthMax:     1024,
+		CaptionLengthMax:     domain.CurrentPremiumLimits().CaptionLength.Default,
 		MessageLengthMax:     4096,
 		WebfileDCID:          dc,
 	}

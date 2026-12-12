@@ -308,6 +308,10 @@ func (r *Router) onMessagesSendMedia(ctx context.Context, req *tg.MessagesSendMe
 	if userID == 0 {
 		return nil, peerIDInvalidErr()
 	}
+	// caption_length_limit_*: covers immediate and scheduled sends alike.
+	if err := r.checkMediaCaptionLength(ctx, userID, req.Message); err != nil {
+		return nil, err
+	}
 	peer, ok := r.domainPeerFromInputPeer(userID, req.Peer)
 	if !ok || peer.ID == 0 {
 		return nil, peerIDInvalidErr()
@@ -511,6 +515,9 @@ func (r *Router) onMessagesSendMultiMedia(ctx context.Context, req *tg.MessagesS
 		randomIDs[item.RandomID] = struct{}{}
 		if utf8.RuneCountInString(item.Message) > maxSendMessageTextLength {
 			return nil, mediaCaptionTooLongErr()
+		}
+		if err := r.checkMediaCaptionLength(ctx, userID, item.Message); err != nil {
+			return nil, err
 		}
 		if err := r.checkMessageTextPolicy(ctx, "messages.sendMultiMedia", item.Message); err != nil {
 			return nil, err
