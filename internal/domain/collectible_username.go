@@ -513,6 +513,13 @@ type MintCollectibleUsernameRequest struct {
 	Actor          string
 	Reason         string
 	CommandKey     string
+	// ConvertOwnerUsername lets the mint take over a name the owner itself
+	// holds as its editable username: the editable slot is released and the
+	// asset takes its place in the same command, so the name never becomes
+	// free in between. It only ever matches a user owner's own editable row;
+	// a name held by anybody else (or as any other kind of row) is still
+	// ErrUsernameOccupied.
+	ConvertOwnerUsername bool
 }
 
 // Validate normalises nothing and only checks; callers normalise first.
@@ -521,6 +528,9 @@ func (r MintCollectibleUsernameRequest) Validate() error {
 		return ErrUsernameInvalid
 	}
 	if r.Owner.Type != "" && !validCollectibleOwner(r.Owner) {
+		return ErrCollectibleUsernameStateInvalid
+	}
+	if r.ConvertOwnerUsername && r.Owner.Type != PeerTypeUser {
 		return ErrCollectibleUsernameStateInvalid
 	}
 	if err := ValidateCollectibleAmounts(r.Currency, r.Amount, r.CryptoCurrency, r.CryptoAmount); err != nil {
@@ -549,6 +559,11 @@ type TransferCollectibleUsernameRequest struct {
 	Actor      string
 	Reason     string
 	CommandKey string
+	// RequireVault refuses the move unless the asset is sitting unowned in
+	// the vault, checked under the asset row lock. A sale out of the vault sets
+	// it so two buyers can never move the same asset from one to the other:
+	// the second one gets ErrUsernameOccupied instead of the name.
+	RequireVault bool
 }
 
 // Validate checks the request shape.

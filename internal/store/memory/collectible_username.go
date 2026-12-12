@@ -310,8 +310,14 @@ func (s *CollectibleUsernameStore) MintCollectibleUsername(_ context.Context, re
 	if id, ok := s.assetsByName[key]; ok && s.assets[id].Status != domain.CollectibleUsernameStatusBurned {
 		return domain.CollectibleUsername{}, false, domain.ErrUsernameOccupied
 	}
-	if _, ok := s.registry[key]; ok {
-		return domain.CollectibleUsername{}, false, domain.ErrUsernameOccupied
+	convertEditable := false
+	if holder, ok := s.registry[key]; ok {
+		// Only the owner's own editable slot may be taken over, and only when
+		// the command asks for it (see MintCollectibleUsernameRequest).
+		if !req.ConvertOwnerUsername || holder.peer != req.Owner || !holder.row.Editable || holder.row.Collectible() {
+			return domain.CollectibleUsername{}, false, domain.ErrUsernameOccupied
+		}
+		convertEditable = true
 	}
 	now := time.Now().UTC()
 	purchaseDate := req.PurchaseDate
@@ -343,6 +349,11 @@ func (s *CollectibleUsernameStore) MintCollectibleUsername(_ context.Context, re
 	}
 	if asset.Owned() && s.countCollectiblesLocked(req.Owner) >= domain.MaxPeerCollectibleUsernames {
 		return domain.CollectibleUsername{}, false, domain.ErrCollectibleUsernameLimit
+	}
+	if convertEditable {
+		// The memory backend keeps the users.username scalar on the separate
+		// memory UserStore; only the registry side is released here.
+		delete(s.registry, key)
 	}
 	s.nextAssetID++
 	s.assets[asset.ID] = asset
@@ -382,6 +393,9 @@ func (s *CollectibleUsernameStore) TransferCollectibleUsername(_ context.Context
 	}
 	if asset.Status == domain.CollectibleUsernameStatusBurned {
 		return domain.CollectibleUsername{}, false, domain.ErrCollectibleUsernameBurned
+	}
+	if req.RequireVault && asset.Status != domain.CollectibleUsernameStatusVault {
+		return domain.CollectibleUsername{}, false, domain.ErrUsernameOccupied
 	}
 	if asset.Owned() && asset.Owner == req.To {
 		return asset, false, nil

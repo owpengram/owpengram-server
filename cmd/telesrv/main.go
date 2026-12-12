@@ -1446,6 +1446,10 @@ func run(logger *zap.Logger) error {
 		botsapp.WithHideThirdPartyVerification(cfg.HideThirdPartyVerification),
 		botsapp.WithReservedUsernames(cfg.ReservedUsernames),
 		botsapp.WithStarsMonthlyClaim(cfg.StarsMonthlyClaimAmount, cfg.StarsMonthlyClaimInterval),
+		// Collectible usernames for Stars in the @premiumbot menu; the price
+		// list was validated by config.Load.
+		botsapp.WithCollectibleUsernameSales(cfg.CollectibleUsernameSalesEnabled,
+			domain.MustParseCollectibleUsernamePrices(cfg.CollectibleUsernamePrices)),
 		// "Open app" in the @premiumbot menu: only for a real public address
 		// this installation serves (same rule as mapTilePublicURL).
 		botsapp.WithPremiumMiniAppURL(botsapp.PremiumMiniAppURL(cfg.PublicBaseURL,
@@ -1784,6 +1788,7 @@ func run(logger *zap.Logger) error {
 		usernamesapp.WithPublicBaseURL(cfg.PublicBaseURL),
 		usernamesapp.WithLogger(logger.Named("app").Named("usernames")),
 	)
+	botsService.SetCollectibleUsernames(usernamesService)
 	// Official platform verification: applications are filed through the built-in
 	// @verifybot and decided in the admin panel. Every eligibility rule lives in
 	// this service; the bot and the panel are only its two surfaces.

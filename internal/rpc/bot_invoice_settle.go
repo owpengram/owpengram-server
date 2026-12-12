@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/owpengram/owpengram-td/tg"
 	"github.com/owpengram/owpengram-td/tgerr"
@@ -63,12 +64,44 @@ func (r *Router) botInvoiceSettle(ctx context.Context, userID int64, req *tg.Pay
 	if _, err := r.deps.Stars.GetBalance(ctx, userID); err != nil {
 		return nil, true, starsErr(err)
 	}
-	sent, err := payments.PayBotInvoice(ctx, invoice.ID, userID, int(r.clock.Now().Unix()))
+	paidAt := int(r.clock.Now().Unix())
+	sent, err := payments.PayBotInvoice(ctx, invoice.ID, userID, paidAt)
 	if err != nil {
 		return nil, true, starsErr(err)
 	}
 	r.notifyBotAPIUpdate(invoice.BotUserID)
+	r.fulfilServiceBotInvoice(ctx, invoice, userID, paidAt)
 	return &tg.PaymentsPaymentResult{Updates: tgPrivateSendResultUpdates(sent, 0, false, nil, nil)}, true, nil
+}
+
+// serviceBotInvoiceFulfiller lets a built-in service bot deliver what a paid
+// invoice bought. Such a bot has no Bot API consumer to read successful_payment,
+// so the edge hands it the settled invoice synchronously instead. Like
+// serviceBotPreCheckout it is an optional capability of ServiceBotCallbacks.
+type serviceBotInvoiceFulfiller interface {
+	ServiceBotCallbacks
+	OnBotInvoicePaid(ctx context.Context, invoice domain.BotInvoice) bool
+}
+
+// fulfilServiceBotInvoice runs a built-in bot's fulfilment after the charge
+// committed. It also runs for a replayed payment: fulfilment is keyed by the
+// charge id, so a replay re-delivers nothing and only completes a delivery an
+// earlier attempt did not finish. The context is detached from the RPC: the
+// buyer hanging up must not abort a delivery (or the refund) half way.
+func (r *Router) fulfilServiceBotInvoice(ctx context.Context, invoice domain.BotInvoice, payerID int64, paidAt int) {
+	fulfiller, ok := r.deps.ServiceBotCallbacks.(serviceBotInvoiceFulfiller)
+	if !ok || !fulfiller.HandlesBot(invoice.BotUserID) {
+		return
+	}
+	invoice.Paid = true
+	invoice.PayerID = payerID
+	invoice.ChargeID = botInvoiceChargeID(invoice)
+	if invoice.PaidAt == 0 {
+		invoice.PaidAt = paidAt
+	}
+	fulfilCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+	defer cancel()
+	fulfiller.OnBotInvoicePaid(fulfilCtx, invoice)
 }
 
 // botInvoiceChargeID derives a stable charge id from the invoice id.

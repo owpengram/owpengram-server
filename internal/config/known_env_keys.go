@@ -112,6 +112,8 @@ var knownEnvKeys = map[string]struct{}{
 	"TELESRV_CHANNEL_NUDGE_MAX_TARGETS":                 {},
 	"TELESRV_CHANNEL_ROW_CACHE_MAX":                     {},
 	"TELESRV_CHANNEL_TOP_MESSAGE_CACHE_MAX":             {},
+	"TELESRV_COLLECTIBLE_USERNAME_PRICES":               {},
+	"TELESRV_COLLECTIBLE_USERNAME_SALES_ENABLED":        {},
 	"TELESRV_COLLECTIBLE_USERNAME_URL_TEMPLATE":         {},
 	"TELESRV_CONFIG":                                    {},
 	"TELESRV_CONTACT_REVERSE_BATCH_MAX_PAIRS":           {},

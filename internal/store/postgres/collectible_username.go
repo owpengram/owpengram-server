@@ -209,10 +209,26 @@ func (s *CollectibleUsernameStore) MintCollectibleUsername(ctx context.Context, 
 		// the asset itself is decided by the live rows only: 0152 narrowed
 		// uniqueness to status <> 'burned', so a retired name can be issued again
 		// while its burned rows stay as provenance.
-		if _, found, err := getPeerUsernameOwner(ctx, tx, usernameLower, true); err != nil {
+		if req.ConvertOwnerUsername {
+			// Same lock order as UserStore.UpdateUsername (user row, then the
+			// registry rows), so a concurrent username edit cannot deadlock it.
+			if err := lockConvertingUserTx(ctx, tx, req.Owner.ID); err != nil {
+				return err
+			}
+		}
+		convertEditable := false
+		if holder, found, err := getPeerUsernameOwner(ctx, tx, usernameLower, true); err != nil {
 			return err
 		} else if found {
-			return domain.ErrUsernameOccupied
+			// The only holder a mint may displace is the owner itself, and only
+			// its own editable slot when the command asks for the conversion:
+			// the editable row is released and the asset takes the name inside
+			// this transaction, so the name is never free in between.
+			if !req.ConvertOwnerUsername || req.Owner.Type != domain.PeerTypeUser ||
+				!holder.matches(peerUsernameTypeUser, req.Owner.ID) || !holder.editable || holder.collectible {
+				return domain.ErrUsernameOccupied
+			}
+			convertEditable = true
 		}
 		var existing int64
 		switch err := tx.QueryRow(ctx, `
@@ -223,6 +239,11 @@ WHERE username_lower = $1 AND status <> 'burned' FOR UPDATE`, usernameLower).Sca
 		case errors.Is(err, pgx.ErrNoRows):
 		default:
 			return fmt.Errorf("lock collectible username: %w", err)
+		}
+		if convertEditable {
+			if err := convertOwnerEditableUsernameTx(ctx, tx, req.Owner.ID, usernameLower); err != nil {
+				return err
+			}
 		}
 		owner := req.Owner
 		status := domain.CollectibleUsernameStatusVault
@@ -318,6 +339,11 @@ func (s *CollectibleUsernameStore) TransferCollectibleUsername(ctx context.Conte
 		}
 		if current.Status == domain.CollectibleUsernameStatusBurned {
 			return domain.ErrCollectibleUsernameBurned
+		}
+		if req.RequireVault && current.Status != domain.CollectibleUsernameStatusVault {
+			// Sold out of the vault by someone else first: the caller must not
+			// take the asset from its new holder.
+			return domain.ErrUsernameOccupied
 		}
 		if current.Owned() && current.Owner == req.To {
 			asset = current
@@ -648,6 +674,38 @@ LIMIT $2`, collectibleID, limit)
 		return nil, fmt.Errorf("iterate collectible username transfers: %w", err)
 	}
 	return out, nil
+}
+
+// convertOwnerEditableUsernameTx releases a user's own editable username so a
+// mint in the same transaction can take the name over as a collectible. Both
+// the registry row and the users.username scalar are cleared: the scalar
+// mirrors the editable slot, and a stale one would keep resolving the name as
+// an ordinary username. The user row is locked first, the same order
+// UserStore.UpdateUsername takes, and the scalar is only cleared while it
+// still is this name. The caller has already locked the user row
+// (lockConvertingUserTx).
+func convertOwnerEditableUsernameTx(ctx context.Context, tx pgx.Tx, userID int64, usernameLower string) error {
+	if err := deletePeerUsernameTx(ctx, tx, peerUsernameTypeUser, userID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `
+UPDATE users SET username = '', updated_at = now()
+WHERE id = $1 AND deleted_at IS NULL AND lower(username) = $2`, userID, usernameLower); err != nil {
+		return fmt.Errorf("clear converted user username: %w", err)
+	}
+	return nil
+}
+
+// lockConvertingUserTx locks the live user row a conversion mint may rewrite.
+func lockConvertingUserTx(ctx context.Context, tx pgx.Tx, userID int64) error {
+	var lockedID int64
+	if err := tx.QueryRow(ctx, `SELECT id FROM users WHERE id = $1 AND deleted_at IS NULL FOR UPDATE`, userID).Scan(&lockedID); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return domain.ErrCollectibleUsernameStateInvalid
+		}
+		return fmt.Errorf("lock user for collectible conversion: %w", err)
+	}
+	return nil
 }
 
 type collectibleUsernameTransfer struct {

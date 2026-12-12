@@ -86,10 +86,26 @@ func (s *Service) respondAsPremium(userID int64, msg domain.Message) {
 	reply := func(r botReply) { s.sendServiceBotReply(ctx, domain.PremiumBotUserID, userID, r) }
 	cmd, ok := parseBotCommand(strings.TrimSpace(msg.Body))
 	if !ok {
+		// After "Find a username" the next plain message is the name.
+		if s.usernameFindArmed(ctx, userID) {
+			if s.usernameSalesOpen() {
+				reply(s.premiumUsernameQuery(ctx, userID, msg.Body))
+				return
+			}
+			s.clearPremiumState(ctx, userID)
+		}
 		reply(s.premiumMainMenu(ctx, userID))
 		return
 	}
+	// Any command leaves the "send me a username" step.
+	leftFind := s.clearPremiumState(ctx, userID)
 	switch cmd {
+	case "cancel":
+		if leftFind && s.usernameSalesOpen() {
+			reply(s.premiumUsernamesPage())
+			return
+		}
+		reply(s.premiumMainMenu(ctx, userID))
 	case "start":
 		// Settings → Premium → Subscribe opens this chat with /start <ref>
 		// (appconfig premium_bot_username): answer that deep link with the

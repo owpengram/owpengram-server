@@ -843,3 +843,51 @@ func TestCollectibleUsernameDelete(t *testing.T) {
 		t.Fatalf("delete of unknown name = %v err=%v, want (false, nil)", deleted, err)
 	}
 }
+
+func TestCollectibleUsernameMintConvertsOwnEditableUsername(t *testing.T) {
+	ctx := context.Background()
+	s := NewCollectibleUsernameStore()
+	owner := domain.Peer{Type: domain.PeerTypeUser, ID: 41}
+	other := domain.Peer{Type: domain.PeerTypeUser, ID: 42}
+	if _, err := s.SetEditableUsername(ctx, owner, "Mine1"); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := s.MintCollectibleUsername(ctx, collectibleMintRequest("Mine1", owner, "")); !errors.Is(err, domain.ErrUsernameOccupied) {
+		t.Fatalf("mint without conversion: %v", err)
+	}
+	foreign := collectibleMintRequest("Mine1", other, "")
+	foreign.ConvertOwnerUsername = true
+	if _, _, err := s.MintCollectibleUsername(ctx, foreign); !errors.Is(err, domain.ErrUsernameOccupied) {
+		t.Fatalf("foreign conversion: %v", err)
+	}
+	req := collectibleMintRequest("Mine1", owner, "convert-1")
+	req.ConvertOwnerUsername = true
+	asset, created, err := s.MintCollectibleUsername(ctx, req)
+	if err != nil || !created || asset.Owner != owner {
+		t.Fatalf("convert = %+v %v %v", asset, created, err)
+	}
+	rows, _ := s.PeerUsernames(ctx, owner)
+	if len(rows) != 1 || !rows[0].Collectible() || rows[0].Editable {
+		t.Fatalf("rows = %+v", rows)
+	}
+}
+
+func TestCollectibleUsernameTransferRequireVault(t *testing.T) {
+	ctx := context.Background()
+	s := NewCollectibleUsernameStore()
+	mustMintCollectible(t, s, "vaulted", domain.Peer{})
+	first := domain.Peer{Type: domain.PeerTypeUser, ID: 51}
+	second := domain.Peer{Type: domain.PeerTypeUser, ID: 52}
+	if _, _, err := s.TransferCollectibleUsername(ctx, domain.TransferCollectibleUsernameRequest{
+		Username: "vaulted", To: first, CommandKey: "rv-1", RequireVault: true}); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := s.TransferCollectibleUsername(ctx, domain.TransferCollectibleUsernameRequest{
+		Username: "vaulted", To: second, CommandKey: "rv-2", RequireVault: true}); !errors.Is(err, domain.ErrUsernameOccupied) {
+		t.Fatalf("second buyer: %v", err)
+	}
+	asset, _ := s.CollectibleUsername(ctx, "vaulted")
+	if asset.Owner != first {
+		t.Fatalf("owner = %+v", asset.Owner)
+	}
+}

@@ -160,6 +160,12 @@ type Service struct {
 	// premiumMiniAppURL is the @premiumbot mini app ("Open app" button); empty
 	// hides the button. See WithPremiumMiniAppURL.
 	premiumMiniAppURL string
+	// @premiumbot's collectible username shop (premiumbot_usernames.go): the
+	// registry it mints into, the price list and the on/off switch.
+	usernameRegistry     collectibleUsernameRegistry
+	usernamePrices       domain.CollectibleUsernamePrices
+	usernameSalesEnabled bool
+	usernameSaleLocks    [usernameSaleLockStripes]sync.Mutex
 	// botAPIURL is the public Bot API base URL shown with every token.
 	botAPIURL string
 	// hideThirdPartyVerification mirrors config.HideThirdPartyVerification: while
@@ -509,6 +515,8 @@ func NewService(users store.UserStore, bots store.BotStore, messages store.Messa
 		now:                   time.Now,
 		chatBotStreamThrottle: defaultChatBotStreamThrottle,
 		publicBaseURL:         links.DefaultPublicBaseURL,
+		usernamePrices:        domain.MustParseCollectibleUsernamePrices(domain.DefaultCollectibleUsernamePrices),
+		usernameSalesEnabled:  true,
 	}
 	for _, opt := range opts {
 		opt(s)

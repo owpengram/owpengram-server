@@ -1785,3 +1785,40 @@ func TestValidateEnvFileRejectsBadValue(t *testing.T) {
 		t.Fatal("ValidateEnvFile(bad) = nil, want error")
 	}
 }
+
+func TestLoadCollectibleUsernameSalesConfig(t *testing.T) {
+	t.Run("defaults", func(t *testing.T) {
+		disableDefaultConfigFile(t)
+		cfg, err := Load()
+		if err != nil {
+			t.Fatalf("Load: %v", err)
+		}
+		if !cfg.CollectibleUsernameSalesEnabled {
+			t.Fatal("sales must default to enabled")
+		}
+		if cfg.CollectibleUsernamePrices != "4:1000,5:500,6:300,7:200,9:100" {
+			t.Fatalf("prices = %q", cfg.CollectibleUsernamePrices)
+		}
+	})
+	t.Run("custom", func(t *testing.T) {
+		disableDefaultConfigFile(t)
+		t.Setenv("TELESRV_COLLECTIBLE_USERNAME_PRICES", "5:700,8:50")
+		t.Setenv("TELESRV_COLLECTIBLE_USERNAME_SALES_ENABLED", "false")
+		cfg, err := Load()
+		if err != nil {
+			t.Fatalf("Load: %v", err)
+		}
+		if cfg.CollectibleUsernameSalesEnabled || cfg.CollectibleUsernamePrices != "5:700,8:50" {
+			t.Fatalf("cfg = %v %q", cfg.CollectibleUsernameSalesEnabled, cfg.CollectibleUsernamePrices)
+		}
+	})
+	for _, invalid := range []string{"4", "3:100", "5:100,4:50", "4:0", "4:abc"} {
+		t.Run("rejects "+invalid, func(t *testing.T) {
+			disableDefaultConfigFile(t)
+			t.Setenv("TELESRV_COLLECTIBLE_USERNAME_PRICES", invalid)
+			if _, err := Load(); err == nil {
+				t.Fatalf("Load accepted prices %q", invalid)
+			}
+		})
+	}
+}

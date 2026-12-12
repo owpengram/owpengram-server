@@ -214,6 +214,10 @@ func (s *Service) premiumMainMenu(ctx context.Context, userID int64) botReply {
 		{premiumCallbackButton(starsButton, premiumCBStars), premiumCallbackButton("📜 History", premiumCBHistory)},
 		{premiumCallbackButton("ℹ️ About", premiumCBAbout)},
 	}
+	if s.usernameSalesOpen() {
+		// Paired with About so the menu does not grow a row.
+		rows[3] = append(rows[3], premiumCallbackButton("🏷 Usernames", premiumCBUsernames))
+	}
 	if s.premiumMiniAppURL != "" {
 		rows = append(rows, []domain.MarkupButton{{Type: domain.MarkupButtonWebView, Text: "📱 Open app", URL: s.premiumMiniAppURL}})
 	}
@@ -367,9 +371,15 @@ func (s *Service) onPremiumCallback(ctx context.Context, query domain.BotCallbac
 	data := string(query.Data)
 	var answer domain.BotCallbackAnswer
 	var page botReply
+	if data != premiumCBNoop && data != premiumCBUsernameFind {
+		// Any other tap leaves the "send me a username" step.
+		s.clearPremiumState(sendCtx, userID)
+	}
 	switch {
 	case data == premiumCBNoop:
 		return domain.BotCallbackAnswer{}, true, nil
+	case data == premiumCBUsernames || strings.HasPrefix(data, premiumCBUsernames+":"):
+		answer, page = s.onPremiumUsernameCallback(sendCtx, query, data)
 	case data == premiumCBMain:
 		page = s.premiumMainMenu(sendCtx, userID)
 	case data == premiumCBStatus:

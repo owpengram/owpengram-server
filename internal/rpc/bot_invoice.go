@@ -136,14 +136,16 @@ func (r *Router) botInvoiceForMessage(ctx context.Context, viewerID int64, peer 
 	// Private message identifiers are scoped to the buyer's box, not the bot's.
 	chatKey := viewerID
 	botUserID := owner.ID
-	// The built-in Premium bot's invoices belong to the Premium checkout.
-	if botUserID == domain.PremiumBotUserID {
-		return domain.BotInvoice{}, errBotInvoiceNotFound
-	}
-
 	invoice, found, err := r.deps.Bots.BotInvoiceByMessage(ctx, botUserID, chatKey, msgID)
 	if err != nil {
 		return domain.BotInvoice{}, err
+	}
+	if !found && botUserID == domain.PremiumBotUserID {
+		// The built-in Premium bot sells two things: Premium plans, whose
+		// invoices belong to the Premium checkout and are never recorded here,
+		// and collectible usernames, which are ordinary bot invoices. A miss is
+		// therefore the normal Premium case, not worth a warning.
+		return domain.BotInvoice{}, errBotInvoiceNotFound
 	}
 	if !found {
 		// A miss here means the client referenced a message this server never
