@@ -25,6 +25,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"telesrv/internal/config"
 )
 
 const stateFileName = ".server_panel.json"
@@ -40,6 +42,9 @@ type Manager struct {
 	// ReleaseURL is the GitHub latest-release endpoint an archive install
 	// updates from; "" means updatecheck.DefaultURL.
 	ReleaseURL string
+	// Logf receives one line per .env migration step (MigrateEnv); nil means
+	// the standard logger.
+	Logf func(format string, args ...any)
 }
 
 func NewManager(root string) *Manager {
@@ -453,6 +458,10 @@ func (m *Manager) ReadEnvGroups() ([]EnvGroup, error) {
 	return out, nil
 }
 
+// readEnvFile returns .env's values as they read after the pending
+// migrations (config.MigrateEnvText), so the panel shows, and a save keeps,
+// what the server actually uses even before MigrateEnv has rewritten the
+// file.
 func (m *Manager) readEnvFile() (map[string]string, error) {
 	values := map[string]string{}
 	data, err := os.ReadFile(filepath.Join(m.Root, ".env"))
@@ -462,7 +471,7 @@ func (m *Manager) readEnvFile() (map[string]string, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read .env: %w", err)
 	}
-	for _, raw := range strings.Split(string(data), "\n") {
+	for _, raw := range strings.Split(config.MigrateEnvText(string(data)).Text, "\n") {
 		line := strings.TrimSpace(raw)
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
@@ -489,6 +498,9 @@ func (m *Manager) readEnvFile() (map[string]string, error) {
 // is uncommented when given a non-empty value and left as-is when given an
 // empty one.
 func (m *Manager) WriteEnvValues(values map[string]string) error {
+	if _, err := m.MigrateEnv(); err != nil {
+		return err
+	}
 	tmplPath := filepath.Join(m.Root, ".env.example")
 	tmplData, err := os.ReadFile(tmplPath)
 	if err != nil {
