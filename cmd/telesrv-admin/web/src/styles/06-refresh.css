@@ -1839,3 +1839,106 @@
 /* Stars ledger: signed amounts. */
 .positive { color: var(--good, #3fb950); font-variant-numeric: tabular-nums; }
 .negative { color: var(--danger, #f85149); font-variant-numeric: tabular-nums; }
+
+/* Overview: day notes. A marker above the column of an annotated day, the
+   note in the chart tooltip, and the Notes column of the daily table. */
+.bar-chart-note {
+  fill: var(--warn);
+  stroke: var(--panel);
+  stroke-width: 1.5;
+  cursor: help;
+}
+
+.bar-chart-note-line {
+  stroke: color-mix(in srgb, var(--warn) 55%, transparent);
+  stroke-dasharray: 2 3;
+}
+
+.chart-tooltip--note {
+  max-width: 280px;
+}
+
+.chart-tooltip .tooltip-note {
+  display: block;
+  margin-top: 4px;
+  padding: 4px 0 0 8px;
+  color: var(--text);
+  border-top: 1px solid var(--line);
+  border-left: 2px solid var(--warn);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.overview-daily .data-table td.day-notes {
+  min-width: 160px;
+  max-width: 320px;
+  white-space: normal;
+}
+
+.day-notes-list {
+  display: grid;
+  gap: 4px;
+}
+
+.day-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding-left: 7px;
+  color: var(--text);
+  border-left: 2px solid var(--warn);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.day-note-text {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.day-note-delete,
+.day-note-add {
+  display: inline-grid;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  padding: 0;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.day-note-delete svg,
+.day-note-add svg {
+  width: 12px;
+  height: 12px;
+}
+
+.day-note-delete:hover {
+  color: var(--danger);
+  border-color: var(--danger-border);
+}
+
+.day-note-add:hover {
+  color: var(--text);
+  border-color: var(--line-strong);
+}
+
+/* The per-day "+" only shows on the hovered row (always when focused). */
+.overview-daily tr .day-note-add {
+  opacity: 0;
+}
+
+.overview-daily tr:hover .day-note-add,
+.day-note-add:focus-visible {
+  opacity: 1;
+}
+
+.day-note-count {
+  color: var(--muted);
+  font-size: 11.5px;
+  text-align: right;
+}

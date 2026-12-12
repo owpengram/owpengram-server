@@ -87,6 +87,9 @@ const (
 	permissionUsernamesRead   = "usernames.read"
 	permissionUsernamesManage = "usernames.manage"
 	permissionDashboardRead   = "dashboard.read"
+	// permissionDashboardManage adds and deletes day notes on the overview's
+	// statistics (stats_notes.go). The routes need dashboard.read as well.
+	permissionDashboardManage = "dashboard.manage"
 	// permissionAuditRead gates the global action trail: every admin_commands
 	// row across every target, not just the ones shown on one account/channel/
 	// bot's own detail page. Separate from those existing per-target views
@@ -140,6 +143,7 @@ func assignablePermissions() []string {
 		permissionStorageRead,
 		permissionStorageManage,
 		permissionDashboardRead,
+		permissionDashboardManage,
 		permissionPremiumManage,
 		permissionBotTokenRead,
 		permissionVerificationReview,

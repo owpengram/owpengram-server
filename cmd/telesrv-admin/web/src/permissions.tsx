@@ -44,6 +44,7 @@ export const permissionStorageManage = "storage.manage";
 export const permissionContentRead = "content.read";
 export const permissionUsernamesRead = "usernames.read";
 export const permissionDashboardRead = "dashboard.read";
+export const permissionDashboardManage = "dashboard.manage";
 
 // GET /api/session is read once at boot; the panel keeps the answer here so a
 // section the session may not use is hidden instead of rendered into a 403. This
@@ -191,6 +192,7 @@ const permissionLabels: Record<string, { title: string; hint: string }> = {
   "storage.read": { title: "View storage", hint: "See media usage per account" },
   "storage.manage": { title: "Purge storage", hint: "Manually delete stored media and unreferenced objects" },
   "dashboard.read": { title: "View the dashboard", hint: "See the overview counters and server health" },
+  "dashboard.manage": { title: "Annotate the statistics", hint: "Add and delete day notes on the overview's history" },
   "premium.manage": { title: "Manage Premium", hint: "Grant, revoke and refund Premium" },
   "ratings.read": { title: "View account ratings", hint: "Browse the account-rating leaderboard" },
   "ratings.manage": { title: "Adjust account ratings", hint: "Recompute ratings and apply manual corrections" },
@@ -250,7 +252,7 @@ export const permissionGroups: { title: string; hint: string; permissions: strin
   {
     title: "Storage and overview",
     hint: "Media usage and the dashboard",
-    permissions: ["storage.read", "storage.manage", "dashboard.read"]
+    permissions: ["storage.read", "storage.manage", "dashboard.read", "dashboard.manage"]
   },
   {
     title: "Economy",

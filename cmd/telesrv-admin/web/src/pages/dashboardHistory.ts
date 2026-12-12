@@ -1,4 +1,4 @@
-import type { ActivityRange, DayActivity } from "../types";
+import type { ActivityRange, DayActivity, StatsNote } from "../types";
 
 // Helpers for the overview's statistics history: the range picker, grouping
 // long ranges into weeks or months, UTC date labels and the CSV export.
@@ -77,19 +77,24 @@ export type HistoryBucket = {
 
 export type HistoryUnit = "day" | "week" | "month";
 
+// bucketKey is the bucket a day falls in: the day itself, its week's Monday,
+// or the first of its month.
+export function bucketKey(date: string, unit: HistoryUnit): string {
+  if (unit === "week") {
+    const d = utcDate(date);
+    d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); // back to Monday
+    return d.toISOString().slice(0, 10);
+  }
+  if (unit === "month") return `${date.slice(0, 7)}-01`;
+  return date;
+}
+
 // A bar per day up to 120 days, then per week, then per month past two years.
 export function bucketize(days: DayActivity[]): { unit: HistoryUnit; buckets: HistoryBucket[] } {
   const unit: HistoryUnit = days.length <= 120 ? "day" : days.length <= 731 ? "week" : "month";
   const groups = new Map<string, DayActivity[]>();
   for (const d of days) {
-    let key = d.date;
-    if (unit === "week") {
-      const date = utcDate(d.date);
-      date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7)); // back to Monday
-      key = date.toISOString().slice(0, 10);
-    } else if (unit === "month") {
-      key = `${d.date.slice(0, 7)}-01`;
-    }
+    const key = bucketKey(d.date, unit);
     const list = groups.get(key);
     if (list) list.push(d);
     else groups.set(key, [d]);
@@ -168,8 +173,27 @@ export function appBreakdown(d: DayActivity, client: string): string | undefined
   return parts.length ? parts.join(", ") : undefined;
 }
 
-// downloadDailyCsv saves the shown days as a spreadsheet-friendly CSV.
-export function downloadDailyCsv(days: DayActivity[], range: ActivityRange): void {
+// groupNotes files notes under a key (their day, or the chart bucket the day
+// falls in), keeping the order the server sent them in.
+export function groupNotes(notes: StatsNote[], key: (n: StatsNote) => string = (n) => n.day): Map<string, StatsNote[]> {
+  const out = new Map<string, StatsNote[]>();
+  for (const n of notes) {
+    const k = key(n);
+    const list = out.get(k);
+    if (list) list.push(n);
+    else out.set(k, [n]);
+  }
+  return out;
+}
+
+// A CSV field: quoted when it holds a comma, quote or line break.
+function csvField(v: string): string {
+  return /[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+}
+
+// downloadDailyCsv saves the shown days as a spreadsheet-friendly CSV. The
+// day's notes are the last column, joined with " | ".
+export function downloadDailyCsv(days: DayActivity[], range: ActivityRange, notesByDay?: Map<string, StatsNote[]>): void {
   const header = [
     "day",
     "peak_online",
@@ -190,7 +214,8 @@ export function downloadDailyCsv(days: DayActivity[], range: ActivityRange): voi
     "documents",
     "media_bytes",
     ...APP_CLIENTS.map((c) => `active_${c}`),
-    "active_other"
+    "active_other",
+    "notes"
   ];
   const cell = (v: number | string | null | undefined) => (v === null || v === undefined ? "" : String(v));
   const rows = days.map((d) =>
@@ -217,6 +242,7 @@ export function downloadDailyCsv(days: DayActivity[], range: ActivityRange): voi
       appUsers(d, "other")
     ]
       .map(cell)
+      .concat(csvField((notesByDay?.get(d.date) ?? []).map((n) => n.text).join(" | ")))
       .join(",")
   );
   const blob = new Blob([[header.join(","), ...rows].join("\n") + "\n"], { type: "text/csv" });

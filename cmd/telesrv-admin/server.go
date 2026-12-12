@@ -102,6 +102,15 @@ func (s *server) routes() http.Handler {
 	mux.Handle("GET /api/dashboard", s.scopedRoute(permissionDashboardRead, http.HandlerFunc(s.handleDashboardAPI)))
 	mux.Handle("GET /api/dashboard/activity", s.scopedRoute(permissionDashboardRead, http.HandlerFunc(s.handleDashboardActivityAPI)))
 	mux.Handle("GET /api/dashboard/online", s.scopedRoute(permissionDashboardRead, http.HandlerFunc(s.handleDashboardOnlineAPI)))
+	// Day notes on the statistics: read with the overview, written with
+	// dashboard.manage (stats_notes.go).
+	mux.Handle("GET /api/dashboard/notes", s.scopedRoute(permissionDashboardRead, http.HandlerFunc(s.handleDashboardNotesAPI)))
+	mux.Handle("POST /api/actions/add-stats-note", s.scopedRouteAll(
+		[]string{permissionDashboardRead, permissionDashboardManage},
+		http.HandlerFunc(s.handleAddStatsNoteAPI)))
+	mux.Handle("POST /api/actions/delete-stats-note", s.scopedRouteAll(
+		[]string{permissionDashboardRead, permissionDashboardManage},
+		http.HandlerFunc(s.handleDeleteStatsNoteAPI)))
 	mux.Handle("GET /api/audit-logs", s.scopedRoute(permissionAuditRead, http.HandlerFunc(s.handleAuditLogsAPI)))
 	mux.Handle("GET /api/account-ratings", s.scopedRoute(permissionRatingsRead, http.HandlerFunc(s.handleAccountRatingsAPI)))
 	mux.Handle("GET /api/account-ratings/{user_id}", s.scopedRoute(permissionRatingsRead, http.HandlerFunc(s.handleAccountRatingDetailAPI)))

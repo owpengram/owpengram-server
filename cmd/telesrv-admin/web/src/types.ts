@@ -1068,6 +1068,16 @@ export type DashboardActivity = {
 
 export type ActivityRange = "30" | "90" | "365" | "all";
 
+// An operator's note on one UTC day of the statistics (server_stats_notes),
+// e.g. "account count corrected after the abuse cleanup". Several per day.
+export type StatsNote = {
+  id: number;
+  day: string;
+  text: string;
+  created_at: string;
+  created_by: string;
+};
+
 // "Online now" over the last 24 hours, one point per 5 minutes.
 export type OnlineCurve = {
   points: { t: number; online: number }[];

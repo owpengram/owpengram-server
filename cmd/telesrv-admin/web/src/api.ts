@@ -22,6 +22,7 @@ import type {
   ActivityRange,
   DashboardActivity,
   OnlineCurve,
+  StatsNote,
   DashboardResponse,
   AdminLoginResult,
   AdminSession,
@@ -207,6 +208,20 @@ export const api = {
   dashboardActivity: (range: ActivityRange = "30") =>
     request<DashboardActivity>(`/api/dashboard/activity?range=${encodeURIComponent(range)}`),
   dashboardOnline: () => request<OnlineCurve>("/api/dashboard/online"),
+  // Day notes on the statistics. Adding/deleting is one confirmed step: the
+  // server still records each as a command in the audit log.
+  dashboardNotes: (range: ActivityRange = "30") =>
+    request<{ notes: StatsNote[] }>(`/api/dashboard/notes?range=${encodeURIComponent(range)}`),
+  addStatsNote: (day: string, text: string) =>
+    request<CommandResult>("/api/actions/add-stats-note", {
+      method: "POST",
+      body: JSON.stringify({ day, text, confirm: true })
+    }),
+  deleteStatsNote: (id: number) =>
+    request<CommandResult>("/api/actions/delete-stats-note", {
+      method: "POST",
+      body: JSON.stringify({ id, confirm: true })
+    }),
   auditLogs: (params: URLSearchParams) => request<AuditLogListResponse>(`/api/audit-logs?${params.toString()}`),
   premiumPlans: () => request<PremiumPlanListResponse>("/api/premium/plans"),
   premiumPayment: (id: string) => request<PremiumPaymentIntent>(`/api/premium/payments/${encodeURIComponent(id)}`),

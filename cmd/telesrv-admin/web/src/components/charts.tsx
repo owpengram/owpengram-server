@@ -60,6 +60,10 @@ export type BarDatum = {
   bar: number;
   // null: no value for that day (the line breaks there instead of dropping to 0).
   line?: number | null;
+  // An operator's note on the day (or one of the bucket's days): drawn as a
+  // marker above the column; the text is the marker's native title, and the
+  // page's tooltip shows it in full.
+  note?: string;
 };
 
 // BarLineChart: one bar per day with an optional line over it, each on its
@@ -80,7 +84,9 @@ export function BarLineChart({
 }) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
-  const padTop = 12;
+  const hasNotes = data.some((d) => d.note);
+  // Room above the tallest bar for the note markers, only when there are any.
+  const padTop = hasNotes ? 18 : 12;
   const padBottom = 24;
   const plot = height - padTop - padBottom;
   const barMax = Math.max(1, ...data.map((d) => d.bar));
@@ -120,6 +126,9 @@ export function BarLineChart({
               <g key={d.key} onMouseEnter={() => setHover(i)}>
                 {/* Full-height hit area, so thin or empty days are easy to hover. */}
                 <rect x={i * step} y={padTop} width={step} height={plot} fill="transparent" />
+                {d.note && (
+                  <line x1={i * step + step / 2} x2={i * step + step / 2} y1={padTop - 4} y2={padTop + plot} className="bar-chart-note-line" />
+                )}
                 <rect
                   x={i * step + (step - barW) / 2}
                   y={padTop + plot - Math.max(h, d.bar > 0 ? 2 : 0)}
@@ -128,6 +137,11 @@ export function BarLineChart({
                   rx={Math.min(4, barW / 3)}
                   className={`bar-chart-bar${hover === i ? " active" : ""}`}
                 />
+                {d.note && (
+                  <circle cx={i * step + step / 2} cy={7} r={4} className="bar-chart-note">
+                    <title>{d.note}</title>
+                  </circle>
+                )}
                 {i % labelEvery === 0 && (
                   <text x={Math.min(Math.max(i * step + step / 2, 20), width - 20)} y={height - 6} className="bar-chart-axis" textAnchor="middle">
                     {d.label}
@@ -147,8 +161,13 @@ export function BarLineChart({
       )}
       {hover !== null && data[hover] && width > 0 && (
         <div
-          className="chart-tooltip"
-          style={{ left: Math.min(Math.max(hover * step + step / 2, 70), width - 70), top: 22 }}
+          className={`chart-tooltip${data[hover].note ? " chart-tooltip--note" : ""}`}
+          style={{
+            // A tooltip carrying a note is wider (the note wraps), so it keeps
+            // further from the edges to stay inside the card.
+            left: Math.min(Math.max(hover * step + step / 2, data[hover].note ? 140 : 70), width - (data[hover].note ? 140 : 70)),
+            top: 22
+          }}
         >
           {tooltip(data[hover], hover)}
         </div>
