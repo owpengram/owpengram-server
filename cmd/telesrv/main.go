@@ -147,10 +147,11 @@ func newBusinessAutomationOptions(cfg config.Config, online messageapp.BusinessA
 	}
 	provider := strings.ToLower(strings.TrimSpace(cfg.BusinessAIProvider))
 	switch provider {
-	case "", "echo":
+	case "echo":
+		// Test-only: greeting/away replies repeat the customer's message.
 		opts = append(opts, messageapp.WithBusinessAutomationReplyProvider(messageapp.NewEchoBusinessAutomationProvider()))
-		logger.Info("Business automation reply provider", zap.String("provider", "echo"))
-	case "template", "quick_reply", "quick-reply":
+		logger.Warn("Business automation reply provider is echo: replies repeat the customer's message; use template in production", zap.String("provider", "echo"))
+	case "", "template", "quick_reply", "quick-reply":
 		logger.Info("Business automation reply provider", zap.String("provider", "template"))
 	case "ai", "compose_ai", "ai_compose", "aicompose", "kimi":
 		if generator == nil {

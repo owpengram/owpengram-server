@@ -952,7 +952,7 @@ func TestLoadBusinessAIProvider(t *testing.T) {
 	}
 }
 
-func TestLoadBusinessAIProviderDefaultsToEcho(t *testing.T) {
+func TestLoadBusinessAIProviderDefaultsToTemplate(t *testing.T) {
 	disableDefaultConfigFile(t)
 	t.Setenv("TELESRV_BUSINESS_AI_PROVIDER", "")
 
@@ -960,8 +960,8 @@ func TestLoadBusinessAIProviderDefaultsToEcho(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if cfg.BusinessAIProvider != "echo" {
-		t.Fatalf("BusinessAIProvider = %q, want echo", cfg.BusinessAIProvider)
+	if cfg.BusinessAIProvider != "template" {
+		t.Fatalf("BusinessAIProvider = %q, want template", cfg.BusinessAIProvider)
 	}
 }
 
