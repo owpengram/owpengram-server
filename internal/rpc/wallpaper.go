@@ -1,13 +1,18 @@
 package rpc
 
 import (
+	"context"
+
 	"github.com/owpengram/owpengram-td/tg"
 
 	"telesrv/internal/compat/tdesktop"
 	"telesrv/internal/domain"
 )
 
-func domainWallpaperFromSetChatWallPaper(req *tg.MessagesSetChatWallPaperRequest) (*domain.Wallpaper, error) {
+// domainWallpaperFromSetChatWallPaper decodes the wallpaper argument of
+// messages.setChatWallPaper: a catalog wallpaper, a user-uploaded one (by
+// id+access_hash or slug, see resolveUserWallpaper) or inputWallPaperNoFile.
+func (r *Router) domainWallpaperFromSetChatWallPaper(ctx context.Context, req *tg.MessagesSetChatWallPaperRequest) (*domain.Wallpaper, error) {
 	if req == nil || req.Revert {
 		return nil, nil
 	}
@@ -16,10 +21,10 @@ func domainWallpaperFromSetChatWallPaper(req *tg.MessagesSetChatWallPaperRequest
 		return nil, nil
 	}
 	settings, hasSettings := req.GetSettings()
-	return domainWallpaperFromInput(input, settings, hasSettings)
+	return r.domainWallpaperFromInput(ctx, input, settings, hasSettings)
 }
 
-func domainWallpaperFromInput(input tg.InputWallPaperClass, settings tg.WallPaperSettings, hasSettings bool) (*domain.Wallpaper, error) {
+func (r *Router) domainWallpaperFromInput(ctx context.Context, input tg.InputWallPaperClass, settings tg.WallPaperSettings, hasSettings bool) (*domain.Wallpaper, error) {
 	switch in := input.(type) {
 	case *tg.InputWallPaperNoFile:
 		wp := &domain.Wallpaper{ID: in.ID, NoFile: true}
@@ -28,18 +33,29 @@ func domainWallpaperFromInput(input tg.InputWallPaperClass, settings tg.WallPape
 		}
 		return wp, nil
 	case *tg.InputWallPaper, *tg.InputWallPaperSlug:
-		found, ok := tdesktop.LookupWallPaper(input)
+		if found, ok := tdesktop.LookupWallPaper(input); ok {
+			wp := domainWallpaperFromTG(found)
+			if wp == nil {
+				return nil, tgerr400("WALLPAPER_INVALID")
+			}
+			if hasSettings {
+				wp.Settings = domainWallpaperSettings(settings)
+			}
+			return wp, nil
+		}
+		uploaded, ok, err := r.resolveUserWallpaper(ctx, input)
+		if err != nil {
+			return nil, err
+		}
 		if !ok {
 			return nil, tgerr400("WALLPAPER_INVALID")
 		}
-		wp := domainWallpaperFromTG(found)
-		if wp == nil {
-			return nil, tgerr400("WALLPAPER_INVALID")
-		}
+		var override *domain.WallpaperSettings
 		if hasSettings {
-			wp.Settings = domainWallpaperSettings(settings)
+			converted := domainWallpaperSettings(settings)
+			override = &converted
 		}
-		return wp, nil
+		return uploaded.ChatWallpaper(override), nil
 	default:
 		return nil, inputConstructorInvalidErr()
 	}
@@ -79,6 +95,22 @@ func tgWallpaper(wp *domain.Wallpaper) tg.WallPaperClass {
 	if wp.NoFile {
 		out := &tg.WallPaperNoFile{ID: wp.ID}
 		out.SetDefault(wp.Default)
+		out.SetDark(wp.Dark)
+		if !wp.Settings.Empty() {
+			out.SetSettings(tgWallpaperSettings(wp.Settings))
+		}
+		return out
+	}
+	if wp.Document != nil && wp.Document.ID != 0 {
+		// A user-uploaded wallpaper carries its own document snapshot.
+		out := &tg.WallPaper{
+			ID:         wp.ID,
+			AccessHash: wp.AccessHash,
+			Slug:       wp.Slug,
+			Document:   tgDocument(*wp.Document),
+		}
+		out.SetDefault(wp.Default)
+		out.SetPattern(wp.Pattern)
 		out.SetDark(wp.Dark)
 		if !wp.Settings.Empty() {
 			out.SetSettings(tgWallpaperSettings(wp.Settings))

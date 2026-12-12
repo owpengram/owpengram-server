@@ -733,6 +733,24 @@ type PrivateChatWallpaperService interface {
 	SetPrivateChatWallpaper(ctx context.Context, userID int64, req domain.SetPrivateChatWallpaperRequest) (domain.SetPrivateChatWallpaperResult, error)
 }
 
+// WallpaperFilesService is the optional FilesService capability behind
+// account.uploadWallPaper: it stores the uploaded JPEG/PNG as the wallpaper's
+// image document with its thumbnail (see internal/app/files).
+type WallpaperFilesService interface {
+	CreateWallpaperDocumentFromUpload(ctx context.Context, file domain.UploadedFileRef, mimeType string) (domain.Document, error)
+}
+
+// UserWallpaperService keeps user-uploaded wallpapers and each user's saved
+// list (internal/app/wallpapers). Catalog wallpapers never reach it.
+type UserWallpaperService interface {
+	Create(ctx context.Context, ownerUserID int64, doc domain.Document, settings domain.WallpaperSettings, forChat bool) (domain.UserWallpaper, error)
+	Resolve(ctx context.Context, ref domain.UserWallpaperRef) (domain.UserWallpaper, bool, error)
+	Save(ctx context.Context, userID, wallpaperID int64, settings domain.WallpaperSettings) error
+	Unsave(ctx context.Context, userID, wallpaperID int64) error
+	ListSaved(ctx context.Context, userID int64) ([]domain.SavedUserWallpaper, error)
+	Reset(ctx context.Context, userID int64) error
+}
+
 // TranslationService owns read-only translation and the durable per-account
 // peer preference. It only exposes domain values to the RPC edge.
 type TranslationService interface {
@@ -1265,6 +1283,9 @@ type Deps struct {
 	TranscribeTrials store.TranscribeTrialStore
 	Passkey          PasskeyService
 	Themes           ThemeService
+	// UserWallpapers keeps account.uploadWallPaper wallpapers and the saved
+	// list; nil leaves only the catalog (uploadWallPaper NOT_IMPLEMENTED).
+	UserWallpapers UserWallpaperService
 	// GeoIP resolves a session IP into the country/region text of
 	// account.getAuthorizations; nil keeps the "Unknown" placeholder.
 	GeoIP geoip.Resolver

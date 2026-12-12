@@ -555,7 +555,7 @@ func (r *Router) onMessagesSetChatWallPaper(ctx context.Context, req *tg.Message
 	if err != nil {
 		return nil, err
 	}
-	wallpaper, err := domainWallpaperFromSetChatWallPaper(req)
+	wallpaper, err := r.domainWallpaperFromSetChatWallPaper(ctx, req)
 	if err != nil {
 		return nil, err
 	}

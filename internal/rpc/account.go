@@ -256,86 +256,26 @@ func (r *Router) registerAccount(d *tlprofile.Dispatcher) {
 	registerRPC[*tg.AccountGetThemeRequest](d, tlprofile.SemanticMethodAccountGetTheme, func(ctx context.Context, layerRequest *tg.AccountGetThemeRequest) (any, error) {
 		return r.onAccountGetTheme(ctx, layerRequest)
 	})
-	registerRPC[*tg.AccountGetWallPapersRequest](d, tlprofile.SemanticMethodAccountGetWallPapers, func(ctx context.Context, layerRequest *tg.AccountGetWallPapersRequest) (any, error) {
-		hash := layerRequest.
-			Hash
-		_ = hash
-
-		if _, _, err := r.currentUserID(ctx); err != nil {
-			return nil, internalErr()
-		}
-		return tdesktop.WallPapers(hash), nil
+	registerRPC[*tg.AccountGetWallPapersRequest](d, tlprofile.SemanticMethodAccountGetWallPapers, func(ctx context.Context, req *tg.AccountGetWallPapersRequest) (any, error) {
+		return r.onAccountGetWallPapers(ctx, req)
 	})
-	registerRPC[*tg.AccountGetWallPaperRequest](d, tlprofile.SemanticMethodAccountGetWallPaper, func(ctx context.Context, layerRequest *tg.AccountGetWallPaperRequest) (any, error) {
-		wallpaper := layerRequest.
-			Wallpaper
-		_ = wallpaper
-
-		if _, _, err := r.currentUserID(ctx); err != nil {
-			return nil, internalErr()
-		}
-		found, ok := tdesktop.LookupWallPaper(wallpaper)
-		if !ok {
-			return nil, tgerr400("WALLPAPER_INVALID")
-		}
-		return found, nil
+	registerRPC[*tg.AccountGetWallPaperRequest](d, tlprofile.SemanticMethodAccountGetWallPaper, func(ctx context.Context, req *tg.AccountGetWallPaperRequest) (any, error) {
+		return r.onAccountGetWallPaper(ctx, req)
 	})
-	registerRPC[*tg.AccountGetMultiWallPapersRequest](d, tlprofile.SemanticMethodAccountGetMultiWallPapers, func(ctx context.Context, layerRequest *tg.AccountGetMultiWallPapersRequest) (any, error) {
-		wallpapers := layerRequest.
-			Wallpapers
-		_ = wallpapers
-
-		if _, _, err := r.currentUserID(ctx); err != nil {
-			return nil, internalErr()
-		}
-		if len(wallpapers) > 100 {
-			return nil, tgerr400("WALLPAPER_INVALID")
-		}
-		// Return the wallpapers that exist and skip unknown ones. Android asks
-		// for every theme-accent pattern slug at once, and one slug from the
-		// official catalog that this server lacks used to fail the whole call,
-		// so none of the patterns loaded.
-		found := make([]tg.WallPaperClass, 0, len(wallpapers))
-		for _, input := range wallpapers {
-			wallpaper, ok := tdesktop.LookupWallPaper(input)
-			if !ok {
-				r.log.Debug("wallpaper reference skipped", wallpaperReferenceLogFields("account.getMultiWallPapers", input)...)
-				continue
-			}
-			found = append(found, wallpaper)
-		}
-		return found, nil
+	registerRPC[*tg.AccountGetMultiWallPapersRequest](d, tlprofile.SemanticMethodAccountGetMultiWallPapers, func(ctx context.Context, req *tg.AccountGetMultiWallPapersRequest) (any, error) {
+		return r.onAccountGetMultiWallPapers(ctx, req)
+	})
+	registerRPC[*tg.AccountUploadWallPaperRequest](d, tlprofile.SemanticMethodAccountUploadWallPaper, func(ctx context.Context, req *tg.AccountUploadWallPaperRequest) (any, error) {
+		return r.onAccountUploadWallPaper(ctx, req)
 	})
 	registerRPC[*tg.AccountSaveWallPaperRequest](d, tlprofile.SemanticMethodAccountSaveWallPaper, func(ctx context.Context, req *tg.AccountSaveWallPaperRequest) (any, error) {
-		if _, _, err := r.currentUserID(ctx); err != nil {
-			return false, internalErr()
-		}
-		if req == nil {
-			return false, tgerr400("WALLPAPER_INVALID")
-		}
-		if _, ok := tdesktop.LookupWallPaper(req.Wallpaper); !ok {
-			r.log.Info("wallpaper reference rejected", wallpaperReferenceLogFields("account.installWallPaper", req.Wallpaper)...)
-			return false, tgerr400("WALLPAPER_INVALID")
-		}
-		return true, nil
+		return r.onAccountSaveWallPaper(ctx, req)
 	})
 	registerRPC[*tg.AccountInstallWallPaperRequest](d, tlprofile.SemanticMethodAccountInstallWallPaper, func(ctx context.Context, req *tg.AccountInstallWallPaperRequest) (any, error) {
-		if _, _, err := r.currentUserID(ctx); err != nil {
-			return false, internalErr()
-		}
-		if req == nil {
-			return false, tgerr400("WALLPAPER_INVALID")
-		}
-		if _, ok := tdesktop.LookupWallPaper(req.Wallpaper); !ok {
-			return false, tgerr400("WALLPAPER_INVALID")
-		}
-		return true, nil
+		return r.onAccountInstallWallPaper(ctx, req)
 	})
-	registerRPC[*tg.AccountResetWallPapersRequest](d, tlprofile.SemanticMethodAccountResetWallPapers, func(ctx context.Context, layerRequest *tg.AccountResetWallPapersRequest) (any, error) {
-		if _, _, err := r.currentUserID(ctx); err != nil {
-			return false, internalErr()
-		}
-		return true, nil
+	registerRPC[*tg.AccountResetWallPapersRequest](d, tlprofile.SemanticMethodAccountResetWallPapers, func(ctx context.Context, req *tg.AccountResetWallPapersRequest) (any, error) {
+		return r.onAccountResetWallPapers(ctx, req)
 	})
 	registerRPC[*tg.AccountGetUniqueGiftChatThemesRequest](d, tlprofile.SemanticMethodAccountGetUniqueGiftChatThemes, func(ctx context.Context, req *tg.AccountGetUniqueGiftChatThemesRequest) (any, error) {
 		if _, _, err := r.currentUserID(ctx); err != nil {

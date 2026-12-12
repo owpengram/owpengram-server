@@ -68,6 +68,7 @@ import (
 	"telesrv/internal/app/userprojection"
 	"telesrv/internal/app/users"
 	verificationapp "telesrv/internal/app/verification"
+	wallpapersapp "telesrv/internal/app/wallpapers"
 	welcomemessagesapp "telesrv/internal/app/welcomemessages"
 	"telesrv/internal/botapi"
 	"telesrv/internal/branding"
@@ -1647,6 +1648,8 @@ func run(logger *zap.Logger) error {
 		passkeyapp.WithAllowedOrigins(cfg.PasskeyAllowedOrigins))
 	// 自定义云主题(Create a New Theme):主题目录与每用户已安装列表均持久化到 postgres。
 	themeService := themesapp.NewService(postgres.NewThemeStore(pool))
+	// account.uploadWallPaper: user-uploaded wallpapers and each user's saved list.
+	userWallpaperService := wallpapersapp.NewService(postgres.NewUserWallpaperStore(pool))
 	usersService := users.NewService(userStore, users.WithBaseUserCache(userCache), users.WithContactStore(contactStore), users.WithPhotoProvider(cachedPhotos), users.WithPrivacyEvaluator(privacyService), users.WithAccountFreezeProvider(userProjectionFacts), users.WithHideThirdPartyVerification(cfg.HideThirdPartyVerification), users.WithReservedUsernames(cfg.ReservedUsernames))
 	// The files service is built before the users service; the upload size
 	// tier (TELESRV_UPLOAD_MAX_FILE_BYTES_*) needs the Premium check.
@@ -2047,6 +2050,7 @@ func run(logger *zap.Logger) error {
 		TranscribeTrials:             transcribeTrialStore,
 		Passkey:                      passkeyService,
 		Themes:                       themeService,
+		UserWallpapers:               userWallpaperService,
 		GeoIP:                        geoIPResolver,
 		GroupCalls:                   groupCallsService,
 		LiveStreams:                  liveStreamDep(liveStreamService),

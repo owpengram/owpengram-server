@@ -13,14 +13,14 @@ Every TL method the server's protocol library knows for Layers 225–237, and wh
 | ❌ missing | no handler: the client gets `METHOD_NOT_FOUND`-style failure |
 | ⚪ not planned | missing or stubbed on purpose, see the note (docs/compat/decisions.yaml) |
 
-**Total: 916 methods** — ✅ works 685 · 🔵 static 35 · 🟡 partial 8 · 🟠 stub 0 · ❌ missing 100 · ⚪ not planned 88 · served 87%
+**Total: 916 methods** — ✅ works 686 · 🔵 static 35 · 🟡 partial 8 · 🟠 stub 0 · ❌ missing 99 · ⚪ not planned 88 · served 87%
 
 ## By namespace
 
 | Namespace | Methods | ✅ | 🔵 | 🟡 | 🟠 | ❌ | ⚪ | Served |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | [(core)](#core) | 11 | 11 | 0 | 0 | 0 | 0 | 0 | 100% |
-| [account](#account) | 135 | 95 | 9 | 0 | 0 | 15 | 16 | 87% |
+| [account](#account) | 135 | 96 | 9 | 0 | 0 | 14 | 16 | 88% |
 | [aicompose](#aicompose) | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 100% |
 | [auth](#auth) | 30 | 22 | 1 | 0 | 0 | 2 | 5 | 92% |
 | [bots](#bots) | 45 | 37 | 0 | 0 | 0 | 8 | 0 | 82% |
@@ -71,7 +71,6 @@ Methods clients can call that the server does not fully serve, highest priority 
 | P2 | `account.invalidateSignInCodes` | ❌ missing | all | Sent when a login code was shared by mistake. |
 | P2 | `account.saveRingtone` | ❌ missing | all | Custom notification sounds. |
 | P2 | `account.uploadRingtone` | ❌ missing | all | Custom notification sounds. |
-| P2 | `account.uploadWallPaper` | ❌ missing | all | Custom chat wallpaper from a photo. |
 | P2 | `bots.setBotSettings` | ❌ missing | 235+ | Bot settings from the bot profile. |
 | P2 | `contacts.blockFromReplies` | ❌ missing | all | Block from the replies/comments bot. |
 | P2 | `contacts.deleteByPhones` | ❌ missing | all | Delete contacts by phone number. |
@@ -233,7 +232,7 @@ Methods clients can call that the server does not fully serve, highest priority 
 | `account.getDefaultGroupPhotoEmojis` | 🔵 static | all | — |  |
 | `account.getDefaultProfilePhotoEmojis` | ✅ works | all | `onAccountGetDefaultProfilePhotoEmojis` |  |
 | `account.getGlobalPrivacySettings` | ✅ works | all | `onAccountGetGlobalPrivacySettings` |  |
-| `account.getMultiWallPapers` | ✅ works | all | — |  |
+| `account.getMultiWallPapers` | ✅ works | all | `onAccountGetMultiWallPapers` |  |
 | `account.getNotifyExceptions` | ✅ works | all | `onAccountGetNotifyExceptions` |  |
 | `account.getNotifySettings` | ✅ works | all | `onAccountGetNotifySettings` |  |
 | `account.getPaidMessagesRevenue` | ❌ missing | all | — |  |
@@ -251,14 +250,14 @@ Methods clients can call that the server does not fully serve, highest priority 
 | `account.getThemes` | ✅ works | all | `onAccountGetThemes` |  |
 | `account.getTmpPassword` | ✅ works | all | `onAccountGetTmpPassword` |  |
 | `account.getUniqueGiftChatThemes` | ✅ works | all | — |  |
-| `account.getWallPaper` | ✅ works | all | — |  |
-| `account.getWallPapers` | ✅ works | all | — |  |
+| `account.getWallPaper` | ✅ works | all | `onAccountGetWallPaper` |  |
+| `account.getWallPapers` | ✅ works | all | `onAccountGetWallPapers` |  |
 | `account.getWebAuthorizations` | ✅ works | all | `onAccountGetWebAuthorizations` |  |
 | `account.getWebBrowserSettings` | 🔵 static | 226+ | — |  |
 | `account.initPasskeyRegistration` | ✅ works | all | `onAccountInitPasskeyRegistration` |  |
 | `account.initTakeoutSession` | ❌ missing | all | — | Data export (desktop "Export Telegram data"). |
 | `account.installTheme` | ✅ works | all | `onAccountInstallTheme` |  |
-| `account.installWallPaper` | ✅ works | all | — |  |
+| `account.installWallPaper` | ✅ works | all | `onAccountInstallWallPaper` |  |
 | `account.invalidateSignInCodes` | ❌ missing | all | — | Sent when a login code was shared by mistake. |
 | `account.registerDevice` | ✅ works | all | — |  |
 | `account.registerPasskey` | ✅ works | all | `onAccountRegisterPasskey` |  |
@@ -273,7 +272,7 @@ Methods clients can call that the server does not fully serve, highest priority 
 | `account.resetAuthorization` | ✅ works | all | `onAccountResetAuthorization` |  |
 | `account.resetNotifySettings` | ✅ works | all | `onAccountResetNotifySettings` |  |
 | `account.resetPassword` | ✅ works | all | `onAccountResetPassword` |  |
-| `account.resetWallPapers` | ✅ works | all | — |  |
+| `account.resetWallPapers` | ✅ works | all | `onAccountResetWallPapers` |  |
 | `account.resetWebAuthorization` | ✅ works | all | `onAccountResetWebAuthorization` |  |
 | `account.resetWebAuthorizations` | ✅ works | all | `onAccountResetWebAuthorizations` |  |
 | `account.resolveBusinessChatLink` | ✅ works | all | `onAccountResolveBusinessChatLink` |  |
@@ -283,7 +282,7 @@ Methods clients can call that the server does not fully serve, highest priority 
 | `account.saveRingtone` | ❌ missing | all | — | Custom notification sounds. |
 | `account.saveSecureValue` | ⚪ not planned | all | — | Telegram Passport. |
 | `account.saveTheme` | ✅ works | all | `onAccountSaveTheme` |  |
-| `account.saveWallPaper` | ✅ works | all | — |  |
+| `account.saveWallPaper` | ✅ works | all | `onAccountSaveWallPaper` |  |
 | `account.sendChangePhoneCode` | ✅ works | all | `onAccountSendChangePhoneCode` |  |
 | `account.sendConfirmPhoneCode` | ✅ works | all | `onAccountSendConfirmPhoneCode` |  |
 | `account.sendVerifyEmailCode` | ✅ works | all | `onAccountSendVerifyEmailCode` |  |
@@ -322,7 +321,7 @@ Methods clients can call that the server does not fully serve, highest priority 
 | `account.updateWebBrowserSettings` | ❌ missing | 226+ | — |  |
 | `account.uploadRingtone` | ❌ missing | all | — | Custom notification sounds. |
 | `account.uploadTheme` | ✅ works | all | `onAccountUploadTheme` |  |
-| `account.uploadWallPaper` | ❌ missing | all | — | Custom chat wallpaper from a photo. |
+| `account.uploadWallPaper` | ✅ works | all | `onAccountUploadWallPaper` |  |
 | `account.verifyEmail` | ✅ works | all | `onAccountVerifyEmail` |  |
 | `account.verifyPhone` | ⚪ not planned | all | — | Telegram Passport phone verification. |
 
