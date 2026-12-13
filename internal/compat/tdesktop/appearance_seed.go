@@ -1,10 +1,13 @@
 package tdesktop
 
 import (
+	"encoding/json"
+	"hash/fnv"
 	"sync"
 
 	"telesrv/internal/seed/appearance"
 
+	"github.com/owpengram/owpengram-td/bin"
 	"github.com/owpengram/owpengram-td/tg"
 )
 
@@ -27,12 +30,25 @@ func DefaultWallPapers() []tg.WallPaperClass {
 	return out
 }
 
-// LookupWallPaper resolves a cloud wallpaper from the Default seed catalog.
+// LookupWallPaper resolves a cloud wallpaper from the Default seed catalog,
+// then from the legacy catalogs (appearance.Legacy: earlier default sets, so
+// wallpapers installed from them keep resolving after the set is replaced).
 func LookupWallPaper(input tg.InputWallPaperClass) (tg.WallPaperClass, bool) {
 	if in, ok := input.(*tg.InputWallPaperNoFile); ok {
 		return &tg.WallPaperNoFile{ID: in.ID}, true
 	}
-	catalog := appearance.Default()
+	if found, ok := lookupCatalogWallPaper(appearance.Default(), input); ok {
+		return found, true
+	}
+	for _, catalog := range appearance.Legacy() {
+		if found, ok := lookupCatalogWallPaper(catalog, input); ok {
+			return found, true
+		}
+	}
+	return nil, false
+}
+
+func lookupCatalogWallPaper(catalog appearance.Catalog, input tg.InputWallPaperClass) (tg.WallPaperClass, bool) {
 	for _, wallpaper := range catalog.Wallpapers {
 		if inputWallPaperMatches(input, wallpaper) {
 			return DefaultWallPaper(wallpaper), true
@@ -100,7 +116,7 @@ func sameWallpaperIdentity(a, b appearance.Wallpaper) bool {
 	return a.ID == b.ID && a.AccessHash == b.AccessHash && a.Slug == b.Slug
 }
 
-// LookupWallPapers resolves multiple wallpapers from the Default seed catalog.
+// LookupWallPapers resolves multiple wallpapers like LookupWallPaper.
 func LookupWallPapers(inputs []tg.InputWallPaperClass) ([]tg.WallPaperClass, bool) {
 	out := make([]tg.WallPaperClass, 0, len(inputs))
 	for _, input := range inputs {
@@ -337,4 +353,66 @@ func DefaultPeerColorSet(in *appearance.ColorSet) tg.HelpPeerColorSetClass {
 		return &tg.HelpPeerColorSet{Colors: append([]int(nil), in.Colors...)}
 	}
 	return nil
+}
+
+// DefaultWallPapersHash is the account.getWallPapers hash of the embedded
+// default catalog, served while the operator has not customized the gallery.
+// It is derived from the list itself (its TL encoding), not a constant: when
+// the embedded default set is replaced, or any wallpaper in it changes, the
+// hash changes and clients that cached the old list (iOS keeps it on disk
+// with the hash) refetch instead of getting wallPapersNotModified.
+func DefaultWallPapersHash() int64 { return defaultWallPapersHash() }
+
+var defaultWallPapersHash = sync.OnceValue(func() int64 {
+	h := fnv.New64a()
+	_, _ = h.Write([]byte("owpg-default-wallpapers/1"))
+	var b bin.Buffer
+	for _, wallpaper := range DefaultWallPapers() {
+		b.Reset()
+		if err := wallpaper.Encode(&b); err != nil {
+			panic("tdesktop: encode default wallpaper: " + err.Error())
+		}
+		_, _ = h.Write(b.Buf)
+	}
+	// Positive and non-zero: 0 is what a client without a cache sends.
+	sum := int64(h.Sum64() & 0x7fffffffffffffff)
+	if sum == 0 {
+		sum = 1
+	}
+	return sum
+})
+
+var seedWallPaperCache = struct {
+	sync.Mutex
+	byRaw map[string]tg.WallPaperClass
+}{byRaw: make(map[string]tg.WallPaperClass)}
+
+// SeedWallPaperJSON projects an archived catalog entry (one wallpaper of
+// default_appearance_seed.json, as stored in gallery_wallpapers.seed) exactly
+// like the embedded catalog is projected. The result is shared: copy it
+// before changing it.
+func SeedWallPaperJSON(raw []byte) (tg.WallPaperClass, bool) {
+	if len(raw) == 0 {
+		return nil, false
+	}
+	key := string(raw)
+	seedWallPaperCache.Lock()
+	cached, ok := seedWallPaperCache.byRaw[key]
+	seedWallPaperCache.Unlock()
+	if ok {
+		return cached, true
+	}
+	var entry appearance.Wallpaper
+	if err := json.Unmarshal(raw, &entry); err != nil || entry.ID == 0 {
+		return nil, false
+	}
+	out := DefaultWallPaper(entry)
+	seedWallPaperCache.Lock()
+	// Bounded by the number of catalog wallpapers ever embedded; the guard
+	// only protects against a runaway caller.
+	if len(seedWallPaperCache.byRaw) < 4096 {
+		seedWallPaperCache.byRaw[key] = out
+	}
+	seedWallPaperCache.Unlock()
+	return out, true
 }

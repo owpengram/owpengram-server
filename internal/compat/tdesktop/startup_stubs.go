@@ -60,7 +60,6 @@ func GlobalPrivacySettings() *tg.GlobalPrivacySettings {
 
 const chatThemesHash int64 = 2026080101
 const uniqueGiftChatThemesHash int64 = 2026061201
-const wallPapersHash int64 = 2026062502
 const peerColorsHash = 2026061202
 const peerProfileColorsHash = 2026062801
 
@@ -223,12 +222,13 @@ func UniqueGiftChatThemes(hash int64) tg.AccountChatThemesClass {
 // WallPapers returns the read-only default wallpaper catalog. User wallpaper
 // upload/save/install remains outside the current TDesktop compatibility scope.
 func WallPapers(hash int64) tg.AccountWallPapersClass {
-	if hash == wallPapersHash {
+	listHash := DefaultWallPapersHash()
+	if hash == listHash {
 		return &tg.AccountWallPapersNotModified{}
 	}
 	wallpapers := DefaultWallPapers()
 	return &tg.AccountWallPapers{
-		Hash:       wallPapersHash,
+		Hash:       listHash,
 		Wallpapers: wallpapers,
 	}
 }

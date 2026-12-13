@@ -82,6 +82,31 @@ func (s *Service) CreateWallpaperDocumentFromUpload(ctx context.Context, file do
 	if err != nil {
 		return domain.Document{}, err
 	}
+	doc, err := s.storeWallpaperDocument(ctx, prepared, file.OwnerUserID)
+	if err != nil {
+		return domain.Document{}, err
+	}
+	receipt, err := s.commitUploadedMediaReceipt(ctx, file, domain.UploadedMediaDocument, intentHash, doc.ID)
+	if err != nil {
+		return domain.Document{}, err
+	}
+	if receipt.MediaID != doc.ID {
+		winner, found, err := s.media.GetDocument(ctx, receipt.MediaID)
+		if err != nil {
+			return domain.Document{}, err
+		}
+		if !found {
+			return domain.Document{}, fmt.Errorf("concurrent wallpaper upload receipt references missing document %d", receipt.MediaID)
+		}
+		doc = winner
+	}
+	s.cleanupMaterializedUpload(ctx, file, "wallpaper materialized")
+	return doc, nil
+}
+
+// storeWallpaperDocument stores a prepared wallpaper (image as doc:<id>, its
+// thumbnail as doc:<id>:m) and its document row.
+func (s *Service) storeWallpaperDocument(ctx context.Context, prepared preparedWallpaper, ownerUserID int64) (domain.Document, error) {
 	if allowed, err := s.spaceGuard.Allow(int64(len(prepared.image) + len(prepared.thumb))); err != nil {
 		return domain.Document{}, err
 	} else if !allowed {
@@ -143,28 +168,37 @@ func (s *Service) CreateWallpaperDocumentFromUpload(ctx context.Context, file do
 			H:    prepared.thumbHeight,
 			Size: len(prepared.thumb),
 		}},
-		OwnerUserID: file.OwnerUserID,
+		OwnerUserID: ownerUserID,
 	}
 	if err := s.media.PutDocument(ctx, doc); err != nil {
 		return domain.Document{}, err
 	}
-	receipt, err := s.commitUploadedMediaReceipt(ctx, file, domain.UploadedMediaDocument, intentHash, doc.ID)
+	return doc, nil
+}
+
+// AdminCreateWallpaperDocument stores an image the operator uploaded for the
+// server's wallpaper gallery (admin panel) exactly like an
+// account.uploadWallPaper image: JPEG or PNG within the same limits (10 MiB,
+// 25 MP, at most 40:1), re-encoded to JPEG when it is a PNG or larger than
+// WallpaperMaxSide, with an 'm' thumbnail. Bytes after the image's end are
+// dropped. The document has no owner.
+func (s *Service) AdminCreateWallpaperDocument(ctx context.Context, data []byte) (domain.Document, error) {
+	if len(data) == 0 || int64(len(data)) > avatarSourceMaxBytes {
+		return domain.Document{}, domain.ErrWallpaperFileInvalid
+	}
+	if end := imageEnd(data); end > 0 && end < int64(len(data)) {
+		data = data[:end]
+	}
+	prepared, err := prepareWallpaperImage(data)
 	if err != nil {
 		return domain.Document{}, err
 	}
-	if receipt.MediaID != doc.ID {
-		winner, found, err := s.media.GetDocument(ctx, receipt.MediaID)
-		if err != nil {
-			return domain.Document{}, err
-		}
-		if !found {
-			return domain.Document{}, fmt.Errorf("concurrent wallpaper upload receipt references missing document %d", receipt.MediaID)
-		}
-		doc = winner
-	}
-	s.cleanupMaterializedUpload(ctx, file, "wallpaper materialized")
-	return doc, nil
+	return s.storeWallpaperDocument(ctx, prepared, 0)
 }
+
+// AdminWallpaperUploadMaxBytes is the largest image the gallery accepts,
+// the account.uploadWallPaper limit.
+const AdminWallpaperUploadMaxBytes = avatarSourceMaxBytes
 
 type preparedWallpaper struct {
 	image                   []byte

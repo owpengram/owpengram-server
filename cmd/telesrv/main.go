@@ -1653,6 +1653,17 @@ func run(logger *zap.Logger) error {
 	themeService := themesapp.NewService(postgres.NewThemeStore(pool))
 	// account.uploadWallPaper: user-uploaded wallpapers and each user's saved list.
 	userWallpaperService := wallpapersapp.NewService(postgres.NewUserWallpaperStore(pool))
+	// The server's wallpaper gallery (catalog part of account.getWallPapers),
+	// edited on the admin panel's Wallpapers page. Archive stores every
+	// embedded catalog wallpaper (current and legacy sets) so installed ones
+	// keep resolving when the default set is replaced; a failure only loses
+	// that until the next start.
+	wallpaperGallery := wallpapersapp.NewGallery(postgres.NewGalleryWallpaperStore(pool))
+	if archived, err := wallpaperGallery.Archive(ctx); err != nil {
+		logger.Warn("wallpaper gallery archive failed", zap.Error(err))
+	} else if archived > 0 {
+		logger.Info("wallpaper gallery: archived catalog wallpapers", zap.Int("wallpapers", archived))
+	}
 	usersService := users.NewService(userStore, users.WithBaseUserCache(userCache), users.WithContactStore(contactStore), users.WithPhotoProvider(cachedPhotos), users.WithPrivacyEvaluator(privacyService), users.WithAccountFreezeProvider(userProjectionFacts), users.WithHideThirdPartyVerification(cfg.HideThirdPartyVerification), users.WithReservedUsernames(cfg.ReservedUsernames))
 	// The files service is built before the users service; the upload size
 	// tier (TELESRV_UPLOAD_MAX_FILE_BYTES_*) needs the Premium check.
@@ -2054,6 +2065,7 @@ func run(logger *zap.Logger) error {
 		Passkey:                      passkeyService,
 		Themes:                       themeService,
 		UserWallpapers:               userWallpaperService,
+		WallpaperGallery:             wallpaperGallery,
 		GeoIP:                        geoIPResolver,
 		GroupCalls:                   groupCallsService,
 		LiveStreams:                  liveStreamDep(liveStreamService),
@@ -2111,6 +2123,8 @@ func run(logger *zap.Logger) error {
 		Photos:                 filesService,
 		StickerSets:            filesService,
 		GifCatalog:             filesService,
+		Wallpapers:             wallpaperGallery,
+		WallpaperFiles:         filesService,
 		Storage:                filesService,
 		Bots:                   botsService,
 		Emoji:                  filesService,

@@ -10,12 +10,12 @@ import (
 	"github.com/owpengram/owpengram-td/tg"
 	"go.uber.org/zap"
 
-	"telesrv/internal/compat/tdesktop"
 	"telesrv/internal/domain"
 )
 
-// Wallpapers come from two places: the read-only seed catalog
-// (compat/tdesktop) and wallpapers users uploaded with
+// Wallpapers come from two places: the catalog -- the server's gallery
+// (r.deps.WallpaperGallery, see wallpaper_gallery.go) over the embedded seed
+// catalog (compat/tdesktop) -- and wallpapers users uploaded with
 // account.uploadWallPaper (r.deps.UserWallpapers). Every lookup tries the
 // catalog first. A user-uploaded wallpaper is reachable by whoever holds its
 // (id, access_hash) pair or its slug, as on Telegram: the pair reaches a chat
@@ -84,7 +84,8 @@ func wallpaperUploadErr(err error) error {
 
 // onAccountGetWallPapers returns the caller's saved user-uploaded wallpapers
 // (newest first, with the settings they were saved with) followed by the
-// catalog. Without saved ones the answer is the plain catalog, hash included.
+// catalog (the server's gallery). Without saved ones the answer is the plain
+// catalog, hash included.
 func (r *Router) onAccountGetWallPapers(ctx context.Context, req *tg.AccountGetWallPapersRequest) (tg.AccountWallPapersClass, error) {
 	userID, _, err := r.currentUserID(ctx)
 	if err != nil {
@@ -100,22 +101,22 @@ func (r *Router) onAccountGetWallPapers(ctx context.Context, req *tg.AccountGetW
 			return nil, internalErr()
 		}
 	}
-	if len(saved) == 0 {
-		return tdesktop.WallPapers(clientHash), nil
+	catalogHash, catalog, err := r.catalogWallPapers(ctx)
+	if err != nil {
+		return nil, err
 	}
-	catalog, ok := tdesktop.WallPapers(0).(*tg.AccountWallPapers)
-	if !ok {
-		return nil, internalErr()
+	hash := catalogHash
+	if len(saved) > 0 {
+		hash = userWallPapersHash(catalogHash, saved)
 	}
-	hash := userWallPapersHash(catalog.Hash, saved)
 	if clientHash == hash {
 		return &tg.AccountWallPapersNotModified{}, nil
 	}
-	list := make([]tg.WallPaperClass, 0, len(saved)+len(catalog.Wallpapers))
+	list := make([]tg.WallPaperClass, 0, len(saved)+len(catalog))
 	for _, entry := range saved {
 		list = append(list, tgUserWallpaper(entry.Wallpaper, entry.Settings, userID))
 	}
-	list = append(list, catalog.Wallpapers...)
+	list = append(list, catalog...)
 	return &tg.AccountWallPapers{Hash: hash, Wallpapers: list}, nil
 }
 
@@ -189,8 +190,8 @@ func (r *Router) onAccountGetMultiWallPapers(ctx context.Context, req *tg.Accoun
 }
 
 // onAccountSaveWallPaper adds a user-uploaded wallpaper to the caller's list
-// (with settings) or removes it (unsave). Catalog wallpapers are always in
-// the list, so saving one is an accepted no-op.
+// (with settings) or removes it (unsave). Catalog (gallery) wallpapers are
+// the server's list, so saving one is an accepted no-op.
 func (r *Router) onAccountSaveWallPaper(ctx context.Context, req *tg.AccountSaveWallPaperRequest) (bool, error) {
 	userID, _, err := r.currentUserID(ctx)
 	if err != nil {
@@ -199,7 +200,9 @@ func (r *Router) onAccountSaveWallPaper(ctx context.Context, req *tg.AccountSave
 	if req == nil {
 		return false, tgerr400("WALLPAPER_INVALID")
 	}
-	if _, ok := tdesktop.LookupWallPaper(req.Wallpaper); ok {
+	if _, _, ok, err := r.lookupCatalogWallPaper(ctx, req.Wallpaper); err != nil {
+		return false, err
+	} else if ok {
 		return true, nil
 	}
 	wp, ok, err := r.resolveUserWallpaper(ctx, req.Wallpaper)
@@ -235,7 +238,9 @@ func (r *Router) onAccountInstallWallPaper(ctx context.Context, req *tg.AccountI
 	if req == nil {
 		return false, tgerr400("WALLPAPER_INVALID")
 	}
-	if _, ok := tdesktop.LookupWallPaper(req.Wallpaper); ok {
+	if _, _, ok, err := r.lookupCatalogWallPaper(ctx, req.Wallpaper); err != nil {
+		return false, err
+	} else if ok {
 		return true, nil
 	}
 	wp, ok, err := r.resolveUserWallpaper(ctx, req.Wallpaper)
@@ -272,8 +277,8 @@ func (r *Router) onAccountResetWallPapers(ctx context.Context, _ *tg.AccountRese
 
 // lookupWallPaper resolves a catalog or user-uploaded wallpaper for viewer.
 func (r *Router) lookupWallPaper(ctx context.Context, viewerUserID int64, input tg.InputWallPaperClass) (tg.WallPaperClass, bool, error) {
-	if found, ok := tdesktop.LookupWallPaper(input); ok {
-		return found, true, nil
+	if found, _, ok, err := r.lookupCatalogWallPaper(ctx, input); err != nil || ok {
+		return found, ok, err
 	}
 	wp, ok, err := r.resolveUserWallpaper(ctx, input)
 	if err != nil || !ok {

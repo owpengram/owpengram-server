@@ -567,6 +567,38 @@ func (fakeService) DeleteGifCatalogEntry(_ context.Context, req admin.DeleteGifC
 	return admin.CommandResult{CommandID: req.CommandID, Status: "completed", DryRun: req.DryRun}, nil
 }
 
+func (fakeService) WallpaperGallery(context.Context) (admin.WallpaperGalleryView, error) {
+	return admin.WallpaperGalleryView{}, nil
+}
+
+func (fakeService) WallpaperGalleryThumb(context.Context, int64) ([]byte, string, bool, error) {
+	return nil, "", false, nil
+}
+
+func (fakeService) CreateGalleryWallpaper(_ context.Context, req admin.CreateGalleryWallpaperRequest) (admin.CommandResult, error) {
+	return admin.CommandResult{CommandID: req.CommandID, Status: "completed", DryRun: req.DryRun}, nil
+}
+
+func (fakeService) SetGalleryWallpaperHidden(_ context.Context, req admin.SetGalleryWallpaperHiddenRequest) (admin.CommandResult, error) {
+	return admin.CommandResult{CommandID: req.CommandID, Status: "completed", DryRun: req.DryRun}, nil
+}
+
+func (fakeService) EditGalleryWallpaper(_ context.Context, req admin.EditGalleryWallpaperRequest) (admin.CommandResult, error) {
+	return admin.CommandResult{CommandID: req.CommandID, Status: "completed", DryRun: req.DryRun}, nil
+}
+
+func (fakeService) DeleteGalleryWallpaper(_ context.Context, req admin.DeleteGalleryWallpaperRequest) (admin.CommandResult, error) {
+	return admin.CommandResult{CommandID: req.CommandID, Status: "completed", DryRun: req.DryRun}, nil
+}
+
+func (fakeService) ReorderGalleryWallpapers(_ context.Context, req admin.ReorderGalleryWallpapersRequest) (admin.CommandResult, error) {
+	return admin.CommandResult{CommandID: req.CommandID, Status: "completed", DryRun: req.DryRun}, nil
+}
+
+func (fakeService) ResetWallpaperGallery(_ context.Context, req admin.ResetWallpaperGalleryRequest) (admin.CommandResult, error) {
+	return admin.CommandResult{CommandID: req.CommandID, Status: "completed", DryRun: req.DryRun}, nil
+}
+
 func (fakeService) StorageOrphans(context.Context, int) (domain.StorageOrphanReport, error) {
 	return domain.StorageOrphanReport{Supported: true}, nil
 }

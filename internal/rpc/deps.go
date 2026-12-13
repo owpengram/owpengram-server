@@ -751,6 +751,19 @@ type UserWallpaperService interface {
 	Reset(ctx context.Context, userID int64) error
 }
 
+// WallpaperGalleryService is the server's operator-edited wallpaper gallery
+// (internal/app/wallpapers.Gallery): the catalog part of
+// account.getWallPapers and the archive that keeps every catalog wallpaper
+// ever shipped, and every hidden or deleted one, resolvable.
+type WallpaperGalleryService interface {
+	// Listed returns the gallery's listed wallpapers in order;
+	// customized=false means "the embedded default catalog".
+	Listed(ctx context.Context) (customized bool, list []domain.GalleryWallpaper, err error)
+	// Resolve finds a stored wallpaper in any state by (ID, AccessHash) or
+	// slug/alias.
+	Resolve(ctx context.Context, ref domain.UserWallpaperRef) (wp domain.GalleryWallpaper, found, customized bool, err error)
+}
+
 // TranslationService owns read-only translation and the durable per-account
 // peer preference. It only exposes domain values to the RPC edge.
 type TranslationService interface {
@@ -1286,6 +1299,9 @@ type Deps struct {
 	// UserWallpapers keeps account.uploadWallPaper wallpapers and the saved
 	// list; nil leaves only the catalog (uploadWallPaper NOT_IMPLEMENTED).
 	UserWallpapers UserWallpaperService
+	// WallpaperGallery is the operator-edited gallery; nil serves the
+	// embedded default catalog only.
+	WallpaperGallery WallpaperGalleryService
 	// GeoIP resolves a session IP into the country/region text of
 	// account.getAuthorizations; nil keeps the "Unknown" placeholder.
 	GeoIP geoip.Resolver

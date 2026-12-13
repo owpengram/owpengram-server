@@ -10,7 +10,7 @@ import (
 )
 
 // domainWallpaperFromSetChatWallPaper decodes the wallpaper argument of
-// messages.setChatWallPaper: a catalog wallpaper, a user-uploaded one (by
+// messages.setChatWallPaper: a catalog (gallery) wallpaper, a user-uploaded one (by
 // id+access_hash or slug, see resolveUserWallpaper) or inputWallPaperNoFile.
 func (r *Router) domainWallpaperFromSetChatWallPaper(ctx context.Context, req *tg.MessagesSetChatWallPaperRequest) (*domain.Wallpaper, error) {
 	if req == nil || req.Revert {
@@ -33,7 +33,22 @@ func (r *Router) domainWallpaperFromInput(ctx context.Context, input tg.InputWal
 		}
 		return wp, nil
 	case *tg.InputWallPaper, *tg.InputWallPaperSlug:
-		if found, ok := tdesktop.LookupWallPaper(input); ok {
+		found, gallery, ok, err := r.lookupCatalogWallPaper(ctx, input)
+		if err != nil {
+			return nil, err
+		}
+		if ok && gallery != nil && gallery.Kind == domain.GalleryWallpaperImage {
+			// An operator-uploaded gallery image travels with its document
+			// snapshot, like a user-uploaded wallpaper, so the chat keeps it
+			// whatever happens to the gallery.
+			var override *domain.WallpaperSettings
+			if hasSettings {
+				converted := domainWallpaperSettings(settings)
+				override = &converted
+			}
+			return gallery.ChatWallpaper(override), nil
+		}
+		if ok {
 			wp := domainWallpaperFromTG(found)
 			if wp == nil {
 				return nil, tgerr400("WALLPAPER_INVALID")
