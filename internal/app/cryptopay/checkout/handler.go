@@ -1,6 +1,7 @@
 // Package checkout serves the crypto checkout page the apps open from their
 // own "Top Up Balance" / "Gift Stars" screens (payments.getPaymentForm
-// answers a payment form whose URL is <public base>/pay/<token>).
+// answers a payment form whose URL is <checkout origin>/pay/<token>; the
+// public link listener and the MTProto/web client port both serve it).
 //
 // The token is the only key: 32 random bytes, stored as a SHA-256 digest
 // and bound by the server to the buying account, the package and the

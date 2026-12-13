@@ -95,6 +95,9 @@ type Config struct {
 	RtmpIngestURL string
 	// PublicBaseURL 是所有客户端可见 telesrv 链接的公开根 URL。
 	PublicBaseURL string
+	// CryptoCheckoutBaseURL is the origin of the crypto checkout page the
+	// payment form points at (<base>/pay/<token>); empty uses PublicBaseURL.
+	CryptoCheckoutBaseURL string
 	// UpdatePublicURL is advertised as help.getConfig.autoupdate_url_prefix.
 	// Empty keeps the native desktop updater disabled.
 	UpdatePublicURL string

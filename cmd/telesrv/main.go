@@ -2007,6 +2007,7 @@ func run(logger *zap.Logger) error {
 		GroupCallMaxParticipants: cfg.GroupCallMaxParticipants,
 		RtmpIngestURL:            cfg.LiveStreamRtmpURL,
 		PublicBaseURL:            cfg.PublicBaseURL,
+		CryptoCheckoutBaseURL:    cfg.CryptoPayCheckoutBaseURL,
 		UpdatePublicURL:          cfg.UpdatePublicURL,
 		PublicAppScheme:          cfg.PublicAppScheme,
 		PublicAppLinkBase:        cfg.PublicAppLinkBase,
@@ -2324,10 +2325,13 @@ func run(logger *zap.Logger) error {
 	}, adminService, logger.Named("adminapi")); err != nil {
 		return fmt.Errorf("start admin api: %w", err)
 	}
+	// The web client frames the checkout page (tweb shows non-native payment
+	// forms in an iframe); the checkout's own origin may differ from the
+	// listener's, so it is named too.
 	checkoutHandler := cryptocheckout.NewHandler(cryptocheckout.Config{
 		Service:        cryptoPayService,
 		AppName:        cfg.PublicAppName,
-		FrameAncestors: miniapps.FrameAncestors(append([]string{cfg.PublicWebBaseURL}, cfg.WebSocketAllowedOrigins...)...),
+		FrameAncestors: miniapps.FrameAncestors(append([]string{cfg.PublicWebBaseURL, cfg.CryptoPayCheckoutBaseURL}, cfg.WebSocketAllowedOrigins...)...),
 		Logger:         logger.Named("cryptopay-checkout"),
 	})
 	miniAppsHandler, err := miniapps.NewHandler(miniapps.Config{
@@ -2385,6 +2389,7 @@ func run(logger *zap.Logger) error {
 		WebClient:                     embeddedWebClient(cfg, logger),
 		MapTiles:                      mapTileHandler,
 		MiniApps:                      miniAppsHandler,
+		CryptoCheckout:                checkoutHandler,
 		MaxConnections:                cfg.MTProtoMaxConnections,
 		MaxConnectionsPerIP:           cfg.MTProtoMaxConnectionsPerIP,
 		MaxConcurrentHandshakes:       cfg.MTProtoMaxConcurrentHandshakes,

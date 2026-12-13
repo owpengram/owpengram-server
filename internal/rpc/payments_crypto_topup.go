@@ -170,10 +170,22 @@ func (r *Router) cryptoStarsPaymentForm(ctx context.Context, userID int64, p cry
 			Prices:   []tg.LabeledPrice{{Label: stars, Amount: p.USDCents}},
 		},
 		ProviderID: domain.PremiumBotUserID,
-		URL:        r.publicLink("pay/" + token),
+		URL:        r.cryptoCheckoutURL(token),
 		Users:      r.tgUsersForViewer(userID, users),
 	}
 	return form, nil
+}
+
+// cryptoCheckoutURL is the checkout page of token. It is not on the public
+// link host unless nothing else is configured: the apps treat that host as
+// their t.me, and Telegram Desktop closes the payment WebView as soon as it
+// navigates to such a link (config.cryptoPayCheckoutBaseURL).
+func (r *Router) cryptoCheckoutURL(token string) string {
+	base := r.cfg.CryptoCheckoutBaseURL
+	if base == "" {
+		base = r.cfg.PublicBaseURL
+	}
+	return publicLinkWithBaseURL(base, "pay/"+token)
 }
 
 func cryptoCoinList(svc CryptoTopupService) string {

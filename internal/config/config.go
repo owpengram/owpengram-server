@@ -842,6 +842,10 @@ type Config struct {
 	// wallet's recovery phrase in the database; generated and written to
 	// ConfigFile when the admin panel creates the wallet.
 	CryptoPayWalletKey string
+	// CryptoPayCheckoutBaseURL (TELESRV_CRYPTOPAY_CHECKOUT_BASE_URL) is the
+	// origin the apps' payment form points at: <base>/pay/<token>. See
+	// cryptoPayCheckoutBaseURL for the default.
+	CryptoPayCheckoutBaseURL string
 	// ConfigFile is the env file the configuration was read from (see
 	// Load); "" for ValidateEnvFile / tests.
 	ConfigFile string
@@ -1269,6 +1273,13 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		cryptoPay = cryptopay.Settings{}
 	}
 	cryptoWalletKey := strings.TrimSpace(envAllowEmptyOr("TELESRV_CRYPTOPAY_WALLET_KEY", ""))
+	cryptoCheckoutBaseURL, checkoutProblem := cryptoPayCheckoutBaseURL(
+		envAllowEmptyOr("TELESRV_CRYPTOPAY_CHECKOUT_BASE_URL", ""),
+		envAllowEmptyOr("TELESRV_PUBLIC_WEB_BASE_URL", ""),
+		publicWebBaseURL, publicBaseURL)
+	if checkoutProblem != "" {
+		cryptoPayProblems = append(cryptoPayProblems, checkoutProblem)
+	}
 	cfg := Config{
 		ListenAddr:      envOr("TELESRV_LISTEN", "0.0.0.0:2398"),
 		WebSocketEnable: envBoolOr("TELESRV_WEBSOCKET_ENABLE", true),
@@ -1595,6 +1606,7 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		CryptoPayRaw:                cryptoPayRaw,
 		CryptoPayProblems:           cryptoPayProblems,
 		CryptoPayWalletKey:          cryptoWalletKey,
+		CryptoPayCheckoutBaseURL:    cryptoCheckoutBaseURL,
 		StarsAntiFarmGuardThreshold: int(envInt64Or("TELESRV_STARS_ANTI_FARM_GUARD_THRESHOLD", 3)),
 		RatingEnabled:               envBoolOr("TELESRV_RATING_ENABLED", true),
 		RatingPendingDelay:          envDurationOr("TELESRV_RATING_PENDING_DELAY", 24*time.Hour),
