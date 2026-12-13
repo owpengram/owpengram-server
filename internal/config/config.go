@@ -130,6 +130,10 @@ type Config struct {
 	// PublicBaseURL 是所有客户端可见 telesrv 链接的公开根 URL。
 	// 生产默认 https://owpengram.org；本地可设为 http://127.0.0.1:2401。
 	PublicBaseURL string
+	// PublicSiteURL is the server's website (TELESRV_PUBLIC_SITE_URL): the
+	// language packs point Telegram's website links (terms, privacy policy,
+	// FAQ, blog) at it. Empty keeps https://telegram.org.
+	PublicSiteURL string
 	// UpdatePublicURL is advertised to native clients through
 	// help.getConfig.autoupdate_url_prefix. Empty disables desktop updates.
 	UpdatePublicURL string
@@ -1174,6 +1178,13 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 	if err != nil {
 		return Config{}, fmt.Errorf("TELESRV_PUBLIC_BASE_URL: %w", err)
 	}
+	publicSiteURL := strings.TrimSpace(envAllowEmptyOr("TELESRV_PUBLIC_SITE_URL", ""))
+	if publicSiteURL != "" {
+		publicSiteURL, err = links.ValidateBaseURL(publicSiteURL)
+		if err != nil {
+			return Config{}, fmt.Errorf("TELESRV_PUBLIC_SITE_URL: %w", err)
+		}
+	}
 	updatePublicURL := strings.TrimSpace(envAllowEmptyOr("TELESRV_UPDATE_PUBLIC_URL", ""))
 	if updatePublicURL != "" {
 		updatePublicURL, err = links.ValidateBaseURL(updatePublicURL)
@@ -1322,6 +1333,7 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		AdminAPIAddr:                         envAllowEmptyOr("TELESRV_ADMIN_API_ADDR", ""),
 		AdminAPIToken:                        envOr("TELESRV_ADMIN_API_TOKEN", ""),
 		PublicBaseURL:                        publicBaseURL,
+		PublicSiteURL:                        publicSiteURL,
 		UpdatePublicURL:                      updatePublicURL,
 		UpdateServiceURL:                     updateServiceURL,
 		UpdateRequestTimeout:                 envDurationOr("TELESRV_UPDATE_REQUEST_TIMEOUT", 2*time.Second),

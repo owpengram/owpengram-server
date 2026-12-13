@@ -1310,6 +1310,32 @@ func TestValidateTelegramLoginConfigAcceptsHTTPHostAndIPWhenEnabled(t *testing.T
 	}
 }
 
+func TestLoadPublicSiteURL(t *testing.T) {
+	disableDefaultConfigFile(t)
+	t.Setenv("TELESRV_PUBLIC_SITE_URL", "")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.PublicSiteURL != "" {
+		t.Fatalf("unset PublicSiteURL = %q, want empty (the language packs keep telegram.org)", cfg.PublicSiteURL)
+	}
+
+	t.Setenv("TELESRV_PUBLIC_SITE_URL", " https://site.example.test/ ")
+	cfg, err = Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.PublicSiteURL != "https://site.example.test" {
+		t.Fatalf("PublicSiteURL = %q, want https://site.example.test", cfg.PublicSiteURL)
+	}
+
+	t.Setenv("TELESRV_PUBLIC_SITE_URL", "https://site.example.test/?x=1")
+	if _, err := Load(); err == nil {
+		t.Fatal("Load succeeded with a query-bearing public site URL")
+	}
+}
+
 func TestLoadRejectsInvalidPublicBaseURL(t *testing.T) {
 	disableDefaultConfigFile(t)
 	t.Setenv("TELESRV_PUBLIC_BASE_URL", "https://links.example.test/root?tenant=one")

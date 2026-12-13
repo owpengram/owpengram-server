@@ -20,7 +20,9 @@ import (
 //
 //  1. the ratio-neutral Premium copy (neutral_limits.json);
 //  2. Premium limit numbers -> ⟦count:…⟧ / ⟦size:…⟧ (premium_limits.go);
-//  3. official links and hosts -> ⟦url⟧ / ⟦host⟧, except keep_urls;
+//  3. official links and hosts, except keep_urls: telegram.org (the
+//     website) -> ⟦site⟧ / ⟦sitehost⟧, t.me and the other public-link
+//     hosts -> ⟦url⟧ / ⟦host⟧;
 //  4. unless the key is on the keep list: brand phrases (⟦premium⟧,
 //     ⟦stars⟧, ⟦username⟧) and every other "Telegram" -> ⟦name⟧.
 //

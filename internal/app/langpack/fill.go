@@ -24,8 +24,16 @@ import (
 //	⟦premium⟧               its Premium name (branding.PremiumName)
 //	⟦stars⟧                 its Stars name (branding.StarsName)
 //	⟦username⟧              its product username (branding.ProductUsername)
-//	⟦url⟧                   its public base URL, no trailing slash
+//	⟦url⟧                   its public base URL, no trailing slash (t.me,
+//	                        telegram.me, telegram.dog links)
 //	⟦host⟧                  the host of that URL
+//	⟦site⟧, ⟦site:<sub>⟧    its website URL, no trailing slash
+//	                        (TELESRV_PUBLIC_SITE_URL; telegram.org links:
+//	                        terms, privacy policy, FAQ, blog, downloads).
+//	                        Unset, it is https://telegram.org, and <sub>
+//	                        (the original subdomain, "ads") is kept:
+//	                        https://ads.telegram.org
+//	⟦sitehost⟧, ⟦sitehost:<sub>⟧  the host of that URL, the same way
 //	⟦count:<slot>:<n>⟧      a Premium limit count; <n> is the upstream number
 //	⟦size:<tier>:<n unit>⟧  a free/Premium upload size; upstream text kept
 //
@@ -45,16 +53,25 @@ const (
 	tokenUsername = "username"
 	tokenURL      = "url"
 	tokenHost     = "host"
+	tokenSite     = "site"
+	tokenSiteHost = "sitehost"
 	tokenCount    = "count"
 	tokenSize     = "size"
 )
 
 // fillRevision must change whenever fill itself changes meaning, so every
 // pack is re-seeded once and its version moves.
-const fillRevision = "langpack-fill-v1"
+const fillRevision = "langpack-fill-v2"
+
+// DefaultPublicSiteURL fills ⟦site⟧ when the server has no website of its
+// own configured: Telegram's pages stay reachable.
+const DefaultPublicSiteURL = "https://" + siteDomain
 
 // tokenRE matches one token; group 1 is its name, group 2 its arguments.
 var tokenRE = regexp.MustCompile(`⟦([a-z]+)(?::([^⟦⟧]*))?⟧`)
+
+// siteSubdomainRE is the argument of ⟦site:<sub>⟧ / ⟦sitehost:<sub>⟧.
+var siteSubdomainRE = regexp.MustCompile(`^[a-z0-9-]+(?:\.[a-z0-9-]+)*$`)
 
 // makeToken renders a token; parts are joined with ':' after the name.
 func makeToken(name string, args ...string) string {
@@ -71,6 +88,9 @@ type FillValues struct {
 	StarsName     string
 	Username      string
 	PublicBaseURL string
+	// PublicSiteURL is the server's website (⟦site⟧); empty means
+	// DefaultPublicSiteURL.
+	PublicSiteURL string
 	Limits        premiumtext.Limits
 }
 
@@ -107,6 +127,10 @@ func (v FillValues) normalized() FillValues {
 	if parsed, err := url.Parse(v.PublicBaseURL); err != nil || parsed.Scheme == "" || parsed.Host == "" {
 		v.PublicBaseURL = strings.TrimRight(def.PublicBaseURL, "/")
 	}
+	v.PublicSiteURL = strings.TrimRight(strings.TrimSpace(v.PublicSiteURL), "/")
+	if parsed, err := url.Parse(v.PublicSiteURL); err != nil || parsed.Scheme == "" || parsed.Host == "" {
+		v.PublicSiteURL = DefaultPublicSiteURL
+	}
 	v.Limits = v.Limits.Normalized()
 	return v
 }
@@ -119,13 +143,30 @@ func (v FillValues) publicHost() string {
 	return parsed.Host
 }
 
+// siteURL fills ⟦site⟧ / ⟦site:<sub>⟧. A subdomain survives only on
+// Telegram's own site: the server's website has no "ads." counterpart.
+func (v FillValues) siteURL(sub string) string {
+	if sub == "" || !strings.EqualFold(v.PublicSiteURL, DefaultPublicSiteURL) {
+		return v.PublicSiteURL
+	}
+	return "https://" + sub + "." + siteDomain
+}
+
+func (v FillValues) siteHost(sub string) string {
+	parsed, err := url.Parse(v.siteURL(sub))
+	if err != nil {
+		return ""
+	}
+	return parsed.Host
+}
+
 // Fingerprint identifies the filled text: it is part of every seed source
 // hash, so a change re-seeds each affected pack exactly once.
 func (v FillValues) Fingerprint() string {
 	v = v.normalized()
 	encoded, _ := json.Marshal(struct {
-		Revision, Name, Premium, Stars, Username, URL, Limits string
-	}{fillRevision, v.ServerName, v.PremiumName, v.StarsName, v.Username, v.PublicBaseURL, v.Limits.Fingerprint()})
+		Revision, Name, Premium, Stars, Username, URL, Site, Limits string
+	}{fillRevision, v.ServerName, v.PremiumName, v.StarsName, v.Username, v.PublicBaseURL, v.PublicSiteURL, v.Limits.Fingerprint()})
 	sum := sha256.Sum256(encoded)
 	return hex.EncodeToString(sum[:16])
 }
@@ -155,6 +196,13 @@ func (v FillValues) fill(value string) (string, error) {
 			return v.PublicBaseURL
 		case tokenHost:
 			return v.publicHost()
+		case tokenSite, tokenSiteHost:
+			if args == "" || siteSubdomainRE.MatchString(args) {
+				if name == tokenSite {
+					return v.siteURL(args)
+				}
+				return v.siteHost(args)
+			}
 		case tokenCount, tokenSize:
 			slot, upstream, ok := strings.Cut(args, ":")
 			if ok {

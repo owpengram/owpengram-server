@@ -189,6 +189,8 @@ func TestServiceServesFilledSeedWithoutRewriting(t *testing.T) {
 		{"Accounts#many", "Many Telegram accounts"},
 		{"Accounts#other", "Other Telegram accounts"},
 		{"FaqLink", "https://telegram.org/faq"},
+		{"StarsTermsLink", "https://telegram.org/tos/stars"},
+		{"ChannelLink", "https://t.me/foo"},
 		{"TranslationLink", "https://translations.telegram.org/en"},
 		{"RuntimeIdentifier", "org.telegram.messenger"},
 	}})
@@ -196,7 +198,7 @@ func TestServiceServesFilledSeedWithoutRewriting(t *testing.T) {
 	base := memory.NewLangPackStore()
 	renamed := branding.DefaultConfig()
 	renamed.ProductName = "Acme Chat"
-	svc := NewService(base, testOptions(WithBranding(renamed), WithPublicBaseURL("https://chat.example/root/"))...)
+	svc := NewService(base, testOptions(WithBranding(renamed), WithPublicBaseURL("https://chat.example/root/"), WithPublicSiteURL("https://site.example/"))...)
 	if _, err := svc.SeedDirectory(ctx, seedDir); err != nil {
 		t.Fatal(err)
 	}
@@ -205,7 +207,7 @@ func TestServiceServesFilledSeedWithoutRewriting(t *testing.T) {
 		"full":       func() (domain.LangPack, error) { return svc.GetLangPack(ctx, "weba", "en") },
 		"difference": func() (domain.LangPack, error) { return svc.GetDifference(ctx, "weba", "en", 1) },
 		"keys": func() (domain.LangPack, error) {
-			return svc.GetStrings(ctx, "weba", "en", []string{"AppName", "Accounts", "FaqLink", "TranslationLink", "RuntimeIdentifier"})
+			return svc.GetStrings(ctx, "weba", "en", []string{"AppName", "Accounts", "FaqLink", "StarsTermsLink", "ChannelLink", "TranslationLink", "RuntimeIdentifier"})
 		},
 	} {
 		pack, err := load()
@@ -219,8 +221,14 @@ func TestServiceServesFilledSeedWithoutRewriting(t *testing.T) {
 		if accounts == nil || accounts.ZeroValue != "No Acme Chat accounts" || accounts.OneValue != "One Acme Chat account" || accounts.TwoValue != "Two Acme Chat accounts" || accounts.FewValue != "Few Acme Chat accounts" || accounts.ManyValue != "Many Acme Chat accounts" || accounts.OtherValue != "Other Acme Chat accounts" {
 			t.Fatalf("%s Accounts = %+v, want every plural form filled", name, accounts)
 		}
-		if got := stringValue(pack.Strings, "FaqLink"); got != "https://chat.example/root/faq" {
-			t.Fatalf("%s FaqLink = %q", name, got)
+		if got := stringValue(pack.Strings, "FaqLink"); got != "https://site.example/faq" {
+			t.Fatalf("%s FaqLink = %q, want the website", name, got)
+		}
+		if got := stringValue(pack.Strings, "StarsTermsLink"); got != "https://site.example/tos/stars" {
+			t.Fatalf("%s StarsTermsLink = %q, want the website, not a public link", name, got)
+		}
+		if got := stringValue(pack.Strings, "ChannelLink"); got != "https://chat.example/root/foo" {
+			t.Fatalf("%s ChannelLink = %q, want the public URL", name, got)
 		}
 		if got := stringValue(pack.Strings, "TranslationLink"); got != "https://translations.telegram.org/en" {
 			t.Fatalf("%s TranslationLink = %q, want the official translation platform kept", name, got)

@@ -20,8 +20,11 @@ import (
 //   - keep_keys: string keys (per pack, all languages) whose every
 //     "Telegram" means Telegram;
 //   - keep_urls: official links that must stay official (host + path
-//     prefix, case-insensitive); every other official host becomes ⟦url⟧ /
-//     ⟦host⟧;
+//     prefix, case-insensitive); every other official host is moved: a
+//     link to t.me / telegram.me / telegram.dog (the public-link hosts)
+//     becomes ⟦url⟧ / ⟦host⟧, this server's public base URL, and a link to
+//     the website telegram.org (any subdomain) becomes ⟦site⟧ / ⟦sitehost⟧,
+//     the server's website (Telegram's own when none is configured);
 //   - phrases: exact phrases with their own token ("Telegram Premium" ->
 //     ⟦premium⟧), applied before the generic word;
 //   - review: patterns the process report lists for a human (kept as the
@@ -133,11 +136,43 @@ var (
 	schemePrefixRE   = regexp.MustCompile(`(?i)^(?:https?|tg)://`)
 	// tokenLinkSpanRE is a link already moved to this server: its path is
 	// not copy.
-	tokenLinkSpanRE = regexp.MustCompile(`⟦(?:url|host)⟧[^\s"'<>\]\)]*`)
+	tokenLinkSpanRE = regexp.MustCompile(`⟦(?:url|host|site|sitehost)(?::[a-z0-9.-]+)?⟧[^\s"'<>\]\)]*`)
 )
 
-// tokenizeHosts turns official links and hosts into ⟦url⟧ (with scheme) or
-// ⟦host⟧ (bare), except the keep_urls ones.
+// siteDomain is Telegram's website. Its pages (terms, privacy policy, FAQ,
+// blog, downloads) are not public links: t.me-style resolution of
+// "<public base URL>/tos/stars" would look up the username "tos".
+const siteDomain = "telegram.org"
+
+// siteToken returns the ⟦site⟧ / ⟦sitehost⟧ token for host when host is
+// telegram.org or one of its subdomains. A subdomain other than www is
+// kept as the token argument ("ads.telegram.org" -> ⟦site:ads⟧) so that,
+// filled with Telegram's own site, the link stays exactly where it was.
+func siteToken(host string, withScheme bool) (string, bool) {
+	host = strings.ToLower(host)
+	sub, ok := strings.CutSuffix(host, "."+siteDomain)
+	if !ok {
+		if host != siteDomain {
+			return "", false
+		}
+		sub = ""
+	}
+	if sub == "www" {
+		sub = ""
+	}
+	name := tokenSiteHost
+	if withScheme {
+		name = tokenSite
+	}
+	if sub == "" {
+		return makeToken(name), true
+	}
+	return makeToken(name, sub), true
+}
+
+// tokenizeHosts turns official links and hosts, except the keep_urls ones,
+// into tokens: telegram.org (website) links into ⟦site⟧ (with scheme) or
+// ⟦sitehost⟧ (bare), every other official host into ⟦url⟧ / ⟦host⟧.
 func (r brandRules) tokenizeHosts(value string) string {
 	matches := officialHostRE.FindAllStringSubmatchIndex(value, -1)
 	if len(matches) == 0 {
@@ -151,7 +186,10 @@ func (r brandRules) tokenizeHosts(value string) string {
 			continue
 		}
 		b.WriteString(value[last:m[0]])
-		if m[2] >= 0 {
+		withScheme := m[2] >= 0
+		if token, ok := siteToken(value[m[4]:m[5]], withScheme); ok {
+			b.WriteString(token)
+		} else if withScheme {
 			b.WriteString(makeToken(tokenURL))
 		} else {
 			b.WriteString(makeToken(tokenHost))

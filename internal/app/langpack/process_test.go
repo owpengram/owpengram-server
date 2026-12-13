@@ -108,14 +108,20 @@ func TestProcessValueRules(t *testing.T) {
 		// Placeholders and link targets are markup, never copy.
 		{"tdesktop", "id", "lng_mac_menu_quit_telegram", "Keluar {telegram}", "Keluar {telegram}"},
 		{"ios", "en", "x", "Any developer can use [Cocoon](telegram) in Telegram.", "Any developer can use [Cocoon](telegram) in ⟦name⟧."},
-		// Official links move to this server, except the kept ones.
-		{"tdesktop", "en", "x", "[Terms](https://telegram.org/tos) of Telegram", "[Terms](⟦url⟧/tos) of ⟦name⟧"},
-		{"tdesktop", "en", "x", "See https://core.telegram.org/bots/webapps or telegram.org/faq", "See https://core.telegram.org/bots/webapps or ⟦host⟧/faq"},
+		// Official links move to this server, except the kept ones:
+		// public links (t.me) to its public URL, website pages
+		// (telegram.org) to its website.
+		{"tdesktop", "en", "x", "[Terms](https://telegram.org/tos) of Telegram", "[Terms](⟦site⟧/tos) of ⟦name⟧"},
+		{"tdesktop", "en", "lng_x", "https://telegram.org/tos/stars", "⟦site⟧/tos/stars"},
+		{"tdesktop", "en", "x", "[Terms](https://www.telegram.org/privacy) and http://Telegram.org/faq#passport", "[Terms](⟦site⟧/privacy) and ⟦site⟧/faq#passport"},
+		{"tdesktop", "en", "x", "Open https://t.me/foo or telegram.me/bar or https://telegram.dog/baz", "Open ⟦url⟧/foo or ⟦host⟧/bar or ⟦url⟧/baz"},
+		{"tdesktop", "en", "x", "See https://core.telegram.org/bots/webapps or telegram.org/faq", "See https://core.telegram.org/bots/webapps or ⟦sitehost⟧/faq"},
 		{"android", "en", "EmojiSuggestionsUrl", "https://translations.telegram.org/%1$s/emoji", "https://translations.telegram.org/%1$s/emoji"},
 		{"android", "en", "CocoonFooter", "Reach out at **t.me/cocoon?direct**", "Reach out at **t.me/cocoon?direct**"},
-		{"tdesktop", "en", "x", "Go to getdesktop.telegram.org or https://web.telegram.org/", "Go to ⟦host⟧ or ⟦url⟧/"},
-		{"android", "en", "x", "Contact recover@telegram.org", "Contact recover@⟦host⟧"},
-		{"tdesktop", "en", "x", "https://telegram.org/blog/telegram-stars", "⟦url⟧/blog/telegram-stars"},
+		{"tdesktop", "en", "x", "Go to getdesktop.telegram.org or https://web.telegram.org/", "Go to ⟦sitehost:getdesktop⟧ or ⟦site:web⟧/"},
+		{"android", "en", "x", "Contact recover@telegram.org", "Contact recover@⟦sitehost⟧"},
+		{"tdesktop", "en", "x", "https://telegram.org/blog/telegram-stars", "⟦site⟧/blog/telegram-stars"},
+		{"tdesktop", "en", "x", "Telegram Ad Platform at https://ads.telegram.org/getting-started", "⟦name⟧ Ad Platform at ⟦site:ads⟧/getting-started"},
 		{"tdesktop", "en", "x", "Source: [a href=\"https://github.com/telegramdesktop/tdesktop\"]GitHub[/a], Telegram Desktop", "Source: [a href=\"https://github.com/telegramdesktop/tdesktop\"]GitHub[/a], ⟦name⟧ Desktop"},
 		{"android", "en", "x", "org.telegram.messenger", "org.telegram.messenger"},
 		// Keep list: the key means Telegram itself.
@@ -157,7 +163,25 @@ func TestFillValues(t *testing.T) {
 	if got != want {
 		t.Fatalf("fill\n got: %q\nwant: %q", got, want)
 	}
-	for _, bad := range []string{"⟦bogus⟧", "⟦count:nope:10⟧", "⟦size:premium:7 GB⟧", "⟦count:channels⟧", "stray ⟧", "⟦name"} {
+
+	// Website links: Telegram's own pages (subdomains kept) until the
+	// server has a website, then that website; t.me links stay on the
+	// public URL either way.
+	const siteLinks = "⟦site⟧/tos/stars|⟦sitehost⟧|⟦site:ads⟧/x|⟦sitehost:getdesktop⟧|⟦url⟧/foo"
+	if got, err := v.fill(siteLinks); err != nil || got != "https://telegram.org/tos/stars|telegram.org|https://ads.telegram.org/x|getdesktop.telegram.org|https://chat.example/root/foo" {
+		t.Fatalf("default site fill = %q, %v", got, err)
+	}
+	site := v
+	site.PublicSiteURL = " https://acme.example/ "
+	site = site.normalized()
+	if got, err := site.fill(siteLinks); err != nil || got != "https://acme.example/tos/stars|acme.example|https://acme.example/x|acme.example|https://chat.example/root/foo" {
+		t.Fatalf("configured site fill = %q, %v", got, err)
+	}
+	if site.Fingerprint() == v.Fingerprint() {
+		t.Fatal("fingerprint must cover the website URL")
+	}
+
+	for _, bad := range []string{"⟦bogus⟧", "⟦count:nope:10⟧", "⟦size:premium:7 GB⟧", "⟦count:channels⟧", "⟦site:Bad Sub⟧", "⟦sitehost:a/b⟧", "stray ⟧", "⟦name"} {
 		if out, err := v.fill(bad); err == nil {
 			t.Errorf("fill(%q) = %q, want an error", bad, out)
 		}
@@ -187,7 +211,8 @@ var clientPlaceholderREs = []*regexp.Regexp{
 func TestTokensDoNotCollideWithClientPlaceholders(t *testing.T) {
 	tokens := []string{
 		makeToken(tokenName), makeToken(tokenPremium), makeToken(tokenStars), makeToken(tokenUsername),
-		makeToken(tokenURL), makeToken(tokenHost), makeToken(tokenCount, "channels", "1.000"),
+		makeToken(tokenURL), makeToken(tokenHost), makeToken(tokenSite), makeToken(tokenSite, "ads"),
+		makeToken(tokenSiteHost), makeToken(tokenSiteHost, "getdesktop"), makeToken(tokenCount, "channels", "1.000"),
 		makeToken(tokenSize, sizeTierPremium, "4 GB"),
 	}
 	for _, token := range tokens {
@@ -492,7 +517,7 @@ func TestSeedFillsTokensAndBumpsVersionsOncePerChange(t *testing.T) {
 	raw, seedDir := t.TempDir(), filepath.Join(t.TempDir(), "langpack")
 	writeUpstream(t, raw,
 		rawFile{"tdesktop", "en", 100, [][2]string{
-			{"lng_welcome", "Welcome to Telegram. See https://telegram.org/faq"},
+			{"lng_welcome", "Welcome to Telegram. See https://telegram.org/faq and https://t.me/news"},
 			{"lng_premium_summary_about_more_upload", "4 GB per each document, unlimited storage."},
 			{"lng_language_name", "English"},
 		}},
@@ -530,7 +555,7 @@ func TestSeedFillsTokensAndBumpsVersionsOncePerChange(t *testing.T) {
 		t.Fatal("first seed wrote nothing")
 	}
 	check(svc,
-		want{"tdesktop", "en", 100, "lng_welcome", "Welcome to OwpenGram. See https://owpengram.org/faq"},
+		want{"tdesktop", "en", 100, "lng_welcome", "Welcome to OwpenGram. See https://telegram.org/faq and https://owpengram.org/news"},
 		want{"tdesktop", "en", 100, "lng_premium_summary_about_more_upload", "1 GB per each document, unlimited storage."},
 		want{"tdesktop", "uk", 90, "lng_welcome", "Ласкаво просимо до OwpenGram"},
 		want{"android", "en", 200, "LanguageName", "English"},
@@ -552,7 +577,7 @@ func TestSeedFillsTokensAndBumpsVersionsOncePerChange(t *testing.T) {
 		t.Fatal("rename did not re-seed")
 	}
 	check(svc,
-		want{"tdesktop", "en", 101, "lng_welcome", "Welcome to Acme Chat. See https://chat.example/faq"},
+		want{"tdesktop", "en", 101, "lng_welcome", "Welcome to Acme Chat. See https://telegram.org/faq and https://chat.example/news"},
 		want{"tdesktop", "uk", 91, "lng_welcome", "Ласкаво просимо до Acme Chat"},
 		want{"android", "en", 200, "LanguageName", "English"},
 	)
@@ -573,6 +598,15 @@ func TestSeedFillsTokensAndBumpsVersionsOncePerChange(t *testing.T) {
 	svc, _ = seedWith(t, packs, seedDir, WithBranding(renamed), WithPublicBaseURL("https://chat.example/"), WithPremiumLimits(customLimits()))
 	check(svc,
 		want{"tdesktop", "en", 102, "lng_premium_summary_about_more_upload", "3 GB per each document, unlimited storage."},
+		want{"tdesktop", "uk", 91, "", ""},
+		want{"android", "en", 200, "", ""},
+	)
+
+	// The operator configures a website: the telegram.org link moves (one
+	// bump), the t.me link stays on the public URL.
+	svc, _ = seedWith(t, packs, seedDir, WithBranding(renamed), WithPublicBaseURL("https://chat.example/"), WithPremiumLimits(customLimits()), WithPublicSiteURL("https://acme.example/"))
+	check(svc,
+		want{"tdesktop", "en", 103, "lng_welcome", "Welcome to Acme Chat. See https://acme.example/faq and https://chat.example/news"},
 		want{"tdesktop", "uk", 91, "", ""},
 		want{"android", "en", 200, "", ""},
 	)

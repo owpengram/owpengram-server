@@ -32,12 +32,21 @@ type Service struct {
 type Option func(*Service)
 
 // WithPublicBaseURL sets the public link root that replaces official
-// Telegram links (⟦url⟧, ⟦host⟧).
+// t.me / telegram.me / telegram.dog links (⟦url⟧, ⟦host⟧).
 func WithPublicBaseURL(value string) Option {
 	return func(s *Service) {
 		if strings.TrimSpace(value) != "" {
 			s.fill.PublicBaseURL = value
 		}
+	}
+}
+
+// WithPublicSiteURL sets the website that replaces telegram.org links
+// (⟦site⟧, ⟦sitehost⟧): terms, privacy policy, FAQ, blog. Empty keeps
+// Telegram's own site (DefaultPublicSiteURL).
+func WithPublicSiteURL(value string) Option {
+	return func(s *Service) {
+		s.fill.PublicSiteURL = strings.TrimSpace(value)
 	}
 }
 

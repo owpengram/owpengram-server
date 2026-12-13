@@ -1389,12 +1389,14 @@ func run(logger *zap.Logger) error {
 		cfg.UploadPartGCBatch,
 	).Run(ctx)
 	// The langpack seed is filled once per server: the name (Server identity,
-	// via branding.Configure above), the public URL and the Premium limits
-	// go into the stored text at SeedDirectory below, so a change to any of
-	// them takes effect on the next start (one re-seed, versions bumped).
+	// via branding.Configure above), the public URL, the website URL and the
+	// Premium limits go into the stored text at SeedDirectory below, so a
+	// change to any of them takes effect on the next start (one re-seed,
+	// versions bumped).
 	langPackService := langpack.NewService(langPackStore,
 		langpack.WithBranding(branding.Current()),
 		langpack.WithPublicBaseURL(cfg.PublicBaseURL),
+		langpack.WithPublicSiteURL(cfg.PublicSiteURL),
 		langpack.WithPremiumLimits(premiumtext.Current()),
 	)
 	privacyService := privacyapp.NewService(privacyStore, contactStore)

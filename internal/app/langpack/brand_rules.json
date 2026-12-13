@@ -43,9 +43,9 @@
     {"pattern": "(?i)unofficial telegram client", "reason": "'uses an unofficial Telegram client' warning: kept as the product (unofficial client for this server)"},
     {"pattern": "(?i)fragment", "reason": "Fragment (third-party marketplace): 'Telegram' there is the in-app marketplace / account on this server"},
     {"pattern": "(?i)\\bTON\\b|blockchain", "reason": "TON / blockchain: 'which Telegram uses', 'outside Telegram' read as the app"},
-    {"pattern": "(?i)telegram ads?\\b|ad platform|ads from telegram|ads\\.telegram\\.org", "reason": "Telegram Ad Platform: ads.telegram.org becomes this server's URL; ads shown here come from this server"},
+    {"pattern": "(?i)telegram ads?\\b|ad platform|ads from telegram|ads\\.telegram\\.org", "reason": "Telegram Ad Platform: ads.telegram.org becomes this server's website (TELESRV_PUBLIC_SITE_URL; ads.telegram.org itself when unset); ads shown here come from this server"},
     {"pattern": "(?i)telegram x\\b", "reason": "Telegram X app name (android_x pack, no OwpenGram client uses it): product, as before"},
-    {"pattern": "(?i)telegram\\.org/blog|t\\.me/telegramtips", "reason": "Telegram blog posts / tips channel: link moves to this server's URL, as before"},
-    {"pattern": "(?i)terms of service|privacy policy|terms and conditions|telegram\\.org/(tos|privacy)", "reason": "Legal text and ToS links: read as this server's own terms, as before"}
+    {"pattern": "(?i)telegram\\.org/blog|t\\.me/telegramtips", "reason": "Telegram blog posts / tips channel: blog links go to this server's website (TELESRV_PUBLIC_SITE_URL, telegram.org when unset), the tips channel to its public URL"},
+    {"pattern": "(?i)terms of service|privacy policy|terms and conditions|telegram\\.org/(tos|privacy)", "reason": "Legal text and ToS links: read as this server's own terms; telegram.org/tos and /privacy go to this server's website (TELESRV_PUBLIC_SITE_URL, telegram.org when unset)"}
   ]
 }
