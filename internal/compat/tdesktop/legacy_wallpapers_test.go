@@ -65,8 +65,12 @@ func TestRestyledChatThemesKeepOldWallpapersResolvable(t *testing.T) {
 				if !ok || paper.Document.GetID() != wp.Document.ID {
 					t.Fatalf("old chat theme wallpaper %d = %#v, want its old document %d", wp.ID, byID, wp.Document.ID)
 				}
-				if got, ok := LookupWallPaper(&tg.InputWallPaperSlug{Slug: wp.Slug}); !ok || got.GetID() != wp.ID {
-					t.Fatalf("old chat theme wallpaper slug %q does not resolve to %d", wp.Slug, wp.ID)
+				// The upstream gallery listed some of these patterns too, under
+				// the same slug: any wallpaper with that slug and document will do.
+				got, ok := LookupWallPaper(&tg.InputWallPaperSlug{Slug: wp.Slug})
+				bySlug, file := got.(*tg.WallPaper)
+				if !ok || !file || bySlug.Slug != wp.Slug || bySlug.Document.GetID() != wp.Document.ID {
+					t.Fatalf("old chat theme wallpaper slug %q = %#v, want its old document %d", wp.Slug, got, wp.Document.ID)
 				}
 				checked++
 			}

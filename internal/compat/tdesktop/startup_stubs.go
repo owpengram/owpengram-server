@@ -238,22 +238,44 @@ func DefaultThemeList() []tg.Theme {
 // by DefaultThemeList. ID references must carry the matching access hash; slug
 // references are public and match by their exact non-empty slug.
 //
+// The id and access hash of a theme of an earlier catalog (appearance.Legacy:
+// the emoji themes used to carry Telegram's own ids) resolve to the current
+// theme with the same emoticon, so clients that stored the old identity
+// (iOS polls account.getTheme for the app theme it keeps by id) get the
+// current theme, under its current id.
+//
 // These themes are an immutable server catalog rather than rows in the custom
 // cloud-theme store. RPCs which accept a Theme returned by account.getThemes
 // use this lookup before consulting that store.
 func LookupDefaultTheme(input tg.InputThemeClass) (tg.Theme, bool) {
-	for _, theme := range DefaultThemeList() {
-		switch in := input.(type) {
-		case *tg.InputTheme:
+	themes := DefaultThemeList()
+	switch in := input.(type) {
+	case *tg.InputTheme:
+		for _, theme := range themes {
 			if in.ID == theme.ID && in.AccessHash == theme.AccessHash {
 				return theme, true
 			}
-		case *tg.InputThemeSlug:
-			if in.Slug != "" && in.Slug == theme.Slug {
+		}
+		for _, catalog := range appearance.Legacy() {
+			for _, old := range catalog.ChatThemes {
+				if old.ID == 0 || in.ID != old.ID || in.AccessHash != old.AccessHash || old.Emoticon == "" {
+					continue
+				}
+				for _, theme := range themes {
+					if emoticon, ok := theme.GetEmoticon(); ok && emoticon == old.Emoticon {
+						return theme, true
+					}
+				}
+			}
+		}
+	case *tg.InputThemeSlug:
+		if in.Slug == "" {
+			return tg.Theme{}, false
+		}
+		for _, theme := range themes {
+			if in.Slug == theme.Slug {
 				return theme, true
 			}
-		default:
-			return tg.Theme{}, false
 		}
 	}
 	return tg.Theme{}, false

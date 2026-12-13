@@ -74,12 +74,15 @@ func assertEmbeddedSHA(t *testing.T, path, want string) {
 // TestChatThemesSeed: every chat theme ships settings for the five base
 // themes the server emits, one pattern wallpaper shared by all of them (so
 // the theme slug works as a wallpaper alias), and its document and thumb are
-// embedded with matching sha256. The theme identities served before the
-// OwpenGram restyle are still there.
+// embedded with matching sha256. Every emoticon served before the OwpenGram
+// restyle is still there (chats choose themes by emoticon) under a fresh id:
+// the earlier ids were Telegram's own.
 func TestChatThemesSeed(t *testing.T) {
 	catalog := Default()
 	ids := make(map[int64]bool)
+	emoticons := make(map[string]string)
 	for _, ct := range catalog.ChatThemes {
+		emoticons[ct.Emoticon] = ct.Slug
 		if ct.ID == 0 || ct.AccessHash == 0 || ct.Slug == "" || ct.Emoticon == "" {
 			t.Fatalf("chat theme %+v: missing identity", ct.Emoticon)
 		}
@@ -111,8 +114,11 @@ func TestChatThemesSeed(t *testing.T) {
 	}
 	for _, legacy := range Legacy() {
 		for _, ct := range legacy.ChatThemes {
-			if !ids[ct.ID] {
-				t.Fatalf("chat theme %s (%d) of an earlier set is gone; keep theme identities", ct.Emoticon, ct.ID)
+			if ids[ct.ID] {
+				t.Fatalf("chat theme %s still uses the earlier id %d", ct.Emoticon, ct.ID)
+			}
+			if slug, ok := emoticons[ct.Emoticon]; !ok || slug != ct.Slug {
+				t.Fatalf("chat theme %s of an earlier set is gone or changed its slug (%q -> %q)", ct.Emoticon, ct.Slug, slug)
 			}
 		}
 	}

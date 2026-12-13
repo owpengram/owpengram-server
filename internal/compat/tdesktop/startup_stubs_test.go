@@ -414,6 +414,40 @@ func TestLookupDefaultThemeValidatesIdentity(t *testing.T) {
 	}
 }
 
+// TestLookupDefaultThemeResolvesEarlierIDs: the emoji themes used to carry
+// Telegram's ids; those ids now belong to Telegram only (fresh OwpenGram ids
+// are served), and an old id + access hash resolves to the current theme with
+// the same emoticon.
+func TestLookupDefaultThemeResolvesEarlierIDs(t *testing.T) {
+	current := make(map[int64]bool)
+	for _, theme := range DefaultThemeList() {
+		current[theme.ID] = true
+	}
+	checked := 0
+	for _, catalog := range appearance.Legacy() {
+		for _, old := range catalog.ChatThemes {
+			if current[old.ID] {
+				t.Fatalf("theme %s still served under the earlier id %d", old.Emoticon, old.ID)
+			}
+			got, ok := LookupDefaultTheme(&tg.InputTheme{ID: old.ID, AccessHash: old.AccessHash})
+			emoticon, _ := got.GetEmoticon()
+			if !ok || emoticon != old.Emoticon || !current[got.ID] {
+				t.Fatalf("old theme id %d = %d %q %v, want the current %s theme", old.ID, got.ID, emoticon, ok, old.Emoticon)
+			}
+			if _, ok := LookupDefaultTheme(&tg.InputTheme{ID: old.ID, AccessHash: old.AccessHash + 1}); ok {
+				t.Fatalf("old theme id %d accepted a forged access hash", old.ID)
+			}
+			if bySlug, ok := LookupDefaultTheme(&tg.InputThemeSlug{Slug: old.Slug}); !ok || bySlug.ID != got.ID {
+				t.Fatalf("old theme slug %q = %d %v, want %d", old.Slug, bySlug.ID, ok, got.ID)
+			}
+			checked++
+		}
+	}
+	if checked == 0 {
+		t.Fatal("no earlier chat themes checked")
+	}
+}
+
 func TestUniqueGiftChatThemesIsEmptyHashableStub(t *testing.T) {
 	got, ok := UniqueGiftChatThemes(0).(*tg.AccountChatThemes)
 	if !ok {
