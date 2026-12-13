@@ -1,52 +1,43 @@
 package langpack
 
 import (
-	"context"
-	"encoding/json"
-	"fmt"
 	"regexp"
 	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
 
-	"telesrv/internal/domain"
 	"telesrv/internal/premiumtext"
 )
 
 // Premium limit copy.
 //
-// The seeded langpacks are Telegram's own exports, so the Premium strings
+// The upstream langpacks are Telegram's own exports, so the Premium strings
 // that carry a number baked into the text ("Up to 1000 channels, 30
 // folders...", "4 GB per each document") describe Telegram's limits, not
-// this server's. At load time each such string is rewritten in every
-// language: the numbers it is known to contain are swapped for the limits
-// this server enforces (premiumtext.Limits). The seed files stay untouched,
-// so a new export never silently brings Telegram's numbers back: the rules
-// below are keyed by string key and by the upstream number, not by the
-// English sentence.
+// this server's. The work is split in two:
+//
+//   - at fetch time (ProcessSeedDirectory) every number such a string is
+//     known to contain becomes a limit token that still carries the upstream
+//     text: ⟦count:channels:1.000⟧, ⟦size:premium:4 GB⟧;
+//   - at seed time (FillValues) each token becomes this server's number,
+//     written in the digit script, grouping and unit spelling of the
+//     upstream text it replaces.
+//
+// The rules below are keyed by string key and by the upstream number, not by
+// the English sentence, so a new export never silently brings Telegram's
+// numbers back: the coverage test runs them over every upstream language.
 //
 // Strings that take their numbers from app config through placeholders
 // ({count}, %1$d, {limit}) need no rewrite and are not listed.
-//
-// Rewritten packs get a higher version (see SyncPremiumLimitsVersion), so
-// clients that cached the old text fetch the new one through
-// langpack.getDifference.
-
-// premiumLimitRulesRevision must change whenever premiumLimitRules changes,
-// so the next start bumps every pack version once more. The ratio-neutral
-// copy table (neutral_limits.json) is covered by its own digest in the
-// fingerprint. v2: ratio-neutral "increase the limit" copy.
-const premiumLimitRulesRevision = "premium-limits-v2"
-
-// premiumLimitsStateKey stores {fingerprint, epoch} in the langpack store.
-const premiumLimitsStateKey = "premium-limits"
 
 type limitSlot struct {
+	// name is the slot in the count token (⟦count:<name>:<upstream>⟧).
+	name string
 	// originals are the numbers the upstream text uses for this limit.
 	originals []int64
 	// value returns this server's number; nil keeps the upstream number
-	// (client-side limits such as the account count).
+	// (client-side limits such as the account count) and emits no token.
 	value func(premiumtext.Limits) int64
 }
 
@@ -58,13 +49,22 @@ type premiumLimitRule struct {
 }
 
 var (
-	slotChannels = limitSlot{originals: []int64{1000}, value: func(l premiumtext.Limits) int64 { return int64(l.Channels.Premium) }}
-	slotFolders  = limitSlot{originals: []int64{30, 20}, value: func(l premiumtext.Limits) int64 { return int64(l.DialogFilters.Premium) }}
-	slotPins     = limitSlot{originals: []int64{10}, value: func(l premiumtext.Limits) int64 { return int64(l.DialogsPinned.Premium) }}
-	slotLinks    = limitSlot{originals: []int64{20}, value: func(l premiumtext.Limits) int64 { return int64(l.PublicChannels.Premium) }}
-	slotGifs     = limitSlot{originals: []int64{400}, value: func(l premiumtext.Limits) int64 { return int64(l.SavedGifs.Premium) }}
-	slotStickers = limitSlot{originals: []int64{10}, value: func(l premiumtext.Limits) int64 { return int64(l.FavedStickers.Premium) }}
-	slotAccounts = limitSlot{originals: []int64{4}}
+	slotChannels = limitSlot{name: "channels", originals: []int64{1000}, value: func(l premiumtext.Limits) int64 { return int64(l.Channels.Premium) }}
+	slotFolders  = limitSlot{name: "folders", originals: []int64{30, 20}, value: func(l premiumtext.Limits) int64 { return int64(l.DialogFilters.Premium) }}
+	slotPins     = limitSlot{name: "pins", originals: []int64{10}, value: func(l premiumtext.Limits) int64 { return int64(l.DialogsPinned.Premium) }}
+	slotLinks    = limitSlot{name: "links", originals: []int64{20}, value: func(l premiumtext.Limits) int64 { return int64(l.PublicChannels.Premium) }}
+	slotGifs     = limitSlot{name: "gifs", originals: []int64{400}, value: func(l premiumtext.Limits) int64 { return int64(l.SavedGifs.Premium) }}
+	slotStickers = limitSlot{name: "stickers", originals: []int64{10}, value: func(l premiumtext.Limits) int64 { return int64(l.FavedStickers.Premium) }}
+	slotAccounts = limitSlot{name: "accounts", originals: []int64{4}}
+
+	limitSlotsByName = map[string]limitSlot{
+		slotChannels.name: slotChannels,
+		slotFolders.name:  slotFolders,
+		slotPins.name:     slotPins,
+		slotLinks.name:    slotLinks,
+		slotGifs.name:     slotGifs,
+		slotStickers.name: slotStickers,
+	}
 
 	doubleLimitsRule = premiumLimitRule{counts: []limitSlot{slotChannels, slotFolders, slotPins, slotLinks, slotAccounts}}
 	sizeRule         = premiumLimitRule{sizes: true}
@@ -110,115 +110,30 @@ var (
 	upstreamPremiumSizesMB = []int64{4000, 4096}
 )
 
-// WithPremiumLimits turns on the Premium limit rewrite with these limits.
-func WithPremiumLimits(limits premiumtext.Limits) Option {
-	return func(s *Service) {
-		l := limits.Normalized()
-		s.premiumLimits = &l
-		// Until SyncPremiumLimitsVersion has run, still bump once so a
-		// rewritten pack never reuses the version of the upstream text.
-		if s.versionBump == 0 {
-			s.versionBump = 1
-		}
-	}
-}
+const (
+	sizeTierFree    = "free"
+	sizeTierPremium = "premium"
+)
 
-type premiumLimitsState struct {
-	Fingerprint string `json:"fingerprint"`
-	Epoch       int    `json:"epoch"`
-}
-
-// ProjectionStateStore is the optional store side of
-// SyncPremiumLimitsVersion: a small persistent value per key.
-type ProjectionStateStore interface {
-	GetLangPackProjectionState(ctx context.Context, key string) (string, bool, error)
-	PutLangPackProjectionState(ctx context.Context, key, value string) error
-}
-
-// SyncPremiumLimitsVersion makes the served pack versions move whenever the
-// rewritten text changes. It stores the fingerprint of the rewrite rules and
-// limits with a counter; a different fingerprint than last time increments
-// the counter. Every served version is the seeded version plus that counter,
-// so it only ever grows and clients holding the old text get the new one
-// from langpack.getDifference. Call it once at startup, after seeding.
-func (s *Service) SyncPremiumLimitsVersion(ctx context.Context) (int, error) {
-	if s == nil || s.premiumLimits == nil {
-		return 0, nil
-	}
-	fingerprint := premiumLimitRulesFingerprint(*s.premiumLimits)
-	stateStore, ok := s.packs.(ProjectionStateStore)
-	if !ok {
-		return s.versionBump, nil
-	}
-	var state premiumLimitsState
-	raw, found, err := stateStore.GetLangPackProjectionState(ctx, premiumLimitsStateKey)
-	if err != nil {
-		return 0, fmt.Errorf("load langpack premium limits state: %w", err)
-	}
-	if found {
-		if err := json.Unmarshal([]byte(raw), &state); err != nil {
-			state = premiumLimitsState{}
-		}
-	}
-	if state.Fingerprint != fingerprint || state.Epoch <= 0 {
-		state.Epoch++
-		state.Fingerprint = fingerprint
-		encoded, err := json.Marshal(state)
-		if err != nil {
-			return 0, err
-		}
-		if err := stateStore.PutLangPackProjectionState(ctx, premiumLimitsStateKey, string(encoded)); err != nil {
-			return 0, fmt.Errorf("save langpack premium limits state: %w", err)
-		}
-	}
-	s.versionBump = state.Epoch
-	s.flushCaches()
-	return state.Epoch, nil
-}
-
-// premiumLimitRulesFingerprint identifies the served Premium copy: the
-// number rules, the ratio-neutral table and the configured limits.
-func premiumLimitRulesFingerprint(limits premiumtext.Limits) string {
-	return premiumLimitRulesRevision + ":" + neutralLimitTexts.digest + ":" + limits.Fingerprint()
-}
-
-// applyPremiumLimits rewrites the Premium limit strings of one raw pack and
-// bumps its version.
-func (s *Service) applyPremiumLimits(pack domain.LangPack) domain.LangPack {
-	if s.premiumLimits == nil {
-		return pack
-	}
-	if pack.Version > 0 {
-		pack.Version += s.versionBump
-	}
-	rules := premiumLimitRules[pack.LangPack]
-	if len(rules) == 0 {
-		return pack
-	}
-	limits := *s.premiumLimits
-	for i := range pack.Strings {
-		item := &pack.Strings[i]
-		rule, ok := rules[item.Key]
-		if !ok || item.Deleted {
-			continue
-		}
-		for _, value := range []*string{&item.Value, &item.ZeroValue, &item.OneValue, &item.TwoValue, &item.FewValue, &item.ManyValue, &item.OtherValue} {
-			if *value != "" {
-				*value, _ = rewritePremiumLimits(*value, rule, limits)
-			}
-		}
-	}
-	return pack
-}
-
-// rewritePremiumLimits applies one rule to one string. matched reports
-// whether every number the rule expects was found (tests use it to prove
-// each language is covered).
-func rewritePremiumLimits(text string, rule premiumLimitRule, limits premiumtext.Limits) (string, bool) {
+// tokenizePremiumLimits applies one rule to one upstream string at fetch
+// time. matched reports whether every number the rule expects was found
+// (the coverage test uses it to prove each language is covered).
+func tokenizePremiumLimits(text string, rule premiumLimitRule) (string, bool) {
 	if rule.sizes {
-		return rewriteSizes(text, limits)
+		return tokenizeSizes(text)
 	}
-	return rewriteCounts(text, rule.counts, limits)
+	return tokenizeCounts(text, rule.counts)
+}
+
+// rewritePremiumLimits is tokenize then fill: the text a client gets for
+// this upstream string on a server with these limits.
+func rewritePremiumLimits(text string, rule premiumLimitRule, limits premiumtext.Limits) (string, bool) {
+	tokenized, matched := tokenizePremiumLimits(text, rule)
+	filled, err := FillValues{Limits: limits}.normalized().fill(tokenized)
+	if err != nil {
+		return text, false
+	}
+	return filled, matched
 }
 
 const (
@@ -340,11 +255,12 @@ func containsValue(values []int64, v int64) bool {
 	return false
 }
 
-// rewriteCounts maps the numbers found in text onto the rule's slots. A
+// tokenizeCounts maps the numbers found in text onto the rule's slots. A
 // number that fits exactly one slot is assigned first; the rest take the
 // first free slot they fit, in slot order, so a translation that reorders
 // the list or repeats a number ("20 folders ... 20 links") still maps right.
-func rewriteCounts(text string, slots []limitSlot, limits premiumtext.Limits) (string, bool) {
+// Each assigned number of a slot this server sets becomes a count token.
+func tokenizeCounts(text string, slots []limitSlot) (string, bool) {
 	tokens := findNumbers(text)
 	assigned := make([]int, len(tokens))
 	for i := range assigned {
@@ -394,12 +310,8 @@ func rewriteCounts(text string, slots []limitSlot, limits premiumtext.Limits) (s
 		if j < 0 || slots[j].value == nil {
 			continue
 		}
-		next := slots[j].value(limits)
-		if next <= 0 || next == tok.value {
-			continue
-		}
 		b.WriteString(text[last:tok.start])
-		b.WriteString(formatLike(next, tok.text))
+		b.WriteString(makeToken(tokenCount, slots[j].name, tok.text))
 		last = tok.end
 	}
 	if last == 0 {
@@ -409,9 +321,30 @@ func rewriteCounts(text string, slots []limitSlot, limits premiumtext.Limits) (s
 	return b.String(), matched
 }
 
+// fillCount renders a count token: this server's number for the slot in
+// the shape of the upstream number.
+func fillCount(slotName, upstream string, limits premiumtext.Limits) (string, bool) {
+	slot, ok := limitSlotsByName[slotName]
+	if !ok || slot.value == nil {
+		return "", false
+	}
+	original, ok := parseDigits(upstream)
+	if !ok {
+		return "", false
+	}
+	next := slot.value(limits)
+	if next <= 0 || next == original {
+		return upstream, true
+	}
+	return formatLike(next, upstream), true
+}
+
 // sizeRE matches a number followed by a size unit: "4 GB", "4GB", "2 Go",
 // "٤ ج.ب", "2 ג\"ב", "2\ngigatavun", "1.5G", "1500 MB".
 var sizeRE = regexp.MustCompile(`(` + digitsRe + `+(?:[.,]` + digitsRe + `+)?)([\s\x{00A0}\x{202F}]*)([\p{L}][\p{L}."]*)`)
+
+// sizeExactRE is sizeRE anchored to a whole size token's upstream text.
+var sizeExactRE = regexp.MustCompile(`^` + sizeRE.String() + `$`)
 
 // unitPrefixes maps the gigabyte spelling of a unit to the megabyte one,
 // longest first. Matching is on the start of the unit word, so suffixes
@@ -514,56 +447,43 @@ func parseSizeMB(number, unit string) (int64, bool) {
 	return mb, true
 }
 
-// rewriteSizes swaps Telegram's free (2 GB) and Premium (4 GB) file-size
-// limits for this server's, keeping the unit spelling of the language and
-// switching it to megabytes when the new size is not whole gigabytes.
-func rewriteSizes(text string, limits premiumtext.Limits) (string, bool) {
+// upstreamSizeTier classifies an upstream size: Telegram's free limit or
+// its Premium limit.
+func upstreamSizeTier(number, unit string) (string, bool) {
+	mb, ok := parseSizeMB(number, unit)
+	if !ok {
+		return "", false
+	}
+	switch {
+	case containsValue(upstreamFreeSizesMB, mb):
+		return sizeTierFree, true
+	case containsValue(upstreamPremiumSizesMB, mb):
+		return sizeTierPremium, true
+	}
+	return "", false
+}
+
+// tokenizeSizes turns Telegram's free (2 GB) and Premium (4 GB) file-size
+// limits into size tokens that keep the upstream number and unit.
+func tokenizeSizes(text string) (string, bool) {
 	matches := sizeRE.FindAllStringSubmatchIndex(text, -1)
 	var b strings.Builder
 	last := 0
 	found := false
 	for _, m := range matches {
-		number, space, unit := text[m[2]:m[3]], text[m[4]:m[5]], text[m[6]:m[7]]
+		number, unit := text[m[2]:m[3]], text[m[6]:m[7]]
 		if m[0] > 0 {
 			if r, _ := utf8.DecodeLastRuneInString(text[:m[0]]); isDigitRune(r) {
 				continue
 			}
 		}
-		mb, ok := parseSizeMB(number, unit)
+		tier, ok := upstreamSizeTier(number, unit)
 		if !ok {
 			continue
 		}
-		var next int64
-		switch {
-		case containsValue(upstreamFreeSizesMB, mb):
-			next = limits.UploadMaxFileBytes.Default
-		case containsValue(upstreamPremiumSizesMB, mb):
-			next = limits.UploadMaxFileBytes.Premium
-		default:
-			continue
-		}
 		found = true
-		num, nextUnit := premiumtext.SizeParts(next)
-		wasGB, _ := unitScale(unit)
-		newUnit := unit
-		switch {
-		case cyrillicSizeWord(unit):
-			// "гігабайти", "гигабайта": the word agrees with the number,
-			// so a new number gets the neutral abbreviation instead.
-			newUnit = "ГБ"
-			if nextUnit == "MB" {
-				newUnit = "МБ"
-			}
-		case (nextUnit == "MB") != (wasGB == 1):
-			newUnit = convertUnit(unit, nextUnit == "MB")
-		}
-		n, _ := strconv.ParseInt(num, 10, 64)
-		replacement := formatLike(n, number) + space + newUnit
-		if replacement == text[m[0]:m[1]] {
-			continue
-		}
 		b.WriteString(text[last:m[0]])
-		b.WriteString(replacement)
+		b.WriteString(makeToken(tokenSize, tier, text[m[0]:m[1]]))
 		last = m[1]
 	}
 	if last == 0 {
@@ -571,4 +491,39 @@ func rewriteSizes(text string, limits premiumtext.Limits) (string, bool) {
 	}
 	b.WriteString(text[last:])
 	return b.String(), found
+}
+
+// fillSize renders a size token: this server's limit for the tier, keeping
+// the unit spelling of the language and switching it to megabytes when the
+// new size is not whole gigabytes.
+func fillSize(tier, upstream string, limits premiumtext.Limits) (string, bool) {
+	m := sizeExactRE.FindStringSubmatch(upstream)
+	if m == nil {
+		return "", false
+	}
+	number, space, unit := m[1], m[2], m[3]
+	upstreamTier, ok := upstreamSizeTier(number, unit)
+	if !ok || upstreamTier != tier {
+		return "", false
+	}
+	next := limits.UploadMaxFileBytes.Default
+	if tier == sizeTierPremium {
+		next = limits.UploadMaxFileBytes.Premium
+	}
+	num, nextUnit := premiumtext.SizeParts(next)
+	wasGB, _ := unitScale(unit)
+	newUnit := unit
+	switch {
+	case cyrillicSizeWord(unit):
+		// "гігабайти", "гигабайта": the word agrees with the number,
+		// so a new number gets the neutral abbreviation instead.
+		newUnit = "ГБ"
+		if nextUnit == "MB" {
+			newUnit = "МБ"
+		}
+	case (nextUnit == "MB") != (wasGB == 1):
+		newUnit = convertUnit(unit, nextUnit == "MB")
+	}
+	n, _ := strconv.ParseInt(num, 10, 64)
+	return formatLike(n, number) + space + newUnit, true
 }

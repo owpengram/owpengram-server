@@ -3,10 +3,12 @@ package langpack
 import (
 	"context"
 	"errors"
+	"path/filepath"
 	"sync"
 	"testing"
 	"time"
 
+	"telesrv/internal/branding"
 	"telesrv/internal/domain"
 	"telesrv/internal/store"
 	"telesrv/internal/store/memory"
@@ -175,63 +177,83 @@ func TestServiceNormalizesWebARawLangCode(t *testing.T) {
 	}
 }
 
-func TestServiceRebrandsEveryLanguagePackProjection(t *testing.T) {
+func TestServiceServesFilledSeedWithoutRewriting(t *testing.T) {
 	ctx := context.Background()
+	raw, seedDir := t.TempDir(), filepath.Join(t.TempDir(), "langpack")
+	writeUpstream(t, raw, rawFile{"weba", "en", 7, [][2]string{
+		{"AppName", "Telegram"},
+		{"Accounts#zero", "No Telegram accounts"},
+		{"Accounts#one", "One Telegram account"},
+		{"Accounts#two", "Two Telegram accounts"},
+		{"Accounts#few", "Few Telegram accounts"},
+		{"Accounts#many", "Many Telegram accounts"},
+		{"Accounts#other", "Other Telegram accounts"},
+		{"FaqLink", "https://telegram.org/faq"},
+		{"TranslationLink", "https://translations.telegram.org/en"},
+		{"RuntimeIdentifier", "org.telegram.messenger"},
+	}})
+	processFixture(t, raw, seedDir)
 	base := memory.NewLangPackStore()
-	seed := domain.LangPack{
-		LangPack: "weba",
-		LangCode: "en",
-		Version:  7,
-		Strings: []domain.LangPackString{
-			{Key: "AppName", Value: "Telegram", Pluralized: true, ZeroValue: "No Telegram accounts", OneValue: "One Telegram account", TwoValue: "Two Telegram accounts", FewValue: "Few Telegram accounts", ManyValue: "Many Telegram accounts", OtherValue: "Other Telegram accounts"},
-			{Key: "TranslationLink", Value: "https://translations.telegram.org/en"},
-			{Key: "RuntimeIdentifier", Value: "org.telegram.messenger"},
-		},
+	renamed := branding.DefaultConfig()
+	renamed.ProductName = "Acme Chat"
+	svc := NewService(base, testOptions(WithBranding(renamed), WithPublicBaseURL("https://chat.example/root/"))...)
+	if _, err := svc.SeedDirectory(ctx, seedDir); err != nil {
+		t.Fatal(err)
 	}
-	if err := base.UpsertPack(ctx, seed); err != nil {
-		t.Fatalf("seed langpack: %v", err)
-	}
-	storeWithMetadata := &metadataLangPackStore{
-		LangPackStore: base,
-		languages: []domain.LangPackLanguage{{
-			LangPack:        "weba",
-			LangCode:        "en",
-			Name:            "Telegram English",
-			NativeName:      "Telegram English",
-			TranslationsURL: "https://translations.telegram.org/en",
-		}},
-	}
-	svc := NewService(storeWithMetadata, WithPublicBaseURL("https://chat.example/root/"))
 
 	for name, load := range map[string]func() (domain.LangPack, error){
 		"full":       func() (domain.LangPack, error) { return svc.GetLangPack(ctx, "weba", "en") },
 		"difference": func() (domain.LangPack, error) { return svc.GetDifference(ctx, "weba", "en", 1) },
 		"keys": func() (domain.LangPack, error) {
-			return svc.GetStrings(ctx, "weba", "en", []string{"AppName", "TranslationLink", "RuntimeIdentifier"})
+			return svc.GetStrings(ctx, "weba", "en", []string{"AppName", "Accounts", "FaqLink", "TranslationLink", "RuntimeIdentifier"})
 		},
 	} {
 		pack, err := load()
 		if err != nil {
 			t.Fatalf("%s projection: %v", name, err)
 		}
-		appName := findLangPackString(pack.Strings, "AppName")
-		if appName == nil || appName.Value != "OwpenGram" || appName.ZeroValue != "No OwpenGram accounts" || appName.OneValue != "One OwpenGram account" || appName.TwoValue != "Two OwpenGram accounts" || appName.FewValue != "Few OwpenGram accounts" || appName.ManyValue != "Many OwpenGram accounts" || appName.OtherValue != "Other OwpenGram accounts" {
-			t.Fatalf("%s AppName = %+v, want all value forms rebranded", name, appName)
+		if got := stringValue(pack.Strings, "AppName"); got != "Acme Chat" {
+			t.Fatalf("%s AppName = %q", name, got)
 		}
-		if got := stringValue(pack.Strings, "TranslationLink"); got != "https://chat.example/root/en" {
-			t.Fatalf("%s TranslationLink = %q", name, got)
+		accounts := findLangPackString(pack.Strings, "Accounts")
+		if accounts == nil || accounts.ZeroValue != "No Acme Chat accounts" || accounts.OneValue != "One Acme Chat account" || accounts.TwoValue != "Two Acme Chat accounts" || accounts.FewValue != "Few Acme Chat accounts" || accounts.ManyValue != "Many Acme Chat accounts" || accounts.OtherValue != "Other Acme Chat accounts" {
+			t.Fatalf("%s Accounts = %+v, want every plural form filled", name, accounts)
+		}
+		if got := stringValue(pack.Strings, "FaqLink"); got != "https://chat.example/root/faq" {
+			t.Fatalf("%s FaqLink = %q", name, got)
+		}
+		if got := stringValue(pack.Strings, "TranslationLink"); got != "https://translations.telegram.org/en" {
+			t.Fatalf("%s TranslationLink = %q, want the official translation platform kept", name, got)
 		}
 		if got := stringValue(pack.Strings, "RuntimeIdentifier"); got != "org.telegram.messenger" {
 			t.Fatalf("%s RuntimeIdentifier = %q, want protocol identifier unchanged", name, got)
 		}
 	}
 
-	languages, err := svc.ListLanguages(ctx, "weba")
+	// Serving never rewrites: text stored by any other path comes back as is.
+	if err := base.UpsertPack(ctx, domain.LangPack{LangPack: "weba", LangCode: "de", Version: 3, Strings: []domain.LangPackString{
+		{Key: "AppName", Value: "Telegram"}, {Key: "FaqLink", Value: "https://telegram.org/faq"},
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	storeWithMetadata := &metadataLangPackStore{
+		LangPackStore: base,
+		languages: []domain.LangPackLanguage{
+			{LangPack: "weba", LangCode: "en", Name: "English", NativeName: "English"},
+			{LangPack: "weba", LangCode: "de", Name: "Telegram Deutsch", NativeName: "Telegram Deutsch", TranslationsURL: "https://translations.telegram.org/de"},
+		},
+	}
+	plain := NewService(storeWithMetadata, testOptions()...)
+	de, err := plain.GetLangPack(ctx, "weba", "de")
+	if err != nil || stringValue(de.Strings, "AppName") != "Telegram" || stringValue(de.Strings, "FaqLink") != "https://telegram.org/faq" {
+		t.Fatalf("stored pack served as %+v, %v; want it verbatim", de, err)
+	}
+	languages, err := plain.ListLanguages(ctx, "weba")
 	if err != nil {
 		t.Fatalf("list languages: %v", err)
 	}
-	if len(languages) != 1 || languages[0].Name != "OwpenGram English" || languages[0].NativeName != "OwpenGram English" || languages[0].TranslationsURL != "https://chat.example/root/en" {
-		t.Fatalf("languages = %+v, want branded metadata", languages)
+	if lang := findLanguage(languages, "de"); lang == nil || lang.Name != "Telegram Deutsch" || lang.TranslationsURL != "https://translations.telegram.org/de" {
+		t.Fatalf("languages = %+v, want stored metadata verbatim", languages)
 	}
 }
 

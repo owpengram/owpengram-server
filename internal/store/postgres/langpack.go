@@ -428,6 +428,7 @@ func seedCatalogSnapshot(seed domain.LangPackSeed) domain.LangPackSeedCatalog {
 			LangPack:     entry.Pack.LangPack,
 			LangCode:     entry.Pack.LangCode,
 			Version:      entry.Pack.Version,
+			SeedVersion:  entry.SeedVersion,
 			SourceHash:   entry.SourceHash,
 			ContentHash:  entry.ContentHash,
 			StringsCount: entry.StringsCount,
@@ -489,4 +490,14 @@ func langPackStringFromKeysRow(row sqlcgen.GetLangPackStringsByKeysRow) domain.L
 		OtherValue: row.OtherValue,
 		Deleted:    row.Deleted,
 	}
+}
+
+// GetLangPackVersion returns the stored version of one pack
+// (langpack.seedVersionStore).
+func (s *LangPackStore) GetLangPackVersion(ctx context.Context, langPack, langCode string) (int, bool, error) {
+	meta, found, err := s.meta(ctx, langPack, langCode)
+	if err != nil || !found {
+		return 0, false, err
+	}
+	return meta.Version, true, nil
 }

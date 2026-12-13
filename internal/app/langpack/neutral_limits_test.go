@@ -2,7 +2,6 @@ package langpack
 
 import (
 	"context"
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -10,9 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"telesrv/internal/branding"
 	"telesrv/internal/domain"
-	"telesrv/internal/premiumtext"
 	"telesrv/internal/store/memory"
 )
 
@@ -132,8 +129,6 @@ func stringForms(item domain.LangPackString) []string {
 	return out
 }
 
-var brandWordRE = regexp.MustCompile(`(?i)telegram|телеграм|تيليجرام|تلگرام|텔레그램|טלגרם`)
-
 func TestNeutralLimitTableIsWellFormed(t *testing.T) {
 	if _, err := parseNeutralLimitRules(neutralLimitTextsJSON); err != nil {
 		t.Fatal(err)
@@ -197,7 +192,7 @@ func TestPlaceholderCheckCatchesMismatch(t *testing.T) {
 //   - a listed key no longer exists, or a phrase is never used (dead rule);
 //   - a seeded language has no ratio detector.
 func TestNeutralLimitTextsCoverEverySeededString(t *testing.T) {
-	root := filepath.Join("..", "..", "..", "data", "langpack")
+	root := upstreamRoot
 	if _, err := os.Stat(root); err != nil {
 		t.Skipf("no seeded langpacks at %s: %v", root, err)
 	}
@@ -356,14 +351,14 @@ func TestNeutralLimitTextsPerPlatformAndLanguage(t *testing.T) {
 			{Key: tc.key, Value: tc.in},
 			{Key: tc.key + "_plural", Pluralized: true, OneValue: tc.in, OtherValue: tc.in},
 		}}
-		got := neutralLimitTexts.apply(pack)
+		got := applyNeutral(pack)
 		if got.Strings[0].Value != tc.want {
 			t.Errorf("%s/%s %s\n got: %q\nwant: %q", tc.pack, tc.lang, tc.key, got.Strings[0].Value, tc.want)
 		}
 	}
 
 	// Every plural form is rewritten.
-	plural := neutralLimitTexts.apply(domain.LangPack{LangPack: "tdesktop", LangCode: "pl", Strings: []domain.LangPackString{{
+	plural := applyNeutral(domain.LangPack{LangPack: "tdesktop", LangCode: "pl", Strings: []domain.LangPackString{{
 		Key: "lng_filters_limit2", Pluralized: true,
 		OneValue:   "Możesz podwoić ten limit do **{count}** folderów, subskrybując **Telegram Premium**.",
 		FewValue:   "Możesz podwoić ten limit do **{count}** folderów, subskrybując **Telegram Premium**.",
@@ -379,70 +374,53 @@ func TestNeutralLimitTextsPerPlatformAndLanguage(t *testing.T) {
 	}
 }
 
-func TestServiceServesNeutralLimitTextsAndBumpsVersion(t *testing.T) {
+// TestSeedServesNeutralLimitTexts: the ratio-neutral copy is part of the
+// processed seed, combines with the limit tokens and the server name, and
+// is served as stored.
+func TestSeedServesNeutralLimitTexts(t *testing.T) {
 	ctx := context.Background()
-	packs := memory.NewLangPackStore()
-	for _, pack := range []domain.LangPack{
-		{LangPack: "tdesktop", LangCode: "en", Version: 100, Strings: []domain.LangPackString{
-			{Key: "lng_file_size_limit2", Value: "You can double this limit to {size} per document by subscribing to **Telegram Premium**."},
-			{Key: "lng_premium_summary_subtitle_double_limits", Value: "Doubled Limits"},
-			{Key: "lng_settings_chat_quick_action_reply", Value: "Reply with double click"},
+	raw, seedDir := t.TempDir(), filepath.Join(t.TempDir(), "langpack")
+	writeUpstream(t, raw,
+		rawFile{"tdesktop", "en", 100, [][2]string{
+			{"lng_file_size_limit2", "You can double this limit to {size} per document by subscribing to **Telegram Premium**."},
+			{"lng_premium_summary_subtitle_double_limits", "Doubled Limits"},
+			{"lng_settings_chat_quick_action_reply", "Reply with double click"},
 		}},
-		{LangPack: "tdesktop", LangCode: "uk", Version: 90, Strings: []domain.LangPackString{
-			{Key: "lng_file_size_limit2", Value: "Ви можете подвоїти цей ліміт до {size} на файл із підпискою на **Telegram Premium**."},
-			{Key: "lng_premium_summary_subtitle_double_limits", Value: "Подвоєння лімітів"},
+		rawFile{"tdesktop", "uk", 90, [][2]string{
+			{"lng_file_size_limit2", "Ви можете подвоїти цей ліміт до {size} на файл із підпискою на **Telegram Premium**."},
+			{"lng_premium_summary_subtitle_double_limits", "Подвоєння лімітів"},
 		}},
-		{LangPack: "android", LangCode: "de", Version: 200, Strings: []domain.LangPackString{
-			{Key: "PremiumPreviewLimits", Value: "Limits verdoppelt"},
-			{Key: "PremiumPreviewUploadsDescription", Value: "Verdopplung der Upload-Größe auf 4 GB pro Datei, kein Speicherplatz-Limit."},
+		rawFile{"android", "de", 200, [][2]string{
+			{"PremiumPreviewLimits", "Limits verdoppelt"},
+			{"PremiumPreviewUploadsDescription", "Verdopplung der Upload-Größe auf 4 GB pro Datei, kein Speicherplatz-Limit."},
 		}},
-	} {
-		if err := packs.UpsertPack(ctx, pack); err != nil {
-			t.Fatal(err)
-		}
-	}
-	// The previous release stored its epoch under the v1 rules.
-	old, _ := json.Marshal(premiumLimitsState{Fingerprint: "premium-limits-v1:" + premiumtext.DefaultLimits().Normalized().Fingerprint(), Epoch: 1})
-	if err := packs.PutLangPackProjectionState(ctx, premiumLimitsStateKey, string(old)); err != nil {
-		t.Fatal(err)
-	}
+	)
+	processFixture(t, raw, seedDir)
+	svc, _ := seedWith(t, memory.NewLangPackStore(), seedDir)
 
-	svc := NewService(packs, WithPremiumLimits(premiumtext.DefaultLimits()))
-	if bump, err := svc.SyncPremiumLimitsVersion(ctx); err != nil || bump != 2 {
-		t.Fatalf("sync after rule change = %d, %v; want 2", bump, err)
-	}
-	brand := func(s string) string { return branding.UserVisibleText(s, branding.PublicBaseURL()) }
-
-	// A client still on the v1 projection (version 101) gets the new copy.
-	diff, err := svc.GetDifference(ctx, "tdesktop", "en", 101)
-	if err != nil || diff.Version != 102 {
-		t.Fatalf("difference from v1 projection = %+v, %v", diff, err)
+	en, err := svc.GetLangPack(ctx, "tdesktop", "en")
+	if err != nil || en.Version != 100 {
+		t.Fatalf("en = v%d, %v", en.Version, err)
 	}
 	for key, want := range map[string]string{
-		"lng_file_size_limit2":                       brand("You can increase this limit to {size} per document by subscribing to **Telegram Premium**."),
+		"lng_file_size_limit2":                       "You can increase this limit to {size} per document by subscribing to **OwpenGram Premium**.",
 		"lng_premium_summary_subtitle_double_limits": "Increased Limits",
 		"lng_settings_chat_quick_action_reply":       "Reply with double click",
 	} {
-		if got := stringValue(diff.Strings, key); got != want {
+		if got := stringValue(en.Strings, key); got != want {
 			t.Errorf("en %s = %q, want %q", key, got, want)
 		}
 	}
-	if diff, err := svc.GetDifference(ctx, "tdesktop", "en", 102); err != nil || len(diff.Strings) != 0 {
-		t.Fatalf("difference from current = %d strings, %v", len(diff.Strings), err)
-	}
-
 	uk, err := svc.GetStrings(ctx, "tdesktop", "uk", []string{"lng_file_size_limit2", "lng_premium_summary_subtitle_double_limits"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := stringValue(uk.Strings, "lng_file_size_limit2"), brand("Ви можете збільшити цей ліміт до {size} на файл із підпискою на **Telegram Premium**."); got != want {
+	if got, want := stringValue(uk.Strings, "lng_file_size_limit2"), "Ви можете збільшити цей ліміт до {size} на файл із підпискою на **OwpenGram Premium**."; got != want {
 		t.Errorf("uk file size = %q, want %q", got, want)
 	}
 	if got := stringValue(uk.Strings, "lng_premium_summary_subtitle_double_limits"); got != "Збільшені ліміти" {
 		t.Errorf("uk title = %q", got)
 	}
-
-	// The ratio-neutral copy and the configured numbers combine.
 	de, err := svc.GetLangPack(ctx, "android", "de")
 	if err != nil {
 		t.Fatal(err)
@@ -452,23 +430,5 @@ func TestServiceServesNeutralLimitTextsAndBumpsVersion(t *testing.T) {
 	}
 	if got, want := stringValue(de.Strings, "PremiumPreviewUploadsDescription"), "Erhöhung der Upload-Größe auf 1 GB pro Datei, kein Speicherplatz-Limit."; got != want {
 		t.Errorf("de uploads = %q, want %q", got, want)
-	}
-
-	// Same rules after a restart: no further bump.
-	restarted := NewService(packs, WithPremiumLimits(premiumtext.DefaultLimits()))
-	if bump, err := restarted.SyncPremiumLimitsVersion(ctx); err != nil || bump != 2 {
-		t.Fatalf("restart sync = %d, %v; want 2", bump, err)
-	}
-
-	// The fingerprint carries the table digest, so editing the table bumps.
-	if !strings.Contains(premiumLimitRulesFingerprint(premiumtext.DefaultLimits().Normalized()), neutralLimitTexts.digest) {
-		t.Fatal("fingerprint does not cover the neutral limit table")
-	}
-
-	// Without the Premium copy projection nothing is rewritten.
-	plain := NewService(packs)
-	full, err := plain.GetLangPack(ctx, "tdesktop", "en")
-	if err != nil || full.Version != 100 || stringValue(full.Strings, "lng_premium_summary_subtitle_double_limits") != "Doubled Limits" {
-		t.Fatalf("plain service = v%d %q, %v", full.Version, stringValue(full.Strings, "lng_premium_summary_subtitle_double_limits"), err)
 	}
 }

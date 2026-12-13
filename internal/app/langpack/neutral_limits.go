@@ -1,14 +1,10 @@
 package langpack
 
 import (
-	"crypto/sha256"
 	_ "embed"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"strings"
-
-	"telesrv/internal/domain"
 )
 
 // Ratio-neutral Premium limit copy.
@@ -23,12 +19,13 @@ import (
 //
 // The rules live in neutral_limits.json, one table: per pack the keys whose
 // upstream text claims a ratio, per language the ordered exact replacements
-// applied to those keys (every plural form). Replacements never touch
-// placeholders or markup; the tests enforce that, cover every seeded
-// language, and fail on any new "double" string in a Premium limit key.
-// Changing the JSON changes its digest, which is part of the langpack
-// projection fingerprint, so the next start bumps every pack version and
-// clients refetch through langpack.getDifference.
+// applied to those keys (every plural form). They run once, at fetch time
+// (`langpackfetch process`), on Telegram's own wording before any other
+// rule. Replacements never touch placeholders or markup; the tests enforce
+// that, cover every upstream language, and fail on any new "double" string
+// in a Premium limit key. Editing the JSON means re-running the process
+// step: the processed files change, so the next start re-seeds them with a
+// higher version and clients refetch through langpack.getDifference.
 
 //go:embed neutral_limits.json
 var neutralLimitTextsJSON []byte
@@ -38,8 +35,6 @@ type neutralLimitRules struct {
 	keys map[string]map[string]bool
 	// phrases maps language code -> ordered {from, to} replacements.
 	phrases map[string][][2]string
-	// digest identifies this table in the projection fingerprint.
-	digest string
 }
 
 var neutralLimitTexts = mustParseNeutralLimitRules(neutralLimitTextsJSON)
@@ -60,11 +55,9 @@ func parseNeutralLimitRules(raw []byte) (neutralLimitRules, error) {
 	if err := json.Unmarshal(raw, &table); err != nil {
 		return neutralLimitRules{}, fmt.Errorf("parse neutral_limits.json: %w", err)
 	}
-	sum := sha256.Sum256(raw)
 	rules := neutralLimitRules{
 		keys:    make(map[string]map[string]bool, len(table.Keys)),
 		phrases: make(map[string][][2]string, len(table.Phrases)),
-		digest:  hex.EncodeToString(sum[:8]),
 	}
 	for pack, keys := range table.Keys {
 		set := make(map[string]bool, len(keys))
@@ -98,34 +91,4 @@ func (r neutralLimitRules) rewrite(lang, value string) string {
 		value = strings.ReplaceAll(value, pair[0], pair[1])
 	}
 	return value
-}
-
-// apply rewrites the ratio claims of one raw (unbranded) pack.
-func (r neutralLimitRules) apply(pack domain.LangPack) domain.LangPack {
-	keys := r.keys[pack.LangPack]
-	lang := normalizeCode(pack.LangCode)
-	if len(keys) == 0 || len(r.phrases[lang]) == 0 {
-		return pack
-	}
-	for i := range pack.Strings {
-		item := &pack.Strings[i]
-		if item.Deleted || !keys[item.Key] {
-			continue
-		}
-		for _, value := range []*string{&item.Value, &item.ZeroValue, &item.OneValue, &item.TwoValue, &item.FewValue, &item.ManyValue, &item.OtherValue} {
-			if *value != "" {
-				*value = r.rewrite(lang, *value)
-			}
-		}
-	}
-	return pack
-}
-
-// applyNeutralLimitTexts runs before branding, on Telegram's own wording,
-// whenever the Premium copy projection is on (WithPremiumLimits).
-func (s *Service) applyNeutralLimitTexts(pack domain.LangPack) domain.LangPack {
-	if s.premiumLimits == nil {
-		return pack
-	}
-	return neutralLimitTexts.apply(pack)
 }

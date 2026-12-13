@@ -248,6 +248,7 @@ func seedCatalogSnapshot(seed domain.LangPackSeed) domain.LangPackSeedCatalog {
 			LangPack:     entry.Pack.LangPack,
 			LangCode:     entry.Pack.LangCode,
 			Version:      entry.Pack.Version,
+			SeedVersion:  entry.SeedVersion,
 			SourceHash:   entry.SourceHash,
 			ContentHash:  entry.ContentHash,
 			StringsCount: entry.StringsCount,
@@ -266,4 +267,16 @@ func langPackCodeKey(langCode string) string {
 		base = base[:idx]
 	}
 	return base
+}
+
+// GetLangPackVersion returns the stored version of one pack
+// (langpack.seedVersionStore).
+func (s *LangPackStore) GetLangPackVersion(_ context.Context, langPack, langCode string) (int, bool, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	pack, ok := s.m[langPackKey(langPack, langCode)]
+	if !ok {
+		return 0, false, nil
+	}
+	return pack.Version, true, nil
 }

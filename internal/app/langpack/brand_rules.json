@@ -1,0 +1,51 @@
+{
+  "_doc": "Fetch-time brand rules (brand_rules.go). Every 'Telegram' in the upstream text becomes this server's name (⟦name⟧) unless listed here as really meaning Telegram. Key rules apply to every language of the pack; reasons are for reviewers. Edit, then run `langpackfetch process data/langpack-upstream data/langpack`.",
+  "keep_keys": {
+    "android": {
+      "CocoonFeature2Text": "Cocoon claim about Telegram's own translation costs",
+      "PsaInfo_psa": "PSA from the CEO of Telegram, the company",
+      "PsaMessageInfo_psa": "PSA from the CEO of Telegram, the company"
+    },
+    "ios": {
+      "CocoonInfo.Efficient.Text": "Cocoon claim about Telegram's own translation costs",
+      "Chat.PsaTooltip.psa": "PSA from the CEO of Telegram, the company",
+      "ChatList.PsaAlert.psa": "PSA from the CEO of Telegram, the company"
+    },
+    "macos": {
+      "AboutCocoon.Feature.Efficient.Description": "Cocoon claim about Telegram's own translation costs",
+      "psa.chat.text.psa": "PSA from the CEO of Telegram, the company",
+      "psa.text.psa": "PSA from the CEO of Telegram, the company"
+    },
+    "tdesktop": {
+      "lng_translate_cocoon_efficient_text": "Cocoon claim about Telegram's own translation costs",
+      "cloud_lng_about_psa_psa": "PSA from the CEO of Telegram, the company",
+      "cloud_lng_tooltip_psa_psa": "PSA from the CEO of Telegram, the company",
+      "lng_about_text1_api": "'Telegram API': the protocol the app is built on",
+      "lng_about_text_1": "About box: app 'based on Telegram API' (the protocol), links core.telegram.org/api"
+    },
+    "weba": {
+      "CocoonFeature2Text": "Cocoon claim about Telegram's own translation costs"
+    }
+  },
+  "keep_urls": {
+    "core.telegram.org": "Telegram API / Bot API / Mini Apps developer documentation; this server implements that protocol and has no copy of the docs",
+    "translations.telegram.org": "Telegram's translation platform: the source of these language packs and of the emoji keyword suggestions the Android client downloads",
+    "t.me/cocoon": "Cocoon (Telegram's confidential AI compute network) contact bot, an external service",
+    "t.me/tgx_": "Telegram X developer channels (android_x pack), exist only on Telegram",
+    "t.me/tdlib_bot": "TDLib developer bot (android_x pack), exists only on Telegram"
+  },
+  "phrases": [
+    ["Telegram Premium", "⟦premium⟧"],
+    ["Telegram Stars", "⟦stars⟧"],
+    ["TelegramTips", "⟦username⟧Tips"]
+  ],
+  "review": [
+    {"pattern": "(?i)unofficial telegram client", "reason": "'uses an unofficial Telegram client' warning: kept as the product (unofficial client for this server)"},
+    {"pattern": "(?i)fragment", "reason": "Fragment (third-party marketplace): 'Telegram' there is the in-app marketplace / account on this server"},
+    {"pattern": "(?i)\\bTON\\b|blockchain", "reason": "TON / blockchain: 'which Telegram uses', 'outside Telegram' read as the app"},
+    {"pattern": "(?i)telegram ads?\\b|ad platform|ads from telegram|ads\\.telegram\\.org", "reason": "Telegram Ad Platform: ads.telegram.org becomes this server's URL; ads shown here come from this server"},
+    {"pattern": "(?i)telegram x\\b", "reason": "Telegram X app name (android_x pack, no OwpenGram client uses it): product, as before"},
+    {"pattern": "(?i)telegram\\.org/blog|t\\.me/telegramtips", "reason": "Telegram blog posts / tips channel: link moves to this server's URL, as before"},
+    {"pattern": "(?i)terms of service|privacy policy|terms and conditions|telegram\\.org/(tos|privacy)", "reason": "Legal text and ToS links: read as this server's own terms, as before"}
+  ]
+}

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"telesrv/internal/domain"
@@ -212,7 +211,10 @@ func TestSeedDirectoryReconcilesManifest(t *testing.T) {
 	}
 }
 
-func TestSeedDirectoryRejectsVersionInvariantViolations(t *testing.T) {
+// TestSeedDirectoryKeepsServedVersionsMonotonic: a seed file edited in place
+// (re-processed rules) or replaced by an older upstream export is served
+// with a higher version than anything before, never rejected or rolled back.
+func TestSeedDirectoryKeepsServedVersionsMonotonic(t *testing.T) {
 	ctx := context.Background()
 	root := t.TempDir()
 	packDir := filepath.Join(root, "tdesktop")
@@ -227,20 +229,24 @@ func TestSeedDirectoryRejectsVersionInvariantViolations(t *testing.T) {
 	}
 
 	writeLangPackFixture(t, v2, `"lng_language_name" = "Français modifié";`)
-	if _, err := service.SeedDirectory(ctx, root); err == nil || !strings.Contains(err.Error(), "without version bump") {
-		t.Fatalf("same-version mutation error = %v", err)
+	if _, err := service.SeedDirectory(ctx, root); err != nil {
+		t.Fatalf("same-version edit: %v", err)
 	}
 	pack, err := service.GetLangPack(ctx, "tdesktop", "fr")
-	if err != nil || stringValue(pack.Strings, "lng_language_name") != "Français" {
-		t.Fatalf("pack changed after rejected mutation = %+v, err %v", pack, err)
+	if err != nil || pack.Version != 3 || stringValue(pack.Strings, "lng_language_name") != "Français modifié" {
+		t.Fatalf("pack after same-version edit = v%d %+v, err %v; want v3", pack.Version, pack.Strings, err)
 	}
 
 	if err := os.Remove(v2); err != nil {
 		t.Fatalf("remove v2: %v", err)
 	}
 	writeLangPackFixture(t, filepath.Join(packDir, "tdesktop_fr_v1.strings"), `"lng_language_name" = "Français";`)
-	if _, err := service.SeedDirectory(ctx, root); err == nil || !strings.Contains(err.Error(), "version rollback") {
-		t.Fatalf("version rollback error = %v", err)
+	if _, err := service.SeedDirectory(ctx, root); err != nil {
+		t.Fatalf("older export: %v", err)
+	}
+	pack, err = service.GetLangPack(ctx, "tdesktop", "fr")
+	if err != nil || pack.Version != 4 || stringValue(pack.Strings, "lng_language_name") != "Français" {
+		t.Fatalf("pack after older export = v%d %+v, err %v; want v4", pack.Version, pack.Strings, err)
 	}
 }
 

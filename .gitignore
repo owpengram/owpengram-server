@@ -28,6 +28,8 @@ __pycache__/
 /data/*
 !/data/langpack/
 !/data/langpack/**
+!/data/langpack-upstream/
+!/data/langpack-upstream/**
 logs/
 tmp/
 .gocache/

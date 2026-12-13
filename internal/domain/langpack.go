@@ -27,7 +27,10 @@ type LangPackSeed struct {
 
 // LangPackSeedEntry 记录一个语言包文件、源文件 hash 与规范化内容 hash。
 type LangPackSeedEntry struct {
-	Pack          LangPack
+	Pack LangPack
+	// SeedVersion is the version in the seed file name; Pack.Version is the
+	// version the pack is stored and served with (never lower).
+	SeedVersion   int
 	SourceHash    string
 	ContentHash   string
 	StringsCount  int
@@ -43,9 +46,12 @@ type LangPackSeedCatalog struct {
 
 // LangPackSeedCatalogEntry 只保存判断源文件是否变化所需的有界元数据。
 type LangPackSeedCatalogEntry struct {
-	LangPack     string `json:"lang_pack"`
-	LangCode     string `json:"lang_code"`
-	Version      int    `json:"version"`
+	LangPack string `json:"lang_pack"`
+	LangCode string `json:"lang_code"`
+	Version  int    `json:"version"`
+	// SeedVersion is the seed file version; 0 in entries written before the
+	// fetch-time langpack pipeline.
+	SeedVersion  int    `json:"seed_version,omitempty"`
 	SourceHash   string `json:"source_hash"`
 	ContentHash  string `json:"content_hash"`
 	StringsCount int    `json:"strings_count"`

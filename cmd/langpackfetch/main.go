@@ -2,11 +2,20 @@
 // 转成 telesrv seed 的 .strings 格式(复数用 Key#one/#other 后缀)。api 凭据用 TDesktop
 // 开源公开的 id/hash。
 //
+// The fetched files are the raw snapshot (data/langpack-upstream): Telegram's
+// text exactly as exported, never served. `process` turns it into the seed
+// the server ships (data/langpack): branding, official links and Premium
+// limit copy become tokens that each server fills with its own values at
+// startup (internal/app/langpack process.go / fill.go). Re-fetching is
+// `refresh` (fetch + process), or `all` followed by `process`.
+//
 // 用法:
 //
-//	langpackfetch languages [pack]                 列出某 pack(默认 android)的可用语言
-//	langpackfetch all <out_dir> [pack...]           拉取所有官方语言及 manifest
-//	langpackfetch <out_dir> <langCode> [pack...]   拉取语言包(默认 packs = android ios macos)
+//	langpackfetch languages [pack]                    列出某 pack(默认 android)的可用语言
+//	langpackfetch all <raw_dir> [pack...]              拉取所有官方语言及 manifest
+//	langpackfetch process <raw_dir> <seed_dir>         raw snapshot -> processed seed (offline)
+//	langpackfetch refresh <raw_dir> <seed_dir> [pack...] all + process
+//	langpackfetch <out_dir> <langCode> [pack...]      拉取语言包(默认 packs = android ios macos)
 package main
 
 import (
@@ -25,6 +34,8 @@ import (
 
 	"github.com/owpengram/owpengram-td/telegram"
 	"github.com/owpengram/owpengram-td/tg"
+
+	"telesrv/internal/app/langpack"
 )
 
 const (
@@ -67,8 +78,19 @@ type languageManifest struct {
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage:\n  langpackfetch languages [pack]\n  langpackfetch all <out_dir> [pack...]\n  langpackfetch <out_dir> <langCode> [pack...]")
+		fmt.Fprintln(os.Stderr, "usage:\n  langpackfetch languages [pack]\n  langpackfetch all <raw_dir> [pack...]\n  langpackfetch process <raw_dir> <seed_dir>\n  langpackfetch refresh <raw_dir> <seed_dir> [pack...]\n  langpackfetch <out_dir> <langCode> [pack...]")
 		os.Exit(2)
+	}
+	if os.Args[1] == "process" {
+		if len(os.Args) != 4 {
+			fmt.Fprintln(os.Stderr, "usage: langpackfetch process <raw_dir> <seed_dir>")
+			os.Exit(2)
+		}
+		if err := processSeed(os.Args[2], os.Args[3]); err != nil {
+			fmt.Fprintln(os.Stderr, "ERROR:", err)
+			os.Exit(1)
+		}
+		return
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
@@ -93,6 +115,19 @@ func main() {
 					l.LangCode, l.Name, l.Official, l.Beta, l.StringsCount, l.TranslatedCount, l.BaseLangCode)
 			}
 			return nil
+		}
+		if os.Args[1] == "refresh" {
+			if len(os.Args) < 4 {
+				return fmt.Errorf("refresh needs <raw_dir> <seed_dir>")
+			}
+			packs := os.Args[4:]
+			if len(packs) == 0 {
+				packs = officialPacks
+			}
+			if err := fetchAll(ctx, api, os.Args[2], packs); err != nil {
+				return err
+			}
+			return processSeed(os.Args[2], os.Args[3])
 		}
 		if os.Args[1] == "all" {
 			if len(os.Args) < 3 {
@@ -287,6 +322,55 @@ func writeFileAtomic(path string, data []byte) error {
 		}
 		if err := os.Rename(tmpName, path); err != nil {
 			return err
+		}
+	}
+	return nil
+}
+
+// processSeed writes the processed seed from the raw snapshot and prints
+// what the rules did, for the commit message and the review.
+func processSeed(rawDir, seedDir string) error {
+	report, err := langpack.ProcessSeedDirectory(rawDir, seedDir)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("processed %d files: %d written, %d removed\n", report.Files, len(report.Written), len(report.Removed))
+	for _, rel := range report.Removed {
+		fmt.Printf("  removed %s\n", rel)
+	}
+	packs := make([]string, 0, len(report.Tokens))
+	for pack := range report.Tokens {
+		packs = append(packs, pack)
+	}
+	sort.Strings(packs)
+	for _, pack := range packs {
+		names := make([]string, 0, len(report.Tokens[pack]))
+		for name, count := range report.Tokens[pack] {
+			names = append(names, fmt.Sprintf("%s=%d", name, count))
+		}
+		sort.Strings(names)
+		fmt.Printf("tokens %-10s %s\n", pack, strings.Join(names, " "))
+	}
+	for _, pack := range packs {
+		if len(report.Kept[pack]) == 0 {
+			continue
+		}
+		keys := make([]string, 0, len(report.Kept[pack]))
+		for key, count := range report.Kept[pack] {
+			keys = append(keys, fmt.Sprintf("%s(%d)", key, count))
+		}
+		sort.Strings(keys)
+		fmt.Printf("kept as Telegram %-10s %s\n", pack, strings.Join(keys, " "))
+	}
+	reasons := make([]string, 0, len(report.Review))
+	for reason := range report.Review {
+		reasons = append(reasons, reason)
+	}
+	sort.Strings(reasons)
+	for _, reason := range reasons {
+		fmt.Printf("review (kept as product) %d: %s\n", len(report.Review[reason]), reason)
+		for _, item := range report.Review[reason] {
+			fmt.Printf("  %s\n", item)
 		}
 	}
 	return nil

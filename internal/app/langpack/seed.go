@@ -24,6 +24,13 @@ type seedCandidate struct {
 
 // SeedDirectory 将导出的 .strings 文件清单原子对账到 LangPackStore。
 // root 可直接指向 data/langpack，也可指向包含 .strings 的具体平台目录。
+//
+// The files are the processed seed (process.go): every token is filled here,
+// once, with this server's values (fill.go), so serving never rewrites text.
+// The fill fingerprint is part of each source hash, so changing the server
+// name, URL or Premium limits re-seeds every pack once; a pack whose filled
+// text really changed gets a higher version (seedVersion) and clients
+// refetch it through langpack.getDifference.
 func (s *Service) SeedDirectory(ctx context.Context, root string) (int, error) {
 	if s == nil || s.packs == nil || root == "" {
 		return 0, nil
@@ -59,18 +66,25 @@ func (s *Service) SeedDirectory(ctx context.Context, root string) (int, error) {
 	for _, entry := range previous.Packs {
 		previousByKey[entry.LangPack+"\x00"+entry.LangCode] = entry
 	}
+	fill := s.fill.normalized()
+	fillFingerprint := fill.Fingerprint()
+	legacyEpoch := -1 // loaded on first use
 	for _, key := range keys {
 		candidate := candidates[key]
-		sourceHash, err := fileSHA256(candidate.path)
+		fileHash, err := fileSHA256(candidate.path)
 		if err != nil {
 			return 0, fmt.Errorf("hash langpack source %q: %w", candidate.path, err)
 		}
-		if old, ok := previousByKey[key]; ok &&
-			old.Version == candidate.meta.Version &&
+		sourceHash := seedSourceHash(fileHash, fillFingerprint)
+		old, hasOld := previousByKey[key]
+		if hasOld && old.SeedVersion == candidate.meta.Version &&
 			old.SourceHash == sourceHash &&
-			old.ContentHash != "" && old.StringsCount > 0 {
+			old.ContentHash != "" && old.StringsCount > 0 && old.Version > 0 {
+			pack := candidate.meta
+			pack.Version = old.Version
 			seed.Packs = append(seed.Packs, domain.LangPackSeedEntry{
-				Pack:          candidate.meta,
+				Pack:          pack,
+				SeedVersion:   candidate.meta.Version,
 				SourceHash:    sourceHash,
 				ContentHash:   old.ContentHash,
 				StringsCount:  old.StringsCount,
@@ -86,12 +100,27 @@ func (s *Service) SeedDirectory(ctx context.Context, root string) (int, error) {
 		if err != nil {
 			return 0, fmt.Errorf("prepare langpack %q: %w", candidate.path, err)
 		}
+		pack, err = fill.fillPack(pack)
+		if err != nil {
+			return 0, fmt.Errorf("fill langpack %q: %w", candidate.path, err)
+		}
 		hash, err := langPackContentHash(pack)
 		if err != nil {
 			return 0, fmt.Errorf("hash langpack %q: %w", candidate.path, err)
 		}
+		if legacyEpoch < 0 {
+			if legacyEpoch, err = s.legacyProjectionEpoch(ctx); err != nil {
+				return 0, err
+			}
+		}
+		version, err := s.seedVersion(ctx, candidate.meta, old, hasOld, hash, legacyEpoch)
+		if err != nil {
+			return 0, err
+		}
+		pack.Version = version
 		seed.Packs = append(seed.Packs, domain.LangPackSeedEntry{
 			Pack:          pack,
+			SeedVersion:   candidate.meta.Version,
 			SourceHash:    sourceHash,
 			ContentHash:   hash,
 			StringsCount:  len(pack.Strings),
@@ -105,6 +134,91 @@ func (s *Service) SeedDirectory(ctx context.Context, root string) (int, error) {
 	}
 	s.flushCaches()
 	return seeded, nil
+}
+
+// seedSourceHash ties a seed file to the values its tokens are filled with.
+func seedSourceHash(fileHash, fillFingerprint string) string {
+	sum := sha256.Sum256([]byte(fileHash + "\x00" + fillFingerprint))
+	return hex.EncodeToString(sum[:])
+}
+
+// seedVersion is the version a freshly filled pack is stored and served
+// with. The file version (Telegram's) is the floor; on top of it the
+// version only ever grows, by one, when the filled text differs from what
+// was seeded before, so clients holding the old text refetch it once:
+//
+//   - same file version and same filled text as last time: unchanged;
+//   - otherwise: above both the file version and everything served before.
+//
+// Catalog entries written before this pipeline (no seed_version) were
+// served with the old per-request projection's epoch added
+// (legacyProjectionEpoch); that epoch is part of "served before". Without a
+// catalog entry the stored version stands in for it.
+func (s *Service) seedVersion(ctx context.Context, meta domain.LangPack, old domain.LangPackSeedCatalogEntry, hasOld bool, contentHash string, legacyEpoch int) (int, error) {
+	fileVersion := meta.Version
+	served := 0
+	switch {
+	case hasOld && old.SeedVersion > 0:
+		if old.SeedVersion == fileVersion && old.ContentHash == contentHash && old.Version > 0 {
+			return old.Version, nil
+		}
+		served = old.Version
+	case hasOld:
+		served = old.Version + legacyEpoch
+	default:
+		if versions, ok := s.packs.(seedVersionStore); ok {
+			stored, found, err := versions.GetLangPackVersion(ctx, meta.LangPack, meta.LangCode)
+			if err != nil {
+				return 0, fmt.Errorf("get langpack version %s/%s: %w", meta.LangPack, meta.LangCode, err)
+			}
+			if found {
+				served = stored + legacyEpoch
+			}
+		}
+	}
+	if served <= 0 {
+		return fileVersion, nil
+	}
+	return max(fileVersion, served+1), nil
+}
+
+// seedVersionStore is the optional store side of seedVersion.
+type seedVersionStore interface {
+	GetLangPackVersion(ctx context.Context, langPack, langCode string) (int, bool, error)
+}
+
+// ProjectionStateStore is a small persistent value per key next to the
+// langpack seed state.
+type ProjectionStateStore interface {
+	GetLangPackProjectionState(ctx context.Context, key string) (string, bool, error)
+	PutLangPackProjectionState(ctx context.Context, key, value string) error
+}
+
+// legacyProjectionStateKey held {fingerprint, epoch} of the old per-request
+// Premium copy projection, whose epoch was added to every served version.
+const legacyProjectionStateKey = "premium-limits"
+
+// legacyProjectionEpoch reads that epoch (0 when there never was one), so
+// the first seed after the upgrade serves versions above it.
+func (s *Service) legacyProjectionEpoch(ctx context.Context) (int, error) {
+	stateStore, ok := s.packs.(ProjectionStateStore)
+	if !ok {
+		return 0, nil
+	}
+	raw, found, err := stateStore.GetLangPackProjectionState(ctx, legacyProjectionStateKey)
+	if err != nil {
+		return 0, fmt.Errorf("load legacy langpack projection state: %w", err)
+	}
+	if !found {
+		return 0, nil
+	}
+	var state struct {
+		Epoch int `json:"epoch"`
+	}
+	if err := json.Unmarshal([]byte(raw), &state); err != nil || state.Epoch < 0 {
+		return 0, nil
+	}
+	return state.Epoch, nil
 }
 
 func fileSHA256(path string) (string, error) {
@@ -217,7 +331,10 @@ func prepareSeedPack(pack domain.LangPack) (domain.LangPack, error) {
 	return pack, nil
 }
 
+// langPackContentHash identifies the filled strings of a pack, whatever
+// version it is stored with.
 func langPackContentHash(pack domain.LangPack) (string, error) {
+	pack.Version, pack.FromVersion = 0, 0
 	encoded, err := json.Marshal(pack)
 	if err != nil {
 		return "", err

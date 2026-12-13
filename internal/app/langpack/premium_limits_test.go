@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"telesrv/internal/domain"
 	"telesrv/internal/premiumtext"
 	"telesrv/internal/store/memory"
 )
@@ -98,7 +97,7 @@ func TestRewritePremiumLimitStrings(t *testing.T) {
 // be fully rewritten: a new upstream export that changes a number shape
 // fails here instead of shipping Telegram's numbers.
 func TestPremiumLimitRulesCoverEverySeededLanguage(t *testing.T) {
-	root := filepath.Join("..", "..", "..", "data", "langpack")
+	root := upstreamRoot
 	if _, err := os.Stat(root); err != nil {
 		t.Skipf("no seeded langpacks at %s: %v", root, err)
 	}
@@ -148,56 +147,48 @@ func TestPremiumLimitRulesCoverEverySeededLanguage(t *testing.T) {
 	t.Logf("rewritten strings per pack: %v", rewritten)
 }
 
-func seedPremiumPacks(t *testing.T, packs *memory.LangPackStore) {
-	t.Helper()
-	for _, pack := range []domain.LangPack{
-		{LangPack: "tdesktop", LangCode: "en", Version: 100, Strings: []domain.LangPackString{
-			{Key: "lng_premium_summary_about_double_limits", Value: "Up to 1000 channels, 30 folders, 10 pins, 20 public links, 4 accounts and more."},
-			{Key: "lng_premium_summary_about_more_upload", Value: "4 GB per each document, unlimited storage for your chats and media overall."},
-			{Key: "lng_settings_language", Value: "Language"},
-		}},
-		{LangPack: "tdesktop", LangCode: "uk", Version: 90, Strings: []domain.LangPackString{
-			{Key: "lng_premium_summary_about_double_limits", Value: "1000 каналів, 30 папок, 10 прикріплених чатів, 20 посилань та більше."},
-			{Key: "lng_premium_summary_about_more_upload", Value: "4 ГБ на один файл, необмежене сховище для ваших чатів і медіа."},
-		}},
-		{LangPack: "android", LangCode: "en", Version: 200, Strings: []domain.LangPackString{
-			{Key: "PremiumPreviewUploadsDescription", Value: "4 GB per each document, unlimited storage for your chats and media overall."},
-			{Key: "GalleryAccessAllowAccessTextNonPremium", Value: "Share an unlimited number of photos\nand videos of up to 2 GB each."},
-		}},
-		{LangPack: "ios", LangCode: "en", Version: 300, Strings: []domain.LangPackString{
-			{Key: "Premium.Limits.GroupsAndChannelsInfo", Value: "Join up to 1000 channels and large groups"},
-			{Key: "Conversation.UploadFileTooLarge", Value: "File could not be sent, because it is larger than 2 GB.\n\nYou can send as many files as you like, but each must be smaller than 2 GB."},
-		}},
-		{LangPack: "webk", LangCode: "en", Version: 400, Strings: []domain.LangPackString{
-			{Key: "Premium.Boarding.Double.Info", Value: "Up to %1$@ channels, %2$@ folders, %3$@ pins, %4$@ public links and more."},
-		}},
-	} {
-		if err := packs.UpsertPack(context.Background(), pack); err != nil {
-			t.Fatalf("seed %s/%s: %v", pack.LangPack, pack.LangCode, err)
-		}
-	}
-}
-
-func TestServiceServesConfiguredPremiumLimitsPerPlatform(t *testing.T) {
+// TestSeedServesConfiguredPremiumLimitsPerPlatform: limit tokens written at
+// fetch time are filled per platform with this server's limits at seed time,
+// and served as stored.
+func TestSeedServesConfiguredPremiumLimitsPerPlatform(t *testing.T) {
 	ctx := context.Background()
+	raw, seedDir := t.TempDir(), filepath.Join(t.TempDir(), "langpack")
+	writeUpstream(t, raw,
+		rawFile{"tdesktop", "en", 100, [][2]string{
+			{"lng_premium_summary_about_double_limits", "Up to 1000 channels, 30 folders, 10 pins, 20 public links, 4 accounts and more."},
+			{"lng_premium_summary_about_more_upload", "4 GB per each document, unlimited storage for your chats and media overall."},
+		}},
+		rawFile{"tdesktop", "uk", 90, [][2]string{
+			{"lng_premium_summary_about_double_limits", "1000 каналів, 30 папок, 10 прикріплених чатів, 20 посилань та більше."},
+			{"lng_premium_summary_about_more_upload", "4 ГБ на один файл, необмежене сховище для ваших чатів і медіа."},
+		}},
+		rawFile{"android", "en", 200, [][2]string{
+			{"PremiumPreviewUploadsDescription", "4 GB per each document, unlimited storage for your chats and media overall."},
+			{"GalleryAccessAllowAccessTextNonPremium", "Share an unlimited number of photos\nand videos of up to 2 GB each."},
+		}},
+		rawFile{"ios", "en", 300, [][2]string{
+			{"Premium.Limits.GroupsAndChannelsInfo", "Join up to 1000 channels and large groups"},
+			{"Conversation.UploadFileTooLarge", "File could not be sent, because it is larger than 2 GB.\n\nYou can send as many files as you like, but each must be smaller than 2 GB."},
+		}},
+		rawFile{"webk", "en", 400, [][2]string{
+			{"Premium.Boarding.Double.Info", "Up to %1$@ channels, %2$@ folders, %3$@ pins, %4$@ public links and more."},
+		}},
+	)
+	processFixture(t, raw, seedDir)
 	packs := memory.NewLangPackStore()
-	seedPremiumPacks(t, packs)
 
-	svc := NewService(packs, WithPremiumLimits(premiumtext.DefaultLimits()))
-	if bump, err := svc.SyncPremiumLimitsVersion(ctx); err != nil || bump != 1 {
-		t.Fatalf("first sync = %d, %v; want 1", bump, err)
-	}
+	svc, _ := seedWith(t, packs, seedDir)
 	for _, tc := range []struct {
 		pack, code, key, want string
 		version               int
 	}{
-		{"tdesktop", "en", "lng_premium_summary_about_more_upload", "1 GB per each document, unlimited storage for your chats and media overall.", 101},
-		{"tdesktop", "en", "lng_premium_summary_about_double_limits", "Up to 1000 channels, 30 folders, 10 pins, 20 public links, 4 accounts and more.", 101},
-		{"tdesktop", "uk", "lng_premium_summary_about_more_upload", "1 ГБ на один файл, необмежене сховище для ваших чатів і медіа.", 91},
-		{"android", "en", "PremiumPreviewUploadsDescription", "1 GB per each document, unlimited storage for your chats and media overall.", 201},
-		{"android", "en", "GalleryAccessAllowAccessTextNonPremium", "Share an unlimited number of photos\nand videos of up to 256 MB each.", 201},
-		{"ios", "en", "Conversation.UploadFileTooLarge", "File could not be sent, because it is larger than 256 MB.\n\nYou can send as many files as you like, but each must be smaller than 256 MB.", 301},
-		{"webk", "en", "Premium.Boarding.Double.Info", "Up to %1$@ channels, %2$@ folders, %3$@ pins, %4$@ public links and more.", 401},
+		{"tdesktop", "en", "lng_premium_summary_about_more_upload", "1 GB per each document, unlimited storage for your chats and media overall.", 100},
+		{"tdesktop", "en", "lng_premium_summary_about_double_limits", "Up to 1000 channels, 30 folders, 10 pins, 20 public links, 4 accounts and more.", 100},
+		{"tdesktop", "uk", "lng_premium_summary_about_more_upload", "1 ГБ на один файл, необмежене сховище для ваших чатів і медіа.", 90},
+		{"android", "en", "PremiumPreviewUploadsDescription", "1 GB per each document, unlimited storage for your chats and media overall.", 200},
+		{"android", "en", "GalleryAccessAllowAccessTextNonPremium", "Share an unlimited number of photos\nand videos of up to 256 MB each.", 200},
+		{"ios", "en", "Conversation.UploadFileTooLarge", "File could not be sent, because it is larger than 256 MB.\n\nYou can send as many files as you like, but each must be smaller than 256 MB.", 300},
+		{"webk", "en", "Premium.Boarding.Double.Info", "Up to %1$@ channels, %2$@ folders, %3$@ pins, %4$@ public links and more.", 400},
 	} {
 		full, err := svc.GetLangPack(ctx, tc.pack, tc.code)
 		if err != nil {
@@ -215,30 +206,11 @@ func TestServiceServesConfiguredPremiumLimitsPerPlatform(t *testing.T) {
 		}
 	}
 
-	// A client holding the upstream text (version 100) gets the rewrite.
-	diff, err := svc.GetDifference(ctx, "tdesktop", "en", 100)
-	if err != nil || diff.Version != 101 || stringValue(diff.Strings, "lng_premium_summary_about_more_upload") == "" {
-		t.Fatalf("difference from upstream = %+v, %v", diff, err)
-	}
-	if diff, err := svc.GetDifference(ctx, "tdesktop", "en", 101); err != nil || len(diff.Strings) != 0 {
-		t.Fatalf("difference from current = %d strings, %v", len(diff.Strings), err)
-	}
-
-	// Same limits after a restart: same versions.
-	restarted := NewService(packs, WithPremiumLimits(premiumtext.DefaultLimits()))
-	if bump, err := restarted.SyncPremiumLimitsVersion(ctx); err != nil || bump != 1 {
-		t.Fatalf("restart sync = %d, %v; want 1", bump, err)
-	}
-
-	// The operator changes the limits: numbers follow, versions move up,
-	// and clients on the previous rewrite get the new text.
-	changed := customLimits()
-	reconfigured := NewService(packs, WithPremiumLimits(changed))
-	if bump, err := reconfigured.SyncPremiumLimitsVersion(ctx); err != nil || bump != 2 {
-		t.Fatalf("reconfigured sync = %d, %v; want 2", bump, err)
-	}
-	diff, err = reconfigured.GetDifference(ctx, "tdesktop", "en", 101)
-	if err != nil || diff.Version != 102 {
+	// The operator changes the limits: numbers follow, versions move up
+	// once, and clients on the previous text get the new one.
+	reconfigured, _ := seedWith(t, packs, seedDir, WithPremiumLimits(customLimits()))
+	diff, err := reconfigured.GetDifference(ctx, "tdesktop", "en", 100)
+	if err != nil || diff.Version != 101 {
 		t.Fatalf("difference after reconfigure = %+v, %v", diff, err)
 	}
 	for key, want := range map[string]string{
@@ -263,11 +235,10 @@ func TestServiceServesConfiguredPremiumLimitsPerPlatform(t *testing.T) {
 	if got, want := stringValue(ios.Strings, "Conversation.UploadFileTooLarge"), "File could not be sent, because it is larger than 300 MB.\n\nYou can send as many files as you like, but each must be smaller than 300 MB."; got != want {
 		t.Errorf("ios upload too large = %q, want %q", got, want)
 	}
-
-	// Without the option nothing is rewritten and versions stay upstream.
-	plain := NewService(packs)
-	full, err := plain.GetLangPack(ctx, "tdesktop", "en")
-	if err != nil || full.Version != 100 || !strings.HasPrefix(stringValue(full.Strings, "lng_premium_summary_about_more_upload"), "4 GB") {
-		t.Fatalf("plain service = v%d %q, %v", full.Version, stringValue(full.Strings, "lng_premium_summary_about_more_upload"), err)
+	if webk, err := reconfigured.GetLangPack(ctx, "webk", "en"); err != nil || webk.Version != 400 {
+		t.Errorf("webk (no limit tokens) = v%d, %v; want unchanged 400", webk.Version, err)
+	}
+	if _, seeded := seedWith(t, packs, seedDir, WithPremiumLimits(customLimits())); seeded != 0 {
+		t.Errorf("restart with the same limits wrote %d strings", seeded)
 	}
 }
