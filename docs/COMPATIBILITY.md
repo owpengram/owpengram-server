@@ -13,7 +13,7 @@ Every TL method the server's protocol library knows for Layers 225–237, and wh
 | ❌ missing | no handler: the client gets `METHOD_NOT_FOUND`-style failure |
 | ⚪ not planned | missing or stubbed on purpose, see the note (docs/compat/decisions.yaml) |
 
-**Total: 916 methods** — ✅ works 688 · 🔵 static 35 · 🟡 partial 8 · 🟠 stub 0 · ❌ missing 97 · ⚪ not planned 88 · served 88%
+**Total: 916 methods** — ✅ works 688 · 🔵 static 35 · 🟡 partial 9 · 🟠 stub 0 · ❌ missing 96 · ⚪ not planned 88 · served 88%
 
 ## By namespace
 
@@ -35,7 +35,7 @@ Every TL method the server's protocol library knows for Layers 225–237, and wh
 | [help](#help) | 25 | 7 | 8 | 0 | 0 | 5 | 5 | 75% |
 | [langpack](#langpack) | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 100% |
 | [messages](#messages) | 274 | 241 | 6 | 3 | 0 | 21 | 3 | 92% |
-| [payments](#payments) | 86 | 40 | 2 | 4 | 0 | 25 | 15 | 64% |
+| [payments](#payments) | 86 | 40 | 2 | 5 | 0 | 24 | 15 | 66% |
 | [phone](#phone) | 43 | 32 | 3 | 1 | 0 | 7 | 0 | 83% |
 | [photos](#photos) | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 100% |
 | [premium](#premium) | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 100% |
@@ -156,7 +156,7 @@ Methods clients can call that the server does not fully serve, highest priority 
 | — | `payments.getStarsTransactionsByID` | ❌ missing | all |  |
 | — | `payments.getSuggestedStarRefBots` | ❌ missing | all |  |
 | — | `payments.refundStarsCharge` | ❌ missing | all |  |
-| — | `payments.validateRequestedInfo` | ❌ missing | all |  |
+| — | `payments.validateRequestedInfo` | 🟡 partial | all |  |
 | — | `payments.withdrawStarGift` | ❌ missing | 232+ |  |
 | — | `phone.deleteGroupCallMessages` | ❌ missing | all |  |
 | — | `phone.deleteGroupCallParticipantMessages` | ❌ missing | all |  |
@@ -1001,7 +1001,7 @@ Methods clients can call that the server does not fully serve, highest priority 
 | `payments.updateStarGiftOnchainPrice` | ⚪ not planned | 234+ | — | TON decision pending (on-chain gifts). |
 | `payments.updateStarGiftPrice` | ✅ works | all | `onPaymentsUpdateStarGiftPrice` |  |
 | `payments.upgradeStarGift` | ✅ works | all | `onPaymentsUpgradeStarGift` |  |
-| `payments.validateRequestedInfo` | ❌ missing | all | — |  |
+| `payments.validateRequestedInfo` | 🟡 partial | all | `onPaymentsValidateRequestedInfo` |  |
 | `payments.withdrawStarGift` | ❌ missing | 232+ | — |  |
 | `payments.withdrawStarsRevenueToWallet` | ⚪ not planned | 234+ | — | TON decision pending (Stars revenue to a TON wallet). |
 
