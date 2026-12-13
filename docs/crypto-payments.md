@@ -117,7 +117,8 @@ panel no longer accepts an xpub.
 1. Get Sepolia test ETH from any public faucet into a separate "customer"
    wallet (e.g. MetaMask on Sepolia). Test ETH has no value.
 2. In an app: *Settings → Stars → Top Up Balance → 500 Stars*. The payment
-   form opens the checkout page (`https://<public host>/pay/<token>`). Choose
+   form opens the checkout page (`<checkout origin>/pay/<token>`, see
+   *Reverse proxy* in section 4). Choose
    *ETH · Sepolia (testnet)*.
 3. Pay the exact amount to the address. You can scan the QR code, use *Open in
    wallet* (an EIP-681 link), or copy and paste.
@@ -220,7 +221,10 @@ same bytes.
   - the built-in @premiumbot as bot and provider;
   - `USD` with one price;
   - no requested info, shipping, tips or saved credentials;
-  - `url = <public base URL>/pay/<token>`.
+  - `url = <checkout origin>/pay/<token>`: `TELESRV_CRYPTOPAY_CHECKOUT_BASE_URL`,
+    by default the web client's address (`TELESRV_PUBLIC_WEB_BASE_URL`) when it
+    is set and on another host than the public base URL, else the public base
+    URL.
 - **The checkout page.** It shows the coins, the amount, the address, a QR
   code and the live status. When the invoice is credited, it posts
   `payment_form_submit` with these credentials:
@@ -233,11 +237,20 @@ same bytes.
   `updateStarsBalance`. A repeated submit changes nothing. The watcher had
   already credited the Stars and pushed `updateStarsBalance` itself, so the
   balance updates even if the app was closed.
-- **Reverse proxy.** The page is served by the public web listener
-  (`TELESRV_PUBLIC_LINK_WEB_ADDR`) under `/pay/`, like `/miniapps/`. The
-  reverse proxy in front of the public base URL must pass `/pay/` through.
+- **Reverse proxy.** The page is served under `/pay/` by both the public
+  web listener (`TELESRV_PUBLIC_LINK_WEB_ADDR`, like `/miniapps/`) and the
+  MTProto port that serves the web client (`TELESRV_LISTEN`). The reverse
+  proxy in front of the checkout origin must pass `/pay/` through.
   The page sets its own CSP: scripts only from itself, and framing only by
-  the web client's origin.
+  itself, the checkout origin and the web client's origins
+  (`TELESRV_PUBLIC_WEB_BASE_URL`, `TELESRV_WEBSOCKET_ALLOWED_ORIGINS`); no
+  `X-Frame-Options`.
+- **Why not the public base URL.** The public base URL is the server's t.me:
+  the apps turn links on its host into in-app links. Telegram Desktop closes
+  its payment window as soon as the page navigates to such a link, so a
+  checkout on that host closed about a second after "Pay" (desktop fixed in
+  the client too, but older builds remain). Point the checkout at the web
+  client's host, or set `TELESRV_CRYPTOPAY_CHECKOUT_BASE_URL`.
 
 ## Security notes
 

@@ -136,6 +136,7 @@ var knownEnvKeys = map[string]struct{}{
 	"TELESRV_CONTACT_SNAPSHOT_CACHE_MAX_VIEWERS":        {},
 	"TELESRV_CONTENT_POLICY_AUTO_REPORT":                {},
 	"TELESRV_CRYPTOPAY_CHAINS":                          {},
+	"TELESRV_CRYPTOPAY_CHECKOUT_BASE_URL":               {},
 	"TELESRV_CRYPTOPAY_CONFIRMATIONS":                   {},
 	"TELESRV_CRYPTOPAY_ENABLED":                         {},
 	"TELESRV_CRYPTOPAY_EXPLORER_URL":                    {},

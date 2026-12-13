@@ -345,6 +345,25 @@ func miniAppsRouteHandler(next, miniApps http.Handler) http.Handler {
 	})
 }
 
+// cryptoCheckoutPathPrefix is internal/app/cryptopay/checkout.PathPrefix
+// (not imported: that package pulls in the whole payment stack).
+const cryptoCheckoutPathPrefix = "/pay/"
+
+// cryptoCheckoutRouteHandler sends /pay/... to checkout and everything else to
+// next. With no checkout handler it is just next.
+func cryptoCheckoutRouteHandler(next, checkout http.Handler) http.Handler {
+	if checkout == nil {
+		return next
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, cryptoCheckoutPathPrefix) {
+			checkout.ServeHTTP(w, r)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 func websocketOriginSet(origins []string) map[string]struct{} {
 	out := make(map[string]struct{}, len(origins))
 	for _, origin := range origins {
