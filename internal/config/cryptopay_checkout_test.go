@@ -37,35 +37,32 @@ func TestCryptoPayCheckoutBaseURLDefault(t *testing.T) {
 }
 
 func TestLoadCryptoPayCheckoutBaseURL(t *testing.T) {
-	load := func(env map[string]string) Config {
-		t.Helper()
-		disableDefaultConfigFile(t)
-		t.Setenv("TELESRV_PUBLIC_BASE_URL", "https://me.example.test")
-		for k, v := range env {
-			t.Setenv(k, v)
-		}
-		cfg, err := Load()
-		if err != nil {
-			t.Fatal(err)
-		}
-		return cfg
-	}
-	if got := load(nil).CryptoPayCheckoutBaseURL; got != "https://me.example.test" {
-		t.Fatalf("default = %q", got)
-	}
-	if got := load(map[string]string{"TELESRV_PUBLIC_WEB_BASE_URL": "https://web.example.test"}).CryptoPayCheckoutBaseURL; got != "https://web.example.test" {
-		t.Fatalf("with web base = %q", got)
-	}
-	cfg := load(map[string]string{
-		"TELESRV_PUBLIC_WEB_BASE_URL":         "https://web.example.test",
-		"TELESRV_CRYPTOPAY_CHECKOUT_BASE_URL": "https://pay.example.test",
-	})
-	if cfg.CryptoPayCheckoutBaseURL != "https://pay.example.test" || len(cfg.CryptoPayProblems) != 0 {
-		t.Fatalf("explicit = %q, problems %v", cfg.CryptoPayCheckoutBaseURL, cfg.CryptoPayProblems)
-	}
-	// A bad value never stops the server: default plus a problem.
-	cfg = load(map[string]string{"TELESRV_CRYPTOPAY_CHECKOUT_BASE_URL": "not a url"})
-	if cfg.CryptoPayCheckoutBaseURL != "https://me.example.test" || len(cfg.CryptoPayProblems) != 1 {
-		t.Fatalf("invalid = %q, problems %v", cfg.CryptoPayCheckoutBaseURL, cfg.CryptoPayProblems)
+	for _, tc := range []struct {
+		name, web, checkout, want string
+		problems                  int
+	}{
+		{name: "default", want: "https://me.example.test"},
+		{name: "web base set", web: "https://web.example.test", want: "https://web.example.test"},
+		{name: "explicit", web: "https://web.example.test", checkout: "https://pay.example.test", want: "https://pay.example.test"},
+		// A bad value never stops the server: default plus a problem.
+		{name: "invalid", checkout: "not a url", want: "https://me.example.test", problems: 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			disableDefaultConfigFile(t)
+			t.Setenv("TELESRV_PUBLIC_BASE_URL", "https://me.example.test")
+			if tc.web != "" {
+				t.Setenv("TELESRV_PUBLIC_WEB_BASE_URL", tc.web)
+			}
+			if tc.checkout != "" {
+				t.Setenv("TELESRV_CRYPTOPAY_CHECKOUT_BASE_URL", tc.checkout)
+			}
+			cfg, err := Load()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if cfg.CryptoPayCheckoutBaseURL != tc.want || len(cfg.CryptoPayProblems) != tc.problems {
+				t.Fatalf("checkout base = %q, problems %v; want %q, %d problems", cfg.CryptoPayCheckoutBaseURL, cfg.CryptoPayProblems, tc.want, tc.problems)
+			}
+		})
 	}
 }
