@@ -1412,3 +1412,122 @@ export type PublicBranding = {
   name: string;
   has_icon: boolean;
 };
+
+// --- Crypto payments: admin wallet (internal/app/cryptopay) ---------------
+
+export type CryptoSettingValue = { value: string; source: "panel" | "env" | "default"; env_value: string };
+
+export type CryptoAssetView = { symbol: string; contract?: string; decimals: number };
+
+export type CryptoChainView = {
+  key: string;
+  name: string;
+  network_id: number;
+  testnet: boolean;
+  kind: string;
+  rpc_url: string;
+  confirmations: number;
+  explorer_url: string;
+  native: CryptoAssetView;
+  tokens: CryptoAssetView[];
+};
+
+export type CryptoPaySettingsView = {
+  active: boolean;
+  testnet: boolean;
+  enabled: CryptoSettingValue;
+  xpub: CryptoSettingValue;
+  chains: CryptoSettingValue;
+  rpc_url: CryptoSettingValue;
+  confirmations: CryptoSettingValue;
+  wallet_ready: boolean;
+  wallet_error?: string;
+  key_id?: string;
+  key_path?: string;
+  xpub_depth?: number;
+  account: number;
+  address0?: string;
+  chain_list: CryptoChainView[] | null;
+  known_chains: { key: string; name: string; network_id: number; testnet: boolean; default_rpc: boolean; confirmations: number }[] | null;
+  open_invoices: { chain: string; key_id: string; current_key: boolean; count: number }[] | null;
+  version: number;
+  updated_by?: string;
+  updated_at?: string;
+  apply_error?: string;
+};
+
+export type CryptoAssetBalance = { symbol: string; contract?: string; decimals: number; raw: string; amount: string };
+
+export type CryptoAddressView = {
+  index: number;
+  address: string;
+  key_id: string;
+  current_key: boolean;
+  invoices: number;
+  open_invoices: number;
+  last_invoice_at: string;
+  address_url?: string;
+  balances: CryptoAssetBalance[] | null;
+  error?: string;
+};
+
+export type CryptoChainWallet = {
+  chain: CryptoChainView;
+  addresses: CryptoAddressView[];
+  totals: CryptoAssetBalance[] | null;
+  sweepable: CryptoAssetBalance[] | null;
+  truncated?: boolean;
+  error?: string;
+};
+
+export type CryptoPendingView = {
+  invoice_id: number;
+  chain: string;
+  asset: string;
+  address: string;
+  tx_hash: string;
+  amount: string;
+  confirmations: number;
+  required: number;
+  invoice_status: string;
+  tx_url?: string;
+  first_seen_at: string;
+};
+
+export type CryptoWalletView = {
+  ready: boolean;
+  error?: string;
+  active: boolean;
+  testnet: boolean;
+  key_id?: string;
+  key_path?: string;
+  account: number;
+  xpub_depth?: number;
+  xpub_masked?: string;
+  chains: CryptoChainWallet[];
+  pending: CryptoPendingView[];
+  fetched_at: string;
+};
+
+export type CryptoSweepPlan = {
+  chain: string;
+  chain_name: string;
+  network_id: number;
+  testnet: boolean;
+  native_symbol: string;
+  native_decimals: number;
+  to: string;
+  gas_price: string;
+  gas_price_gwei: string;
+  key_id: string;
+  account: number;
+  xpub_depth: number;
+  tokens: CryptoAssetBalance[] | null;
+  transactions: import("./lib/wallet/evm").PlanTx[];
+  totals: CryptoAssetBalance[];
+  fee_total_raw: string;
+  fee_total: string;
+  addresses: number;
+  notes: string[];
+  created_at: string;
+};

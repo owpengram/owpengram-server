@@ -14,6 +14,9 @@ import type {
   StarsTopResponse,
   StarsLedgerResponse,
   CryptoInvoiceListResponse,
+  CryptoPaySettingsView,
+  CryptoSweepPlan,
+  CryptoWalletView,
   AccountRatingDetail,
   StarGiftCatalogListResponse,
   StarGiftCollectiblePreview,
@@ -229,6 +232,12 @@ export const api = {
   premiumPayment: (id: string) => request<PremiumPaymentIntent>(`/api/premium/payments/${encodeURIComponent(id)}`),
   cryptoInvoices: (params: URLSearchParams) =>
     request<CryptoInvoiceListResponse>(`/api/cryptopay/invoices?${params.toString()}`),
+  cryptoPaySettings: () => request<CryptoPaySettingsView>("/api/cryptopay/settings"),
+  cryptoWallet: (refresh = false) => request<CryptoWalletView>(`/api/cryptopay/wallet${refresh ? "?refresh=1" : ""}`),
+  // A read (the server only computes the unsigned sweep); POST because of the
+  // destination in the body.
+  cryptoSweepPlan: (chain: string, to: string) =>
+    request<CryptoSweepPlan>("/api/cryptopay/sweep-plan", { method: "POST", body: JSON.stringify({ chain, to }) }),
   starsTop: (params: URLSearchParams) => request<StarsTopResponse>(`/api/stars/top?${params.toString()}`),
   starsLedger: (userID: string, params: URLSearchParams) =>
     request<StarsLedgerResponse>(`/api/stars/ledger/${encodeURIComponent(userID)}?${params.toString()}`),

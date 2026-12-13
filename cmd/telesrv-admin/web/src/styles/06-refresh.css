@@ -2105,3 +2105,191 @@
   border: 1px solid var(--line-strong);
   border-radius: 6px;
 }
+
+/* --- Crypto payments: admin wallet (CryptoWallet.tsx) --------------------- */
+
+.wallet-modal {
+  width: min(720px, calc(100vw - 32px));
+}
+
+.wallet-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  color: var(--warn);
+  background: var(--warn-tint);
+  border: 1px solid var(--warn-border);
+  border-radius: var(--radius-sm);
+}
+
+.wallet-warning svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.mnemonic-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+  user-select: none;
+}
+
+.mnemonic-grid li {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 8px;
+  background: var(--panel-subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.mnemonic-grid li span {
+  min-width: 18px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: right;
+}
+
+.mnemonic-grid li strong {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-weight: 600;
+}
+
+.confirm-words {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.confirm-words input.invalid {
+  border-color: var(--danger);
+}
+
+.secret-input {
+  width: 100%;
+  font-family: var(--mono, ui-monospace, monospace);
+}
+
+.secret-input.secret-hidden {
+  -webkit-text-security: disc;
+}
+
+.wallet-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.wallet-summary .summary-item strong {
+  overflow-wrap: anywhere;
+}
+
+.wallet-settings td {
+  vertical-align: top;
+}
+
+.wallet-change {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.wallet-change input {
+  flex: 1;
+  min-width: 220px;
+}
+
+.wallet-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.wallet-chain {
+  margin-top: 22px;
+}
+
+.wallet-withdraw {
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.wallet-withdraw h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+
+.wallet-dest {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.wallet-dest .form-field {
+  flex: 1;
+}
+
+.wallet-plan,
+.wallet-sign {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.wallet-network {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+}
+
+.wallet-network.testnet {
+  color: var(--warn);
+  background: var(--warn-tint);
+  border-color: var(--warn-border);
+}
+
+.wallet-network.mainnet {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.wallet-notes {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+}
+
+.danger-text {
+  color: var(--danger);
+}
+
+@media (max-width: 720px) {
+  .mnemonic-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .confirm-words {
+    grid-template-columns: 1fr;
+  }
+
+  .wallet-dest {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

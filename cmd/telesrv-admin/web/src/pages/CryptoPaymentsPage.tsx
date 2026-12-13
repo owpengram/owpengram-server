@@ -7,6 +7,7 @@ import { Check, Star } from "../components/icons";
 import { Alert, Badge, Metric, PageFrame } from "../components/ui";
 import { displayUsername, formatDate, formatQuantity, formatRelative, toNumeric } from "../lib/format";
 import { useDebounced } from "../lib/useDebounced";
+import { CryptoSettingsTab, CryptoWalletTab } from "./CryptoWallet";
 import { permissionPremiumManage, useCan } from "../permissions";
 import type { Navigate } from "../routing";
 import type { CryptoInvoiceRow, CryptoPayTotals } from "../types";
@@ -48,8 +49,35 @@ function shortHash(value: string): string {
 
 // Crypto payments: invoices of the watch-only receiver (Stars bought with
 // crypto in @premiumbot), with manual credit/resolve for the ones the watcher
-// could not settle on its own.
+// could not settle on its own; and, for premium managers, the admin wallet
+// (balances and browser-signed withdrawals) and the receiver's runtime
+// settings (CryptoWallet.tsx).
 export function CryptoPaymentsPage({ navigate }: { navigate: Navigate }) {
+  const canManage = useCan(permissionPremiumManage);
+  const [tab, setTab] = useState<"invoices" | "wallet" | "settings">("invoices");
+  const current = canManage ? tab : "invoices";
+  const tabs: { key: typeof tab; label: string }[] = [
+    { key: "invoices", label: "Invoices" },
+    { key: "wallet", label: "Wallet" },
+    { key: "settings", label: "Settings" }
+  ];
+  return (
+    <PageFrame title="Crypto payments">
+      {canManage && (
+        <div className="tab-bar" role="tablist" aria-label="Crypto payment sections">
+          {tabs.map((t) => (
+            <button key={t.key} className={`tab-btn ${current === t.key ? "active" : ""}`} type="button" role="tab" aria-selected={current === t.key} onClick={() => setTab(t.key)}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
+      {current === "invoices" ? <CryptoInvoicesTab navigate={navigate} /> : current === "wallet" ? <CryptoWalletTab /> : <CryptoSettingsTab />}
+    </PageFrame>
+  );
+}
+
+function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
   const [search, setSearch] = useState("");
   const query = useDebounced(search.trim());
   const [status, setStatus] = useState("");
@@ -244,14 +272,7 @@ export function CryptoPaymentsPage({ navigate }: { navigate: Navigate }) {
   }
 
   return (
-    <PageFrame
-      title="Crypto payments"
-      actions={
-        <button className="icon-btn" type="button" aria-label="Refresh" title="Refresh" onClick={() => void load(false)} disabled={busy}>
-          <ArrowsRotateRight className={busy ? "spin" : undefined} />
-        </button>
-      }
-    >
+    <>
       {error && <Alert>{error}</Alert>}
       <div className="metric-row">
         <Metric label="Invoices" value={formatQuantity(totals?.Invoices ?? "0")} loading={!loaded} />
@@ -282,13 +303,16 @@ export function CryptoPaymentsPage({ navigate }: { navigate: Navigate }) {
             </option>
           ))}
         </select>
+        <button className="icon-btn" type="button" aria-label="Refresh" title="Refresh" onClick={() => void load(false)} disabled={busy}>
+          <ArrowsRotateRight className={busy ? "spin" : undefined} />
+        </button>
       </div>
       <DataTable
         columns={columns}
         rows={rows}
         rowKey={(row) => row.ID}
         loading={busy && !loaded}
-        empty={query || status ? "No invoices match." : "No crypto invoices yet. Enable TELESRV_CRYPTOPAY_ENABLED to start."}
+        empty={query || status ? "No invoices match." : "No crypto invoices yet. Enable crypto payments in the Settings tab (or TELESRV_CRYPTOPAY_ENABLED) to start."}
       />
       <div className="table-footer">
         <span>{rows.length > 0 ? `${rows.length} shown` : ""}</span>
@@ -298,6 +322,6 @@ export function CryptoPaymentsPage({ navigate }: { navigate: Navigate }) {
           </button>
         )}
       </div>
-    </PageFrame>
+    </>
   );
 }
