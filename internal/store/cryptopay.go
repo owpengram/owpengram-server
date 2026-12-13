@@ -55,4 +55,21 @@ type CryptoPayStore interface {
 	// AnonymizeUser detaches a deleted account from its invoices: they are
 	// kept for accounting with UserID=0, and the open ones are expired.
 	AnonymizeUser(ctx context.Context, userID int64, now time.Time) error
+
+	// GetSettingsOverride returns the admin panel's settings override (the
+	// zero value, Version 0, when none was ever saved).
+	GetSettingsOverride(ctx context.Context) (domain.CryptoPaySettingsOverride, error)
+	// SaveSettingsOverride replaces the override when its stored version is
+	// still expectedVersion (else domain.ErrCryptoPaySettingsConflict) and
+	// returns it with the new version.
+	SaveSettingsOverride(ctx context.Context, o domain.CryptoPaySettingsOverride, expectedVersion int64) (domain.CryptoPaySettingsOverride, error)
+	// ListDepositAddresses returns every address that ever had an invoice,
+	// grouped per chain/key/index, lowest index first (at most limit).
+	ListDepositAddresses(ctx context.Context, limit int) ([]domain.CryptoDepositAddress, error)
+	// ListPendingPayments returns transfers seen but not confirmed yet,
+	// newest first (at most limit).
+	ListPendingPayments(ctx context.Context, limit int) ([]domain.CryptoPendingPayment, error)
+	// CountOpenInvoicesByKey counts invoices still payable at now or with a
+	// payment in flight, per chain and key.
+	CountOpenInvoicesByKey(ctx context.Context, now time.Time) ([]domain.CryptoOpenInvoices, error)
 }

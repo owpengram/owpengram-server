@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"sync"
 	"time"
 
 	"go.uber.org/zap"
@@ -13,27 +14,50 @@ import (
 )
 
 // Run is the shared watcher: one pass per chain every poll interval, with
-// exponential backoff per chain on errors. It returns when ctx ends.
+// exponential backoff per chain on errors. It returns when ctx ends. While
+// the feature is disabled it idles; Reconfigure (admin panel settings)
+// restarts the loop with the new configuration in place.
 func (s *Service) Run(ctx context.Context) {
-	if !s.Enabled() {
+	if s == nil {
 		return
 	}
 	s.running.Store(true)
 	defer s.running.Store(false)
 	go s.dispatchLoop(ctx)
-	for _, key := range s.order {
-		c := s.chains[key].cfg
-		s.log.Info("cryptopay: watching chain", zap.String("chain", c.Key), zap.String("name", c.Name),
-			zap.Bool("testnet", c.Testnet), zap.Int("confirmations", c.Confirmations), zap.Int("coins", len(c.Assets())),
-			zap.String("key_path", s.settings.KeyPath))
+	for {
+		st := s.state()
+		if !st.settings.Enabled {
+			select {
+			case <-ctx.Done():
+				return
+			case <-s.reload:
+				continue
+			}
+		}
+		for _, key := range st.order {
+			c := st.chains[key].cfg
+			s.log.Info("cryptopay: watching chain", zap.String("chain", c.Key), zap.String("name", c.Name),
+				zap.Bool("testnet", c.Testnet), zap.Int("confirmations", c.Confirmations), zap.Int("coins", len(c.Assets())),
+				zap.String("key_path", st.settings.KeyPath), zap.String("key_id", st.settings.KeyID))
+		}
+		if !s.watch(ctx, st) {
+			return
+		}
+		s.log.Info("cryptopay: settings changed, watcher restarting")
 	}
-	ticker := time.NewTicker(s.settings.PollInterval)
+}
+
+// watch runs st until ctx ends (false) or the configuration changes (true).
+func (s *Service) watch(ctx context.Context, st *runtimeState) bool {
+	ticker := time.NewTicker(st.settings.PollInterval)
 	defer ticker.Stop()
 	for {
-		s.tick(ctx)
+		s.tick(ctx, st)
 		select {
 		case <-ctx.Done():
-			return
+			return false
+		case <-s.reload:
+			return true
 		case <-ticker.C:
 		}
 	}
@@ -52,21 +76,21 @@ func (s *Service) dispatchLoop(ctx context.Context) {
 	}
 }
 
-func (s *Service) tick(ctx context.Context) {
+func (s *Service) tick(ctx context.Context, st *runtimeState) {
 	now := s.now()
-	for _, key := range s.order {
-		ch := s.chains[key]
+	for _, key := range st.order {
+		ch := st.chains[key]
 		ch.mu.Lock()
 		wait := now.Before(ch.nextAttempt)
 		ch.mu.Unlock()
 		if wait {
 			continue
 		}
-		err := s.syncChain(ctx, ch)
+		err := s.syncChain(ctx, st, ch)
 		ch.mu.Lock()
 		if err != nil && ctx.Err() == nil {
 			if ch.backoff == 0 {
-				ch.backoff = s.settings.PollInterval
+				ch.backoff = st.settings.PollInterval
 			} else {
 				ch.backoff *= 2
 			}
@@ -88,25 +112,39 @@ func (s *Service) SyncOnce(ctx context.Context) error {
 	if !s.Enabled() {
 		return ErrDisabled
 	}
+	st := s.state()
 	var errs []error
-	for _, key := range s.order {
-		if err := s.syncChain(ctx, s.chains[key]); err != nil {
+	for _, key := range st.order {
+		if err := s.syncChain(ctx, st, st.chains[key]); err != nil {
 			errs = append(errs, err)
 		}
 	}
 	return errors.Join(errs...)
 }
 
+// chainLock is the per-chain-key lock every watcher pass holds.
+func (s *Service) chainLock(key string) *sync.Mutex {
+	s.syncMu.Lock()
+	defer s.syncMu.Unlock()
+	l := s.syncLocks[key]
+	if l == nil {
+		l = &sync.Mutex{}
+		s.syncLocks[key] = l
+	}
+	return l
+}
+
 // syncChain is one watcher pass over one chain: expire, scan, re-check,
 // reconcile, credit. Every step is persisted before the cursor moves, so a
 // crash at any point only repeats work (payments are deduplicated, credits
 // are idempotent).
-func (s *Service) syncChain(ctx context.Context, ch *chainRuntime) error {
-	ch.mu.Lock()
-	defer ch.mu.Unlock()
+func (s *Service) syncChain(ctx context.Context, st *runtimeState, ch *chainRuntime) error {
+	lock := s.chainLock(ch.cfg.Key)
+	lock.Lock()
+	defer lock.Unlock()
 	now := s.now()
 	key := ch.cfg.Key
-	invoices, err := s.store.ListWatchedInvoices(ctx, key, now.Add(-s.settings.LateWindow), maxWatchedPerChain)
+	invoices, err := s.store.ListWatchedInvoices(ctx, key, now.Add(-st.settings.LateWindow), maxWatchedPerChain)
 	if err != nil {
 		return err
 	}
@@ -130,7 +168,7 @@ func (s *Service) syncChain(ctx context.Context, ch *chainRuntime) error {
 		if err := s.store.SetCursor(ctx, key, res.Cursor); err != nil {
 			return err
 		}
-		ch.lastSync = s.now()
+		ch.setLastSync(s.now())
 		return nil
 	}
 
@@ -257,9 +295,15 @@ func (s *Service) syncChain(ctx context.Context, ch *chainRuntime) error {
 		}
 		events = append(events, ev...)
 	}
-	ch.lastSync = s.now()
+	ch.setLastSync(s.now())
 	s.emit(ctx, events)
 	return nil
+}
+
+func (ch *chainRuntime) setLastSync(t time.Time) {
+	ch.mu.Lock()
+	ch.lastSync = t
+	ch.mu.Unlock()
 }
 
 func confirmationsAt(head, height int64) int64 {

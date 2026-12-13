@@ -124,9 +124,16 @@ type Settings struct {
 	// KeyRoot is the node addresses are derived under (the external chain
 	// m/44'/60'/0'/0); KeyID names it for the derivation index; KeyPath
 	// describes it for logs.
-	KeyRoot      *hdkey.ExtendedPublicKey
-	KeyID        string
-	KeyPath      string
+	KeyRoot *hdkey.ExtendedPublicKey
+	KeyID   string
+	KeyPath string
+	// XPub is the configured extended public key as given (public, but
+	// private: it reveals every deposit address); XPubDepth is its BIP32
+	// depth (3 account key, 4 external chain) and Account its BIP44 account
+	// number (-1 when the key does not say: a depth-4 key).
+	XPub         string
+	XPubDepth    int
+	Account      int
 	Packages     []Package
 	Coins        []Coin
 	InvoiceTTL   time.Duration
@@ -201,6 +208,10 @@ func ParseSettings(raw RawSettings) (Settings, error) {
 		return Settings{}, fmt.Errorf("TELESRV_CRYPTOPAY_XPUB: %w", err)
 	}
 	out.KeyRoot, out.KeyID, out.KeyPath = root, "evm:"+root.ID(), path
+	out.XPub, out.XPubDepth, out.Account = xpub, int(key.Depth), -1
+	if key.Depth == 3 {
+		out.Account = int(key.ChildNumber - hdkey.HardenedOffset)
+	}
 
 	if out.InvoiceTTL < 5*time.Minute || out.InvoiceTTL > 24*time.Hour {
 		return Settings{}, errors.New("TELESRV_CRYPTOPAY_INVOICE_TTL must be between 5m and 24h")

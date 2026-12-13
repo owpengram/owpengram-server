@@ -3,7 +3,6 @@ package evm
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"math/big"
 	"sort"
@@ -29,7 +28,7 @@ const (
 
 // ErrChainMismatch: the RPC endpoint serves a different chain than the
 // configured one (e.g. a mainnet URL configured for Sepolia).
-var ErrChainMismatch = errors.New("rpc endpoint serves a different chain id")
+var ErrChainMismatch = cryptopay.ErrChainMismatch
 
 // Driver watches one EVM chain.
 type Driver struct {

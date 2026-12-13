@@ -18,6 +18,7 @@ import (
 	"github.com/decred/dcrd/dcrec/secp256k1/v4/ecdsa"
 	"golang.org/x/text/unicode/norm"
 
+	"telesrv/internal/app/cryptopay/evm"
 	"telesrv/internal/app/cryptopay/hdkey"
 )
 
@@ -121,80 +122,15 @@ func accountKey(seed []byte, account uint32) (*xprv, error) {
 }
 
 // ---------------------------------------------------------------------------
-// Transactions (legacy, EIP-155)
+// Signing (legacy EIP-155 transactions, built by evm.BuildTransfers)
 // ---------------------------------------------------------------------------
 
-type legacyTx struct {
-	Nonce    uint64
-	GasPrice *big.Int
-	Gas      uint64
-	To       []byte // 20 bytes
-	Value    *big.Int
-	Data     []byte
-}
-
-func (t legacyTx) fields() []any {
-	return []any{t.Nonce, t.GasPrice, t.Gas, t.To, t.Value, t.Data}
-}
-
-// signingHash is keccak256(rlp([nonce, gasPrice, gas, to, value, data, chainId, 0, 0])).
-func (t legacyTx) signingHash(chainID uint64) []byte {
-	return hdkey.Keccak256(rlpEncode(append(t.fields(), chainID, uint64(0), uint64(0))))
-}
-
-// sign returns the raw signed transaction and its hash.
-func (t legacyTx) sign(key *secp256k1.PrivateKey, chainID uint64) (raw []byte, hash []byte) {
-	sig := ecdsa.SignCompact(key, t.signingHash(chainID), false) // [27+recid] || R || S
-	recID := uint64(sig[0] - 27)
-	v := new(big.Int).SetUint64(chainID)
-	v.Mul(v, big.NewInt(2)).Add(v, new(big.Int).SetUint64(35+recID))
+// signTx signs tx for chainID with key (RFC 6979 deterministic, low-S) and
+// returns the raw signed transaction and its hash.
+func signTx(tx evm.LegacyTx, key *secp256k1.PrivateKey, chainID uint64) (raw []byte, hash []byte) {
+	sig := ecdsa.SignCompact(key, tx.SigningHash(chainID), false) // [27+recid] || R || S
 	r := new(big.Int).SetBytes(sig[1:33])
 	s := new(big.Int).SetBytes(sig[33:65])
-	raw = rlpEncode(append(t.fields(), v, r, s))
+	raw = tx.EncodeSigned(chainID, sig[0]-27, r, s)
 	return raw, hdkey.Keccak256(raw)
-}
-
-// erc20TransferData is transfer(address,uint256) calldata.
-func erc20TransferData(to []byte, amount *big.Int) []byte {
-	out := []byte{0xa9, 0x05, 0x9c, 0xbb}
-	out = append(out, make([]byte, 12)...)
-	out = append(out, to...)
-	return append(out, amount.FillBytes(make([]byte, 32))...)
-}
-
-// ---------------------------------------------------------------------------
-// RLP
-// ---------------------------------------------------------------------------
-
-func rlpEncode(v any) []byte {
-	switch x := v.(type) {
-	case []byte:
-		if len(x) == 1 && x[0] < 0x80 {
-			return []byte{x[0]}
-		}
-		return append(rlpLength(len(x), 0x80), x...)
-	case uint64:
-		return rlpEncode(new(big.Int).SetUint64(x))
-	case *big.Int:
-		if x == nil || x.Sign() == 0 {
-			return []byte{0x80}
-		}
-		return rlpEncode(x.Bytes())
-	case []any:
-		var body []byte
-		for _, item := range x {
-			body = append(body, rlpEncode(item)...)
-		}
-		return append(rlpLength(len(body), 0xc0), body...)
-	default:
-		panic(fmt.Sprintf("rlp: unsupported %T", v))
-	}
-}
-
-func rlpLength(n int, offset byte) []byte {
-	if n < 56 {
-		return []byte{offset + byte(n)}
-	}
-	b := new(big.Int).SetInt64(int64(n)).Bytes()
-	return append([]byte{offset + 55 + byte(len(b))}, b...)
 }

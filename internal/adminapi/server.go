@@ -16,6 +16,8 @@ import (
 	"go.uber.org/zap"
 
 	"telesrv/internal/admin"
+	"telesrv/internal/app/cryptopay"
+	"telesrv/internal/app/cryptopay/wallet"
 	"telesrv/internal/app/giftpack"
 	"telesrv/internal/domain"
 )
@@ -48,6 +50,12 @@ type Service interface {
 	GrantStarsAll(ctx context.Context, req admin.GrantStarsAllRequest) (admin.CommandResult, error)
 	CreditCryptoInvoice(ctx context.Context, req admin.CryptoPayInvoiceRequest) (admin.CommandResult, error)
 	ResolveCryptoInvoice(ctx context.Context, req admin.CryptoPayInvoiceRequest) (admin.CommandResult, error)
+	// Admin wallet (see internal/admin/cryptopay_wallet.go).
+	CryptoPaySettings(ctx context.Context) (cryptopay.SettingsView, error)
+	SetCryptoPaySettings(ctx context.Context, req admin.CryptoPaySettingsRequest) (admin.CommandResult, error)
+	CryptoWallet(ctx context.Context, refresh bool) (wallet.View, error)
+	CryptoSweepPlan(ctx context.Context, chain, to string) (wallet.PlanView, error)
+	WithdrawCrypto(ctx context.Context, req admin.CryptoWithdrawRequest) (admin.CommandResult, error)
 	DeleteAccount(ctx context.Context, req admin.DeleteAccountRequest) (admin.CommandResult, error)
 	AutoSubscribeBackfill(ctx context.Context, req admin.AutoSubscribeBackfillRequest) (admin.CommandResult, error)
 	UpsertPremiumPlan(ctx context.Context, req admin.UpsertPremiumPlanRequest) (admin.CommandResult, error)
@@ -230,6 +238,11 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("POST /v1/premium/refund", s.authorized(PermissionPremiumManage, s.handleRefundPremium))
 	mux.HandleFunc("POST /v1/cryptopay/credit", s.authorized(PermissionPremiumManage, s.handleCreditCryptoInvoice))
 	mux.HandleFunc("POST /v1/cryptopay/resolve", s.authorized(PermissionPremiumManage, s.handleResolveCryptoInvoice))
+	mux.HandleFunc("GET /v1/cryptopay/settings", s.authorized(PermissionPremiumManage, s.handleCryptoPaySettings))
+	mux.HandleFunc("POST /v1/cryptopay/settings/set", s.authorized(PermissionPremiumManage, s.handleSetCryptoPaySettings))
+	mux.HandleFunc("GET /v1/cryptopay/wallet", s.authorized(PermissionPremiumManage, s.handleCryptoWallet))
+	mux.HandleFunc("POST /v1/cryptopay/sweep/plan", s.authorized(PermissionPremiumManage, s.handleCryptoSweepPlan))
+	mux.HandleFunc("POST /v1/cryptopay/withdraw", s.authorized(PermissionPremiumManage, s.handleWithdrawCrypto))
 	mux.HandleFunc("POST /v1/accounts/set-verified", s.authenticated(s.handleSetVerified))
 	mux.HandleFunc("POST /v1/accounts/set-flags", s.authenticated(s.handleSetUserFlags))
 	mux.HandleFunc("POST /v1/accounts/set-support", s.authenticated(s.handleSetSupport))
@@ -432,6 +445,62 @@ func (s *Server) handleResolveCryptoInvoice(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	result, err := s.svc.ResolveCryptoInvoice(r.Context(), req)
+	writeCommandResult(w, result, err)
+}
+
+func (s *Server) handleCryptoPaySettings(w http.ResponseWriter, r *http.Request) {
+	view, err := s.svc.CryptoPaySettings(r.Context())
+	if err != nil {
+		writeError(w, http.StatusServiceUnavailable, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, view)
+}
+
+func (s *Server) handleSetCryptoPaySettings(w http.ResponseWriter, r *http.Request) {
+	var req admin.CryptoPaySettingsRequest
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	result, err := s.svc.SetCryptoPaySettings(r.Context(), req)
+	writeCommandResult(w, result, err)
+}
+
+func (s *Server) handleCryptoWallet(w http.ResponseWriter, r *http.Request) {
+	view, err := s.svc.CryptoWallet(r.Context(), r.URL.Query().Get("refresh") == "1")
+	if err != nil {
+		writeError(w, http.StatusServiceUnavailable, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, view)
+}
+
+type cryptoSweepPlanRequest struct {
+	Chain string `json:"chain"`
+	To    string `json:"to"`
+}
+
+// handleCryptoSweepPlan is a read (nothing changes); POST only because it
+// carries the destination.
+func (s *Server) handleCryptoSweepPlan(w http.ResponseWriter, r *http.Request) {
+	var req cryptoSweepPlanRequest
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	plan, err := s.svc.CryptoSweepPlan(r.Context(), req.Chain, req.To)
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, plan)
+}
+
+func (s *Server) handleWithdrawCrypto(w http.ResponseWriter, r *http.Request) {
+	var req admin.CryptoWithdrawRequest
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	result, err := s.svc.WithdrawCrypto(r.Context(), req)
 	writeCommandResult(w, result, err)
 }
 

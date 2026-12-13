@@ -237,6 +237,21 @@ func (c *Client) CallContract(ctx context.Context, to, data string) (string, err
 	return s, err
 }
 
+var _ SweepRPC = (*Client)(nil)
+
+// TokenBalance returns an ERC-20 balanceOf(addr) at "latest".
+func (c *Client) TokenBalance(ctx context.Context, contract, addr string) (*big.Int, error) {
+	a := strings.ToLower(strings.TrimPrefix(strings.TrimPrefix(strings.TrimSpace(addr), "0x"), "0X"))
+	if len(a) != 40 {
+		return nil, fmt.Errorf("balanceOf: bad address")
+	}
+	res, err := c.CallContract(ctx, contract, "0x70a08231"+strings.Repeat("0", 24)+a)
+	if err != nil {
+		return nil, err
+	}
+	return ParseBig(res)
+}
+
 // EstimateGas runs eth_estimateGas.
 func (c *Client) EstimateGas(ctx context.Context, from, to, data string) (uint64, error) {
 	var s string

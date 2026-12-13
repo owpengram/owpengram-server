@@ -51,6 +51,9 @@ var (
 	ErrUnknownCoin         = errors.New("unknown coin")
 	ErrTooManyOpenInvoices = errors.New("too many open crypto invoices")
 	ErrChainUnavailable    = errors.New("chain is not reachable right now")
+	// ErrChainMismatch: the RPC endpoint serves a different chain than the
+	// configured one (e.g. a mainnet URL configured for Sepolia).
+	ErrChainMismatch = errors.New("rpc endpoint serves a different chain id")
 )
 
 // Notifier is told about invoice changes the user should see (the
@@ -88,25 +91,56 @@ func WithClock(now func() time.Time) Option {
 func WithRates(r RateProvider) Option {
 	return func(s *Service) {
 		if r != nil {
-			s.rates = r
+			s.customRates = r
 		}
 	}
 }
 
+// WithDriverFactory sets how Reconfigure builds the chain drivers of new
+// settings (cmd/telesrv passes the EVM driver constructor).
+func WithDriverFactory(f func(Settings) ([]Driver, error)) Option {
+	return func(s *Service) { s.driverFactory = f }
+}
+
 // Service is the receiver.
 type Service struct {
-	settings Settings
-	store    store.CryptoPayStore
-	rates    RateProvider
-	chains   map[string]*chainRuntime
-	order    []string
-	log      *zap.Logger
-	now      func() time.Time
+	store         store.CryptoPayStore
+	log           *zap.Logger
+	now           func() time.Time
+	customRates   RateProvider
+	driverFactory func(Settings) ([]Driver, error)
+
+	// cur is the active configuration: settings, drivers and rates. It is
+	// replaced as a whole by Reconfigure (admin panel settings); every
+	// operation works on one snapshot of it.
+	cur    atomic.Pointer[runtimeState]
+	reload chan struct{}
+
+	// syncMu serialises watcher passes per chain key across
+	// reconfigurations (an old snapshot's pass and the new one's never
+	// overlap on the same cursor).
+	syncMu    sync.Mutex
+	syncLocks map[string]*sync.Mutex
+
+	// cfgMu serialises settings changes (runtime_settings.go).
+	cfgMu    sync.Mutex
+	env      RawSettings
+	envSet   bool
+	override domain.CryptoPaySettingsOverride
+	applyErr string
 
 	notifyMu sync.RWMutex
 	notifier Notifier
 	events   chan event
 	running  atomic.Bool
+}
+
+// runtimeState is one immutable configuration of the receiver.
+type runtimeState struct {
+	settings Settings
+	chains   map[string]*chainRuntime
+	order    []string
+	rates    RateProvider
 }
 
 type chainRuntime struct {
@@ -126,21 +160,33 @@ type event struct {
 // NewService wires the receiver. Every configured chain needs a driver.
 func NewService(settings Settings, st store.CryptoPayStore, drivers []Driver, opts ...Option) (*Service, error) {
 	s := &Service{
-		settings: settings,
-		store:    st,
-		rates:    FixedRatesFromCoins(settings.Coins),
-		chains:   map[string]*chainRuntime{},
-		events:   make(chan event, 256),
-		log:      zap.NewNop(),
-		now:      time.Now,
+		store:     st,
+		events:    make(chan event, 256),
+		reload:    make(chan struct{}, 1),
+		syncLocks: map[string]*sync.Mutex{},
+		log:       zap.NewNop(),
+		now:       time.Now,
 	}
 	for _, o := range opts {
 		o(s)
 	}
-	if !settings.Enabled {
-		return s, nil
+	state, err := s.newState(settings, drivers)
+	if err != nil {
+		return nil, err
 	}
-	if st == nil {
+	s.cur.Store(state)
+	return s, nil
+}
+
+func (s *Service) newState(settings Settings, drivers []Driver) (*runtimeState, error) {
+	st := &runtimeState{settings: settings, chains: map[string]*chainRuntime{}, rates: s.customRates}
+	if st.rates == nil {
+		st.rates = FixedRatesFromCoins(settings.Coins)
+	}
+	if !settings.Enabled {
+		return st, nil
+	}
+	if s.store == nil {
 		return nil, errors.New("cryptopay: store is required")
 	}
 	byKey := map[string]Driver{}
@@ -152,24 +198,79 @@ func NewService(settings Settings, st store.CryptoPayStore, drivers []Driver, op
 		if d == nil {
 			return nil, fmt.Errorf("cryptopay: no driver for chain %s", c.Key)
 		}
-		s.chains[c.Key] = &chainRuntime{cfg: c, driver: d}
-		s.order = append(s.order, c.Key)
+		st.chains[c.Key] = &chainRuntime{cfg: c, driver: d}
+		st.order = append(st.order, c.Key)
 	}
-	return s, nil
+	return st, nil
+}
+
+// state is the active configuration snapshot.
+func (s *Service) state() *runtimeState { return s.cur.Load() }
+
+// Reconfigure switches the receiver to settings without a restart: it
+// builds the new drivers, swaps the configuration in one step and makes
+// the watcher restart its loop with it (a pass already running finishes on
+// the old snapshot first). Invoices keep their own address, key id,
+// confirmations and explorer links, so open invoices of an older
+// configuration are still watched as long as their chain stays configured.
+func (s *Service) Reconfigure(settings Settings) error {
+	if s == nil {
+		return errors.New("cryptopay: no service")
+	}
+	var drivers []Driver
+	if settings.Enabled {
+		if s.driverFactory == nil {
+			return errors.New("cryptopay: no driver factory, settings cannot change at runtime")
+		}
+		var err error
+		if drivers, err = s.driverFactory(settings); err != nil {
+			return err
+		}
+	}
+	st, err := s.newState(settings, drivers)
+	if err != nil {
+		return err
+	}
+	s.cur.Store(st)
+	select {
+	case s.reload <- struct{}{}:
+	default:
+	}
+	return nil
+}
+
+// BuildDrivers runs the driver factory for settings without applying them
+// (validation and RPC probes before a settings change is saved).
+func (s *Service) BuildDrivers(settings Settings) ([]Driver, error) {
+	if !settings.Enabled {
+		return nil, nil
+	}
+	if s.driverFactory == nil {
+		return nil, errors.New("cryptopay: no driver factory")
+	}
+	return s.driverFactory(settings)
+}
+
+// Settings returns the active settings.
+func (s *Service) Settings() Settings {
+	if s == nil {
+		return Settings{}
+	}
+	return s.state().settings
 }
 
 // Enabled reports whether the feature is on.
-func (s *Service) Enabled() bool { return s != nil && s.settings.Enabled }
+func (s *Service) Enabled() bool { return s != nil && s.state().settings.Enabled }
 
 // Testnet reports whether every configured chain is a testnet.
-func (s *Service) Testnet() bool { return s.Enabled() && s.settings.Testnet() }
+func (s *Service) Testnet() bool { return s.Enabled() && s.state().settings.Testnet() }
 
 // Packages returns the Stars packages.
 func (s *Service) Packages() []Package {
 	if !s.Enabled() {
 		return nil
 	}
-	return append([]Package(nil), s.settings.Packages...)
+	return append([]Package(nil), s.state().settings.Packages...)
 }
 
 // Coins returns the payable coins.
@@ -177,11 +278,11 @@ func (s *Service) Coins() []Coin {
 	if !s.Enabled() {
 		return nil
 	}
-	return append([]Coin(nil), s.settings.Coins...)
+	return append([]Coin(nil), s.state().settings.Coins...)
 }
 
 // InvoiceTTL is how long a new invoice stays payable.
-func (s *Service) InvoiceTTL() time.Duration { return s.settings.InvoiceTTL }
+func (s *Service) InvoiceTTL() time.Duration { return s.state().settings.InvoiceTTL }
 
 // SetNotifier wires the bot (constructed before this service).
 func (s *Service) SetNotifier(n Notifier) {
@@ -193,8 +294,8 @@ func (s *Service) SetNotifier(n Notifier) {
 	s.notifyMu.Unlock()
 }
 
-func (s *Service) pkg(stars int64) (Package, bool) {
-	for _, p := range s.settings.Packages {
+func (st *runtimeState) pkg(stars int64) (Package, bool) {
+	for _, p := range st.settings.Packages {
 		if p.Stars == stars {
 			return p, true
 		}
@@ -202,8 +303,8 @@ func (s *Service) pkg(stars int64) (Package, bool) {
 	return Package{}, false
 }
 
-func (s *Service) coin(key string) (Coin, bool) {
-	for _, c := range s.settings.Coins {
+func (st *runtimeState) coin(key string) (Coin, bool) {
+	for _, c := range st.settings.Coins {
 		if c.Asset.Key() == key {
 			return c, true
 		}
@@ -227,15 +328,22 @@ func (s *Service) Quote(ctx context.Context, stars int64, coinKey string) (Quote
 	if !s.Enabled() {
 		return Quote{}, ErrDisabled
 	}
-	p, ok := s.pkg(stars)
+	return s.quote(ctx, s.state(), stars, coinKey)
+}
+
+func (s *Service) quote(ctx context.Context, st *runtimeState, stars int64, coinKey string) (Quote, error) {
+	if !st.settings.Enabled {
+		return Quote{}, ErrDisabled
+	}
+	p, ok := st.pkg(stars)
 	if !ok {
 		return Quote{}, ErrUnknownPackage
 	}
-	c, ok := s.coin(coinKey)
+	c, ok := st.coin(coinKey)
 	if !ok {
 		return Quote{}, ErrUnknownCoin
 	}
-	rate, err := s.rates.USDRate(ctx, c.Asset)
+	rate, err := st.rates.USDRate(ctx, c.Asset)
 	if err != nil {
 		return Quote{}, err
 	}
@@ -255,11 +363,12 @@ func (s *Service) CreateInvoice(ctx context.Context, userID, stars int64, coinKe
 	if userID <= 0 {
 		return domain.CryptoInvoice{}, domain.ErrCryptoInvoiceInvalid
 	}
-	q, err := s.Quote(ctx, stars, coinKey)
+	st := s.state()
+	q, err := s.quote(ctx, st, stars, coinKey)
 	if err != nil {
 		return domain.CryptoInvoice{}, err
 	}
-	ch := s.chains[q.Coin.Asset.Chain]
+	ch := st.chains[q.Coin.Asset.Chain]
 	if ch == nil {
 		return domain.CryptoInvoice{}, ErrUnknownCoin
 	}
@@ -281,7 +390,7 @@ func (s *Service) CreateInvoice(ctx context.Context, userID, stars int64, coinKe
 		addr  string
 	)
 	for attempt := 0; ; attempt++ {
-		index, err = s.store.AllocateDerivationIndex(ctx, s.settings.KeyID)
+		index, err = s.store.AllocateDerivationIndex(ctx, st.settings.KeyID)
 		if err != nil {
 			return domain.CryptoInvoice{}, err
 		}
@@ -306,7 +415,7 @@ func (s *Service) CreateInvoice(ctx context.Context, userID, stars int64, coinKe
 		Asset:              q.Coin.Asset.Symbol,
 		AssetContract:      q.Coin.Asset.Contract,
 		Decimals:           q.Coin.Asset.Decimals,
-		KeyID:              s.settings.KeyID,
+		KeyID:              st.settings.KeyID,
 		DerivationIndex:    index,
 		Address:            addr,
 		Stars:              q.Package.Stars,
@@ -323,7 +432,7 @@ func (s *Service) CreateInvoice(ctx context.Context, userID, stars int64, coinKe
 		TxURLTemplate:      ch.cfg.TxURLTemplate(),
 		AddressURLTemplate: ch.cfg.AddressURLTemplate(),
 		CreatedAt:          now,
-		ExpiresAt:          now.Add(s.settings.InvoiceTTL),
+		ExpiresAt:          now.Add(st.settings.InvoiceTTL),
 		UpdatedAt:          now,
 	}
 	created, err := s.store.CreateInvoice(ctx, inv)
@@ -353,7 +462,7 @@ func (s *Service) SetInvoiceMessage(ctx context.Context, id int64, messageID int
 
 // PaymentURI is the wallet link for an invoice's remaining amount.
 func (s *Service) PaymentURI(inv domain.CryptoInvoice) string {
-	ch := s.chains[inv.Chain]
+	ch := s.state().chains[inv.Chain]
 	if ch == nil {
 		return ""
 	}
@@ -399,7 +508,7 @@ func (s *Service) View(ctx context.Context, inv domain.CryptoInvoice) (InvoiceVi
 		Received: FormatRaw(inv.ReceivedRaw, inv.Decimals),
 		Required: inv.Confirmations,
 	}
-	if ch := s.chains[inv.Chain]; ch != nil {
+	if ch := s.state().chains[inv.Chain]; ch != nil {
 		v.ChainName, v.Testnet = ch.cfg.Name, ch.cfg.Testnet
 	} else {
 		v.ChainName = inv.Chain
@@ -453,7 +562,8 @@ func (s *Service) CheckNow(ctx context.Context, id int64) (domain.CryptoInvoice,
 	if !ok {
 		return domain.CryptoInvoice{}, domain.ErrCryptoInvoiceNotFound
 	}
-	ch := s.chains[inv.Chain]
+	st := s.state()
+	ch := st.chains[inv.Chain]
 	if ch == nil {
 		return inv, nil
 	}
@@ -461,7 +571,7 @@ func (s *Service) CheckNow(ctx context.Context, id int64) (domain.CryptoInvoice,
 	fresh := s.now().Sub(ch.lastSync) < checkNowMinInterval
 	ch.mu.Unlock()
 	if !fresh {
-		if err := s.syncChain(ctx, ch); err != nil {
+		if err := s.syncChain(ctx, st, ch); err != nil {
 			s.log.Debug("cryptopay: check now", zap.String("chain", ch.cfg.Key), zap.Error(err))
 		}
 	}

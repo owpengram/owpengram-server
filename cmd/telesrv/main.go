@@ -37,6 +37,7 @@ import (
 	clienttelemetryapp "telesrv/internal/app/clienttelemetry"
 	communitiesapp "telesrv/internal/app/communities"
 	"telesrv/internal/app/contacts"
+	cryptowallet "telesrv/internal/app/cryptopay/wallet"
 	"telesrv/internal/app/dialogs"
 	ephemeralapp "telesrv/internal/app/ephemeral"
 	filesapp "telesrv/internal/app/files"
@@ -1643,10 +1644,16 @@ func run(logger *zap.Logger) error {
 	botsService.SetPremiumSource(premiumService)
 	botsService.SetStarsSource(starsService)
 	starsService.SetAntiAbuseNotifier(botsService)
-	cryptoPayService, err := newCryptoPayService(cfg.CryptoPay, postgres.NewCryptoPayStore(pool), logger.Named("cryptopay"))
+	cryptoPayStore := postgres.NewCryptoPayStore(pool)
+	cryptoPayService, err := newCryptoPayService(cfg.CryptoPay, cryptoPayStore, logger.Named("cryptopay"))
 	if err != nil {
 		return fmt.Errorf("init crypto payments: %w", err)
 	}
+	// Settings saved in the admin panel win over .env; a stored set that no
+	// longer validates is logged and shown in the panel, .env stays in effect.
+	cryptoPayService.SetEnvSettings(cfg.CryptoPayRaw)
+	_ = cryptoPayService.LoadOverride(ctx)
+	cryptoWallet := cryptowallet.New(cryptoPayService, cryptoPayStore, cryptowallet.WithLogger(logger.Named("cryptopay-wallet")))
 	cryptoPayService.SetNotifier(botsService)
 	botsService.SetCryptoPay(cryptoPayService, filesService)
 	// Passkey:凭据持久化走 postgres;一次性挑战走进程内内存(短 TTL,与 QR 登录 token
@@ -2121,6 +2128,7 @@ func run(logger *zap.Logger) error {
 		Premium:                premiumService,
 		Stars:                  starsService,
 		CryptoPay:              cryptoPayService,
+		CryptoWallet:           cryptoWallet,
 		UserNotifier:           router,
 		UserModerationNotifier: router,
 		FreezeNotifier:         router,

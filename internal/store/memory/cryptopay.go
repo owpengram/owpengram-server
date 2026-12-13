@@ -22,6 +22,7 @@ type CryptoPayStore struct {
 	payments map[int64][]domain.CryptoPayment
 	credits  map[int64]bool
 	cursors  map[string][]byte
+	override domain.CryptoPaySettingsOverride
 	nextInv  int64
 	nextPay  int64
 }
@@ -309,4 +310,149 @@ func (s *CryptoPayStore) AnonymizeUser(_ context.Context, userID int64, now time
 		inv.UpdatedAt = now
 	}
 	return nil
+}
+
+func cloneStringPtr(p *string) *string {
+	if p == nil {
+		return nil
+	}
+	v := *p
+	return &v
+}
+
+func cloneOverride(o domain.CryptoPaySettingsOverride) domain.CryptoPaySettingsOverride {
+	out := o
+	if o.Enabled != nil {
+		v := *o.Enabled
+		out.Enabled = &v
+	}
+	out.XPub, out.Chains = cloneStringPtr(o.XPub), cloneStringPtr(o.Chains)
+	out.RPCURL, out.Confirmations = cloneStringPtr(o.RPCURL), cloneStringPtr(o.Confirmations)
+	return out
+}
+
+func (s *CryptoPayStore) GetSettingsOverride(context.Context) (domain.CryptoPaySettingsOverride, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return cloneOverride(s.override), nil
+}
+
+func (s *CryptoPayStore) SaveSettingsOverride(_ context.Context, o domain.CryptoPaySettingsOverride, expectedVersion int64) (domain.CryptoPaySettingsOverride, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.override.Version != expectedVersion {
+		return domain.CryptoPaySettingsOverride{}, domain.ErrCryptoPaySettingsConflict
+	}
+	next := cloneOverride(o)
+	next.Version = expectedVersion + 1
+	if next.UpdatedAt.IsZero() {
+		next.UpdatedAt = time.Now()
+	}
+	s.override = next
+	return cloneOverride(next), nil
+}
+
+func (s *CryptoPayStore) ListDepositAddresses(_ context.Context, limit int) ([]domain.CryptoDepositAddress, error) {
+	if limit <= 0 {
+		limit = 1000
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	type key struct {
+		chain, keyID string
+		index        int64
+	}
+	groups := map[key]*domain.CryptoDepositAddress{}
+	for _, inv := range s.invoices {
+		k := key{inv.Chain, inv.KeyID, inv.DerivationIndex}
+		g := groups[k]
+		if g == nil {
+			g = &domain.CryptoDepositAddress{Chain: inv.Chain, KeyID: inv.KeyID, DerivationIndex: inv.DerivationIndex, Address: inv.Address,
+				AddressURLTemplate: inv.AddressURLTemplate, FirstInvoiceAt: inv.CreatedAt, LastInvoiceAt: inv.CreatedAt}
+			groups[k] = g
+		}
+		g.Invoices++
+		switch inv.Status {
+		case domain.CryptoInvoicePending, domain.CryptoInvoiceSeen, domain.CryptoInvoiceUnderpaid:
+			g.OpenInvoices++
+		}
+		if inv.CreatedAt.Before(g.FirstInvoiceAt) {
+			g.FirstInvoiceAt = inv.CreatedAt
+		}
+		if inv.CreatedAt.After(g.LastInvoiceAt) {
+			g.LastInvoiceAt = inv.CreatedAt
+		}
+	}
+	out := make([]domain.CryptoDepositAddress, 0, len(groups))
+	for _, g := range groups {
+		out = append(out, *g)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		a, b := out[i], out[j]
+		if a.Chain != b.Chain {
+			return a.Chain < b.Chain
+		}
+		if a.KeyID != b.KeyID {
+			return a.KeyID < b.KeyID
+		}
+		return a.DerivationIndex < b.DerivationIndex
+	})
+	if len(out) > limit {
+		out = out[:limit]
+	}
+	return out, nil
+}
+
+func (s *CryptoPayStore) ListPendingPayments(_ context.Context, limit int) ([]domain.CryptoPendingPayment, error) {
+	if limit <= 0 {
+		limit = 200
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var out []domain.CryptoPendingPayment
+	for id, ps := range s.payments {
+		inv := s.invoices[id]
+		if inv == nil {
+			continue
+		}
+		for _, p := range ps {
+			if p.Status != domain.CryptoPaymentSeen {
+				continue
+			}
+			out = append(out, domain.CryptoPendingPayment{
+				InvoiceID: inv.ID, Chain: inv.Chain, Asset: inv.Asset, Decimals: inv.Decimals, Address: inv.Address,
+				TxHash: p.TxHash, AmountRaw: normRaw(p.AmountRaw), Confirmations: p.Confirmations, Required: inv.Confirmations,
+				InvoiceStatus: inv.Status, TxURLTemplate: inv.TxURLTemplate, FirstSeenAt: p.FirstSeenAt,
+			})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].FirstSeenAt.After(out[j].FirstSeenAt) })
+	if len(out) > limit {
+		out = out[:limit]
+	}
+	return out, nil
+}
+
+func (s *CryptoPayStore) CountOpenInvoicesByKey(_ context.Context, now time.Time) ([]domain.CryptoOpenInvoices, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	counts := map[[2]string]int64{}
+	for _, inv := range s.invoices {
+		open := inv.Status == domain.CryptoInvoiceSeen ||
+			((inv.Status == domain.CryptoInvoicePending || inv.Status == domain.CryptoInvoiceUnderpaid) && inv.ExpiresAt.After(now))
+		if open {
+			counts[[2]string{inv.Chain, inv.KeyID}]++
+		}
+	}
+	out := make([]domain.CryptoOpenInvoices, 0, len(counts))
+	for k, n := range counts {
+		out = append(out, domain.CryptoOpenInvoices{Chain: k[0], KeyID: k[1], Count: n})
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Chain != out[j].Chain {
+			return out[i].Chain < out[j].Chain
+		}
+		return out[i].KeyID < out[j].KeyID
+	})
+	return out, nil
 }

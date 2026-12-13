@@ -825,6 +825,10 @@ type Config struct {
 	// @premiumbot. Disabled by default; validated by cryptopay.ParseSettings,
 	// which refuses any private key material in TELESRV_CRYPTOPAY_XPUB.
 	CryptoPay cryptopay.Settings
+	// CryptoPayRaw is the same .env input, unparsed: the admin panel's
+	// runtime overrides (enabled, xpub, chains, RPC URL, confirmations) are
+	// applied on top of it (cryptopay.MergeOverride).
+	CryptoPayRaw cryptopay.RawSettings
 	// StarsAntiFarmGuardEnabled withholds the starting grant and /claim when
 	// the requesting device_model+system_version+platform+ip fingerprint
 	// already received one on a DIFFERENT account -- the same heuristic the
@@ -1198,7 +1202,7 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 	if err != nil {
 		return Config{}, fmt.Errorf("TELESRV_AUTOSUBSCRIBE_CHANNELS: %w", err)
 	}
-	cryptoPay, err := cryptopay.ParseSettings(cryptopay.RawSettings{
+	cryptoPayRaw := cryptopay.RawSettings{
 		Enabled:       envBoolOr("TELESRV_CRYPTOPAY_ENABLED", false),
 		Chains:        envOr("TELESRV_CRYPTOPAY_CHAINS", "sepolia"),
 		RPCURL:        envAllowEmptyOr("TELESRV_CRYPTOPAY_RPC_URL", ""),
@@ -1211,7 +1215,8 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		InvoiceTTL:    envDurationOr("TELESRV_CRYPTOPAY_INVOICE_TTL", time.Hour),
 		PollInterval:  envDurationOr("TELESRV_CRYPTOPAY_POLL_INTERVAL", 5*time.Second),
 		LateWindow:    envDurationOr("TELESRV_CRYPTOPAY_LATE_WINDOW", 72*time.Hour),
-	})
+	}
+	cryptoPay, err := cryptopay.ParseSettings(cryptoPayRaw)
 	if err != nil {
 		return Config{}, err
 	}
@@ -1537,6 +1542,7 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		StarsMonthlyClaimInterval:   envDurationOr("TELESRV_STARS_MONTHLY_CLAIM_INTERVAL", 30*24*time.Hour),
 		StarsAntiFarmGuardEnabled:   envBoolOr("TELESRV_STARS_ANTI_FARM_GUARD_ENABLED", true),
 		CryptoPay:                   cryptoPay,
+		CryptoPayRaw:                cryptoPayRaw,
 		StarsAntiFarmGuardThreshold: int(envInt64Or("TELESRV_STARS_ANTI_FARM_GUARD_THRESHOLD", 3)),
 		RatingEnabled:               envBoolOr("TELESRV_RATING_ENABLED", true),
 		RatingPendingDelay:          envDurationOr("TELESRV_RATING_PENDING_DELAY", 24*time.Hour),

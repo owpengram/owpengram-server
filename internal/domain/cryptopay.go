@@ -214,3 +214,62 @@ var (
 	// is nobody to credit.
 	ErrCryptoInvoiceOwnerGone = errors.New("crypto invoice owner account was deleted")
 )
+
+// CryptoPaySettingsOverride is the admin panel's runtime override of the
+// receiver's TELESRV_CRYPTOPAY_* settings (one row, cryptopay_settings).
+// A nil field means "use the .env value"; a set one wins over .env. Only
+// public material is ever stored: Xpub is an extended PUBLIC key (private
+// material is refused before it gets here).
+type CryptoPaySettingsOverride struct {
+	Enabled       *bool
+	XPub          *string
+	Chains        *string
+	RPCURL        *string
+	Confirmations *string
+	// Version increments on every save (optimistic locking); 0 = never saved.
+	Version   int64
+	UpdatedBy string
+	UpdatedAt time.Time
+}
+
+// CryptoDepositAddress is one deposit address that ever had an invoice.
+type CryptoDepositAddress struct {
+	Chain              string
+	KeyID              string
+	DerivationIndex    int64
+	Address            string
+	Invoices           int64
+	OpenInvoices       int64
+	AddressURLTemplate string
+	FirstInvoiceAt     time.Time
+	LastInvoiceAt      time.Time
+}
+
+// CryptoPendingPayment is an incoming transfer that is seen on chain but not
+// yet confirmed deep enough.
+type CryptoPendingPayment struct {
+	InvoiceID     int64
+	Chain         string
+	Asset         string
+	Decimals      int
+	Address       string
+	TxHash        string
+	AmountRaw     string
+	Confirmations int64
+	Required      int
+	InvoiceStatus CryptoInvoiceStatus
+	TxURLTemplate string
+	FirstSeenAt   time.Time
+}
+
+// CryptoOpenInvoices counts the invoices still payable (pending/underpaid
+// before expiry) or with a payment in flight (seen), per chain and key.
+type CryptoOpenInvoices struct {
+	Chain string
+	KeyID string
+	Count int64
+}
+
+// ErrCryptoPaySettingsConflict: the settings were saved by someone else
+// since they were read.
+var ErrCryptoPaySettingsConflict = errors.New("crypto payment settings were changed meanwhile; reload and try again")

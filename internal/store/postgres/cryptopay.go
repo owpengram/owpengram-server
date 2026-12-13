@@ -397,3 +397,135 @@ WHERE user_id = $1`, userID, now); err != nil {
 	}
 	return nil
 }
+
+// --- admin wallet (migration 20261214800000_cryptopay_settings) ---------------
+
+func (s *CryptoPayStore) GetSettingsOverride(ctx context.Context) (domain.CryptoPaySettingsOverride, error) {
+	var o domain.CryptoPaySettingsOverride
+	err := s.db.QueryRow(ctx, `
+SELECT enabled, xpub, chains, rpc_url, confirmations, version, updated_by, updated_at
+FROM cryptopay_settings WHERE id = 1`).Scan(&o.Enabled, &o.XPub, &o.Chains, &o.RPCURL, &o.Confirmations, &o.Version, &o.UpdatedBy, &o.UpdatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.CryptoPaySettingsOverride{}, nil
+	}
+	if err != nil {
+		return domain.CryptoPaySettingsOverride{}, fmt.Errorf("get cryptopay settings: %w", err)
+	}
+	return o, nil
+}
+
+func (s *CryptoPayStore) SaveSettingsOverride(ctx context.Context, o domain.CryptoPaySettingsOverride, expectedVersion int64) (domain.CryptoPaySettingsOverride, error) {
+	if expectedVersion < 0 {
+		return domain.CryptoPaySettingsOverride{}, domain.ErrCryptoPaySettingsConflict
+	}
+	updatedAt := o.UpdatedAt
+	if updatedAt.IsZero() {
+		updatedAt = time.Now()
+	}
+	// Version 0 means "no row yet": only the first INSERT can win. Otherwise
+	// only the row still at the expected version is updated.
+	var row pgx.Row
+	if expectedVersion == 0 {
+		row = s.db.QueryRow(ctx, `
+INSERT INTO cryptopay_settings (id, enabled, xpub, chains, rpc_url, confirmations, version, updated_by, updated_at)
+VALUES (1, $1, $2, $3, $4, $5, 1, $6, $7)
+ON CONFLICT (id) DO NOTHING
+RETURNING enabled, xpub, chains, rpc_url, confirmations, version, updated_by, updated_at`,
+			o.Enabled, o.XPub, o.Chains, o.RPCURL, o.Confirmations, o.UpdatedBy, updatedAt)
+	} else {
+		row = s.db.QueryRow(ctx, `
+UPDATE cryptopay_settings SET enabled = $1, xpub = $2, chains = $3, rpc_url = $4, confirmations = $5,
+	version = version + 1, updated_by = $6, updated_at = $7
+WHERE id = 1 AND version = $8
+RETURNING enabled, xpub, chains, rpc_url, confirmations, version, updated_by, updated_at`,
+			o.Enabled, o.XPub, o.Chains, o.RPCURL, o.Confirmations, o.UpdatedBy, updatedAt, expectedVersion)
+	}
+	var out domain.CryptoPaySettingsOverride
+	err := row.Scan(&out.Enabled, &out.XPub, &out.Chains, &out.RPCURL, &out.Confirmations, &out.Version, &out.UpdatedBy, &out.UpdatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.CryptoPaySettingsOverride{}, domain.ErrCryptoPaySettingsConflict
+	}
+	if err != nil {
+		return domain.CryptoPaySettingsOverride{}, fmt.Errorf("save cryptopay settings: %w", err)
+	}
+	return out, nil
+}
+
+func (s *CryptoPayStore) ListDepositAddresses(ctx context.Context, limit int) ([]domain.CryptoDepositAddress, error) {
+	if limit <= 0 {
+		limit = 1000
+	}
+	rows, err := s.db.Query(ctx, `
+SELECT chain, key_id, derivation_index, min(address), count(*),
+	count(*) FILTER (WHERE status IN ('pending','seen','underpaid')),
+	max(address_url_template), min(created_at), max(created_at)
+FROM cryptopay_invoices
+GROUP BY chain, key_id, derivation_index
+ORDER BY chain, key_id, derivation_index
+LIMIT $1`, limit)
+	if err != nil {
+		return nil, fmt.Errorf("list cryptopay deposit addresses: %w", err)
+	}
+	defer rows.Close()
+	var out []domain.CryptoDepositAddress
+	for rows.Next() {
+		var a domain.CryptoDepositAddress
+		if err := rows.Scan(&a.Chain, &a.KeyID, &a.DerivationIndex, &a.Address, &a.Invoices, &a.OpenInvoices,
+			&a.AddressURLTemplate, &a.FirstInvoiceAt, &a.LastInvoiceAt); err != nil {
+			return nil, err
+		}
+		out = append(out, a)
+	}
+	return out, rows.Err()
+}
+
+func (s *CryptoPayStore) ListPendingPayments(ctx context.Context, limit int) ([]domain.CryptoPendingPayment, error) {
+	if limit <= 0 {
+		limit = 200
+	}
+	rows, err := s.db.Query(ctx, `
+SELECT i.id, i.chain, i.asset, i.decimals, i.address, p.tx_hash, p.amount_raw::text, p.confirmations,
+	i.confirmations, i.status, i.tx_url_template, p.first_seen_at
+FROM cryptopay_payments p
+JOIN cryptopay_invoices i ON i.id = p.invoice_id
+WHERE p.status = 'seen'
+ORDER BY p.first_seen_at DESC, p.id DESC
+LIMIT $1`, limit)
+	if err != nil {
+		return nil, fmt.Errorf("list pending cryptopay payments: %w", err)
+	}
+	defer rows.Close()
+	var out []domain.CryptoPendingPayment
+	for rows.Next() {
+		var p domain.CryptoPendingPayment
+		var status string
+		if err := rows.Scan(&p.InvoiceID, &p.Chain, &p.Asset, &p.Decimals, &p.Address, &p.TxHash, &p.AmountRaw, &p.Confirmations,
+			&p.Required, &status, &p.TxURLTemplate, &p.FirstSeenAt); err != nil {
+			return nil, err
+		}
+		p.InvoiceStatus = domain.CryptoInvoiceStatus(status)
+		out = append(out, p)
+	}
+	return out, rows.Err()
+}
+
+func (s *CryptoPayStore) CountOpenInvoicesByKey(ctx context.Context, now time.Time) ([]domain.CryptoOpenInvoices, error) {
+	rows, err := s.db.Query(ctx, `
+SELECT chain, key_id, count(*) FROM cryptopay_invoices
+WHERE (status IN ('pending','underpaid') AND expires_at > $1) OR status = 'seen'
+GROUP BY chain, key_id
+ORDER BY chain, key_id`, now)
+	if err != nil {
+		return nil, fmt.Errorf("count open cryptopay invoices by key: %w", err)
+	}
+	defer rows.Close()
+	var out []domain.CryptoOpenInvoices
+	for rows.Next() {
+		var o domain.CryptoOpenInvoices
+		if err := rows.Scan(&o.Chain, &o.KeyID, &o.Count); err != nil {
+			return nil, err
+		}
+		out = append(out, o)
+	}
+	return out, rows.Err()
+}

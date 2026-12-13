@@ -581,7 +581,11 @@ type Dependencies struct {
 	Stars        StarsService
 	// CryptoPay is the crypto payment receiver's manual actions (credit,
 	// resolve); see cryptopay.go.
-	CryptoPay              CryptoPayService
+	CryptoPay CryptoPayService
+	// CryptoWallet is the admin wallet: runtime receiver settings, balances,
+	// sweep plans and broadcasting browser-signed sweeps; see
+	// cryptopay_wallet.go.
+	CryptoWallet           CryptoWalletService
 	UserNotifier           UserNotifier
 	UserModerationNotifier UserModerationNotifier
 	FreezeNotifier         AccountFreezeNotifier
@@ -637,6 +641,7 @@ type Service struct {
 	premium                PremiumService
 	stars                  StarsService
 	cryptoPay              CryptoPayService
+	cryptoWallet           CryptoWalletService
 	userNotifier           UserNotifier
 	userModerationNotifier UserModerationNotifier
 	freezeNotifier         AccountFreezeNotifier
@@ -697,6 +702,9 @@ func (s *Service) Configure(deps Dependencies) *Service {
 	}
 	if deps.CryptoPay != nil {
 		s.cryptoPay = deps.CryptoPay
+	}
+	if deps.CryptoWallet != nil {
+		s.cryptoWallet = deps.CryptoWallet
 	}
 	if deps.UserNotifier != nil {
 		s.userNotifier = deps.UserNotifier

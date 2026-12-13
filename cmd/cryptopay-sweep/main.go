@@ -187,35 +187,8 @@ func printAddresses(out io.Writer, xpub string, from, count int) error {
 // plan
 // ---------------------------------------------------------------------------
 
-// Plan is what "plan" writes and "sign" reads. It holds no secret.
-type Plan struct {
-	ChainID   uint64       `json:"chain_id"`
-	To        string       `json:"to"`
-	GasPrice  string       `json:"gas_price_wei"`
-	Token     *PlanToken   `json:"token,omitempty"`
-	XPub      string       `json:"xpub"`
-	Addresses []PlanSource `json:"addresses"`
-	CreatedAt time.Time    `json:"created_at"`
-}
-
-// PlanToken is the optional ERC-20 to sweep before the native coin.
-type PlanToken struct {
-	Symbol   string `json:"symbol"`
-	Contract string `json:"contract"`
-	Decimals int    `json:"decimals"`
-	Gas      uint64 `json:"gas_limit"`
-}
-
-// PlanSource is one deposit address with something on it.
-type PlanSource struct {
-	Index        int    `json:"index"`
-	Address      string `json:"address"`
-	Nonce        uint64 `json:"nonce"`
-	Balance      string `json:"balance_wei"`
-	TokenBalance string `json:"token_balance,omitempty"`
-}
-
-const nativeTransferGas = 21000
+// Plan is what "plan" writes and "sign" reads (evm.Plan). It holds no secret.
+type Plan = evm.Plan
 
 func cmdPlan(args []string, out io.Writer) error {
 	fs := flag.NewFlagSet("plan", flag.ContinueOnError)
@@ -225,90 +198,52 @@ func cmdPlan(args []string, out io.Writer) error {
 	chainID := fs.Uint64("chain-id", 0, "expected chain id (Sepolia 11155111, Ethereum 1)")
 	from := fs.Int("from", 0, "first index to check")
 	count := fs.Int("count", 100, "how many indexes to check (the admin panel shows how many invoices exist)")
-	token := fs.String("token", "", "optional ERC-20 to sweep: SYMBOL:0xcontract:decimals")
+	token := fs.String("token", "", "optional ERC-20s to sweep: SYMBOL:0xcontract:decimals[,SYMBOL:0xcontract:decimals...]")
 	gasGwei := fs.Float64("gas-price-gwei", 0, "gas price override in gwei (default: node price + 20%)")
 	outFile := fs.String("out", "plan.json", "where to write the plan")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	if !isAddress(*to) {
+	if _, err := evm.AddressBytes(*to); err != nil {
 		return errors.New("-to must be a 0x address")
 	}
 	if *rpcURL == "" || *chainID == 0 {
 		return errors.New("-rpc and -chain-id are required")
 	}
+	if *from < 0 || *count < 0 || *from+*count > 1_000_000 {
+		return errors.New("bad -from/-count")
+	}
 	chain, err := externalChain(*xpub)
 	if err != nil {
 		return err
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
-	defer cancel()
-	rpc := evm.NewClient(*rpcURL, 30*time.Second)
-	gotID, err := rpc.ChainID(ctx)
+	tokens, err := parseTokenFlag(*token)
 	if err != nil {
 		return err
 	}
-	if gotID != *chainID {
-		return fmt.Errorf("the endpoint serves chain %d, not %d", gotID, *chainID)
-	}
-	plan := Plan{ChainID: *chainID, To: hdkey.ChecksumAddress(*to), XPub: *xpub, CreatedAt: time.Now().UTC()}
-	gp, err := rpc.GasPrice(ctx)
-	if err != nil {
-		return err
-	}
-	gp.Mul(gp, big.NewInt(12)).Div(gp, big.NewInt(10))
-	if *gasGwei > 0 {
-		gp, _ = new(big.Float).Mul(big.NewFloat(*gasGwei), big.NewFloat(1e9)).Int(nil)
-	}
-	plan.GasPrice = gp.String()
-	if *token != "" {
-		f := strings.Split(*token, ":")
-		var dec int
-		if len(f) != 3 || !isAddress(f[1]) {
-			return errors.New("-token must be SYMBOL:0xcontract:decimals")
-		}
-		if _, err := fmt.Sscan(f[2], &dec); err != nil {
-			return errors.New("-token decimals")
-		}
-		plan.Token = &PlanToken{Symbol: f[0], Contract: strings.ToLower(f[1]), Decimals: dec, Gas: 90000}
-	}
+	var sources []evm.SweepSource
 	for i := *from; i < *from+*count; i++ {
 		addr, err := deriveAddress(chain, i)
 		if err != nil {
 			continue
 		}
-		bal, err := rpc.Balance(ctx, addr)
-		if err != nil {
-			return err
-		}
-		src := PlanSource{Index: i, Address: addr, Balance: bal.String()}
-		tokenBal := new(big.Int)
-		if plan.Token != nil {
-			data := "0x70a08231" + strings.Repeat("0", 24) + strings.ToLower(strings.TrimPrefix(addr, "0x"))
-			res, err := rpc.CallContract(ctx, plan.Token.Contract, data)
-			if err != nil {
-				return err
-			}
-			if tokenBal, err = evm.ParseBig(res); err != nil {
-				return fmt.Errorf("balanceOf %s: %w", addr, err)
-			}
-			if tokenBal.Sign() > 0 {
-				src.TokenBalance = tokenBal.String()
-				if est, err := rpc.EstimateGas(ctx, addr, plan.Token.Contract,
-					"0x"+hex.EncodeToString(erc20TransferData(mustAddr(plan.To), tokenBal))); err == nil && est*13/10 > plan.Token.Gas {
-					plan.Token.Gas = est * 13 / 10
-				}
-			}
-		}
-		if bal.Sign() == 0 && tokenBal.Sign() == 0 {
-			continue
-		}
-		if src.Nonce, err = rpc.NonceAt(ctx, addr); err != nil {
-			return err
-		}
-		plan.Addresses = append(plan.Addresses, src)
+		sources = append(sources, evm.SweepSource{Index: int64(i), Address: addr})
 	}
-	txs, notes := buildTransfers(plan)
+	var opts evm.PlanOptions
+	if *gasGwei > 0 {
+		opts.GasPrice, _ = new(big.Float).Mul(big.NewFloat(*gasGwei), big.NewFloat(1e9)).Int(nil)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	defer cancel()
+	plan, err := evm.PlanSweep(ctx, evm.NewClient(*rpcURL, 30*time.Second), *chainID, *to, sources, tokens, opts)
+	if err != nil {
+		return err
+	}
+	plan.XPub = *xpub
+	txs, notes, err := evm.BuildTransfers(plan)
+	if err != nil {
+		return err
+	}
 	fmt.Fprintf(out, "%d address(es) hold funds; %d transaction(s) to sign.\n", len(plan.Addresses), len(txs))
 	for _, n := range notes {
 		fmt.Fprintln(out, "  note:", n)
@@ -321,66 +256,28 @@ func cmdPlan(args []string, out io.Writer) error {
 	return nil
 }
 
-func isAddress(s string) bool {
-	if len(s) != 42 || !strings.HasPrefix(strings.ToLower(s), "0x") {
-		return false
-	}
-	_, err := hex.DecodeString(s[2:])
-	return err == nil
-}
-
-func mustAddr(s string) []byte {
-	b, err := hex.DecodeString(strings.TrimPrefix(strings.ToLower(s), "0x"))
-	if err != nil || len(b) != 20 {
-		panic("bad address " + s)
-	}
-	return b
-}
-
-// plannedTx is one transfer the plan implies (before signing).
-type plannedTx struct {
-	Index int
-	From  string
-	Tx    legacyTx
-	What  string
-}
-
-// buildTransfers turns a plan into transactions: per address first the
-// token (if it holds some and can pay the gas), then all remaining native
-// coin minus the gas of that last transfer.
-func buildTransfers(p Plan) ([]plannedTx, []string) {
-	gp, _ := new(big.Int).SetString(p.GasPrice, 10)
-	to := mustAddr(p.To)
-	var out []plannedTx
-	var notes []string
-	for _, src := range p.Addresses {
-		bal, _ := new(big.Int).SetString(src.Balance, 10)
-		nonce := src.Nonce
-		if p.Token != nil && src.TokenBalance != "" {
-			tb, _ := new(big.Int).SetString(src.TokenBalance, 10)
-			cost := new(big.Int).Mul(gp, new(big.Int).SetUint64(p.Token.Gas))
-			if bal.Cmp(cost) >= 0 {
-				out = append(out, plannedTx{Index: src.Index, From: src.Address, Tx: legacyTx{
-					Nonce: nonce, GasPrice: gp, Gas: p.Token.Gas, To: mustAddr(p.Token.Contract), Value: new(big.Int),
-					Data: erc20TransferData(to, tb),
-				}, What: fmt.Sprintf("%s raw units %s", p.Token.Symbol, tb)})
-				nonce++
-				bal.Sub(bal, cost)
-			} else {
-				notes = append(notes, fmt.Sprintf("index %d (%s) holds %s but needs %s wei for gas: send it a little native coin, then plan again",
-					src.Index, src.Address, p.Token.Symbol, cost))
-			}
+// parseTokenFlag parses "SYMBOL:0xcontract:decimals,...".
+func parseTokenFlag(s string) ([]evm.PlanToken, error) {
+	var out []evm.PlanToken
+	for _, item := range strings.Split(s, ",") {
+		item = strings.TrimSpace(item)
+		if item == "" {
+			continue
 		}
-		fee := new(big.Int).Mul(gp, big.NewInt(nativeTransferGas))
-		if bal.Cmp(fee) > 0 {
-			out = append(out, plannedTx{Index: src.Index, From: src.Address, Tx: legacyTx{
-				Nonce: nonce, GasPrice: gp, Gas: nativeTransferGas, To: to, Value: new(big.Int).Sub(bal, fee),
-			}, What: "native wei " + new(big.Int).Sub(bal, fee).String()})
-		} else if bal.Sign() > 0 {
-			notes = append(notes, fmt.Sprintf("index %d (%s): %s wei is not worth the %s wei fee, left in place", src.Index, src.Address, bal, fee))
+		f := strings.Split(item, ":")
+		var dec int
+		if len(f) != 3 {
+			return nil, errors.New("-token must be SYMBOL:0xcontract:decimals")
 		}
+		if _, err := evm.AddressBytes(f[1]); err != nil {
+			return nil, errors.New("-token must be SYMBOL:0xcontract:decimals")
+		}
+		if _, err := fmt.Sscan(f[2], &dec); err != nil || dec < 0 || dec > 36 {
+			return nil, errors.New("-token decimals")
+		}
+		out = append(out, evm.PlanToken{Symbol: f[0], Contract: strings.ToLower(f[1]), Decimals: dec, Gas: evm.DefaultTokenGas})
 	}
-	return out, notes
+	return out, nil
 }
 
 // ---------------------------------------------------------------------------
@@ -395,7 +292,7 @@ type Signed struct {
 
 // SignedTx is one raw signed transaction.
 type SignedTx struct {
-	Index int    `json:"index"`
+	Index int64  `json:"index"`
 	From  string `json:"from"`
 	What  string `json:"what"`
 	Hash  string `json:"hash"`
@@ -403,6 +300,7 @@ type SignedTx struct {
 }
 
 func signPlan(p Plan, mnemonic, passphrase string) (Signed, error) {
+	p.Normalize()
 	seed, err := mnemonicSeed(mnemonic, passphrase)
 	if err != nil {
 		return Signed{}, err
@@ -426,9 +324,15 @@ func signPlan(p Plan, mnemonic, passphrase string) (Signed, error) {
 	if err != nil {
 		return Signed{}, err
 	}
-	txs, _ := buildTransfers(p)
+	txs, _, err := evm.BuildTransfers(p)
+	if err != nil {
+		return Signed{}, err
+	}
 	out := Signed{ChainID: p.ChainID}
 	for _, t := range txs {
+		if t.Index < 0 || t.Index >= int64(hdkey.HardenedOffset) {
+			return Signed{}, fmt.Errorf("index %d out of range -- nothing was signed", t.Index)
+		}
 		k, err := external.childKey(uint32(t.Index))
 		if err != nil {
 			return Signed{}, err
@@ -436,7 +340,7 @@ func signPlan(p Plan, mnemonic, passphrase string) (Signed, error) {
 		if !strings.EqualFold(k.address(), t.From) {
 			return Signed{}, fmt.Errorf("index %d: derived %s, plan says %s -- nothing was signed", t.Index, k.address(), t.From)
 		}
-		raw, hash := t.Tx.sign(k.key, p.ChainID)
+		raw, hash := signTx(t.Tx, k.key, p.ChainID)
 		out.Txs = append(out.Txs, SignedTx{Index: t.Index, From: t.From, What: t.What,
 			Hash: "0x" + hex.EncodeToString(hash), Raw: "0x" + hex.EncodeToString(raw)})
 	}

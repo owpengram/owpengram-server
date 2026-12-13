@@ -5,8 +5,11 @@ package main
 // command log like every other write.
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
+	"io"
 	"math/big"
 	"net/http"
 	"strconv"
@@ -14,6 +17,8 @@ import (
 	"time"
 
 	"telesrv/internal/admin"
+	"telesrv/internal/app/cryptopay"
+	"telesrv/internal/app/cryptopay/wallet"
 )
 
 const (
@@ -260,4 +265,112 @@ func (s *server) handleCryptoCreditAPI(w http.ResponseWriter, r *http.Request) {
 
 func (s *server) handleCryptoResolveAPI(w http.ResponseWriter, r *http.Request) {
 	s.cryptoInvoiceAction(w, r, "/v1/cryptopay/resolve", "cryptopay-resolve")
+}
+
+// --- admin wallet ------------------------------------------------------------
+//
+// Runtime receiver settings, balances, sweep plans and withdrawals: all live
+// in owpengram-server (it holds the RPC connections and applies the
+// settings), this panel only proxies. Key material never comes here: the
+// browser derives the xpub and signs the sweep itself, and only the xpub,
+// the destination and the signed transactions are sent.
+
+func (s *server) handleCryptoPaySettingsAPI(w http.ResponseWriter, r *http.Request) {
+	s.proxyAdminJSONNoStore(w, r, "/v1/cryptopay/settings", 1<<20)
+}
+
+func (s *server) handleCryptoWalletAPI(w http.ResponseWriter, r *http.Request) {
+	path := "/v1/cryptopay/wallet"
+	if r.URL.Query().Get("refresh") == "1" {
+		path += "?refresh=1"
+	}
+	s.proxyAdminJSONNoStore(w, r, path, 16<<20)
+}
+
+type cryptoPaySettingsAPIRequest struct {
+	CommandID string `json:"command_id"`
+	Reason    string `json:"reason"`
+	Confirm   bool   `json:"confirm"`
+	cryptopay.SettingsChange
+}
+
+func (s *server) handleCryptoPaySettingsActionAPI(w http.ResponseWriter, r *http.Request) {
+	var body cryptoPaySettingsAPIRequest
+	if !decodeAction(w, r, &body) {
+		return
+	}
+	req := admin.CryptoPaySettingsRequest{
+		CommandMeta:    s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "cryptopay-settings"),
+		SettingsChange: body.SettingsChange,
+	}
+	result, err := s.callAdminAPI(r.Context(), "/v1/cryptopay/settings/set", req)
+	writeCommandResultAPI(w, result, err)
+}
+
+type cryptoSweepPlanAPIRequest struct {
+	Chain string `json:"chain"`
+	To    string `json:"to"`
+}
+
+// handleCryptoSweepPlanAPI asks owpengram-server for the unsigned sweep. A
+// read, POST only because of the destination in the body.
+func (s *server) handleCryptoSweepPlanAPI(w http.ResponseWriter, r *http.Request) {
+	var body cryptoSweepPlanAPIRequest
+	if !decodeAction(w, r, &body) {
+		return
+	}
+	payload, _ := json.Marshal(body)
+	req, err := http.NewRequestWithContext(r.Context(), http.MethodPost, s.cfg.AdminAPIURL+"/v1/cryptopay/sweep/plan", bytes.NewReader(payload))
+	if err != nil {
+		writeAPIError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+s.cfg.AdminAPIToken)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		writeAPIError(w, http.StatusBadGateway, err.Error())
+		return
+	}
+	defer resp.Body.Close()
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, (16<<20)+1))
+	if err != nil || len(raw) > 16<<20 {
+		writeAPIError(w, http.StatusBadGateway, "invalid admin api response")
+		return
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		var e struct {
+			Error string `json:"error"`
+		}
+		if json.Unmarshal(raw, &e) == nil && e.Error != "" {
+			writeAPIError(w, resp.StatusCode, e.Error)
+			return
+		}
+		writeAPIError(w, resp.StatusCode, string(raw))
+		return
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(raw)
+}
+
+type cryptoWithdrawAPIRequest struct {
+	CommandID string `json:"command_id"`
+	Reason    string `json:"reason"`
+	Confirm   bool   `json:"confirm"`
+	wallet.WithdrawRequest
+}
+
+func (s *server) handleCryptoWithdrawAPI(w http.ResponseWriter, r *http.Request) {
+	var body cryptoWithdrawAPIRequest
+	if !decodeAction(w, r, &body) {
+		return
+	}
+	req := admin.CryptoWithdrawRequest{
+		CommandMeta:     s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "cryptopay-withdraw"),
+		WithdrawRequest: body.WithdrawRequest,
+	}
+	result, err := s.callAdminAPI(r.Context(), "/v1/cryptopay/withdraw", req)
+	writeCommandResultAPI(w, result, err)
 }
