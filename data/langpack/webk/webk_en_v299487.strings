@@ -306,7 +306,7 @@
 "AdminRights.Other" = "Other";
 "AdminRights.PostStories" = "Post Stories";
 "Administrators" = "Administrators";
-"Ads.Reported" = "We will review this ad to ensure it matches our **[Ad Policies and Guidelines](⟦url⟧/guidelines)**.";
+"Ads.Reported" = "We will review this ad to ensure it matches our **[Ad Policies and Guidelines](⟦site:ads⟧/guidelines)**.";
 "AgeVerification.Action" = "Verify my age";
 "AgeVerification.Failed" = "Sorry, you can't view 18+ content.";
 "AgeVerification.Text" = "To access such content, you must confirm that you are at least 18 years old as required by local laws.\n\nThis is a one-time process using your phone's camera. Your selfie will not be stored by ⟦name⟧.";
@@ -1008,7 +1008,7 @@
 "Chat.Message.Ad.Text" = "Unlike other apps, ⟦name⟧ never uses your private data to target ads. Sponsored messages on ⟦name⟧ are based solely on the topic of the public channels in which they are shown. This means that no user data is mined or analyzed to display ads, and every user viewing a channel on ⟦name⟧ sees the same sponsored messages.\n\nUnlike other apps, ⟦name⟧ doesn't track whether you tapped on a sponsored message and doesn't profile you based on your activity. We also prevent external links in sponsored messages to ensure that third parties can’t spy on our users. We believe that everyone has the right to privacy, and technological platforms should respect that.\n\n⟦name⟧ offers a free and unlimited service to hundreds of millions of users, which involves significant server and traffic costs. In order to remain independent and stay true to its values, ⟦name⟧ developed a paid tool to promote messages with user privacy in mind. We welcome responsible advertisers at:\n\n%@\n\nSponsored Messages are currently in test mode. Once they are fully launched and allow ⟦name⟧ to cover its basic costs, we will start sharing ad revenue with the owners of public channels in which sponsored messages are displayed.\n\nOnline ads should no longer be synonymous with abuse of user privacy. Let us redefine how a tech company should operate – together.";
 "Chat.Message.RequestToJoin" = "REQUEST TO JOIN";
 "Chat.Message.SendMessage" = "SEND MESSAGE";
-"Chat.Message.Sponsored.Link" = "⟦url⟧";
+"Chat.Message.Sponsored.Link" = "⟦site:ads⟧";
 "Chat.Message.Sponsored.What" = "What are sponsored messages?";
 "Chat.Message.ViewApp" = "LAUNCH APP";
 "Chat.Message.ViewBot" = "VIEW BOT";
@@ -1172,7 +1172,7 @@
 "ChatList.Filter.NonContacts" = "Non-Contacts";
 "ChatList.Filter.ReadChats" = "Read";
 "ChatList.Main.EmptyPlaceholder.Subtitle" = "You have %s on ⟦name⟧";
-"ChatList.Main.EmptyPlaceholder.SubtitleNoContacts" = "Use ⟦name⟧ app on your [Android](⟦url⟧/android) or [iOS](⟦url⟧/dl/ios) device to sync your contacts";
+"ChatList.Main.EmptyPlaceholder.SubtitleNoContacts" = "Use ⟦name⟧ app on your [Android](⟦site⟧/android) or [iOS](⟦site⟧/dl/ios) device to sync your contacts";
 "ChatList.Main.EmptyPlaceholder.Title" = "Your chats will appear here";
 "ChatList.Menu.SwitchTo.A" = "Switch to A version";
 "ChatList.Menu.SwitchTo.Webogram" = "Switch to Old Version";
@@ -1897,7 +1897,7 @@
 "InviteLink.Observe.Fee.Subtitle" = "You get approximately %s monthly";
 "InviteLink.Observe.Fee.Title" = "%s / month x %d";
 "InviteLink.Sticker.TimeLeft" = "expires in %@";
-"InviteLink.Subscription.Caption" = "Charge a subscription fee from people joining your channel via this link. [Learn More >](⟦url⟧/)";
+"InviteLink.Subscription.Caption" = "Charge a subscription fee from people joining your channel via this link. [Learn More >](⟦site⟧/)";
 "InviteLink.Subscription.Edit" = "If you need to change the subscription fee, create a new invite link with a different price.";
 "InviteLink.Subscription.Placeholder" = "Stars Amount per month";
 "InviteLink.Subscription.Price" = "~%s / month";
@@ -2309,8 +2309,8 @@
 "Message.Context.Selection.SendNow" = "Send selected now";
 "Message.Context.Unpin" = "Unpin";
 "Message.ReplyActionButtonShowReceipt" = "Show Receipt";
-"Message.Unsupported.Desktop" = "__This message is currently not supported on ⟦name⟧ Web. Try [⟦host⟧](⟦url⟧/)__";
-"Message.Unsupported.Mobile" = "__This message is currently not supported on ⟦name⟧ Web. Try [⟦host⟧/dl](⟦url⟧/dl/)__";
+"Message.Unsupported.Desktop" = "__This message is currently not supported on ⟦name⟧ Web. Try [⟦sitehost:getdesktop⟧](⟦site:getdesktop⟧/)__";
+"Message.Unsupported.Mobile" = "__This message is currently not supported on ⟦name⟧ Web. Try [⟦sitehost⟧/dl](⟦site⟧/dl/)__";
 "MessageContainsEmojiPack" = "This message contains emoji from %s pack.";
 "MessageContainsEmojiPacks#other" = "This message contains emoji from **%d Packs**.";
 "MessageContainsReactionPack" = "This reaction is an emoji from %s pack.";
@@ -2713,8 +2713,8 @@
 "PeerInfo.Action.LiveStream" = "Live Stream";
 "PeerInfo.Action.VoiceChat" = "Video Chat";
 "PeerInfo.Administrators" = "Administrators";
-"PeerInfo.AppFooter" = "By launching this mini app, you agree to the [Terms of Service for Mini Apps](⟦url⟧/privacy).";
-"PeerInfo.AppFooterAdmin" = "By publishing this mini app, you agree to the [⟦name⟧ Terms of Service for Developers](⟦url⟧/privacy).";
+"PeerInfo.AppFooter" = "By launching this mini app, you agree to the [Terms of Service for Mini Apps](⟦site⟧/privacy).";
+"PeerInfo.AppFooterAdmin" = "By publishing this mini app, you agree to the [⟦name⟧ Terms of Service for Developers](⟦site⟧/privacy).";
 "PeerInfo.DeleteChannel" = "Delete Channel";
 "PeerInfo.DeleteContact" = "Delete Contact";
 "PeerInfo.Discussion" = "Discussion";
@@ -3113,7 +3113,7 @@
 "Report2CommentOptional" = "Add Comment (Optional)";
 "Report2Send" = "Send Report";
 "ReportAd" = "Report Ad";
-"ReportAdLearnMore" = "Learn more about our [Ad Policies and Guidelines](⟦url⟧/guidelines).";
+"ReportAdLearnMore" = "Learn more about our [Ad Policies and Guidelines](⟦site:ads⟧/guidelines).";
 "ReportBug" = "Report Bug";
 "ReportChat" = "Report";
 "ReportChatChild" = "Child Abuse";
@@ -3177,7 +3177,7 @@
 "RevenueSharingAdsInfo3Subtitle" = "You can turn off ads by subscribing to **⟦premium⟧**, and Level %1$s channels can remove them for their subscribers.";
 "RevenueSharingAdsInfo3Title" = "Can Be Removed";
 "RevenueSharingAdsInfo4Subtitle2" = "Anyone can create an ad to display in this channel — with minimal budgets. Check out the **⟦name⟧ Ad Platform** for details. %1$s";
-"RevenueSharingAdsInfo4SubtitleLearnMore1" = "**[Learn More >](⟦url⟧/)**";
+"RevenueSharingAdsInfo4SubtitleLearnMore1" = "**[Learn More >](⟦site:ads⟧/)**";
 "RevenueSharingAdsInfo4Title" = "Can I Launch an Ad?";
 "RevokeAlert" = "Are you sure you want to revoke this link? Once the link is revoked, no one will be able to join using it.";
 "RevokeButton" = "Revoke";
@@ -3714,7 +3714,7 @@
 "Stars.Subscribe.Button" = "Subscribe";
 "Stars.Subscribe.Description" = "Do you want to subscribe for **%s** for **%s** per month?";
 "Stars.Subscribe.Need" = "Buy **Stars** and use them to subscribe to channels.";
-"Stars.Subscribe.Terms" = "By subscribing you agree to the [Terms of Service](⟦url⟧).";
+"Stars.Subscribe.Terms" = "By subscribing you agree to the [Terms of Service](⟦site⟧).";
 "Stars.Subscribe.Title" = "Subscribe to the Channel";
 "Stars.Subscription" = "Subscription";
 "Stars.Subscription.Active" = "If you cancel now, you can still access your subscription until %s.";
@@ -3734,13 +3734,13 @@
 "Stars.Subscriptions.Expires" = "expires on %s";
 "Stars.Subscriptions.PerMonth" = "per month";
 "Stars.Subscriptions.Renews" = "renews on %s";
-"Stars.TOS" = "By proceeding and purchasing Stars, you agree with the [Terms and Conditions](⟦url⟧/tos).";
+"Stars.TOS" = "By proceeding and purchasing Stars, you agree with the [Terms and Conditions](⟦site⟧/tos).";
 "Stars.TopUp" = "Stars Top-Up";
 "Stars.TopUp.Enough" = "You have enough Stars at the moment. [Buy anyway]()";
 "Stars.TopUp.Label_default" = "Buy Stars to unlock content and services\nin mini apps on ⟦name⟧.";
 "Stars.TopUp.Label_stargift" = "Buy **Stars** to send gifts.";
 "Stars.TopUp.Reaction" = "Buy **Stars** and send them to **%s** to support their posts.";
-"Stars.TransactionTOS" = "Review the **[Terms of Service](⟦url⟧/tos)** for Stars.";
+"Stars.TransactionTOS" = "Review the **[Terms of Service](⟦site⟧/tos)** for Stars.";
 "Stars.Unlock" = "Do you want to unlock %s in **%s** for **%s**?";
 "Stars.Unlock.FromBot" = "Do you want to unlock %s from **%s** for **%s**?";
 "Stars.Unlock.Media" = "%s and %s";
@@ -4241,8 +4241,8 @@
 "Verified.Channel" = "This channel was verified by ⟦name⟧.";
 "Verified.Group" = "This group was verified by ⟦name⟧.";
 "ViaBot" = "via";
-"Video.Unsupported.Desktop" = "__Unfortunately, this video can't be played on ⟦name⟧ Web. Try opening it with our [desktop app](⟦url⟧/) instead.__";
-"Video.Unsupported.Mobile" = "__Unfortunately, this video can't be played on ⟦name⟧ Web. Try opening it with our [mobile app](⟦url⟧/dl/) instead.__";
+"Video.Unsupported.Desktop" = "__Unfortunately, this video can't be played on ⟦name⟧ Web. Try opening it with our [desktop app](⟦site:getdesktop⟧/) instead.__";
+"Video.Unsupported.Mobile" = "__Unfortunately, this video can't be played on ⟦name⟧ Web. Try opening it with our [mobile app](⟦site⟧/dl/) instead.__";
 "VideoCall" = "Video Call";
 "Videos#one" = "%d video";
 "Videos#other" = "%d videos";
@@ -4311,7 +4311,7 @@
 "WebApp.InstallBot" = "Install Bot";
 "WebApp.WriteAccess.Description" = "Allow %s to send messages?";
 "WebApp.WriteAccess.Title" = "Allow Sending Messages";
-"WebAppDisclaimerUrl" = "⟦url⟧/tos/mini-apps";
+"WebAppDisclaimerUrl" = "⟦site⟧/tos/mini-apps";
 "WebPage.InstantView" = "INSTANT VIEW";
 "WebPage.OpenLink" = "OPEN LINK";
 "WebPage.RemovePreview" = "Remove Link Preview";

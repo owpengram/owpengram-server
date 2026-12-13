@@ -208,7 +208,7 @@
 "AsXMessages#many" = "ako %1$s správy";
 "AsXMessages#other" = "ako %1$s správ";
 "AskAQuestion" = "Položiť otázku";
-"AskAQuestionInfo" = "Upozorňujeme, že podpora ⟦name⟧u je zabezpečená dobrovoľníkmi. Snažíme sa odpovedať tak rýchlo, ako to je len možné, ale môže to chvíľu trvať.\n\nProsíme, pozrite si [najčastejšie otázky o ⟦name⟧e](⟦url⟧/faq#general-questions): nájdete tam odpovede na väčšinu otázok a dôležité rady na [riešenie problémov](⟦url⟧/faq#troubleshooting).";
+"AskAQuestionInfo" = "Upozorňujeme, že podpora ⟦name⟧u je zabezpečená dobrovoľníkmi. Snažíme sa odpovedať tak rýchlo, ako to je len možné, ale môže to chvíľu trvať.\n\nProsíme, pozrite si [najčastejšie otázky o ⟦name⟧e](⟦site⟧/faq#general-questions): nájdete tam odpovede na väčšinu otázok a dôležité rady na [riešenie problémov](⟦site⟧/faq#troubleshooting).";
 "AskButton" = "Opýtať sa dobrovoľníka";
 "AttachAudio" = "Hlasová správa";
 "AttachContact" = "Kontakt";
@@ -240,7 +240,7 @@
 "AutoInstantViewAll" = "Všetky odkazy";
 "AutoInstantViewDesc" = "Kedykoľvek otvoríte odkaz, aplikácia ⟦name⟧ sa pokúsi vygenerovať okamžité zobrazenie stránky.";
 "AutoInstantViewNone" = "Žiadne odkazy";
-"AutoInstantViewTelegram" = "⟦host⟧ + telegra.ph";
+"AutoInstantViewTelegram" = "⟦sitehost⟧ + telegra.ph";
 "AutoLock" = "Automatické uzamknutie";
 "AutoLockDisabled" = "Vypnuté";
 "AutoLockInstant" = "Okamžité";
@@ -1871,7 +1871,7 @@
 "LaunchAppGuideDiskFull" = "⟦name⟧ X sa naposledy nepodarilo spustiť, pretože úložisko zariadenia bolo plné.\n\nUistite sa, že máte k dispozícii dostatok miesta na disku a stlačením **Spustiť aplikáciu** to skúste znova.\n\nMomentálne je k dispozícii: %1$s";
 "LaunchAppGuideExternalError" = "⟦name⟧ X sa naposledy nepodarilo spustiť z dôvodu chyby zariadenia.\n\nStlačte **Spustiť aplikáciu** a skúste to znova. Ak aplikácia naďalej zlyháva, postupujte nasledovne:\n\n• Skontrolujte, či máte k dispozícii dostatok miesta na disku: **%1$s**.\n• Uistite sa, že neexistujú žiadne ďalšie problémy s ukladaním, napríklad vysunutie alebo nerozpoznanie karty SD.\n• Reštartujte zariadenie.\n\nAk to nepomôže, možno budete chcieť vyhľadať podobné problémy na [stránke TDLib GitHub] (https://github.com/tdlib/td/issues), kde nájdete možné riešenia, alebo si vytvorte nové, vrátane chybovej správy a detailov zariadenia.";
 "LaunchAppGuideFatalError" = "⟦name⟧ X sa pri poslednom používaní neočakávane zatvoril.\n\nStlačte tlačidlo **Spustiť aplikáciu** a skúste to znova.";
-"LaunchAppGuideTdlibIssue" = "⟦name⟧ X sa naposledy nepodarilo spustiť z dôvodu fatálnej chyby TDLib.\n\nStlačte **Spustiť aplikáciu** a skúste to znova. Ak aplikácia naďalej zlyháva, postupujte nasledovne:\n\n• [Skontrolovať] (%2$s), či máte nainštalovanú najnovšiu verziu ⟦name⟧ X.\n• Reštartujte zariadenie.\n\n**Ak vyššie uvedené kroky nepomáhajú**\n\n1. Zdieľajte podrobnosti o chybách s vývojármi TDLib jedným z nasledujúcich spôsobov:\n- Súkromne prostredníctvom [@tdlib_bot] (https://t.me/tdlib_bot) pomocou iného zariadenia alebo [⟦name⟧ Web] (⟦url⟧/).\n- Verejne prostredníctvom [stránky GitHub] (https://github.com/tdlib/td/issues). **Nezdieľajte verejne** tdlib_log.txt.\n2. Počkajte na odpoveď.\n3. Zmeňte nastavenia protokolu nižšie podľa požiadaviek vývojárov TDLib.\n4. Stlačením tlačidla **Spustiť aplikáciu** vynútene ukončite aplikáciu.\n5. Zdieľajte **tdlib_log.txt** s vývojármi TDLib a počkajte, kým sa problém nevyrieši.\n6. Po aktualizácii budete môcť aplikáciu normálne spúšťať.\n\n**Alternatívne možnosti**\n\n• Vyhľadajte podobné problémy v službe [GitHub] (https://github.com/tdlib/td/issues) a zistite, či existujú bežné riešenia.\n• Preinštalujte aplikáciu. Tajné konverzácie sa stratia. Ak použijete rovnaké telefónne číslo, v akom ste boli prihlásení, všetky ostatné rozhovory a údaje sa obnovia z ⟦name⟧ cloudu.";
+"LaunchAppGuideTdlibIssue" = "⟦name⟧ X sa naposledy nepodarilo spustiť z dôvodu fatálnej chyby TDLib.\n\nStlačte **Spustiť aplikáciu** a skúste to znova. Ak aplikácia naďalej zlyháva, postupujte nasledovne:\n\n• [Skontrolovať] (%2$s), či máte nainštalovanú najnovšiu verziu ⟦name⟧ X.\n• Reštartujte zariadenie.\n\n**Ak vyššie uvedené kroky nepomáhajú**\n\n1. Zdieľajte podrobnosti o chybách s vývojármi TDLib jedným z nasledujúcich spôsobov:\n- Súkromne prostredníctvom [@tdlib_bot] (https://t.me/tdlib_bot) pomocou iného zariadenia alebo [⟦name⟧ Web] (⟦site:web⟧/).\n- Verejne prostredníctvom [stránky GitHub] (https://github.com/tdlib/td/issues). **Nezdieľajte verejne** tdlib_log.txt.\n2. Počkajte na odpoveď.\n3. Zmeňte nastavenia protokolu nižšie podľa požiadaviek vývojárov TDLib.\n4. Stlačením tlačidla **Spustiť aplikáciu** vynútene ukončite aplikáciu.\n5. Zdieľajte **tdlib_log.txt** s vývojármi TDLib a počkajte, kým sa problém nevyrieši.\n6. Po aktualizácii budete môcť aplikáciu normálne spúšťať.\n\n**Alternatívne možnosti**\n\n• Vyhľadajte podobné problémy v službe [GitHub] (https://github.com/tdlib/td/issues) a zistite, či existujú bežné riešenia.\n• Preinštalujte aplikáciu. Tajné konverzácie sa stratia. Ak použijete rovnaké telefónne číslo, v akom ste boli prihlásení, všetky ostatné rozhovory a údaje sa obnovia z ⟦name⟧ cloudu.";
 "LaunchAppShareError" = "Zdieľať detaily chyby";
 "LaunchAppUserSubtitle" = "offline";
 "LaunchAppViewError" = "Zobraziť detaily chyby";
@@ -2866,7 +2866,7 @@
 "ProxyTorNetwork" = "Sieť Tor %1$s";
 "ProxyUsernameHint" = "Používateľské meno";
 "PsaChatInfo" = "Táto konverzácia vám poskytuje oznámenia o verejných službách.";
-"PsaChatInfoCovid" = "Táto správa vám poskytuje oznámenie o verejnej službe týkajúcej sa prebiehajúcej pandémie **COVID-19**. Viac informácií o tejto iniciatíve nájdete na stránke:\n⟦url⟧/blog/coronavirus";
+"PsaChatInfoCovid" = "Táto správa vám poskytuje oznámenie o verejnej službe týkajúcej sa prebiehajúcej pandémie **COVID-19**. Viac informácií o tejto iniciatíve nájdete na stránke:\n⟦site⟧/blog/coronavirus";
 "PsaForward" = "Upozornenie PSA";
 "PsaForwardCovid" = "Upozornenie COVID-19";
 "PsaFromX" = "od %1$s";
@@ -2876,7 +2876,7 @@
 "PsaHideConfirmCovid" = "Skryť upozornenia COVID-19 od %1$s?";
 "PsaHideDone" = "Skryť zo zoznamu konverzácií";
 "PsaInfo" = "Táto správa vám poskytuje oznámenie o verejnej službe.";
-"PsaInfoCovid" = "Táto správa vám poskytuje oznámenie o verejnej službe týkajúcej sa prebiehajúcej pandémie **COVID-19**. Viac informácií o tejto iniciatíve nájdete na stránke:\n⟦url⟧/blog/coronavirus";
+"PsaInfoCovid" = "Táto správa vám poskytuje oznámenie o verejnej službe týkajúcej sa prebiehajúcej pandémie **COVID-19**. Viac informácií o tejto iniciatíve nájdete na stránke:\n⟦site⟧/blog/coronavirus";
 "PsaType" = "PSA";
 "PsaTypeCovid" = "COVID-19";
 "PublicGroup" = "Verejná skupina";
@@ -3065,7 +3065,7 @@
 "ReplyNotifications" = "upozornenia na komentáre";
 "Report" = "Nahlásiť";
 "ReportAd" = "Nahlásiť reklamu";
-"ReportAdPolicy" = "Viac informácií o našich [Pravidlách a usmerneniach pre reklamu](⟦url⟧/guidelines).";
+"ReportAdPolicy" = "Viac informácií o našich [Pravidlách a usmerneniach pre reklamu](⟦site:ads⟧/guidelines).";
 "ReportChat" = "Nahlásiť %1$s";
 "ReportChatAlertBtn" = "Nahlásiť";
 "ReportChatPhoto" = "Nahlásiť fotku používateľa %1$s?";
@@ -4534,10 +4534,10 @@
 "email_InvalidNumber_text" = "Môj mobilný operátor: (prosíme, zadajte názov)\nSkúšam použiť svoje mobilné číslo: %1$s ale ⟦name⟧ hlási, že je nesprávne. Prosím, pomôžte mi.";
 "email_LoginError_subject" = "Chyba ⟦name⟧ X: %1$s";
 "email_LoginError_text" = "Pokúšam sa použiť číslo môjho mobilného telefónu: %1$s\n⟦name⟧ však ukazuje chybu. Pomôžte prosím.\nChyba: %2$s";
-"email_LoginHelp" = "recover@⟦host⟧";
+"email_LoginHelp" = "recover@⟦sitehost⟧";
 "email_LoginTooLong_subject" = "Problém s pripojením ⟦name⟧ X";
 "email_LoginTooLong_text" = "Môj poskytovateľ internetových služieb je: (zadajte, prosím názov)\n\nPráve som nainštaloval aplikáciu a pokúsil som sa začať odosielať správy, ale ⟦name⟧ X sa nemôže pripojiť k serveru. Pomôžte, prosím.\n\nVerzia aplikácie: %1$s\nJazyk: %2$s\nOčakávaný čas: %3$s\nJazyk systému: %4$s\nVerzia systému: %5$s";
-"email_SmsHelp" = "sms@⟦host⟧";
+"email_SmsHelp" = "sms@⟦sitehost⟧";
 "email_metadata" = "Verzia aplikácie: %1$s\nJazyk: %2$s\nJazyk systému: %3$s\nVerzia systému: %4$s";
 "errorPrivacyAddMember" = "Ľutujeme, používateľ obmedzil, kto ho môže pridať do konverzácií v Nastaveniach ochrany súkromia.";
 "error_ADMINS_TOO_MUCH" = "Ľutujeme, táto skupina má príliš veľa správcov. Najprv odstráňte jedného z existujúcich správcov.";
@@ -4785,7 +4785,7 @@
 "login_Password" = "Heslo";
 "login_PhoneNumber" = "Telefónne číslo";
 "login_PremiumRequired" = "Na pokračovanie sa vyžaduje **⟦name⟧ Prémium**.\n\nBohužiaľ, v súčasnosti nie je možné uskutočňovať nákupy v aplikáciách cez  **⟦name⟧ X**.\n\nNa nastavenie predplatného použite niektorú z iných oficiálnych aplikácií a zadajte rovnaké telefónne číslo.";
-"login_PremiumRequiredBtn" = "Navštíviť ⟦host⟧";
+"login_PremiumRequiredBtn" = "Navštíviť ⟦sitehost⟧";
 "login_PremiumRequiredTitle" = "Vyžaduje sa ⟦name⟧ Prémium";
 "login_SmsHint" = "Na zadané číslo vám pošleme SMS s overovacím kódom.";
 "login_error" = "Chyba: %1$s. __Kontaktujte nás__, ak potrebujete pomoc.";
@@ -5007,10 +5007,10 @@
 "turnsTomorrow#other" = "zajtra bude mať %1$s";
 "unknownUser" = "neznámy používateľ";
 "url_betaSubscription" = "https://play.google.com/apps/testing/org.thunderdog.challegram";
-"url_faq" = "⟦url⟧/faq#general-questions";
-"url_faqPhoneNumber" = "⟦url⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
-"url_privacyPolicy" = "⟦url⟧/privacy";
-"url_promote" = "⟦url⟧";
+"url_faq" = "⟦site⟧/faq#general-questions";
+"url_faqPhoneNumber" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"url_privacyPolicy" = "⟦site⟧/privacy";
+"url_promote" = "⟦site:ads⟧";
 "url_translationsPrefix" = "https://translations.telegram.org/sk/android_x/unsorted/";
 "viewed_date" = "zobrazené %1$s o %2$s";
 "viewed_minutes#one" = "zobrazené pred %1$s minútou";

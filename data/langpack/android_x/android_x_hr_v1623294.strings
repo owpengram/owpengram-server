@@ -218,7 +218,7 @@
 "AsXMessages#few" = "kao %1$s poruke";
 "AsXMessages#other" = "kao %1$s poruka";
 "AskAQuestion" = "Postavi pitanje";
-"AskAQuestionInfo" = "Imajte na umu da podršku za ⟦name⟧ rade volonteri. Nastojimo odgovoriti što je brže moguće, ali to ponekad može potrajati.\n\nPogledajte [Česta pitanja o ⟦name⟧u](⟦url⟧/faq#general-questions). Tamo možete pronaći neke odgovore i korisne savjete za rješavanje [problema](⟦url⟧/faq#troubleshooting).";
+"AskAQuestionInfo" = "Imajte na umu da podršku za ⟦name⟧ rade volonteri. Nastojimo odgovoriti što je brže moguće, ali to ponekad može potrajati.\n\nPogledajte [Česta pitanja o ⟦name⟧u](⟦site⟧/faq#general-questions). Tamo možete pronaći neke odgovore i korisne savjete za rješavanje [problema](⟦site⟧/faq#troubleshooting).";
 "AskButton" = "Pitaj volontera";
 "AttachAudio" = "Glasovna poruka";
 "AttachContact" = "Kontakti";
@@ -247,7 +247,7 @@
 "AutoInstantViewAll" = "Svi linkovi";
 "AutoInstantViewDesc" = "Kad otvorite neki link, ⟦name⟧ će pokušati napraviti brzi pregled za taj link.";
 "AutoInstantViewNone" = "Niti jedan link";
-"AutoInstantViewTelegram" = "⟦host⟧ + telegra.ph";
+"AutoInstantViewTelegram" = "⟦sitehost⟧ + telegra.ph";
 "AutoLock" = "Automatsko zaključavanje";
 "AutoLockDisabled" = "Isključeno";
 "AutoLockInstant" = "Odmah";
@@ -1998,7 +1998,7 @@
 "LaunchAppGuideDiskFull" = "⟦name⟧ X se prošli put nije uspio uspješno pokrenuti jer je pohrana uređaja puna.\n\nUvjerite se da ima dovoljno prostora i odaberite **Pokreni aplikaciju** pa pokušajte ponovno.\n\nTrenutno je dostupno: %1$s";
 "LaunchAppGuideExternalError" = "⟦name⟧ X se prošli put nije uspio uspješno pokrenuti zbog pogreške uređaja.\n\nOdaberite **Pokreni aplikaciju** pa pokušajte ponovno. Ako se aplikacija i dalje ne može ispravno pokrenuti probajte sljedeće:\n\n• Provjerite imate li dovoljno slobodnog prostora: **%1$s**.\n• Uvjerite se da nema nekih drugih problema s pohranom kao što je neočekivano izbacivanje SD kartice\n• Ponovno pokrenite svoj uređaj\n\nAko to ne pomogne, probajte pronaći slične probleme na [TDLib's GitHub stranici](https://github.com/tdlib/td/issues), za moguća rješenja ili prijavite problem, uključujući poruku o pogrešci i detalje o uređaju.";
 "LaunchAppGuideFatalError" = "⟦name⟧ X se neočekivano zatvorio zadnji put kad ste ga koristili.\n\nPritisnite **Pokreni aplikaciju** i pokušajte ponovno.";
-"LaunchAppGuideTdlibIssue" = "⟦name⟧ X se nije uspio pokrenuti zbog TDLib pogreške.\n\nDodirnite **Pokreni aplikaciju** da biste pokušali ponovo. Ako aplikacija padne, slijedite ove korake:\n\n• [Pogledajte] (%2$s) da li imate instaliranu najnoviju ⟦name⟧ X verziju.\n• Ponovno pokrenite uređaj.\n\n**Ako ovo iznad ne pomogne**\n\n1. Podijelite log datoteku s pogreškama TDLib programerima koristeći jedan od ovih načina:\n— Privatno putem [@tdlib_bot] (https://t.me/tdlib_bot) koristeći drugi uređaj ili [⟦name⟧ Web] (⟦url⟧/).\n— Javno putem [GitHub stranice] (https://github.com/tdlib/td/issues). **Nikako** ne dijelite **tdlib_log.txt** javno.\n2. Pričekajte strpljivo odgovor.\n3. Promijenite postavke log datoteka kao što su zatražili TDLib programeri.\n4. Dodirnite **Pokreni aplikaciju** da bi se aplikacija ponovo zaustavila.\n5. Podijelite **tdlib_log.txt** sa TDLib programerima i pričekajte da problem bude riješen.\n6. Kada se ažurira, moći ćete normalno pokrenuti aplikaciju.\n\n**Alternativne opcije**\n\n• Potražite slične probleme na [GitHub] (https://github.com/tdlib/td/issues) da biste vidjeli da li postoje zajednička rešenja.\n• Reinstalirajte aplikaciju. Tajni razgovori će biti izgubljeni. Ako koristite isti broj telefona sa kojim ste prijavljeni, svi razgovori i podaci bit će vraćeni iz ⟦name⟧ oblaka.";
+"LaunchAppGuideTdlibIssue" = "⟦name⟧ X se nije uspio pokrenuti zbog TDLib pogreške.\n\nDodirnite **Pokreni aplikaciju** da biste pokušali ponovo. Ako aplikacija padne, slijedite ove korake:\n\n• [Pogledajte] (%2$s) da li imate instaliranu najnoviju ⟦name⟧ X verziju.\n• Ponovno pokrenite uređaj.\n\n**Ako ovo iznad ne pomogne**\n\n1. Podijelite log datoteku s pogreškama TDLib programerima koristeći jedan od ovih načina:\n— Privatno putem [@tdlib_bot] (https://t.me/tdlib_bot) koristeći drugi uređaj ili [⟦name⟧ Web] (⟦site:web⟧/).\n— Javno putem [GitHub stranice] (https://github.com/tdlib/td/issues). **Nikako** ne dijelite **tdlib_log.txt** javno.\n2. Pričekajte strpljivo odgovor.\n3. Promijenite postavke log datoteka kao što su zatražili TDLib programeri.\n4. Dodirnite **Pokreni aplikaciju** da bi se aplikacija ponovo zaustavila.\n5. Podijelite **tdlib_log.txt** sa TDLib programerima i pričekajte da problem bude riješen.\n6. Kada se ažurira, moći ćete normalno pokrenuti aplikaciju.\n\n**Alternativne opcije**\n\n• Potražite slične probleme na [GitHub] (https://github.com/tdlib/td/issues) da biste vidjeli da li postoje zajednička rešenja.\n• Reinstalirajte aplikaciju. Tajni razgovori će biti izgubljeni. Ako koristite isti broj telefona sa kojim ste prijavljeni, svi razgovori i podaci bit će vraćeni iz ⟦name⟧ oblaka.";
 "LaunchAppShareError" = "Podijeli detalje pogreške";
 "LaunchAppUserSubtitle" = "izvan mreže";
 "LaunchAppViewError" = "Prikaži detalje pogreške";
@@ -3012,7 +3012,7 @@
 "ProxyTorNetwork" = "Tor mreža %1$s";
 "ProxyUsernameHint" = "Korisničko ime";
 "PsaChatInfo" = "Ovaj razgovor vam pruža objave javnih tijela.";
-"PsaChatInfoCovid" = "Ovaj razgovor vam pruža objave javnih tijela koje se odnose na **COVID-19** pandemiju. Saznajte više o ovoj inicijativi na ⟦url⟧/blog/coronavirus";
+"PsaChatInfoCovid" = "Ovaj razgovor vam pruža objave javnih tijela koje se odnose na **COVID-19** pandemiju. Saznajte više o ovoj inicijativi na ⟦site⟧/blog/coronavirus";
 "PsaForward" = "Objava javnog tijela";
 "PsaForwardCovid" = "COVID-19 obavijesti";
 "PsaFromX" = "od %1$s";
@@ -3022,7 +3022,7 @@
 "PsaHideConfirmCovid" = "Sakrij COVID-19 obavijesti od %1$s?";
 "PsaHideDone" = "Sakrij s liste razgovora";
 "PsaInfo" = "Ova poruka vam pruža objave javnih tijela.";
-"PsaInfoCovid" = "Ovaj razgovor vam pruža objave javnih tijela koje se odnose na **COVID-19** pandemiju. Saznajte više o ovoj inicijativi na ⟦url⟧/blog/coronavirus";
+"PsaInfoCovid" = "Ovaj razgovor vam pruža objave javnih tijela koje se odnose na **COVID-19** pandemiju. Saznajte više o ovoj inicijativi na ⟦site⟧/blog/coronavirus";
 "PsaType" = "PSA";
 "PsaTypeCovid" = "COVID-19";
 "PublicGroup" = "Javna grupa";
@@ -3221,7 +3221,7 @@
 "ReplyNotifications" = "obavijesti o odgovorima";
 "ReplyRequiredHint" = "Odgovorite na poruku";
 "Report" = "Prijavi";
-"ReportAdPolicy" = "Saznajte više o našim [pravilima i smjernicama za oglase](⟦url⟧/guidelines).";
+"ReportAdPolicy" = "Saznajte više o našim [pravilima i smjernicama za oglase](⟦site:ads⟧/guidelines).";
 "ReportChat" = "Prijavi %1$s";
 "ReportChatPhoto" = "Želite li prijaviti sliku korisnika %1$s?";
 "ReportChatSent" = "Prijava je poslana";
@@ -4620,10 +4620,10 @@
 "email_LoginDeadEnd_text" = "Moj davatelj internetskih usluga je: (molimo unesite ime)\n\nPokušavam koristiti svoj broj mobilnog telefona: %1$s\nMeđutim, ⟦name⟧ nije mogao poslati SMS s kodom za potvrdu. Možete li mi pomoći?\n\nIspod su svi detalji koji bi mogli pomoći u otklanjanju problema.\nPogreška: %3$s\n%2$s";
 "email_LoginError_subject" = "⟦name⟧ X pogreška: %1$s";
 "email_LoginError_text" = "Pokušavam koristiti svoj broj telefona: %1$s\nMeđutim, ⟦name⟧ prikazuje pogrešku. Molim vas za pomoć.\nError: %2$s";
-"email_LoginHelp" = "recover@⟦host⟧";
+"email_LoginHelp" = "recover@⟦sitehost⟧";
 "email_LoginTooLong_subject" = "⟦name⟧ X ima problema s povezivanjem";
 "email_LoginTooLong_text" = "Moj davatelj internetskih usluga: (unesite naziv davatelja usluga)\n\nAplikacija je upravo instalirana, ali ne mogu započeti s dopisivanjem jer se ⟦name⟧ X ne može spojiti na server. Molim vas za pomoć.\n\nVerzija aplikacije: %1$s\nJezik: %2$s\nVrijeme čekanja: %3$s\nJezik sustava: %4$s\nVerzija sustava: %5$s";
-"email_SmsHelp" = "sms@⟦host⟧";
+"email_SmsHelp" = "sms@⟦sitehost⟧";
 "email_metadata" = "Verzija aplikacije: %1$s\nJezik: %2$s\nJezik sustava: %3$s\nVerzija sustava: %4$s";
 "errorChatInaccessible" = "Ne možete pristupiti ovom razgovoru";
 "errorPrivacyAddMember" = "Nažalost, korisnik je ograničio tko ga može dodavati u razgovore u svojim postavkama privatnosti.";
@@ -4646,7 +4646,7 @@
 "error_LANG_CODE_NOT_SUPPORTED" = "Nažalost, ovaj paket jezika ne postoji";
 "error_NotFound" = "Stranica nije pronađena ili više ne postoji";
 "error_PEER_ID_INVALID" = "Nažalost, nemate pristup ovom razgovoru ili kanalu.";
-"error_PHONE_NUMBER_BANNED" = "Nažalost, ovaj broj je blokiran. Ako vam je potrebna pomoć kontaktirajte nas preko login@⟦host⟧";
+"error_PHONE_NUMBER_BANNED" = "Nažalost, ovaj broj je blokiran. Ako vam je potrebna pomoć kontaktirajte nas preko login@⟦sitehost⟧";
 "error_PREMIUM_ACCOUNT_REQUIRED" = "Ova značajka zahtijeva pretplatu na ⟦premium⟧.";
 "error_STICKERSET_INVALID" = "Paket naljepnica nije pronađen ili više ne postoji.";
 "error_USER_NOT_MUTUAL_CONTACT" = "Ako je osoba u prošlosti napustila grupu, morate biti u njenoj ⟦name⟧ listi kontakata da biste je vratili.\n\nOsoba se može pridružiti preko pozivnice ako nije na listi uklonjenih korisnika.";
@@ -4864,7 +4864,7 @@
 "login_Password" = "Lozinka";
 "login_PhoneNumber" = "Broj telefona";
 "login_PremiumRequired" = "Za nastavak je potreban **⟦premium⟧**.\n\nNažalost, trenutno nije moguće kupovati preko **⟦name⟧ X** aplikacije.\n\nZa postavljanje pretplate koristite neku od drugih službenih aplikacija i unesite isti broj telefona.";
-"login_PremiumRequiredBtn" = "Posjetite ⟦host⟧";
+"login_PremiumRequiredBtn" = "Posjetite ⟦sitehost⟧";
 "login_PremiumRequiredTitle" = "Potreban je ⟦premium⟧";
 "login_SmsHint" = "Poslat ćemo vam SMS s kodom za potvrdu vašeg broja.";
 "login_error" = "Pogreška: %1$s. __Kontaktirajte nas__, ako vam je potrebna pomoć.";
@@ -5091,10 +5091,10 @@
 "turnsTomorrow#other" = "sutra navršava %1$s ";
 "unknownUser" = "nepoznat korisnik";
 "url_betaSubscription" = "https://play.google.com/apps/testing/org.thunderdog.challegram";
-"url_faq" = "⟦url⟧/faq#general-questions";
-"url_faqPhoneNumber" = "⟦url⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
-"url_privacyPolicy" = "⟦url⟧/privacy";
-"url_promote" = "⟦url⟧";
+"url_faq" = "⟦site⟧/faq#general-questions";
+"url_faqPhoneNumber" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"url_privacyPolicy" = "⟦site⟧/privacy";
+"url_promote" = "⟦site:ads⟧";
 "url_translationsPrefix" = "https://translations.telegram.org/hr/android_x/unsorted/";
 "viewed_date" = "viđeno %1$s u %2$s";
 "viewed_hours#one" = "viđeno prije %1$s sat";

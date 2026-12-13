@@ -943,7 +943,7 @@
 "Chat.Message.Ad.Text" = "Bukan seperti aplikasi lain, ⟦name⟧ tidak mengguna data peribadi anda untuk tujuan iklan. Mesej ditaja di ⟦name⟧ berdasarkan hanya pada topik di saluran awam di mana ianya diketahui. Ini bermakna tiada data pengguna akan diguna atau dianalisa untuk paparan iklan, dan setiap pengguna yang menonton saluran di ⟦name⟧ akan nampak mesej ditaja yang sama.\n\nBukan seperti aplikasi lain, ⟦name⟧ tidak menjejak samada anda tekan pada mesej ditaja dan tidak memprofil anda berdasarkan aktiviti anda. Kami juga mencegah link luaran di mesej ditaja untuk pastikan pihak ketiga tak boleh mengintip pengguna kami. Kami percaya setiap pengguna mempunyai hak privasi, dan  sepatutnya diakuri oleh platform teknologi.\n \n⟦name⟧ menyediakan servis percuma tanpa had kepada beratus juta pengguna, yang melibatkan kos server dan trafik yang tinggi. Untuk terus kekal bebas dan mengikuti lunas prinsip kami, ⟦name⟧ membangun alat bayaran untuk mempromosi mesej dengan mengambil kira privasi pengguna. Kami mengalu-alukan pengiklan yang bertanggungjawab di:\n\n%@\n\nMesej ditaja kini sedang diuji. Setelah mereka diperkenalkan dan memboleh ⟦name⟧ untuk membiayai kos asasnya, kami akan mula berkongsi kutipan iklan dengan pemilik saluran awam di mana mesej ditaja dipamirkan.\n\nIklan di talian tidak lagi dianggap sama dengan salah guna privasi pengguna. Marilah kita bersama-sama menentukan semula bagaimana syarikat teknologi sepatutnya beroperasi - bersama-sama.";
 "Chat.Message.RequestToJoin" = "MOHON UNTUK SERTAI";
 "Chat.Message.SendMessage" = "KIRIM MESEJ";
-"Chat.Message.Sponsored.Link" = "⟦url⟧";
+"Chat.Message.Sponsored.Link" = "⟦site:ads⟧";
 "Chat.Message.Sponsored.What" = "Apa itu mesej ditaja?";
 "Chat.Message.ViewApp" = "LANCAR AP";
 "Chat.Message.ViewBot" = "LIHAT BOT";
@@ -1099,7 +1099,7 @@
 "ChatList.Filter.NonContacts" = "Bukan Kenalan";
 "ChatList.Filter.ReadChats" = "Dibaca";
 "ChatList.Main.EmptyPlaceholder.Subtitle" = "Anda ada %s di ⟦name⟧";
-"ChatList.Main.EmptyPlaceholder.SubtitleNoContacts" = "Guna ap⟦name⟧ di peranti [Android](⟦url⟧/android) atau [iOS](⟦url⟧/dl/ios) untuk segerak kenalan anda";
+"ChatList.Main.EmptyPlaceholder.SubtitleNoContacts" = "Guna ap⟦name⟧ di peranti [Android](⟦site⟧/android) atau [iOS](⟦site⟧/dl/ios) untuk segerak kenalan anda";
 "ChatList.Main.EmptyPlaceholder.Title" = "Bual anda akan terpapar di sini";
 "ChatList.Menu.SwitchTo.A" = "Tukar ke vesri A";
 "ChatList.Menu.SwitchTo.Webogram" = "Tukar ke Versi Lama";
@@ -1772,7 +1772,7 @@
 "InviteLink.Observe.Fee.Subtitle" = "Anda dapat lebih kurang %s setiap bulan";
 "InviteLink.Observe.Fee.Title" = "%s / bulan x %d";
 "InviteLink.Sticker.TimeLeft" = "tamat dalam %@";
-"InviteLink.Subscription.Caption" = "Tukar bayaran langganan dari orang menyertai saluran anda melalui link ini. [Pelajari Lagi >](⟦url⟧/)";
+"InviteLink.Subscription.Caption" = "Tukar bayaran langganan dari orang menyertai saluran anda melalui link ini. [Pelajari Lagi >](⟦site⟧/)";
 "InviteLink.Subscription.Edit" = "Untuk tukar bayaran langganan, cipta link jemputan baru dengan harga berbeza.";
 "InviteLink.Subscription.Placeholder" = "Amaun Star per bulan";
 "InviteLink.Subscription.Price" = "~%s / bulan";
@@ -2173,8 +2173,8 @@
 "Message.Context.Selection.SendNow" = "Kirim dipilih sekarang";
 "Message.Context.Unpin" = "Turunkan";
 "Message.ReplyActionButtonShowReceipt" = "Tunjuk Resit";
-"Message.Unsupported.Desktop" = "__Mesej ini masih belum disokong oleh ⟦name⟧ Web. Cuba [⟦host⟧](⟦url⟧/)__";
-"Message.Unsupported.Mobile" = "__Mesej ini masih belum disokong oleh ⟦name⟧ Web. Cuba [⟦host⟧/dl](⟦url⟧/dl/)__";
+"Message.Unsupported.Desktop" = "__Mesej ini masih belum disokong oleh ⟦name⟧ Web. Cuba [⟦sitehost:getdesktop⟧](⟦site:getdesktop⟧/)__";
+"Message.Unsupported.Mobile" = "__Mesej ini masih belum disokong oleh ⟦name⟧ Web. Cuba [⟦sitehost⟧/dl](⟦site⟧/dl/)__";
 "MessageContainsEmojiPack" = "Mesej ini mengandungi emoji dari pek %s.";
 "MessageContainsEmojiPacks#other" = "Mesej ini mengandungi emoji dari **%d Pek**.";
 "MessageContainsReactionPack" = "Reaksi ini adalah emoji dari pek %s.";
@@ -2550,8 +2550,8 @@
 "PeerInfo.Action.LiveStream" = "Strim Langsung";
 "PeerInfo.Action.VoiceChat" = "Bual Video";
 "PeerInfo.Administrators" = "Pentadbir";
-"PeerInfo.AppFooter" = "Dengan pelancaran apl mini ini, anda setuju dengan [Terma Servis untuk Apl Mini]⟦url⟧/privacy). ";
-"PeerInfo.AppFooterAdmin" = "Dengan menerbit apl mini ini, anda setuju dengan [Terma Servis ⟦name⟧ untuk Juruprogram](⟦url⟧/privacy).";
+"PeerInfo.AppFooter" = "Dengan pelancaran apl mini ini, anda setuju dengan [Terma Servis untuk Apl Mini]⟦site⟧/privacy). ";
+"PeerInfo.AppFooterAdmin" = "Dengan menerbit apl mini ini, anda setuju dengan [Terma Servis ⟦name⟧ untuk Juruprogram](⟦site⟧/privacy).";
 "PeerInfo.DeleteChannel" = "Hapus Saluran";
 "PeerInfo.DeleteContact" = "Hapus Kenalan";
 "PeerInfo.Discussion" = "Diskusi";
@@ -2932,7 +2932,7 @@
 "Report2CommentOptional" = "Tambah Komen (Opsyen)";
 "Report2Send" = "Kirim Repot";
 "ReportAd" = "Lapur Iklan";
-"ReportAdLearnMore" = "Pelajari lagi tentang [Polisi dan garis Panduan Iklan](⟦url⟧/guidelines) kami.";
+"ReportAdLearnMore" = "Pelajari lagi tentang [Polisi dan garis Panduan Iklan](⟦site:ads⟧/guidelines) kami.";
 "ReportBug" = "Lapur Kutu";
 "ReportChat" = "Repot ";
 "ReportChatChild" = "Pendera Budak";
@@ -2992,7 +2992,7 @@
 "RevenueSharingAdsInfo3Subtitle" = "Anda boleh OF iklan dengan melanggan **⟦premium⟧**, dan saluran Tahap  %1$s  boleh keluarkan iklan untuk pelanggan saluran.";
 "RevenueSharingAdsInfo3Title" = "Boleh Dikeluarkan";
 "RevenueSharingAdsInfo4Subtitle2" = "Sesiapa boleh cipta iklan untuk dipapar di saluran ini – dengan bajet minima. Lihat **Platform ⟦name⟧ Iklan** untuk maklumat lanjut. %1$s";
-"RevenueSharingAdsInfo4SubtitleLearnMore1" = "**[Pelajari Lagi >](⟦url⟧/)**";
+"RevenueSharingAdsInfo4SubtitleLearnMore1" = "**[Pelajari Lagi >](⟦site:ads⟧/)**";
 "RevenueSharingAdsInfo4Title" = "Bolehkah Saya Lancarkan Iklan?";
 "RevokeAlert" = "Adakah anda mahu batal link ini? Setelah dibatal tiada siapa yang boleh guna link ini untuk menjadi ahli.";
 "RevokeButton" = "Ya";
@@ -3505,7 +3505,7 @@
 "Stars.Subscribe.Button" = "Langgan";
 "Stars.Subscribe.Description" = "Anda ingin langgani **%s** untuk **%s** per bulan?";
 "Stars.Subscribe.Need" = "Beli **Star** dan guna mereka untuk langgan ke saluran.";
-"Stars.Subscribe.Terms" = "Dengan melanggan anda setuju dengan [Terma Servis](⟦url⟧)";
+"Stars.Subscribe.Terms" = "Dengan melanggan anda setuju dengan [Terma Servis](⟦site⟧)";
 "Stars.Subscribe.Title" = "Langgan ke Saluran";
 "Stars.Subscription" = "Langganan";
 "Stars.Subscription.Active" = "Jika anda batal sekarang, anda masih boleh akses langganan anda sehingga %s.";
@@ -3525,13 +3525,13 @@
 "Stars.Subscriptions.Expires" = "lupus pada %s";
 "Stars.Subscriptions.PerMonth" = "per bulan";
 "Stars.Subscriptions.Renews" = "diperbaharui pada %s";
-"Stars.TOS" = "Dengan meneruskan dan membeli Star, anda bersetuju dengan **[Terma dan Syarat](⟦url⟧/tos)**.";
+"Stars.TOS" = "Dengan meneruskan dan membeli Star, anda bersetuju dengan **[Terma dan Syarat](⟦site⟧/tos)**.";
 "Stars.TopUp" = "Penambahan Star";
 "Stars.TopUp.Enough" = "Anda punyai Star mencukupi pada masa ini. [Terus beli]()";
 "Stars.TopUp.Label_default" = "Beli Star untuk buka konten dan servis \ndalam apl mini di ⟦name⟧.";
 "Stars.TopUp.Label_stargift" = "Beli Star untuk kirim hadiah.";
 "Stars.TopUp.Reaction" = "Beli **Star** dan kirim mereka ke **%s** untuk sokong pos mereka.";
-"Stars.TransactionTOS" = "Semak **[Terma Servis](⟦url⟧/tos)** untuk Star.";
+"Stars.TransactionTOS" = "Semak **[Terma Servis](⟦site⟧/tos)** untuk Star.";
 "Stars.Unlock" = "Anda ingin membuka %s dalam **%s** untuk **%s**?";
 "Stars.Unlock.FromBot" = "Anda ingin buka %s dari **%s* untuk **%s**?";
 "Stars.Unlock.Media" = "%s dan %s";
@@ -4003,8 +4003,8 @@
 "Verified.Channel" = "Saluran ini diperakui oleh ⟦name⟧.";
 "Verified.Group" = "Grup ini diperakui oleh ⟦name⟧.";
 "ViaBot" = "melalui";
-"Video.Unsupported.Desktop" = "__Malangnya, video ini tak boleh dimain di ⟦name⟧ Web. Cuba membukannya dengan [ap desktop](⟦url⟧/) kami.__";
-"Video.Unsupported.Mobile" = "__Malangnya, video ini tak boleh dimain pada ⟦name⟧ Web. Cuba membukanya dengan [ap mobil](⟦url⟧/dl/) kami.__";
+"Video.Unsupported.Desktop" = "__Malangnya, video ini tak boleh dimain di ⟦name⟧ Web. Cuba membukannya dengan [ap desktop](⟦site:getdesktop⟧/) kami.__";
+"Video.Unsupported.Mobile" = "__Malangnya, video ini tak boleh dimain pada ⟦name⟧ Web. Cuba membukanya dengan [ap mobil](⟦site⟧/dl/) kami.__";
 "VideoCall" = "Panggilan Video";
 "Videos#other" = "%d video";
 "ViewAllReplies" = "Lihat Semua Balasan";
@@ -4068,7 +4068,7 @@
 "WebApp.InstallBot" = "Pasang Bot";
 "WebApp.WriteAccess.Description" = "Benarkan %s kirim mesej?";
 "WebApp.WriteAccess.Title" = "Benarkan Mengirim Mesej";
-"WebAppDisclaimerUrl" = "⟦url⟧/tos/mini-apps";
+"WebAppDisclaimerUrl" = "⟦site⟧/tos/mini-apps";
 "WebPage.InstantView" = "PAPARAN SEGERA";
 "WebPage.OpenLink" = "BUKA LINK";
 "WebPage.RemovePreview" = "Keluarkan Pratonton Link";

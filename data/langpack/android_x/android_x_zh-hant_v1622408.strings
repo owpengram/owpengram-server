@@ -206,7 +206,7 @@
 "AsSeparateMessages" = "將媒體顯示為個別的訊息";
 "AsXMessages#other" = "作為 %1$s 則訊息";
 "AskAQuestion" = "提出疑問";
-"AskAQuestionInfo" = "請注意，⟦name⟧ 的技術支援是由志工提供。我們會試著盡快回覆，但還是需要一點時間。\n\n請看看[常見問題](⟦url⟧/faq#general-questions)：其中有重要的[疑難排解](⟦url⟧/faq#troubleshooting)提示，並且回答了大多數問題。";
+"AskAQuestionInfo" = "請注意，⟦name⟧ 的技術支援是由志工提供。我們會試著盡快回覆，但還是需要一點時間。\n\n請看看[常見問題](⟦site⟧/faq#general-questions)：其中有重要的[疑難排解](⟦site⟧/faq#troubleshooting)提示，並且回答了大多數問題。";
 "AskButton" = "詢問志工";
 "AttachAudio" = "語音訊息";
 "AttachContact" = "聯絡人";
@@ -229,7 +229,7 @@
 "AutoInstantViewAll" = "所有連結";
 "AutoInstantViewDesc" = "每當您開啟連結時，⟦name⟧ 會嘗試為它產生一個「即時瀏覽」的頁面。";
 "AutoInstantViewNone" = "沒有連結";
-"AutoInstantViewTelegram" = "⟦host⟧ + telegra.ph";
+"AutoInstantViewTelegram" = "⟦sitehost⟧ + telegra.ph";
 "AutoLock" = "自動鎖定";
 "AutoLockDisabled" = "停用";
 "AutoLockInstant" = "即時";
@@ -1807,7 +1807,7 @@
 "LaunchAppGuideDiskFull" = "⟦name⟧ X 之前未能啟動，因為裝置儲存已滿。\n\n確保有足夠的可用儲存空間，然後按**啟動應用程式**來再試一次。\n\n目前可用：%1$s";
 "LaunchAppGuideExternalError" = "由於裝置錯誤，⟦name⟧ X 之前未能啟動。\n\n按「啟動應用程式」再試一次。 如果應用程式仍然失敗，請按照下列步驟操作：\n\n• 檢查您是否有足夠的可用磁碟空間：**%1$s**。\n• 確保沒有其他儲存問題，例如記憶卡被彈出或無法識別。\n• 重新啟動裝置。\n\n如果這樣仍然沒有幫助，您可能會想要在 [TDLib 的 GitHub 頁面](https://github.com/tdlib/td/issues)上尋找類似的問題以獲取可能的解決方案，或者建立一個新的，包括錯誤訊息和裝置細節。";
 "LaunchAppGuideFatalError" = "⟦name⟧ X 在您上次使用時意外關閉。\n\n按下**啟動應用程式**再試一次。";
-"LaunchAppGuideTdlibIssue" = "由於 TDLib 的致命錯誤，⟦name⟧ X 之前未能啟動。\n\n按**啟動應用程式**再試一次。如果應用程式仍然無法開啟，請執行以下步驟：\n\n•[驗證](%2$s)您已安裝了最新的 ⟦name⟧ X 版本。\n•重啟裝置。\n\n**如果上述步驟無效**\n\n1.使用以下方法之一與 TDLib 開發人員分享錯誤詳細資訊：\n - 私人透過 [@tdlib_bot](https://t.me/tdlib_bot)，藉由使用其他裝置或 [⟦name⟧ Web](⟦url⟧/)。\n - 公開透過 [GitHub 頁面](https://github.com/tdlib/td/issues)。**不要**公開分享 **tdlib_log.txt**。\n2.請等待回覆。\n3.根據 TDLib 開發人員的要求，在下面更改日誌設定。\n4.按**啟動應用程式**以使應用程式強制再次停止。\n5.與 TDLib 開發人員分享 **tdlib_log.txt** 並等待問題被解決。\n6.更新後，您將能夠正常啟動應用程式。\n\n**替代方案**\n\n•在 [GitHub](https://github.com/tdlib/td/issues) 上搜尋類似問題，以找看看是否存在共同的解決方案。\n•重新安裝應用程式。秘密聊天將流失。如果您使用的是同一個電話號碼，就會從 ⟦name⟧ 雲端中恢復所有其他聊天和數據。";
+"LaunchAppGuideTdlibIssue" = "由於 TDLib 的致命錯誤，⟦name⟧ X 之前未能啟動。\n\n按**啟動應用程式**再試一次。如果應用程式仍然無法開啟，請執行以下步驟：\n\n•[驗證](%2$s)您已安裝了最新的 ⟦name⟧ X 版本。\n•重啟裝置。\n\n**如果上述步驟無效**\n\n1.使用以下方法之一與 TDLib 開發人員分享錯誤詳細資訊：\n - 私人透過 [@tdlib_bot](https://t.me/tdlib_bot)，藉由使用其他裝置或 [⟦name⟧ Web](⟦site:web⟧/)。\n - 公開透過 [GitHub 頁面](https://github.com/tdlib/td/issues)。**不要**公開分享 **tdlib_log.txt**。\n2.請等待回覆。\n3.根據 TDLib 開發人員的要求，在下面更改日誌設定。\n4.按**啟動應用程式**以使應用程式強制再次停止。\n5.與 TDLib 開發人員分享 **tdlib_log.txt** 並等待問題被解決。\n6.更新後，您將能夠正常啟動應用程式。\n\n**替代方案**\n\n•在 [GitHub](https://github.com/tdlib/td/issues) 上搜尋類似問題，以找看看是否存在共同的解決方案。\n•重新安裝應用程式。秘密聊天將流失。如果您使用的是同一個電話號碼，就會從 ⟦name⟧ 雲端中恢復所有其他聊天和數據。";
 "LaunchAppShareError" = "分享錯誤詳情";
 "LaunchAppUserSubtitle" = "離線";
 "LaunchAppViewError" = "查看錯誤詳情";
@@ -2821,7 +2821,7 @@
 "ProxyTorNetwork" = "Tor Network %1$s";
 "ProxyUsernameHint" = "帳號";
 "PsaChatInfo" = "此聊天為您提供公共服務公告。";
-"PsaChatInfoCovid" = "此訊息為您提供正在發生的**新冠肺炎**疫情相關公共服務公告。了解有關此計劃的更多資訊：⟦url⟧/blog/coronavirus";
+"PsaChatInfoCovid" = "此訊息為您提供正在發生的**新冠肺炎**疫情相關公共服務公告。了解有關此計劃的更多資訊：⟦site⟧/blog/coronavirus";
 "PsaForward" = "公共服務公告通知";
 "PsaForwardCovid" = "新冠肺炎通知";
 "PsaFromX" = "來自 %1$s";
@@ -2831,7 +2831,7 @@
 "PsaHideConfirmCovid" = "隱藏 %1$s 的新冠肺炎通知？";
 "PsaHideDone" = "從聊天室清單中隱藏";
 "PsaInfo" = "此訊息為您提供一個公共服務公告。";
-"PsaInfoCovid" = "此訊息為您提供正在發生的**新冠肺炎**疫情相關公共服務公告。了解有關此計劃的更多資訊：⟦url⟧/blog/coronavirus";
+"PsaInfoCovid" = "此訊息為您提供正在發生的**新冠肺炎**疫情相關公共服務公告。了解有關此計劃的更多資訊：⟦site⟧/blog/coronavirus";
 "PsaType" = "公共服務公告";
 "PsaTypeCovid" = "新冠肺炎";
 "PublicGroup" = "公開群組";
@@ -3009,7 +3009,7 @@
 "ReportAdFail" = "檢舉此廣告時出現錯誤。";
 "ReportAdHidden" = "您將不會再看到任何廣告。";
 "ReportAdOk" = "管理員將會檢視廣告。";
-"ReportAdPolicy" = "詳細了解我們的[廣告政策和指南](⟦url⟧/guidelines)。";
+"ReportAdPolicy" = "詳細了解我們的[廣告政策和指南](⟦site:ads⟧/guidelines)。";
 "ReportAdPremiumRequired" = "需要訂閱 **⟦premium⟧** 才能隱藏廣告。";
 "ReportAdSubtitle" = "這則廣告有什麼問題嗎？";
 "ReportChat" = "檢舉 %1$s";
@@ -4173,10 +4173,10 @@
 "email_LoginDeadEnd_text" = "我的網路服務供應商（ISP）是：（請輸入名稱）\n\n我正在嘗試使用我的手機號碼：%1$s \n但是 ⟦name⟧ 無法向我傳送帶有驗證碼的簡訊。請給予幫忙。 \n\n以下是可能有助於理解問題的所有詳細信息：\n%2$s\n錯誤：%3$s ";
 "email_LoginError_subject" = "⟦name⟧ X 錯誤：%1$s";
 "email_LoginError_text" = "我正在嘗試使用我的手機號碼：%1$s\n但 ⟦name⟧ 顯示錯誤。請幫忙。\n錯誤：%2$s";
-"email_LoginHelp" = "recover@⟦host⟧";
+"email_LoginHelp" = "recover@⟦sitehost⟧";
 "email_LoginTooLong_subject" = "⟦name⟧ X 連線問題";
 "email_LoginTooLong_text" = "我的網路服務供應商（ISP）是：（請輸入名稱）\n\n我剛剛安裝了應用程式並試著開始傳送訊息，但 ⟦name⟧ X 無法連線到伺服器。請幫助我解決問題。\n\n程式版本：%1$s\n語言：%2$s\n等待時間：%3$s\n系統語言：%4$s\n系統版本：%5$s";
-"email_SmsHelp" = "sms@⟦host⟧";
+"email_SmsHelp" = "sms@⟦sitehost⟧";
 "email_metadata" = "App 版本：%1$s\n語言：%2$s\n系統語言：%3$s\n系統版本：%4$s";
 "errorChatInaccessible" = "無法存取聊天";
 "errorPrivacyAddMember" = "抱歉，用戶在其隱私設定中限制了誰可以將其加入到聊天中。";
@@ -4199,7 +4199,7 @@
 "error_LANG_CODE_NOT_SUPPORTED" = "抱歉，此語言包不存在";
 "error_NotFound" = "找不到頁面或頁面已不存在。";
 "error_PEER_ID_INVALID" = "抱歉，您無權進入此聊天或頻道。";
-"error_PHONE_NUMBER_BANNED" = "抱歉，此電話號碼被封鎖了。如果需要幫助，請透過 login@⟦host⟧ 與我們聯繫。";
+"error_PHONE_NUMBER_BANNED" = "抱歉，此電話號碼被封鎖了。如果需要幫助，請透過 login@⟦sitehost⟧ 與我們聯繫。";
 "error_PREMIUM_ACCOUNT_REQUIRED" = "此功能需要訂閱 ⟦premium⟧。";
 "error_STICKERSET_INVALID" = "找不到貼圖包或已不存在。";
 "error_USER_NOT_MUTUAL_CONTACT" = "如果某人過去曾退出過群組，您需要成為該用戶的 ⟦name⟧ 聯絡人才能將其加回來。\n\n只要不在「已移除的用戶」名單中，該用戶仍然可以透過邀請連結加入。";
@@ -4393,7 +4393,7 @@
 "login_Password" = "密碼";
 "login_PhoneNumber" = "電話號碼";
 "login_PremiumRequired" = "您需要 **⟦premium⟧** 訂閲才能繼續。 \n\n很遺憾，目前無法透過 **⟦name⟧ X** 進行程式內購買。 \n\n請使用其他官方應用程式並輸入相同的電話號碼來設定訂閱。";
-"login_PremiumRequiredBtn" = "前往 ⟦host⟧";
+"login_PremiumRequiredBtn" = "前往 ⟦sitehost⟧";
 "login_PremiumRequiredTitle" = "需要 ⟦premium⟧";
 "login_SmsHint" = "我們將傳送一則包含驗證碼的簡訊給您。";
 "login_error" = "錯誤：%1$s. __聯絡我們__，如果您需要幫助。";
@@ -4542,10 +4542,10 @@
 "turnsTomorrow#other" = "明天滿 %1$s 歲";
 "unknownUser" = "未知用戶";
 "url_betaSubscription" = "https://play.google.com/apps/testing/org.thunderdog.challegram";
-"url_faq" = "⟦url⟧/faq#general-questions";
-"url_faqPhoneNumber" = "⟦url⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
-"url_privacyPolicy" = "⟦url⟧/privacy";
-"url_promote" = "⟦url⟧";
+"url_faq" = "⟦site⟧/faq#general-questions";
+"url_faqPhoneNumber" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"url_privacyPolicy" = "⟦site⟧/privacy";
+"url_promote" = "⟦site:ads⟧";
 "url_translationsPrefix" = "https://translations.telegram.org/zh-hant/android_x/unsorted/";
 "viewed_date" = "%1$s 的 %2$s 讀過";
 "viewed_hours#other" = "%1$s 前讀過";

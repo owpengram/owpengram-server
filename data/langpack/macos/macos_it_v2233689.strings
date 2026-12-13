@@ -130,7 +130,7 @@
 "AffiliateProgram.JoinSubtitleMonths_any" = "**{bot}** condividerà il **{commission}** dei ricavi da ogni utente che inviti per **%d mesi**.";
 "AffiliateProgram.JoinSubtitleYears_1" = "**{bot}** condividerà il **{commission}** dei ricavi da ogni utente che inviti per **1 anno**.";
 "AffiliateProgram.JoinSubtitleYears_any" = "**{bot}** condividerà il **{commission}** dei ricavi da ogni utente che inviti per **%d anni**.";
-"AffiliateProgram.JoinTerms" = "Unendoti a questo programma, accetti [termini e condizioni](⟦url⟧/tos/affiliate-program) dei Programmi di affiliazione.";
+"AffiliateProgram.JoinTerms" = "Unendoti a questo programma, accetti [termini e condizioni](⟦site⟧/tos/affiliate-program) dei Programmi di affiliazione.";
 "AffiliateProgram.JoinTitle" = "Programma di affiliazione";
 "AffiliateProgram.LinkSubtitle" = "Condividi questo link con i tuoi utenti per guadagnare una commissione del **%1$d** sulla loro spesa su **%2$@** per **%3$@** dopo aver usato il tuo link.";
 "AffiliateProgram.LinkSubtitleLifetime" = "Condividi questo link con i tuoi utenti per guadagnare una commissione del **{commission}** sulla loro spesa su **{bot}** per **sempre** dopo aver usato  il tuo link.";
@@ -199,7 +199,7 @@
 "AffiliateSetup.StartTitle" = "Avvia programma di affiliazione";
 "AffiliateSetup.SuggestedSectionEmpty" = "Nessun programma disponibile.\nControlla la pagina più tardi.";
 "AffiliateSetup.SuggestedSectionTitle" = "PROGRAMMI";
-"AffiliateSetup.TermsFooter" = "Creando un programma di affiliazione, accetti [termini e condizioni](⟦url⟧/terms) dei Programmi di Affiliazione.";
+"AffiliateSetup.TermsFooter" = "Creando un programma di affiliazione, accetti [termini e condizioni](⟦site⟧/terms) dei Programmi di Affiliazione.";
 "AffiliateSetup.TextJoin" = "Guadagna una commissione ogni volta che un utente apre per la prima volta una mini app tramite il tuo link di affiliazione e spende **stelle** al suo interno.";
 "AffiliateSetup.TextNew" = "Premia chi ti aiuta a far crescere la tua base di utenti.";
 "AffiliateSetup.TitleJoin" = "Programmi di affiliazione";
@@ -489,8 +489,8 @@
 "Bot.TransferOwner.Error.Title" = "Controllo di sicurezza";
 "Bot.TransferOwnership.Password.Desc" = "Inserisci la password della Verifica in due passaggi per completare l'azione.";
 "Bot.TransferOwnership.Password.Title" = "Verifica in due passaggi";
-"BotInfo.LaunchInfo" = "Pubblicando questa mini app, accetti i [Termini di Servizio di ⟦name⟧ per gli sviluppatori](⟦url⟧/tos/bot-developers).";
-"BotInfo.LaunchInfo.PrivacyUrl" = "⟦url⟧/privacy-tpa";
+"BotInfo.LaunchInfo" = "Pubblicando questa mini app, accetti i [Termini di Servizio di ⟦name⟧ per gli sviluppatori](⟦site⟧/tos/bot-developers).";
+"BotInfo.LaunchInfo.PrivacyUrl" = "⟦site⟧/privacy-tpa";
 "BotInfo.LaunchInfo.User" = "Avviando questa mini app, accetti i [Termini di Servizio di ⟦name⟧ per le Mini App](%@).";
 "BotInfo.OpenApp" = "Apri app";
 "BotUsername.Activate.Info" = "Vuoi mostrare questo link nel bot?";
@@ -670,7 +670,7 @@
 "Business.ScheduleStart" = "Inizio programma";
 "Business.SelectPeers.Limit" = "Limite raggiunto";
 "Business.SwitchAd" = "Non nascondere le inserzioni";
-"Business.SwitchAd.Info" = "Come abbonato Premium, non vedi alcuna inserzione su ⟦name⟧, ma puoi attivarle, ad esempio, per visualizzare le tue inserzioni pubblicate sulla [Piattaforma delle inserzioni di ⟦name⟧ >](⟦url⟧)";
+"Business.SwitchAd.Info" = "Come abbonato Premium, non vedi alcuna inserzione su ⟦name⟧, ma puoi attivarle, ad esempio, per visualizzare le tue inserzioni pubblicate sulla [Piattaforma delle inserzioni di ⟦name⟧ >](⟦site:ads⟧)";
 "Business.SwitchAd.Title" = "INSERZIONI NEI CANALI";
 "Business.Updated" = "Il tuo ⟦name⟧ Business è stato aggiornato";
 "CHAT_MESSAGE_INVOICE" = "%1$@ ha inviato una fattura per %3$@ nel gruppo %2$@";
@@ -1295,7 +1295,7 @@
 "ChannelReactions.EnableReactions" = "Attiva le reazioni";
 "ChannelReactions.EnableReactions.Info" = "Puoi aggiungere emoji da qualsiasi set di emoji come reazioni.";
 "ChannelReactions.EnableStars" = "Attiva le reazioni a pagamento";
-"ChannelReactions.EnableStars.Info" = "Attiva per consentire ai tuoi iscritti di reagire ai post con le stelle di ⟦name⟧, che potrai ritirare come Gram. [Scopri di più >](⟦url⟧/tos/content-creator-rewards#2-3-subscriber-donations)";
+"ChannelReactions.EnableStars.Info" = "Attiva per consentire ai tuoi iscritti di reagire ai post con le stelle di ⟦name⟧, che potrai ritirare come Gram. [Scopri di più >](⟦site⟧/tos/content-creator-rewards#2-3-subscriber-donations)";
 "ChannelReactions.LevelRequired" = "Livello %d richiesto";
 "ChannelReactions.MaxCount.Info" = "Limita il numero di reazioni diverse che possono essere aggiunte a un post, inclusi i post già pubblicati.";
 "ChannelReactions.MaxCount.Title" = "MASSIMO REAZIONI PER POST";
@@ -1784,7 +1784,7 @@
 "Chat.ManageMessages.What_countable" = "%d";
 "Chat.Message.Ad.ReadMore" = "Leggi di più";
 "Chat.Message.Ad.Text" = "A differenza di altre app, ⟦name⟧ non usa mai i tuoi dati privati per personalizzare le inserzioni. I messaggi sponsorizzati su ⟦name⟧ si basano esclusivamente sull'argomento dei canali pubblici in cui vengono mostrati. Questo significa che nessun dato utente viene raccolto o analizzato per mostrare le inserzioni, e ogni utente che visualizza un canale su ⟦name⟧ vede gli stessi messaggi sponsorizzati.\n\nA differenza di altre app, ⟦name⟧ non traccia i tocchi sui messaggi sponsorizzati e non ti profila in base alla tua attività. I link esterni non sono permessi nei messaggi sponsorizzati per garantire che terze parti non possano spiare i nostri utenti. Crediamo che tutti abbiano il diritto alla privacy e le piattaforme tecnologiche dovrebbero rispettarlo.\n\n⟦name⟧ offre un servizio gratuito e illimitato a centinaia di milioni di utenti, il che comporta notevoli costi per i server e il traffico. Per rimanere indipendente e rimanere fedele ai suoi valori, ⟦name⟧ ha sviluppato uno strumento a pagamento per promuovere i messaggi, tenendo conto della privacy degli utenti. Accogliamo gli inserzionisti responsabili su:\n\n%@\n\nI messaggi sponsorizzati sono attualmente in fase di test. Una volta che saranno completamente operativi e consentiranno a ⟦name⟧ di coprire i suoi costi di base, inizieremo a condividere le entrate pubblicitarie con i proprietari dei canali pubblici in cui vengono visualizzati i messaggi sponsorizzati.\n\nLe inserzioni online non dovrebbero più essere sinonimo di abuso della privacy dell'utente. Ridefiniamo come un'azienda tecnologica dovrebbe agire, insieme.";
-"Chat.Message.Ad.Url" = "⟦url⟧";
+"Chat.Message.Ad.Url" = "⟦site:ads⟧";
 "Chat.Message.Context.Quote" = "Cita";
 "Chat.Message.Context.Quote.LimitExceed" = "Troppo lunga.";
 "Chat.Message.DeleteForAll" = "Elimina per tutti";
@@ -1830,7 +1830,7 @@
 "Chat.Message.Socks5.Config" = "Configurazione SOCKS5";
 "Chat.Message.Sponsored" = "inserzione";
 "Chat.Message.Sponsored.Advertiser" = "Info inserzionista";
-"Chat.Message.Sponsored.Link" = "⟦url⟧";
+"Chat.Message.Sponsored.Link" = "⟦site:ads⟧";
 "Chat.Message.Sponsored.What" = "Cosa sono i messaggi sponsorizzati?";
 "Chat.Message.Suggest.Markup.Approve" = "Approva";
 "Chat.Message.Suggest.Markup.Decline" = "Rifiuta";
@@ -1844,7 +1844,7 @@
 "Chat.Message.Todo.Total" = "Completate: %1$@ di %2$@";
 "Chat.Message.UnsendMessages" = "Ritira i miei messaggi";
 "Chat.Message.UnsendMessages_countable" = "%d";
-"Chat.Message.Unsupported" = "Questo messaggio non è supportato sulla tua versione di ⟦name⟧. Per favore aggiorna all'ultima versione dall'Appstore o installala da ⟦url⟧";
+"Chat.Message.Unsupported" = "Questo messaggio non è supportato sulla tua versione di ⟦name⟧. Per favore aggiorna all'ultima versione dall'Appstore o installala da ⟦site:macos⟧";
 "Chat.Message.UnsupportedNew" = "Questo messaggio non è supportato dalla tua versione di ⟦name⟧. Per favore, aggiorna all'ultima versione.";
 "Chat.Message.Via" = "via";
 "Chat.Message.ViewBot" = "APRI BOT";
@@ -2553,8 +2553,8 @@
 "ChatList.FolderUpdates.Title#one" = "%d nuova chat disponibile";
 "ChatList.FolderUpdates.Title#other" = "%d nuove chat disponibili";
 "ChatList.FolderUpdates.Title_countable" = "%d";
-"ChatList.FreezeAccount" = "Il tuo account è stato bloccato per una grave violazione di [Termini e Condizioni di ⟦name⟧s](⟦url⟧/tos). Il tuo account ora è in modalità sola lettura (dal %1$@). Puoi inviare un reclamo a [@SpamBot](%2$@) se ritieni che ci sia stato un errore. Se non avremo tue notizie entro il %3$@, il tuo account sarà disattivato completamente e chiuso.";
-"ChatList.FreezeAccount.Alert" = "Il tuo account è stato bloccato per una grave violazione di [Termini e Condizioni di ⟦name⟧s](⟦url⟧/tos). Il tuo account ora è in modalità sola lettura (dal %1$@). Puoi inviare un reclamo a [@SpamBot](%2$@) se ritieni che ci sia stato un errore. Se non avremo tue notizie entro il %3$@, il tuo account sarà disattivato completamente e chiuso.";
+"ChatList.FreezeAccount" = "Il tuo account è stato bloccato per una grave violazione di [Termini e Condizioni di ⟦name⟧s](⟦site⟧/tos). Il tuo account ora è in modalità sola lettura (dal %1$@). Puoi inviare un reclamo a [@SpamBot](%2$@) se ritieni che ci sia stato un errore. Se non avremo tue notizie entro il %3$@, il tuo account sarà disattivato completamente e chiuso.";
+"ChatList.FreezeAccount.Alert" = "Il tuo account è stato bloccato per una grave violazione di [Termini e Condizioni di ⟦name⟧s](⟦site⟧/tos). Il tuo account ora è in modalità sola lettura (dal %1$@). Puoi inviare un reclamo a [@SpamBot](%2$@) se ritieni che ci sia stato un errore. Se non avremo tue notizie entro il %3$@, il tuo account sarà disattivato completamente e chiuso.";
 "ChatList.FreezeAccount.Alert.Appeal" = "Reclamo";
 "ChatList.FreezeAccount.Alert.Title" = "Il tuo account è stato congelato";
 "ChatList.FreezeAccount.Title" = "Il tuo account è stato congelato";
@@ -2670,7 +2670,7 @@
 "ChatMessage.Sponsored.About" = "Info inserzione";
 "ChatMessage.Sponsored.Report" = "Segnala inserzione";
 "ChatMessage.Sponsored.Report.Aready" = "Questa inserzione è già stata segnalata";
-"ChatMessage.Sponsored.Report.LearnMore" = "Scopri di più sulle [Politiche e direttive sulle inserzioni di ⟦name⟧](⟦url⟧/guidelines).";
+"ChatMessage.Sponsored.Report.LearnMore" = "Scopri di più sulle [Politiche e direttive sulle inserzioni di ⟦name⟧](⟦site:ads⟧/guidelines).";
 "ChatMessage.Sponsored.Report.OptionTitle" = "COSA NON VA IN QUESTA INSERZIONE?";
 "ChatMessage.Sponsored.Report.Success" = "I moderatori di ⟦name⟧ esamineranno la tua segnalazione. Grazie!";
 "ChatMessage.Sponsored.Title" = "Inserzione";
@@ -3633,7 +3633,7 @@
 "ForwardModalAction.description#one" = "Seleziona un utente o una chat per inoltrare il messaggio da %@";
 "ForwardModalAction.description#other" = "Seleziona un utente o una chat per inoltrare i messaggi da %@";
 "ForwardModalAction.description_countable" = "%d %@";
-"Fragment.AdsInfo.Block.Text" = "Chiunque può creare un'inserzione da mostrare in questo canale, con budget minimi. Consulta la Piattaforma delle inserzioni di ⟦name⟧ per maggiori dettagli. [Scopri di più >](⟦url⟧)";
+"Fragment.AdsInfo.Block.Text" = "Chiunque può creare un'inserzione da mostrare in questo canale, con budget minimi. Consulta la Piattaforma delle inserzioni di ⟦name⟧ per maggiori dettagli. [Scopri di più >](⟦site:ads⟧)";
 "Fragment.AdsInfo.Block.Title" = "Posso creare un'inserzione?";
 "Fragment.AdsInfo.OK" = "Capito";
 "Fragment.AdsInfo.Option1.Info" = "Le inserzioni su ⟦name⟧ non usano i tuoi dati personali e si basano sul canale in cui le vedi.";
@@ -3886,9 +3886,9 @@
 "Gift.Upgrade.Unique.Title" = "Unico";
 "Gift.Upgrade.Upgrade" = "Aggiorna";
 "Gift.View.DisplayedInfoHide" = "Il regalo è visibile sul tuo profilo. [Nascondi >]()";
-"Gift.View.KeepOrConvertDescription.Channel" = "Il tuo canale può aggiungere questo regalo al suo profilo o convertirlo in %@. [Maggiori info sulle stelle >](⟦url⟧)";
+"Gift.View.KeepOrConvertDescription.Channel" = "Il tuo canale può aggiungere questo regalo al suo profilo o convertirlo in %@. [Maggiori info sulle stelle >](⟦site⟧)";
 "Gift.View.KeepUpgradeOrConvertDescription" = "Puoi conservare questo regalo, aggiornarlo o venderlo per %@. [Maggiori info sulle stelle >]()";
-"Gift.View.KeepUpgradeOrConvertDescription.Channel" = "Il tuo canale può conservare questo regalo, aggiornarlo, o venderlo per %@. [Maggiori info sulle stelle >](⟦url⟧)";
+"Gift.View.KeepUpgradeOrConvertDescription.Channel" = "Il tuo canale può conservare questo regalo, aggiornarlo, o venderlo per %@. [Maggiori info sulle stelle >](⟦site⟧)";
 "Gift.View.Status" = "Stato";
 "Gift.View.Status.NonUnique" = "Non unico";
 "Gift.View.Status.Upgrade" = "aggiorna";
@@ -4299,7 +4299,7 @@
 "InviteLink.Sticker.Revoked" = "• revocato";
 "InviteLink.Sticker.TimeLeft" = "scade tra %@";
 "InviteLink.Sub.Amount.Placeholder" = "Importo stelle al mese";
-"InviteLink.Sub.Info" = "Richiedi una quota di abbonamento a chi si iscrive al tuo canale tramite questo link. [Scopri di più >](⟦url⟧/tos/stars)";
+"InviteLink.Sub.Info" = "Richiedi una quota di abbonamento a chi si iscrive al tuo canale tramite questo link. [Scopri di più >](⟦site⟧/tos/stars)";
 "InviteLink.Sub.Info.Editing" = "Per cambiare la quota di abbonamento, crea un nuovo link d'invito con un prezzo diverso.";
 "InviteLink.Sub.ReqApproval" = "Non puoi attivare l'approvazione degli amministratori per i link che richiedono una quota mensile.";
 "InviteLink.Sub.Text" = "Richiedi una quota mensile";
@@ -4659,9 +4659,9 @@
 "Modal.Share" = "Condividi";
 "Modal.Yes" = "SÌ";
 "Monetization.AdRevenueTitle" = "RICOMPENSE INSERZIONI";
-"Monetization.Balance.ComingLaterInfo" = "Nelle prossime settimane, potrai riscuotere il tuo compenso usando Fragment, una piattaforma di terze parti usata dagli inserzionisti per pagare le inserzioni. [Termini e Condizioni >](⟦url⟧/tos/content-creator-rewards)";
-"Monetization.BalanceInfo" = "Puoi riscuotere il tuo compenso usando Fragment, una piattaforma di terze parti usata dagli inserzionisti per pagare le inserzioni. [Termini e Condizioni >](⟦url⟧/tos/content-creator-rewards)";
-"Monetization.BalanceInfo_URL" = "⟦url⟧/tos/content-creator-rewards";
+"Monetization.Balance.ComingLaterInfo" = "Nelle prossime settimane, potrai riscuotere il tuo compenso usando Fragment, una piattaforma di terze parti usata dagli inserzionisti per pagare le inserzioni. [Termini e Condizioni >](⟦site⟧/tos/content-creator-rewards)";
+"Monetization.BalanceInfo" = "Puoi riscuotere il tuo compenso usando Fragment, una piattaforma di terze parti usata dagli inserzionisti per pagare le inserzioni. [Termini e Condizioni >](⟦site⟧/tos/content-creator-rewards)";
+"Monetization.BalanceInfo_URL" = "⟦site⟧/tos/content-creator-rewards";
 "Monetization.BalanceTitle" = "RICOMPENSA DISPONIBILE";
 "Monetization.BalanceWithdraw" = "Ritira tramite Fragment";
 "Monetization.BalanceWithdraw.Stars" = "Preleva tramite Fragment";
@@ -4671,7 +4671,7 @@
 "Monetization.ImpressionsTitle" = "IMPRESSIONI INSERZIONI (PER ORE)";
 "Monetization.Intro.Ads.Text" = "⟦name⟧ può mostrare delle inserzioni nel tuo canale.";
 "Monetization.Intro.Ads.Title" = "Inserzioni di ⟦name⟧";
-"Monetization.Intro.Info.Text" = "Gram è la criptovaluta della piattaforma blockchain TON, che ⟦name⟧ usa per la sua alta velocità e le basse commissioni sulle transazioni. [Scopri di più >](⟦url⟧/blog/monetization-for-channels/it)";
+"Monetization.Intro.Info.Text" = "Gram è la criptovaluta della piattaforma blockchain TON, che ⟦name⟧ usa per la sua alta velocità e le basse commissioni sulle transazioni. [Scopri di più >](⟦site⟧/blog/monetization-for-channels/it)";
 "Monetization.Intro.Info.Title" = "Cos'è %@ Gram?";
 "Monetization.Intro.Split.Text" = "Ricevi il 50%@ dei ricavi dalle inserzioni come ricompensa in Gram.";
 "Monetization.Intro.Split.Title" = "Suddivisione dei ricavi 50:50";
@@ -4685,7 +4685,7 @@
 "Monetization.Overview.Current" = "Ricompense dall'ultimo ritiro";
 "Monetization.Overview.Total" = "Ricompense totali dall'inizio";
 "Monetization.OverviewTitle" = "PANORAMICA RICOMPENSE";
-"Monetization.Stars.WithdrawInfo" = "Puoi prelevare le stelle usando Fragment, o usarle per pubblicizzare il tuo bot. [Scopri di più >]((⟦url⟧/tos/bot-developers#6-2-2-tpa-balance)";
+"Monetization.Stars.WithdrawInfo" = "Puoi prelevare le stelle usando Fragment, o usarle per pubblicizzare il tuo bot. [Scopri di più >]((⟦site⟧/tos/bot-developers#6-2-2-tpa-balance)";
 "Monetization.Stars.WithdrawTitle" = "SALDO STELLE";
 "Monetization.SwitchOffAds" = "Disattiva le inserzioni";
 "Monetization.SwitchOffAdsInfo" = "Non avrai diritto ad alcun compenso se disattivi le inserzioni.";
@@ -4966,7 +4966,7 @@
 "PHONE_NUMBER_INVALID" = "Numero di telefono non valido";
 "PINNED_INVOICE" = "%1$@ ha fissato una fattura";
 "PaidMedia.Header" = "INSERISCI COSTO DI SBLOCCO";
-"PaidMedia.Info" = "Gli utenti dovranno trasferire questa quantità di stelle al tuo canale per poter vedere questo media. [Maggiori info sulle stelle >](⟦url⟧/blog/telegram-stars/it)";
+"PaidMedia.Info" = "Gli utenti dovranno trasferire questa quantità di stelle al tuo canale per poter vedere questo media. [Maggiori info sulle stelle >](⟦site⟧/blog/telegram-stars/it)";
 "PaidMedia.Ok" = "Rendi il media a pagamento";
 "PaidMedia.Placeholder" = "Stelle per sbloccare";
 "PaidMedia.Status.Purchased" = "Acquistato";
@@ -5397,7 +5397,7 @@
 "PeerInfo.VerificationInfo.Bot" = "Questo bot è stato verificato da ⟦name⟧.";
 "PeerInfo.VerificationInfo.Channel" = "Questo canale è stato verificato da ⟦name⟧.";
 "PeerInfo.VerificationInfo.Group" = "Questo gruppo è stato verificato da ⟦name⟧.";
-"PeerInfo.VerificationInfo.URL" = "⟦url⟧/verify";
+"PeerInfo.VerificationInfo.URL" = "⟦site⟧/verify";
 "PeerInfo.Verified" = "%@ Questo bot è verificato come ufficiale dai rappresentanti di ⟦name⟧.";
 "PeerInfo.Verified.Tooltip" = "Account verificato";
 "PeerInfo.VerifyAccounts" = "Verifica account";
@@ -6946,7 +6946,7 @@
 "Star.List.StarsNeeded_countable" = "%d";
 "Star.List.TelegramStars" = "Stelle di ⟦name⟧";
 "Star.List.TopUp" = "Ricarica";
-"Star.List.Tos" = "Procedendo all'acquisto delle stelle, accetti [Termini e Condizioni](⟦url⟧/tos/stars).";
+"Star.List.Tos" = "Procedendo all'acquisto delle stelle, accetti [Termini e Condizioni](⟦site⟧/tos/stars).";
 "Star.List.Transaction.Ads" = "Piattaforma delle inserzioni";
 "Star.List.Transaction.AppStore" = "App Store";
 "Star.List.Transaction.Fragment" = "Fragment";
@@ -7030,7 +7030,7 @@
 "Star.Transaction.Availability.Of" = "%1$d di %2$@";
 "Star.Transaction.Availability.OfLeft" = "%1$@ di %2$@ rimasti";
 "Star.Transaction.Availability.OfText" = "%1$@ di %2$@";
-"Star.Transaction.BotTos" = "Abbonandoti accetti i [Termini di Servizio](⟦url⟧)";
+"Star.Transaction.BotTos" = "Abbonandoti accetti i [Termini di Servizio](⟦site⟧)";
 "Star.Transaction.BroadcastMessages#one" = "%d messaggio";
 "Star.Transaction.BroadcastMessages#other" = "%d messaggi";
 "Star.Transaction.BroadcastMessages_countable" = "%d";
@@ -7083,7 +7083,7 @@
 "Star.Transaction.StarGift.ShownInProfile" = "Il regalo è visibile sul tuo profilo. [Nascondi >](hide)";
 "Star.Transaction.To" = "A";
 "Star.Transaction.Ton.Description" = "Usa i Gram per acquistare regali e suggerire post ai canali.";
-"Star.Transaction.Tos" = "Consulta i [Termini di Servizio](⟦url⟧/tos/stars) per le stelle.";
+"Star.Transaction.Tos" = "Consulta i [Termini di Servizio](⟦site⟧/tos/stars) per le stelle.";
 "Star.Transaction.TransactionUrl" = "URL transazione";
 "Star.Transaction.UnknwonUser" = "[Utente sconosciuto](https://fragment.com/stars)";
 "Star.Transaction.Value" = "Valore";
@@ -7189,7 +7189,7 @@
 "StarGift.ViewAllVariants" = "%1$@ Vedi tutte le varianti >";
 "StarGiftNft.ResaleMinPriceInfo" = "Questa opzione è disponibile solo per regali con un prezzo superiore a %1$@.";
 "StarList.Ton" = "Gram";
-"StarList.Ton.Withdraw.Info" = "Ritira i tuoi Gram usando Fragment. [Scopri di più >](⟦host⟧)";
+"StarList.Ton.Withdraw.Info" = "Ritira i tuoi Gram usando Fragment. [Scopri di più >](⟦sitehost⟧)";
 "StarList.TonInfo" = "Usa i Gram per acquistare regali e suggerire post ai canali.";
 "StarTransaction.GiftRefundedInfo" = "Questo regalo è stato declassato perché è stata effettuata una richiesta di rimborso del pagamento relativo a questo regalo, e il denaro è stato restituito.";
 "Stars.Balance.BuyAds" = "Compra inserzioni";
@@ -7241,7 +7241,7 @@
 "Stars.Purchase.Subscribe.Success" = "Ti sei abbonato con successo a **%@**";
 "Stars.Purchase.UpgradeStarGiftInfo" = "Acquista le stelle per aggiornare il tuo regalo in un collezionabile unico.";
 "Stars.ReactScreen.Anonymous" = "Anonimo";
-"Stars.ReactScreen.Footer" = "Inviando le stelle accetti i [Termini di Servizio](⟦url⟧/tos/stars).";
+"Stars.ReactScreen.Footer" = "Inviando le stelle accetti i [Termini di Servizio](⟦site⟧/tos/stars).";
 "Stars.ReactScreen.Info" = "Scegli quante stelle vuoi inviare a **%@** per supportare questo post.";
 "Stars.ReactScreen.Send#one" = "Invia %@%d";
 "Stars.ReactScreen.Send#other" = "Invia %@%d";
@@ -8531,7 +8531,7 @@
 "WebBot.Account.Desclaimer.Desc" = "Le scorciatoie per **%@** saranno aggiunte al menu allegati e in Impostazioni.";
 "WebBot.Account.Disclaimer.OK" = "Continua";
 "WebBot.Account.Disclaimer.Text" = "Stai per usare una mini app gestita da una parte indipendente **non affiliata a ⟦name⟧**. Dovrai accettare le Condizioni d'uso delle mini app per continuare.";
-"WebBot.Account.Disclaimer.Third" = "Accetto le [Condizioni d'uso](⟦url⟧/tos/mini-apps)";
+"WebBot.Account.Disclaimer.Third" = "Accetto le [Condizioni d'uso](⟦site⟧/tos/mini-apps)";
 "WebBot.Account.Disclaimer.Title" = "Condizioni d'uso";
 "WebBrowser.Error" = "**Qualcosa è andato storto.**\nPer favore riprova più tardi.";
 "WebBrowser.InstantView" = "Apertura rapida";
@@ -8620,14 +8620,14 @@
 "psa.chat.alert.learnmore" = "Scopri di più";
 "psa.chat.alert.learnmore.covid" = "Scopri di più";
 "psa.chat.alert.learnmore.psa" = "Scopri di più";
-"psa.chat.text.covid" = "Questo messaggio ti fornisce un annuncio di servizio pubblico in relazione alla pandemia COVID-19 in corso. Scopri di più su questa iniziativa su ⟦url⟧/blog/coronavirus";
+"psa.chat.text.covid" = "Questo messaggio ti fornisce un annuncio di servizio pubblico in relazione alla pandemia COVID-19 in corso. Scopri di più su questa iniziativa su ⟦site⟧/blog/coronavirus";
 "psa.chat.text.psa" = "Questo è un messaggio ufficiale dal CEO di Telegram riguardo al conflitto in corso.";
 "psa.chat.title" = "Annuncio di servizio pubblico";
 "psa.chatlist" = "PSA";
 "psa.chatlist.covid" = "COVID-19";
 "psa.chatlist.psa" = "Annuncio";
 "psa.text" = "Questo messaggio ti fornisce un annuncio di servizio pubblico nella tua lista chat.";
-"psa.text.covid" = "Questo messaggio ti fornisce un annuncio di servizio pubblico in relazione alla pandemia COVID-19 in corso. Scopri di più su questa iniziativa su ⟦url⟧/blog/coronavirus";
+"psa.text.covid" = "Questo messaggio ti fornisce un annuncio di servizio pubblico in relazione alla pandemia COVID-19 in corso. Scopri di più su questa iniziativa su ⟦site⟧/blog/coronavirus";
 "psa.text.psa" = "Questo è un messaggio ufficiale dal CEO di Telegram riguardo al conflitto in corso.";
 "psa.title" = "Notifica PSA";
 "psa.title.bubbles" = "Notifica PSA\nda: %@()";

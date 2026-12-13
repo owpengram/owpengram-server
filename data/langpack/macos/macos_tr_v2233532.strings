@@ -90,7 +90,7 @@
 "AffiliateProgram.ActionCopyLink" = "Bağlantıyı Kopyala";
 "AffiliateProgram.DailyRevenueText" = "Uygulamanın kullanıcı başına ortalama günlük geliri: #**%@**";
 "AffiliateProgram.DurationLifetime" = "Ömür Boyu";
-"AffiliateProgram.JoinTerms" = "Bu programa katılarak, Ortaklık Programlarının [şart ve koşullarını](⟦url⟧/tos/affiliate-program) kabul etmiş olursunuz.";
+"AffiliateProgram.JoinTerms" = "Bu programa katılarak, Ortaklık Programlarının [şart ve koşullarını](⟦site⟧/tos/affiliate-program) kabul etmiş olursunuz.";
 "AffiliateProgram.LinkTitle" = "Yönlendirme Bağlantısı";
 "AffiliateProgram.PeerTypeSelf" = "kişisel hesap";
 "AffiliateProgram.SortSelectorDate" = "Tarih";
@@ -124,7 +124,7 @@
 "AffiliateSetup.SectionDuration" = "SÜRE";
 "AffiliateSetup.SectionDurationFooter" = "Satış ortaklarının, yönlendirilen kullanıcılardan komisyon kazanacakları süreyi ayarlayın.";
 "AffiliateSetup.SuggestedSectionEmpty" = "Henüz uygun bir program yok.\nLütfen sayfayı daha sonra tekrar kontrol edin.";
-"AffiliateSetup.TermsFooter" = "Bir ortaklık programı oluşturarak, Ortaklık Programlarının [hüküm ve koşullarını] (⟦url⟧/terms) kabul etmiş olursunuz.";
+"AffiliateSetup.TermsFooter" = "Bir ortaklık programı oluşturarak, Ortaklık Programlarının [hüküm ve koşullarını] (⟦site⟧/terms) kabul etmiş olursunuz.";
 "AffiliateSetup.TextNew" = "Kullanıcı tabanınızı büyütmeye yardımcı olanları ödüllendirin.";
 "AffiliateSetup.TitleJoin" = "Ortaklık Programları";
 "AffiliateSetup.UpdateTitle" = "Ortaklık Programını Güncelle";
@@ -408,7 +408,7 @@
 "Business.QuickReply.Header" = "Mesajlara daha hızlı yanıt vermek için zengin metin ve medya içeren kısayollar ayarlayın.";
 "Business.QuickReply.Title" = "Hızlı Yanıtlar";
 "Business.SwitchAd" = "Reklamları Göster";
-"Business.SwitchAd.Info" = "Premium'a abone olarak ⟦name⟧'da hiçbir reklam görmezsiniz, ancak isterseniz reklamları açarak örneğin [⟦name⟧ Reklam Platformu >](⟦url⟧) üzerinden yayınladığınız kendi reklamlarınızı görüntüleyebilirsiniz.";
+"Business.SwitchAd.Info" = "Premium'a abone olarak ⟦name⟧'da hiçbir reklam görmezsiniz, ancak isterseniz reklamları açarak örneğin [⟦name⟧ Reklam Platformu >](⟦site:ads⟧) üzerinden yayınladığınız kendi reklamlarınızı görüntüleyebilirsiniz.";
 "Business.SwitchAd.Title" = "KANALLARDAKİ REKLAMLAR";
 "Business.Updated" = "⟦name⟧ İşletmeniz güncellendi";
 "CHAT_MESSAGE_INVOICE" = "%1$@, %3$@ için %2$@ grubuna fatura gönderdi";
@@ -844,7 +844,7 @@
 "ChannelReactions.EnableReactions" = "Tepkiyi Etkinleştir";
 "ChannelReactions.EnableReactions.Info" = "Herhangi bir ifade paketinden tepki olarak ifade ekleyebilirsiniz.";
 "ChannelReactions.EnableStars" = "Ücretli Tepkileri Etkinleştir";
-"ChannelReactions.EnableStars.Info" = "Abonelerinizin gönderilere ⟦name⟧ Yıldızları ile tepki vermesini sağlamak için bunu açın; bu yıldızları TON olarak çekebileceksiniz. [Daha Fazla Bilgi >](⟦url⟧/tos/content-creator-rewards#2-3-subscriber-donations)";
+"ChannelReactions.EnableStars.Info" = "Abonelerinizin gönderilere ⟦name⟧ Yıldızları ile tepki vermesini sağlamak için bunu açın; bu yıldızları TON olarak çekebileceksiniz. [Daha Fazla Bilgi >](⟦site⟧/tos/content-creator-rewards#2-3-subscriber-donations)";
 "ChannelReactions.OK" = "Tepkileri Güncelle";
 "ChannelStats.Graph.Followers" = "TAKİPÇİ";
 "ChannelStats.Graph.Growth" = "BÜYÜME";
@@ -1195,7 +1195,7 @@
 "Chat.Message.ReadStats.Watched_countable" = "%d";
 "Chat.Message.Socks5.Config" = "SOCKS5 Yapılandırması";
 "Chat.Message.Sponsored" = "sponsorlu";
-"Chat.Message.Sponsored.Link" = "⟦url⟧";
+"Chat.Message.Sponsored.Link" = "⟦site:promote⟧";
 "Chat.Message.Sponsored.What" = "Sponsorlu mesajlar nedir?";
 "Chat.Message.Suggest.Markup.Decline" = "Reddet";
 "Chat.Message.Suggest.Markup.SuggestChanges" = "Değişiklik Öner";
@@ -1204,7 +1204,7 @@
 "Chat.Message.Todo.Title.Group" = "Grup Kontrol Listesi";
 "Chat.Message.UnsendMessages" = "Mesajlarımı geri al";
 "Chat.Message.UnsendMessages_countable" = "%d";
-"Chat.Message.Unsupported" = "Bu mesaj ⟦name⟧ sürümünüz tarafından desteklenmiyor. Lütfen AppStore'dan en son sürüme güncelleyin veya ⟦url⟧ adresinden yükleyin";
+"Chat.Message.Unsupported" = "Bu mesaj ⟦name⟧ sürümünüz tarafından desteklenmiyor. Lütfen AppStore'dan en son sürüme güncelleyin veya ⟦site:macos⟧ adresinden yükleyin";
 "Chat.Message.UnsupportedNew" = "Bu mesaj, ⟦name⟧ sürümünüzde desteklenmiyor. Lütfen en son sürüme güncelleyin.";
 "Chat.Message.Via" = "aracılığıyla:";
 "Chat.Message.ViewBot" = "BOTU GÖRÜNTÜLE";
@@ -1709,7 +1709,7 @@
 "ChatList.Folder.Tags.Info" = "Sohbet listesindeki her sohbet için klasör adlarını görüntüleyin.";
 "ChatList.FolderUpdates.Title#one" = "%d Yeni Sohbet Mevcut";
 "ChatList.FolderUpdates.Title#other" = "%d Yeni Sohbet Mevcut";
-"ChatList.FreezeAccount" = "Hesabınız, ⟦name⟧'ın [Şartlar ve Koşulları](⟦url⟧/tos)'nun ciddi bir ihlali nedeniyle donduruldu. Hesabınız şu anda salt okunur moddadır (%1$@ tarihinden itibaren). Bunun bir hata olduğunu düşünüyorsanız, [@SpamBot](%2$@) aracılığıyla itiraz edebilirsiniz. %3$@ tarihine kadar sizden haber almazsak, hesabınız tamamen devre dışı bırakılacak ve sonlandırılacaktır.";
+"ChatList.FreezeAccount" = "Hesabınız, ⟦name⟧'ın [Şartlar ve Koşulları](⟦site⟧/tos)'nun ciddi bir ihlali nedeniyle donduruldu. Hesabınız şu anda salt okunur moddadır (%1$@ tarihinden itibaren). Bunun bir hata olduğunu düşünüyorsanız, [@SpamBot](%2$@) aracılığıyla itiraz edebilirsiniz. %3$@ tarihine kadar sizden haber almazsak, hesabınız tamamen devre dışı bırakılacak ve sonlandırılacaktır.";
 "ChatList.FreezeAccount.Title" = "Hesabınız donduruldu";
 "ChatList.GracePeriod.Info" = "Ayrıcalıklı özelliklere erişiminizi kaybetmeyin.";
 "ChatList.GroupChannel" = "Grup Kanalı";
@@ -1800,7 +1800,7 @@
 "ChatMessage.OpenApp" = "Başlat";
 "ChatMessage.Sponsored.About" = "Bu Reklam Hakkında";
 "ChatMessage.Sponsored.Report" = "Reklamı Bildir";
-"ChatMessage.Sponsored.Report.LearnMore" = "[⟦name⟧ Reklam Politikaları ve Yönergeleri](⟦url⟧/guidelines) hakkında daha fazla bilgi edinin.";
+"ChatMessage.Sponsored.Report.LearnMore" = "[⟦name⟧ Reklam Politikaları ve Yönergeleri](⟦site:ads⟧/guidelines) hakkında daha fazla bilgi edinin.";
 "ChatMessage.Sponsored.Title" = "Reklam";
 "ChatMessage.Tooltip.Views" = "görüntüleme";
 "ChatMessage.ViewChatList" = "SOHBET LİSTESİNİ GÖRÜNTÜLE";
@@ -2202,7 +2202,7 @@
 "EmptyGroupInfo.Subtitle" = "Gruplarda şunlar mevcuttur:";
 "EmptyGroupInfo.Title" = "Bir grup oluşturdunuz";
 "EmptyPeer.Description" = "Mesajlaşmaya başlamak için lütfen bir sohbet seçin";
-"EncryptionKey.Description" = "Bu görüntü ve metin, **%@** ile yapılan bu gizli sohbetin şifreleme anahtarından türetilmiştir.\n\nEğer **%@** kişisinin cihazında da aynı görünüyorsa, uçtan uca şifreleme garanti edilir.\n\n⟦host⟧ adresinden daha fazla bilgi edinin";
+"EncryptionKey.Description" = "Bu görüntü ve metin, **%@** ile yapılan bu gizli sohbetin şifreleme anahtarından türetilmiştir.\n\nEğer **%@** kişisinin cihazında da aynı görünüyorsa, uçtan uca şifreleme garanti edilir.\n\n⟦sitehost⟧ adresinden daha fazla bilgi edinin";
 "Entertainment.Emoji" = "İFADE";
 "Entertainment.GIF" = "GIF";
 "Entertainment.GIF.New" = "GIF'ler";
@@ -2312,7 +2312,7 @@
 "ForwardModalAction.description#one" = "%@ kişisinden mesaj iletmek için bir kullanıcı veya sohbet seçin";
 "ForwardModalAction.description#other" = "%@ kişisinden mesaj iletmek için bir kullanıcı veya sohbet seçin";
 "ForwardModalAction.description_countable" = "%d %@";
-"Fragment.AdsInfo.Block.Text" = "Herkes bu kanalda gösterilmek üzere çok düşük bütçelerle reklam oluşturabilir. Ayrıntılar için **⟦name⟧ Reklam Platformu'na** göz atın. [Daha Fazla Bilgi >](⟦url⟧)";
+"Fragment.AdsInfo.Block.Text" = "Herkes bu kanalda gösterilmek üzere çok düşük bütçelerle reklam oluşturabilir. Ayrıntılar için **⟦name⟧ Reklam Platformu'na** göz atın. [Daha Fazla Bilgi >](⟦site⟧)";
 "Fragment.AdsInfo.Block.Title" = "Reklam Yayınlayabilir miyim?";
 "Fragment.AdsInfo.OK" = "Anlaşıldı";
 "Fragment.AdsInfo.Option1.Info" = "⟦name⟧'daki Reklamlar kişisel bilgilerinizi kullanmaz ve reklamlar gördüğünüz kanala dayanır.";
@@ -2478,7 +2478,7 @@
 "Gift.Upgrade.Unique.Title" = "Benzersiz";
 "Gift.View.DisplayedInfoHide" = "Hediye profilinizde görünür. [Gizle >]()";
 "Gift.View.KeepUpgradeOrConvertDescription" = "Bu hediyeyi saklayabilir, yükseltebilir veya %@ karşılığında satabilirsiniz. [Yıldızlar Hakkında Daha Fazla Bilgi >]()";
-"Gift.View.KeepUpgradeOrConvertDescription.Channel" = "Kanalınız bu hediyeyi saklayabilir, yükseltebilir veya %@ karşılığında satabilir. [Yıldızlar Hakkında Daha Fazla Bilgi >](⟦url⟧)";
+"Gift.View.KeepUpgradeOrConvertDescription.Channel" = "Kanalınız bu hediyeyi saklayabilir, yükseltebilir veya %@ karşılığında satabilir. [Yıldızlar Hakkında Daha Fazla Bilgi >](⟦site⟧)";
 "Gift.View.Status" = "Durum";
 "Gift.View.Status.NonUnique" = "Benzersiz Değil";
 "Gift.View.Status.Upgrade" = "yükselt";
@@ -3027,7 +3027,7 @@
 "Modal.Set" = "Ayarla";
 "Modal.Share" = "Paylaş";
 "Modal.Yes" = "EVET";
-"Monetization.Balance.ComingLaterInfo" = "Önümüzdeki haftalarda ödülünüzü, reklam verenlerin reklam ödemeleri için kullandığı üçüncü taraf bir platform olan Fragment'ı kullanarak toplayabileceksiniz. [Şartlar ve Koşullar >](⟦url⟧/tos/content-creator-rewards)";
+"Monetization.Balance.ComingLaterInfo" = "Önümüzdeki haftalarda ödülünüzü, reklam verenlerin reklam ödemeleri için kullandığı üçüncü taraf bir platform olan Fragment'ı kullanarak toplayabileceksiniz. [Şartlar ve Koşullar >](⟦site⟧/tos/content-creator-rewards)";
 "Monetization.BalanceWithdraw" = "Fragment ile Çek";
 "Monetization.Intro.Info.Title" = "%@ Grams nedir?";
 "Monetization.Intro.Understood" = "Anladım";
@@ -4633,7 +4633,7 @@
 "Star.List.Item.ShowMore" = "Daha Fazla Seçenek Göster";
 "Star.List.MyBalance" = "Bakiye\n%1$@**%2$@**";
 "Star.List.TopUp" = "Bakiye Yükle";
-"Star.List.Tos" = "Devam ederek ve Yıldız satın alarak, [Şartlar ve Koşulları](⟦url⟧/tos/stars) kabul etmiş olursunuz.";
+"Star.List.Tos" = "Devam ederek ve Yıldız satın alarak, [Şartlar ve Koşulları](⟦site⟧/tos/stars) kabul etmiş olursunuz.";
 "Star.List.Transaction.PremiumBot" = "Premium Bot";
 "Star.List.Withdraw" = "İstatistikler";
 "Star.List.YourBalance" = "bakiyeniz";
@@ -4678,7 +4678,7 @@
 "Star.Transaction.StarGift.HideFromMyPage" = "Profilimden gizle";
 "Star.Transaction.StarGift.HideFromMyPage.Alert" = "Hediye artık profilinizde görüntülenmiyor.";
 "Star.Transaction.StarGift.SeeInProfile" = "Hediye profilinizde görünür. [Görüntüle >](view)";
-"Star.Transaction.Tos" = "Yıldızlar için [Hizmet Şartlarını](⟦url⟧/tos/stars) inceleyin.";
+"Star.Transaction.Tos" = "Yıldızlar için [Hizmet Şartlarını](⟦site⟧/tos/stars) inceleyin.";
 "Star.Transaction.UnknwonUser" = "[Bilinmeyen Kullanıcı](https://fragment.com/stars)";
 "Star.Transaction.Value" = "Değeri";
 "Star.Transaction.Visibility" = "Görünürlük";
@@ -5660,7 +5660,7 @@
 "WebAuthorizations.Logout" = "Bağlantı kes";
 "WebAuthorizations.LogoutAll" = "Tüm Web Sitesi Bağlantılarını Kes";
 "WebAuthorizations.LogoutAll.Description" = "⟦name⟧ ile oturum açmayı destekleyen web sitelerinde oturum açabilirsiniz.";
-"WebBot.Account.Disclaimer.Third" = "[Kullanım Koşullarını](⟦url⟧/tos/mini-apps) kabul ediyorum";
+"WebBot.Account.Disclaimer.Third" = "[Kullanım Koşullarını](⟦site⟧/tos/mini-apps) kabul ediyorum";
 "WebBot.Account.Disclaimer.Title" = "Kullanım Koşulları";
 "Webapp.Document.Download.OK" = "İndir";
 "Webapp.SetEmoji.Header" = "İfade Durumu Ayarla";
@@ -5721,14 +5721,14 @@
 "psa.chat.alert.learnmore" = "Daha Fazlasını Öğrenin";
 "psa.chat.alert.learnmore.covid" = "Daha Fazlasını Öğrenin";
 "psa.chat.alert.learnmore.psa" = "Daha Fazlasını Öğren";
-"psa.chat.text.covid" = "Bu mesaj, size devam eden COVID-19 salgını ile ilgili olarak bir kamu hizmeti duyurusu sağlar. Bu girişim hakkında daha fazla bilgi için: ⟦url⟧/blog/coronavirus";
+"psa.chat.text.covid" = "Bu mesaj, size devam eden COVID-19 salgını ile ilgili olarak bir kamu hizmeti duyurusu sağlar. Bu girişim hakkında daha fazla bilgi için: ⟦site⟧/blog/coronavirus";
 "psa.chat.text.psa" = "Bu, Telegram CEO'sunun devam eden tartışmalarla ilgili resmi bir mesajıdır.";
 "psa.chat.title" = "Kamu Hizmeti Duyurusu";
 "psa.chatlist" = "KHD";
 "psa.chatlist.covid" = "COVID-19";
 "psa.chatlist.psa" = "Duyuru";
 "psa.text" = "Bu mesaj, sohbet listenizde bir kamu hizmeti duyurusu sağlar";
-"psa.text.covid" = "Bu mesaj, devam eden COVID-19 salgını ile ilgili olarak size kamu hizmeti duyuruları sunar. Bu girişim hakkında daha fazla bilgi için ⟦url⟧/blog/coronavirus adresini ziyaret edin.";
+"psa.text.covid" = "Bu mesaj, devam eden COVID-19 salgını ile ilgili olarak size kamu hizmeti duyuruları sunar. Bu girişim hakkında daha fazla bilgi için ⟦site⟧/blog/coronavirus adresini ziyaret edin.";
 "psa.text.psa" = "Bu, Telegram CEO'sunun devam eden tartışmalarla ilgili resmi bir mesajıdır.";
 "psa.title" = "KHD Bildirimi";
 "psa.title.bubbles" = "KHD Bildirimi\n[%@]() tarafından";

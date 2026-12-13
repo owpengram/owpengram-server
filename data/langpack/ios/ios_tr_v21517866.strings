@@ -61,7 +61,7 @@
 "AdsInfo.Bot.Split.Title" = "Bot Oluşturucuya Yardım Edin";
 "AdsInfo.Info" = "⟦name⟧ Reklamları diğer platformlardaki reklamlardan çok farklıdır. Bu gibi reklamlar:";
 "AdsInfo.Launch.Text" = "Herkes bu kanalda gösterilmek üzere çok düşük bütçelerle reklam oluşturabilir. Ayrıntılar için ⟦name⟧ Reklam Platformu'na göz atın. [Daha Fazla Bilgi >]()";
-"AdsInfo.Launch.Text_URL" = "⟦url⟧";
+"AdsInfo.Launch.Text_URL" = "⟦site:ads⟧";
 "AdsInfo.Launch.Title" = "Reklam Yayınlayabilir miyim?";
 "AdsInfo.Respect.Text" = "⟦name⟧'daki Reklamlar kişisel bilgilerinizi kullanmaz ve reklamlar gördüğünüz kanala dayanır.";
 "AdsInfo.Respect.Title" = "Gizliliğinize Saygı Gösterir";
@@ -82,7 +82,7 @@
 "AffiliateProgram.JoinSubtitleMonths#other" = "**{bot}**, yönlendirdiğiniz her kullanıcıdan elde edilen gelirin **{commission}** oranını **%d ay** boyunca paylaşacaktır.";
 "AffiliateProgram.JoinSubtitleYears#one" = "**{bot}**, yönlendirdiğiniz her kullanıcıdan elde edilen gelirin **{commission}** oranını **1 yıl** boyunca paylaşacaktır.";
 "AffiliateProgram.JoinSubtitleYears#other" = "**{bot}**, yönlendirdiğiniz her kullanıcıdan elde edilen gelirin **{commission}** oranını **%d yıl** boyunca paylaşacaktır.";
-"AffiliateProgram.JoinTerms" = "Bu programa katılarak Ortaklık Programlarının [şart ve koşullarını](⟦url⟧/tos/affiliate-program) kabul etmiş olursunuz.";
+"AffiliateProgram.JoinTerms" = "Bu programa katılarak Ortaklık Programlarının [şart ve koşullarını](⟦site⟧/tos/affiliate-program) kabul etmiş olursunuz.";
 "AffiliateProgram.JoinTitle" = "Ortaklık Programı";
 "AffiliateProgram.LinkSubtitleLifetime" = "Kullanıcılarınızın bağlantınızı takip ettikten sonra **{bot}** içerisindeki harcamalarından **sonsuza kadar** **{commission}** komisyon kazanmak için bu bağlantıyı paylaşın.";
 "AffiliateProgram.LinkSubtitleMonths#one" = "Bu bağlantıyı kullanıcılarınla paylaşarak, bağlantını takip etmelerinden itibaren **1 ay** boyunca **{bot}** üzerindeki harcamalarından **{commission}** oranında komisyon elde edebilirsin.";
@@ -148,7 +148,7 @@
 "AffiliateSetup.StartTitle" = "Ortaklık Programını Başlat";
 "AffiliateSetup.SuggestedSectionEmpty" = "Henüz uygun bir program yok.\nLütfen sayfayı daha sonra tekrar kontrol edin.";
 "AffiliateSetup.SuggestedSectionTitle" = "PROGRAMLAR";
-"AffiliateSetup.TermsFooter" = "Bir ortaklık programı oluşturarak, Ortaklık Programlarının [hüküm ve koşullarını] (⟦url⟧/terms) kabul etmiş olursunuz.";
+"AffiliateSetup.TermsFooter" = "Bir ortaklık programı oluşturarak, Ortaklık Programlarının [hüküm ve koşullarını] (⟦site⟧/terms) kabul etmiş olursunuz.";
 "AffiliateSetup.TextJoin" = "Yönlendirme bağlantınız aracılığıyla bir mini uygulamaya ilk kez erişen bir kullanıcı, uygulama içinde **Yıldız** harcadığında komisyon kazanın.";
 "AffiliateSetup.TextNew" = "Kullanıcı tabanınızı büyütmeye yardımcı olanları ödüllendirin.";
 "AffiliateSetup.TitleJoin" = "Ortaklık Programları";
@@ -509,11 +509,11 @@
 "AuthSessions.AddDevice" = "QR Kodunu Tara";
 "AuthSessions.AddDevice.InvalidQRCode" = "Geçersiz QR Kodu";
 "AuthSessions.AddDevice.ScanInfo" = "Başka bir cihazdan bu hesap ile oturum açmak için bir QR kodunu taratın.";
-"AuthSessions.AddDevice.ScanInstallInfo" = "QR kodu almak için [⟦host⟧](desktop) veya [⟦host⟧](web) adresine gidin";
+"AuthSessions.AddDevice.ScanInstallInfo" = "QR kodu almak için [⟦sitehost:getdesktop⟧](desktop) veya [⟦sitehost:web⟧](web) adresine gidin";
 "AuthSessions.AddDevice.ScanTitle" = "QR Kodunu Tarayın";
 "AuthSessions.AddDevice.UrlLoginHint" = "Bu kod, bir kişinin ⟦name⟧ hesabınıza giriş yapmasına izin vermek için kullanılabilir.\n\n⟦name⟧ girişini onaylamak için lütfen Ayarlar > Cihazlar > Cihaz Ekle bölümüne gidin ve kodu tarayın.";
 "AuthSessions.AddDeviceIntro.Action" = "QR Kodunu Tara";
-"AuthSessions.AddDeviceIntro.Text1" = "⟦name⟧'ı bilgisayarınıza [⟦host⟧]() adresinden indirin";
+"AuthSessions.AddDeviceIntro.Text1" = "⟦name⟧'ı bilgisayarınıza [⟦sitehost:desktop⟧]() adresinden indirin";
 "AuthSessions.AddDeviceIntro.Text2" = "QR kodunu almak için bilgisayarınızda ⟦name⟧'ı çalıştırın";
 "AuthSessions.AddDeviceIntro.Text3" = "Hesabınızı bağlamak için QR kodunu tarayın";
 "AuthSessions.AddDeviceIntro.Title" = "QR Kodu ile Oturum Açın";
@@ -944,7 +944,7 @@
 "Business.AddPost" = "Gönderi Ekle";
 "Business.AddPostInfo" = "Sayfanızda ürünlerinizin veya hizmetlerinizin fotoğraflarını ve videolarını yayınlayın.";
 "Business.AdsInfo" = "Premium abonesi olarak ⟦name⟧'da herhangi bir reklam görmezsiniz ancak bunları, örneğin [⟦name⟧ Reklam Platformu >]() üzerinde yayınladığınız kendi reklamlarınızı görüntülemek için açabilirsiniz.";
-"Business.AdsInfo_URL" = "⟦url⟧";
+"Business.AdsInfo_URL" = "⟦site:ads⟧";
 "Business.AdsTitle" = "KANALLARDAKİ REKLAMLAR";
 "Business.AwayMessages" = "Uzakta Mesajları";
 "Business.AwayMessagesInfo" = "Uzakta olduğunuzda otomatik olarak gönderilecek mesajları tanımlayın.";
@@ -2604,7 +2604,7 @@
 "Chat.PrivateMessageSentTimestamp.Date" = "%@ gönderildi";
 "Chat.PrivateMessageSentTimestamp.TodayAt" = "\nbugün %@ gönderildi";
 "Chat.PrivateMessageSentTimestamp.YesterdayAt" = "dün %@ tarihinde gönderildi";
-"Chat.PsaTooltip.covid" = "Bu mesaj, size devam eden COVID-19 salgını ile ilgili olarak bir kamu hizmeti duyurusu sağlar. Bu girişim hakkında daha fazla bilgi için: ⟦url⟧/blog/coronavirus";
+"Chat.PsaTooltip.covid" = "Bu mesaj, size devam eden COVID-19 salgını ile ilgili olarak bir kamu hizmeti duyurusu sağlar. Bu girişim hakkında daha fazla bilgi için: ⟦site⟧/blog/coronavirus";
 "Chat.PsaTooltip.psa" = "Bu, Telegram CEO'sunun devam eden tartışmalarla ilgili resmi bir mesajıdır.";
 "Chat.QuickReply.ServiceHeader1" = "Hızlı yanıtınızı düzenlemek veya silmek için üzerine dokunun ve basılı tutun.";
 "Chat.QuickReply.ServiceHeader2" = "Bu hızlı yanıtı bir sohbette kullanmak için / yazın ve listeden kısayolu seçin.";
@@ -3010,7 +3010,7 @@
 "ChatList.PremiumRestoreDiscountTitle" = "%@ indirimle Premium'u geri kazanın";
 "ChatList.PremiumXmasGiftText" = "Sınırlı sayıda üretilen koleksiyon ürünlerini arkadaşlarınıza gönderin!";
 "ChatList.PremiumXmasGiftTitle" = "👑 Snoop Dogg Hediye Drop’u 🎁";
-"ChatList.PsaAlert.covid" = "Bu mesaj, devam eden COVID-19 salgını ile ilgili olarak size kamu hizmeti duyuruları sunar. Bu girişim hakkında daha fazla bilgi için ⟦url⟧/blog/coronavirus adresini ziyaret edin.";
+"ChatList.PsaAlert.covid" = "Bu mesaj, devam eden COVID-19 salgını ile ilgili olarak size kamu hizmeti duyuruları sunar. Bu girişim hakkında daha fazla bilgi için ⟦site⟧/blog/coronavirus adresini ziyaret edin.";
 "ChatList.PsaAlert.psa" = "Bu, Telegram CEO'sunun devam eden tartışmalarla ilgili resmi bir mesajıdır.";
 "ChatList.PsaLabel.covid" = "COVID-19";
 "ChatList.PsaLabel.psa" = "Duyuru";
@@ -3283,7 +3283,7 @@
 "ChatbotSetup.SetupNotCompleted.Text" = "Hesabınızı yönetmek için bir bot eklemediniz. Yine de ayrılmak ister misiniz?";
 "ChatbotSetup.SetupNotCompleted.Title" = "Bot Eklenmedi";
 "ChatbotSetup.Text" = "Mesajlara sizin adınıza yanıt verecek bir bot ekleyin.";
-"ChatbotSetup.TextLink" = "⟦url⟧/blog/telegram-business/tr?ln=a#isletmeler-icin-sohbet-botlari";
+"ChatbotSetup.TextLink" = "⟦site⟧/blog/telegram-business/tr?ln=a#isletmeler-icin-sohbet-botlari";
 "ChatbotSetup.Title" = "Daha Sonra Gelecek";
 "ChatbotSetup.TitleItem" = "Sohbet Otomasyonu";
 "Checkout.Email" = "E-posta";
@@ -4220,7 +4220,7 @@
 "Conversation.Unpin" = "Kaldır";
 "Conversation.UnpinMessageAlert" = "Bu mesajın sabitlemesini kaldırmak ister misiniz?";
 "Conversation.UnreadMessages" = "Okunmamış Mesajlar";
-"Conversation.UnsupportedMedia" = "Bu mesaj, ⟦name⟧ sürümünüz tarafından desteklenmiyor.\nGörüntülemek için uygulamayı güncelleyin: ⟦url⟧/update";
+"Conversation.UnsupportedMedia" = "Bu mesaj, ⟦name⟧ sürümünüz tarafından desteklenmiyor.\nGörüntülemek için uygulamayı güncelleyin: ⟦site⟧/update";
 "Conversation.UnsupportedMediaPlaceholder" = "Bu mesaj, ⟦name⟧ sürümünüz tarafından desteklenmiyor. Lütfen en son sürüme güncelleyin.";
 "Conversation.UnvotePoll" = "Oyu Geri Al";
 "Conversation.UpdateTelegram" = "⟦name⟧'I GÜNCELLE";
@@ -4427,7 +4427,7 @@
 "DeleteAccount.ConfirmationAlertText" = "Hesabınızı silmek, verilerinizi kalıcı olarak siler!\n\nBu eylemi geri almak imkansızdır!";
 "DeleteAccount.ConfirmationAlertTitle" = "Hesabınızı Silmek için Devam Edilsin mi?";
 "DeleteAccount.Continue" = "Devam Et";
-"DeleteAccount.DeleteMessagesURL" = "⟦url⟧/faq?setln=tr#s-mesajlarimi-silebilir-miyim";
+"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/faq?setln=tr#s-mesajlarimi-silebilir-miyim";
 "DeleteAccount.DeleteMyAccount" = "Hesabımı Sil";
 "DeleteAccount.DeleteMyAccountTitle" = "Hesabımı Sil";
 "DeleteAccount.EnterPassword" = "Parolanızı Girin";
@@ -4674,7 +4674,7 @@
 "EnableSharing.SendRequest" = "İstek Gönder";
 "EnableSharing.Text" = "Paylaşımı etkinleştirmek için **%@** kişisinin onayına ihtiyacınız var. İstek göndermek ister misiniz?";
 "EnableSharing.Title" = "Paylaşımı Etkinleştir";
-"EncryptionKey.Description" = "Bu görüntü ve metin, %1$@ ile yapılan bu gizli sohbetin şifreleme anahtarından türetilmiştir.\n\nEğer %2$@ kişisinin cihazında da aynı görünüyorsa, uçtan uca şifreleme garanti edilir.\n\n⟦host⟧ adresinden daha fazla bilgi edinin";
+"EncryptionKey.Description" = "Bu görüntü ve metin, %1$@ ile yapılan bu gizli sohbetin şifreleme anahtarından türetilmiştir.\n\nEğer %2$@ kişisinin cihazında da aynı görünüyorsa, uçtan uca şifreleme garanti edilir.\n\n⟦sitehost⟧ adresinden daha fazla bilgi edinin";
 "EncryptionKey.Title" = "Şifreleme Anahtarı";
 "EnterPasscode.ChangeTitle" = "Parola Değiştir";
 "EnterPasscode.EnterCurrentPasscode" = "Mevcut parolanızı girin";
@@ -4881,7 +4881,7 @@
 "FrozenAccount.Understood" = "Anlaşıldı";
 "FrozenAccount.Violation.Text" = "Hesabınız ⟦name⟧ Hizmet Şartları'nı ihlal ettiğiniz için donduruldu.";
 "FrozenAccount.Violation.TextNew" = "Hesabınız ⟦name⟧'ın [Hizmet Şartları]'nı ihlal ettiğiniz için donduruldu.";
-"FrozenAccount.Violation.TextNew_URL" = "⟦url⟧/tos";
+"FrozenAccount.Violation.TextNew_URL" = "⟦site⟧/tos";
 "FrozenAccount.Violation.Title" = "Şartların İhlal Edilmesi";
 "Gallery.Ad" = "Reklam";
 "Gallery.AirPlay" = "AirPlay";
@@ -6144,7 +6144,7 @@
 "InviteText.ContactsCountText#one" = "Merhaba, ben sohbet için ⟦name⟧'ı kullanıyorum. Bana katıl! Buradan indirebilirsin: {url}";
 "InviteText.ContactsCountText#other" = "Merhaba, ben ve diğer %@ kişi sohbet için ⟦name⟧'ı kullanıyoruz. Bize katıl! Buradan indir: {url}";
 "InviteText.SingleContact" = "Merhaba, ben sohbet etmek için ⟦name⟧'ı kullanıyorum. Bana katıl! Buradan indir: %@";
-"InviteText.URL" = "⟦url⟧/dl";
+"InviteText.URL" = "⟦site⟧/dl";
 "Items.NOfM" = "%1$@ - %2$@";
 "Join.ChannelsTooMuch" = "Üzgünüz, çok fazla grup ve kanalın üyesisiniz. Lütfen bir başkasına katılmadan önce birinden ayrılın.";
 "KeyCommand.ChatInfo" = "Sohbet Bilgisi";
@@ -6418,7 +6418,7 @@
 "Login.NewNumber" = "Yeni Numara";
 "Login.OpenFragment" = "Fragment'ı Aç";
 "Login.Or" = "ya da";
-"Login.PRIVACY_URL" = "⟦url⟧/privacy";
+"Login.PRIVACY_URL" = "⟦site⟧/privacy";
 "Login.PadPhoneHelp" = "Tüm cihazlarda ⟦name⟧'a giriş yapmak için ana cep telefonu numaranızı kullanabilirsiniz.\nBurada iPad'inizin SIM numarasını kullanmayın, size bir SMS göndermemiz gerekecek.\n\nBu numara doğru mu?\n{number}";
 "Login.PadPhoneHelpTitle" = "Telefon Numaranız";
 "Login.Paste" = "Yapıştır";
@@ -6951,9 +6951,9 @@
 "Monetization.Balance.ComingLaterInfo" = "Önümüzdeki haftalarda ödülünüzü, reklam verenlerin reklam ödemeleri için kullandığı üçüncü taraf bir platform olan Fragment'ı kullanarak toplayabileceksiniz. [Daha Fazla Bilgi >]()";
 "Monetization.Balance.StarsInfo" = "Fragment kullanarak Yıldızları çekebilir veya kanalınızı tanıtmak için Yıldızları kullanabilirsiniz. 1000'den az yıldızı çekemezsiniz. [Daha fazla bilgi edinin >]()";
 "Monetization.Balance.StarsInfoGroup" = "Fragment kullanarak Yıldızlar için ödüller toplayabilirsiniz. 1000 Yıldızdan daha azını çekemezsiniz. [Daha Fazla Bilgi >]()";
-"Monetization.Balance.StarsInfo_URL" = "⟦url⟧/tos/stars?setln=tr";
+"Monetization.Balance.StarsInfo_URL" = "⟦site⟧/tos/stars?setln=tr";
 "Monetization.Balance.ZeroInfo" = "Reklamverenler tarafından reklamlar için ödeme yapmak üzere kullanılan üçüncü taraf bir platform olan Fragment'ı kullanarak ödüller toplayabileceksiniz. [Şartlar ve Koşullar >]()";
-"Monetization.BalanceInfo_URL" = "⟦url⟧/tos/content-creator-rewards/tr";
+"Monetization.BalanceInfo_URL" = "⟦site⟧/tos/content-creator-rewards/tr";
 "Monetization.BalanceStarsBuyAds" = "Reklam Satın Al";
 "Monetization.BalanceStarsWithdraw" = "Fragment üzerinden çek";
 "Monetization.BalanceStarsWithdrawShort" = "Çek";
@@ -6970,7 +6970,7 @@
 "Monetization.Intro.Bot.Ads.Text" = "⟦name⟧, botunuzda reklam gösterebilir.";
 "Monetization.Intro.Bot.Title" = "Botunuzdan Para Kazanın";
 "Monetization.Intro.Info.Text" = "Gram, ⟦name⟧'ın işlemlerde yüksek hız ve düşük komisyonlar için kullandığı bir blockchain platformu ve kripto para birimidir. [Daha Fazla Bilgi >]()";
-"Monetization.Intro.Info.Text_URL" = "⟦url⟧/blog/monetization-for-channels/tr";
+"Monetization.Intro.Info.Text_URL" = "⟦site⟧/blog/monetization-for-channels/tr";
 "Monetization.Intro.Info.Title" = "#Gram Nedir?";
 "Monetization.Intro.Split.Text" = "Reklam gelirinin %50'sini Grams'da ödül olarak alırsınız.";
 "Monetization.Intro.Split.Title" = "50:50 Gelir Paylaşımı";
@@ -8332,7 +8332,7 @@
 "Passport.Identity.TypePassportUploadScan" = "Pasaportunuzun taramasını yükleyin";
 "Passport.Identity.TypePersonalDetails" = "Kişisel Ayrıntılar";
 "Passport.Identity.UploadOneOfScan" = "%@ belgenizin taranmasını yükleyin";
-"Passport.InfoFAQ_URL" = "⟦url⟧/faq/tr#passport";
+"Passport.InfoFAQ_URL" = "⟦site⟧/faq/tr#passport";
 "Passport.InfoLearnMore" = "Daha Fazlasını Öğren";
 "Passport.InfoText" = "**⟦name⟧ Pasaportu** ile kimlik doğrulaması gerektiren web sitelerine ve hizmetlere kolayca kaydolabilirsiniz.\n\nBilgileriniz, kişisel verileriniz ve belgeleriniz uçtan uca şifreleme ile korunmaktadır. ⟦name⟧ da dahil hiç kimse izniniz olmadan bunlara erişemez.";
 "Passport.InfoTitle" = "⟦name⟧ Pasaportu Nedir?";
@@ -8440,10 +8440,10 @@
 "PeerInfo.AllowedReactions.OptionSomeReactions" = "Bazı Tepkiler";
 "PeerInfo.AllowedReactions.ReactionListHeader" = "MEVCUT TEPKİLER";
 "PeerInfo.AllowedReactions.StarReactions" = "Ücretli Tepkileri Etkinleştir";
-"PeerInfo.AllowedReactions.StarReactionsFooter" = "Abonelerinizin gönderilere ⟦name⟧ Yıldızları ile tepki vermesini sağlamak için bunu açın; bu yıldızları Grams olarak çekebileceksiniz. [Daha Fazla Bilgi >](⟦url⟧/tos/content-creator-rewards#2-3-subscriber-donations)";
+"PeerInfo.AllowedReactions.StarReactionsFooter" = "Abonelerinizin gönderilere ⟦name⟧ Yıldızları ile tepki vermesini sağlamak için bunu açın; bu yıldızları Grams olarak çekebileceksiniz. [Daha Fazla Bilgi >](⟦site⟧/tos/content-creator-rewards#2-3-subscriber-donations)";
 "PeerInfo.AllowedReactions.Title" = "Tepkiler";
-"PeerInfo.AppFooter" = "Bu mini uygulamayı başlatarak [Mini Uygulamalar için Hizmet Şartları](⟦url⟧/tos/mini-apps)'nı kabul etmiş olursunuz.";
-"PeerInfo.AppFooterAdmin" = "Bu mini uygulamayı yayınlayarak, [Geliştiriciler için ⟦name⟧ Hizmet Koşulları](⟦url⟧/tos/bot-developers)'nı kabul etmiş olursunuz.";
+"PeerInfo.AppFooter" = "Bu mini uygulamayı başlatarak [Mini Uygulamalar için Hizmet Şartları](⟦site⟧/tos/mini-apps)'nı kabul etmiş olursunuz.";
+"PeerInfo.AppFooterAdmin" = "Bu mini uygulamayı yayınlayarak, [Geliştiriciler için ⟦name⟧ Hizmet Koşulları](⟦site⟧/tos/bot-developers)'nı kabul etmiş olursunuz.";
 "PeerInfo.AutoDeleteDisable" = "Kapat";
 "PeerInfo.AutoDeleteInfo" = "Bu sohbette gönderilen yeni mesajları belirli bir süre sonra otomatik olarak siler.";
 "PeerInfo.AutoDeleteSettingOther" = "Diğer...";
@@ -9544,7 +9544,7 @@
 "Report.Title.Story" = "Hikayeyi Bildir";
 "Report.Title.User" = "Kullanıcıyı Bildir";
 "ReportAd.Help" = "[Reklam Politikalarımız ve Yönergelerimiz]() hakkında daha fazla bilgi edinin.";
-"ReportAd.Help_URL" = "⟦url⟧/guidelines";
+"ReportAd.Help_URL" = "⟦site:ads⟧/guidelines";
 "ReportAd.Hidden" = "Artık ⟦name⟧'da reklam görmeyeceksiniz.";
 "ReportAd.Reported" = "Bu reklamı, [Reklam Politikaları ve Yönergeleri]() ile eşleştiğinden emin olmak için inceleyeceğiz.";
 "ReportAd.Title" = "Reklamı Bildir";
@@ -9793,7 +9793,7 @@
 "SendStarReactions.ShowMyselfInTop" = "Beni En Çok Gönderenler'de Göster";
 "SendStarReactions.SliderTop" = "EN İYİ";
 "SendStarReactions.SubtitleFrom" = "gönderen: %@";
-"SendStarReactions.TermsOfServiceFooter" = "Yıldız göndererek [Hizmet Şartlarını](⟦url⟧/tos/stars) kabul etmiş olursunuz.";
+"SendStarReactions.TermsOfServiceFooter" = "Yıldız göndererek [Hizmet Şartlarını](⟦site⟧/tos/stars) kabul etmiş olursunuz.";
 "SendStarReactions.TextGeneric" = "Bu gönderiyi desteklemek için **%@** kanalına kaç Yıldız göndermek istediğinizi seçin.";
 "SendStarReactions.TextSentStars#one" = "Bu gönderiyi desteklemek için **1** Yıldız gönderdiniz.";
 "SendStarReactions.TextSentStars#other" = "Bu gönderiyi desteklemek için **%d** Yıldız gönderdiniz.";
@@ -9895,7 +9895,7 @@
 "Settings.FAQ" = "⟦name⟧ SSS";
 "Settings.FAQ_Button" = "Sık Sorulan Sorular";
 "Settings.FAQ_Intro" = "⟦name⟧ Destek hizmetinin gönüllüler tarafından verildiğini lütfen unutmayın. Mümkün olduğunca hızlı yanıt vermeye çalışıyoruz, ancak bu biraz zaman alabiliyor.\n\nLütfen ⟦name⟧ SSS'e bir göz atın: Önemli sorun giderme ipuçları ve birçok sorunun cevabı burada mevcuttur.";
-"Settings.FAQ_URL" = "⟦url⟧/faq/tr#genel-sorular";
+"Settings.FAQ_URL" = "⟦site⟧/faq/tr#genel-sorular";
 "Settings.FrequentlyAskedQuestions" = "Sık Sorulan Sorular";
 "Settings.KeepPassword" = "Evet, kesinlikle";
 "Settings.KeepPhoneNumber" = "%@ koru";
@@ -9935,7 +9935,7 @@
 "Settings.Privacy.ReadTimePremiumActive" = "⟦premium⟧'a abone oldu";
 "Settings.Privacy.ReadTimePremiumActiveFooter" = "⟦premium⟧ abonesi olduğunuz için, kendiniz gizliyor olsanız bile sizinle paylaşan tüm kullanıcıların son görülme ve okunma zamanını göreceksiniz.";
 "Settings.Privacy.ReadTimePremiumFooter" = "Premium'a abone olursanız, kendinizinkini onlardan gizlemiş olsanız bile (özellikle kısıtlamadıkları sürece) diğer kullanıcıların son görülme ve okunma zamanlarını görürsünüz.";
-"Settings.PrivacyPolicy_URL" = "⟦url⟧/privacy";
+"Settings.PrivacyPolicy_URL" = "⟦site⟧/privacy";
 "Settings.PrivacySettings" = "Gizlilik ve Güvenlik";
 "Settings.Proxy" = "Vekil Sunucu";
 "Settings.ProxyConnected" = "Bağlandı";
@@ -9974,7 +9974,7 @@
 "Settings.SuggestSetupPasswordText" = "Bu telefon numarasıyla her giriş yaptığınızda gerekli olacak bir parola belirleyin.";
 "Settings.SuggestSetupPasswordTitle" = "Hesabınızı Koruyun";
 "Settings.Support" = "Bir Soru Sor";
-"Settings.Terms_URL" = "⟦url⟧/tos";
+"Settings.Terms_URL" = "⟦site⟧/tos";
 "Settings.Tips" = "⟦name⟧ Özellikleri";
 "Settings.TipsUsername" = "⟦username⟧TipsTR";
 "Settings.Title" = "Ayarlar";
@@ -10242,10 +10242,10 @@
 "SocksProxySetup.Warning.Text" = "Bu, IP adresinizi vekil sunucusunun yöneticisine ifşa edecektir.";
 "SocksProxySetup.Warning.Title" = "Dikkat";
 "SponsoredMessageInfo.Action" = "Daha Fazlasını Öğren";
-"SponsoredMessageInfo.ActionUrl" = "⟦url⟧";
-"SponsoredMessageInfo.Text" = "⟦url⟧'a bakın";
-"SponsoredMessageInfo.Url" = "⟦url⟧";
-"SponsoredMessageInfoScreen.MarkdownText" = "Diğer uygulamaların aksine ⟦name⟧, reklamları hedeflemek için özel verilerinizi asla kullanmaz. [Gizlilik Politikasında daha fazla bilgi edinin](⟦url⟧/privacy#5-6-no-ads-based-on-user-data)\nBu mesajı birileri mesajlarını tanıtmak için bir alan olarak bu genelkanalı seçtiği için görüyorsunuz. Bu, reklamları görüntülemek için hiçbir kullanıcı verisinin çıkarılmadığı veya analiz edilmediği ve ⟦name⟧'da bir kanalı görüntüleyen her kullanıcının aynı sponsorlu mesajı gördüğü anlamına gelir.\n\nDiğer uygulamalardan farklı olarak ⟦name⟧, sponsorlu bir mesaja dokunup dokunmadığınızı izlemez ve etkinliğinize göre profilinizi çıkarmaz. Üçüncü tarafların kullanıcılarımızı gözetleyememesini sağlamak için sponsorlu mesajlarda harici bağlantıları da önlüyoruz. Herkesin gizlilik hakkına sahip olduğuna ve çevrimiçi platformların buna saygı duyması gerektiğine inanıyoruz.\n\n⟦name⟧, önemli sunucu ve trafik maliyetleri içeren yüz milyonlarca kullanıcıya ücretsiz ve sınırsız hizmet sunmaktadır. Bağımsız ve değerlerine sadık kalmak için ⟦name⟧, kullanıcı gizliliğini göz önünde bulundurarak mesajları tanıtmak için ücretli bir araç geliştirdi. Sorumlu reklamverenleri şu adresten bekliyoruz:\n[url]\nReklamlar artık kullanıcı gizliliğinin kötüye kullanılması ile eş anlamlı olmamalıdır. Gelin bir teknoloji şirketinin nasıl çalışması gerektiğini birlikte yeniden tanımlayalım.";
+"SponsoredMessageInfo.ActionUrl" = "⟦site:ads⟧";
+"SponsoredMessageInfo.Text" = "⟦site⟧'a bakın";
+"SponsoredMessageInfo.Url" = "⟦site:ads⟧";
+"SponsoredMessageInfoScreen.MarkdownText" = "Diğer uygulamaların aksine ⟦name⟧, reklamları hedeflemek için özel verilerinizi asla kullanmaz. [Gizlilik Politikasında daha fazla bilgi edinin](⟦site⟧/privacy#5-6-no-ads-based-on-user-data)\nBu mesajı birileri mesajlarını tanıtmak için bir alan olarak bu genelkanalı seçtiği için görüyorsunuz. Bu, reklamları görüntülemek için hiçbir kullanıcı verisinin çıkarılmadığı veya analiz edilmediği ve ⟦name⟧'da bir kanalı görüntüleyen her kullanıcının aynı sponsorlu mesajı gördüğü anlamına gelir.\n\nDiğer uygulamalardan farklı olarak ⟦name⟧, sponsorlu bir mesaja dokunup dokunmadığınızı izlemez ve etkinliğinize göre profilinizi çıkarmaz. Üçüncü tarafların kullanıcılarımızı gözetleyememesini sağlamak için sponsorlu mesajlarda harici bağlantıları da önlüyoruz. Herkesin gizlilik hakkına sahip olduğuna ve çevrimiçi platformların buna saygı duyması gerektiğine inanıyoruz.\n\n⟦name⟧, önemli sunucu ve trafik maliyetleri içeren yüz milyonlarca kullanıcıya ücretsiz ve sınırsız hizmet sunmaktadır. Bağımsız ve değerlerine sadık kalmak için ⟦name⟧, kullanıcı gizliliğini göz önünde bulundurarak mesajları tanıtmak için ücretli bir araç geliştirdi. Sorumlu reklamverenleri şu adresten bekliyoruz:\n[url]\nReklamlar artık kullanıcı gizliliğinin kötüye kullanılması ile eş anlamlı olmamalıdır. Gelin bir teknoloji şirketinin nasıl çalışması gerektiğini birlikte yeniden tanımlayalım.";
 "SponsoredMessageInfoScreen.Text" = "Diğer uygulamalardan farklı olarak ⟦name⟧, reklam hedeflemeleri için asla özel verilerinizi kullanmaz. ⟦name⟧'daki sponsorlu mesajlar, yalnızca gösterildikleri genel kanalların konusuna dayanmaktadır. Bu, reklamları görüntülemek için hiçbir kullanıcı verisinin çıkarılmadığı veya analiz edilmediği ve ⟦name⟧'da bir kanalı görüntüleyen her kullanıcının aynı sponsorlu mesajı gördüğü anlamına gelir.\n\nDiğer uygulamalardan farklı olarak ⟦name⟧, sponsorlu bir mesaja dokunup tıklamadığınızı izlemez ve etkinliğinize göre profilinizi çıkarmaz. Ayrıca, üçüncü tarafların kullanıcılarımızı gözetlememesini sağlamak için sponsorlu mesajlardaki harici bağlantıları da engelleriz. Herkesin mahremiyet hakkına sahip olduğuna ve teknolojik platformların buna saygı duyması gerektiğine inanıyoruz.\n\n⟦name⟧, önemli sunucu ve trafik maliyetleri içeren hizmetini yüz milyonlarca kullanıcıya ücretsiz ve sınırsız olarak sunuyor. ⟦name⟧, bağımsız ve değerlerine sadık kalmak amacıyla mesajları tanıtmak için kullanıcı gizliliğini de göz önünde bulunduran ücretli bir araç geliştirdi. Sorumlu reklamverenleri memnuniyetle karşılıyoruz:\n[url]\nSponsorlu Mesajlar şu anda test modunda. Reklamlar, tamamen kullanıma sunulduğunda ve ⟦name⟧'ın temel maliyetlerini karşılamaya başladığında, sponsorlu mesajların görüntülendiği genel kanalların sahipleriyle reklam gelirlerini paylaşmaya başlayacağız.\n\nÇevrimiçi reklamlar artık kullanıcı gizliliğinin kötüye kullanılmasıyla eş anlamlı olmamalı. Bir teknoloji şirketinin nasıl çalışması gerektiğini hep birlikte yeniden tanımlayalım.";
 "SponsoredMessageInfoScreen.Title" = "Sponsorlu mesajlar nelerdir?";
 "SponsoredMessageMenu.Hide" = "Gizle";
@@ -10263,7 +10263,7 @@
 "Stars.BotRevenue.Withdraw.Balance" = "Mevcut Bakiye";
 "Stars.BotRevenue.Withdraw.BuyAds" = "Reklam Satın Al";
 "Stars.BotRevenue.Withdraw.Info" = "Fragment kullanarak Yıldız ödülleri toplayabilir veya Yıldızları botunuzun reklamını yapmak için kullanabilirsiniz. 1000 Yıldızdan daha azını çekemezsiniz. [Daha Fazla Bilgi >]()";
-"Stars.BotRevenue.Withdraw.Info_URL" = "⟦url⟧/tos/bot-developers#6-2-2-tpa-balance";
+"Stars.BotRevenue.Withdraw.Info_URL" = "⟦site⟧/tos/bot-developers#6-2-2-tpa-balance";
 "Stars.BotRevenue.Withdraw.Withdraw" = "Fragment aracılığıyla çek";
 "Stars.BotRevenue.Withdraw.WithdrawShort" = "Çek";
 "Stars.Gift.Received.Text" = "⟦name⟧'da içerik ve hizmetlerin kilidini açmak için Yıldızları kullanın. [Örneklere Bakın >]()";
@@ -10351,7 +10351,7 @@
 "Stars.Intro.Withdraw" = "Çek";
 "Stars.Intro.YourBalance" = "bakiyeniz";
 "Stars.PaidContent.AmountInfo" = "Kullanıcıların bu medyayı görüntülemek için bu miktarda Yıldız'ı kanalınıza aktarması gerekecek.\n[Yıldızlar hakkında daha fazlası >]()";
-"Stars.PaidContent.AmountInfo_URL" = "⟦url⟧/tos/stars?setln=tr";
+"Stars.PaidContent.AmountInfo_URL" = "⟦site⟧/tos/stars?setln=tr";
 "Stars.PaidContent.AmountPlaceholder" = "Kilidini Açacağınız Yıldızlar";
 "Stars.PaidContent.AmountTitle" = "KİLİT AÇMA ÜCRETİNİ GİRİN";
 "Stars.PaidContent.Create" = "Bu Medyayı Ücretli Yapın";
@@ -10382,7 +10382,7 @@
 "Stars.Purchase.StarsReactionsNeededInfo" = "Ücretli tepkileri **%@** ve diğer kanallara göndermek için Yıldız satın alın.";
 "Stars.Purchase.SubscriptionInfo" = "**%@** abone olmak için Yıldız Satın Alın.";
 "Stars.Purchase.SubscriptionRenewInfo" = "**%@** aboneliğinizi sürdürmek için Yıldız satın alın.";
-"Stars.Purchase.Terms_URL" = "⟦url⟧/tos/stars";
+"Stars.Purchase.Terms_URL" = "⟦site⟧/tos/stars";
 "Stars.Purchase.TransferStarGiftInfo" = "Eşsiz koleksiyon parçanızın sahipliğini devretmek için Yıldız satın alın.";
 "Stars.Purchase.UpgradeStarGiftInfo" = "Hediyenizi eşsiz bir koleksiyon parçasına dönüştürmek için Yıldız satın alın.";
 "Stars.SellGift.AmountInfo" = "**%@** alacaksınız.";
@@ -10412,7 +10412,7 @@
 "Stars.SendStars.SendStars" = "Onayla ve Gönder";
 "Stars.SendStars.Title" = "Yıldız Gönder";
 "Stars.Subscription.Terms" = "Abone olarak [Hizmet Koşulları]()'nı kabul etmiş olursunuz.";
-"Stars.Subscription.Terms_URL" = "⟦url⟧/tos/stars";
+"Stars.Subscription.Terms_URL" = "⟦site⟧/tos/stars";
 "Stars.Ton.Description" = "Grams kullanarak hediyeler satın alın ve kanallara paylaşım önerilerinde bulunun.";
 "Stars.Ton.Title" = "Gram Bakiyesi";
 "Stars.Transaction.AppleTopUp.Subtitle" = "App Store";
@@ -10508,7 +10508,7 @@
 "Stars.Transaction.TelegramPremium#one" = "%@ Aylık Premium";
 "Stars.Transaction.TelegramPremium#other" = "%@ Aylık Premium";
 "Stars.Transaction.Terms" = "Yıldızlar için [Hizmet Şartları'nı]() inceleyin.";
-"Stars.Transaction.Terms_URL" = "⟦url⟧/tos/stars";
+"Stars.Transaction.Terms_URL" = "⟦site⟧/tos/stars";
 "Stars.Transaction.To" = "Kime";
 "Stars.Transaction.Unsupported.Title" = "Desteklenmiyor";
 "Stars.Transaction.Via" = "Kaynak";
@@ -10539,7 +10539,7 @@
 "Stars.Transfer.SubscribeInfo" = "Aylık **%2$@** karşılığında **%1$@** abonesi olmak ister misiniz?";
 "Stars.Transfer.SubscribePerMonth" = "/ ay";
 "Stars.Transfer.Terms" = "Satın alma işlemiyle [Hizmet Şartları]nı kabul etmiş olursunuz.";
-"Stars.Transfer.Terms_URL" = "⟦url⟧/tos/stars";
+"Stars.Transfer.Terms_URL" = "⟦site⟧/tos/stars";
 "Stars.Transfer.Title" = "Satın Alma İşleminizi Onaylayın";
 "Stars.Transfer.Unavailable" = "Üzgünüz, Yıldız satın alma işlemi ülkenizde kullanılamıyor.";
 "Stars.Transfer.UnlockBotInfo" = "**%2$@** tarafından sunulan %1$@ içeriğinin kilidini **%3$@** karşılığında açmak istiyor musunuz?";
@@ -11486,7 +11486,7 @@
 "Ton.ProceedsOverview" = "GELİRLERİN GENEL BAKIŞI";
 "Ton.WithdrawViaFragment" = "Fragment ile Bakiye Çek";
 "Ton.WithdrawViaFragment.Info" = "Fragment ile Grams’larınızı toplayın. [Daha Fazla Bilgi >]()";
-"Ton.WithdrawViaFragment.Info_URL" = "⟦url⟧/tos/bot-developers#6-2-2-tpa-balance";
+"Ton.WithdrawViaFragment.Info_URL" = "⟦site⟧/tos/bot-developers#6-2-2-tpa-balance";
 "TopApps.Info.Done" = "Anladım";
 "TopApps.Info.Text" = "Bu katalog, mini uygulamaları Yıldızlarla ölçülen günlük gelirlerine göre sıralamaktadır. Listede yer almak için geliştiricilerin ana mini uygulamalarını @botfather'dan ayarlamaları ([burada](https://core.telegram.org/bots/webapps#launching-the-main-mini-app) açıklandığı gibi), günlük **1.000** üzerinde kullanıcıya sahip olmaları ve haftalık ortalamaya göre **1.000** Yıldızın üzerinde günlük gelir elde etmeleri gerekir.";
 "TopApps.Info.Title" = "En İyi Mini Uygulamalar";
@@ -12408,7 +12408,7 @@
 "WebApp.DisclaimerContinue" = "Devam et";
 "WebApp.DisclaimerText" = "⟦name⟧'a bağlı olmayan bağımsız bir tarafça işletilen bir mini uygulamayı kullanmak üzeresiniz. Mini uygulamaların devam etmesi için Kullanım Koşullarını kabul etmelisiniz.";
 "WebApp.DisclaimerTitle" = "Kullanım Koşulları";
-"WebApp.Disclaimer_URL" = "⟦url⟧/tos/mini-apps";
+"WebApp.Disclaimer_URL" = "⟦site⟧/tos/mini-apps";
 "WebApp.Download.Cancel" = "İptal Et";
 "WebApp.Download.Document" = "Belgeyi İndir";
 "WebApp.Download.Download" = "İndir";
@@ -12438,7 +12438,7 @@
 "WebApp.LaunchMoreInfo" = "Bu bot hakkında daha fazla bilgi";
 "WebApp.LaunchOpenApp" = "Başlat";
 "WebApp.LaunchTermsConfirmation" = "Bu mini uygulamayı başlatarak [Mini Uygulamalar için Hizmet Koşulları]()'nı kabul etmiş olursunuz.";
-"WebApp.LaunchTermsConfirmation_URL" = "⟦url⟧/tos/mini-apps";
+"WebApp.LaunchTermsConfirmation_URL" = "⟦site⟧/tos/mini-apps";
 "WebApp.LocationPermission.Allow" = "İzin Ver";
 "WebApp.LocationPermission.Decline" = "Reddet";
 "WebApp.LocationPermission.Succeed" = "%@ artık konumunuza erişebilir.";
@@ -12456,7 +12456,7 @@
 "WebApp.OpenWebViewAlertText" = "**%@** devam etmek için web uygulamasını açmak istiyor.\n\n**IP adresinize** ve temel cihaz bilgilerinize erişebilir.";
 "WebApp.OpenWebViewAlertTitle" = "Uygulamayı Başlat";
 "WebApp.PrivacyPolicy" = "Gizlilik Politikası";
-"WebApp.PrivacyPolicy_URL" = "⟦url⟧/privacy-tpa";
+"WebApp.PrivacyPolicy_URL" = "⟦site⟧/privacy-tpa";
 "WebApp.ReloadPage" = "Sayfayı Yenile";
 "WebApp.RemoveAllConfirmationText" = "Bu, **%@** kısayollarını tüm menülerden kaldıracaktır.";
 "WebApp.RemoveBot" = "Menüden Kaldır";
@@ -12478,7 +12478,7 @@
 "WebApp.ShortcutsAdded" = "Ek menüsüne **%@** kısayolu eklendi.";
 "WebApp.ShortcutsSettingsAdded" = "Ek menüsüne ve Ayarlar'a **%@** kısayolu eklendi.";
 "WebApp.TermsOfUse" = "Kullanım Şartları";
-"WebApp.TermsOfUse_URL" = "⟦url⟧/tos/mini-apps";
+"WebApp.TermsOfUse_URL" = "⟦site⟧/tos/mini-apps";
 "WebBrowser.AddBookmark" = "Yer İşareti Ekle";
 "WebBrowser.AddressBar.Bookmarks" = "YER İŞARETLERİ";
 "WebBrowser.AddressBar.RecentlyVisited" = "EN SON ZİYARET EDİLENLER";

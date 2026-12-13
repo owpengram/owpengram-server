@@ -309,7 +309,7 @@
 "AdminRights.Other" = "Остало";
 "AdminRights.PostStories" = "Објављивање прича";
 "Administrators" = "Администратори";
-"Ads.Reported" = "Прегледаћемо овај оглас да бисмо се уверили да је у складу са нашим **[смерницама за оглашавање](⟦url⟧/guidelines)**.";
+"Ads.Reported" = "Прегледаћемо овај оглас да бисмо се уверили да је у складу са нашим **[смерницама за оглашавање](⟦site:ads⟧/guidelines)**.";
 "AgeVerification.Action" = "Потврди моје године";
 "AgeVerification.Failed" = "Жао нам је, не можете гледати садржај за 18+ година.";
 "AgeVerification.Text" = "Да бисте приступили овом садржају, морате потврдити да имате најмање 18 година.\n\nОво је једнократан поступак који користи камеру вашег телефона. ⟦name⟧ неће чувати вашу слику.";
@@ -1081,7 +1081,7 @@
 "Chat.Message.Ad.Text" = "За разлику од других апликација, ⟦name⟧ никада не користи ваше личне податке за циљање огласа. Спонзорисане поруке на ⟦name⟧-у засноване су искључиво на теми јавних канала на којима се приказују. То значи да се никакви кориснички подаци не прикупљају нити анализирају за приказивање огласа, а сваки корисник који гледа канал на ⟦name⟧-у види исте спонзорисане поруке.\n\nЗа разлику од других апликација, ⟦name⟧ не прати да ли сте додирнули спонзорисану поруку и не прави профил на основу ваших активности. Такође спречавамо спољне везе у спонзорисаним порукама како бисмо осигурали да трећа лица не могу шпијунирати наше кориснике. Верујемо да свако има право на приватност и технолошке платформе то треба да поштују.\n\n⟦name⟧ нуди бесплатну и неограничену услугу стотинама милиона корисника, што подразумева значајне трошкове за сервере и саобраћај. Да би остао независан и веран својим вредностима, ⟦name⟧ је развио плаћени алат за промоцију порука имајући на уму приватност корисника. Одговорним оглашавачима желимо добродошлицу на:\n\n%@\n\nСпонзорисане поруке су тренутно у режиму тестирања. Када буду у потпуности покренуте и омогуће ⟦name⟧-у да покрије своје основне трошкове, почећемо да делимо приход од огласа са власницима јавних канала на којима се приказују спонзорисане поруке.\n\nОгласи на мрежи више не би требало да буду синоним за злоупотребу приватности корисника. Хајде да заједно редефинишемо како технолошка компанија треба да функционише.";
 "Chat.Message.RequestToJoin" = "ПОШАЉИ ЗАХТЕВ";
 "Chat.Message.SendMessage" = "ПОШАЉИ ПОРУКУ";
-"Chat.Message.Sponsored.Link" = "⟦url⟧";
+"Chat.Message.Sponsored.Link" = "⟦site:ads⟧";
 "Chat.Message.Sponsored.What" = "Шта су спонзорисане поруке?";
 "Chat.Message.ViewApp" = "ПОКРЕТАЊЕ АПЛИКАЦИЈЕ";
 "Chat.Message.ViewBot" = "ПОГЛЕДАЈ БОТА";
@@ -1253,7 +1253,7 @@
 "ChatList.Filter.NonContacts" = "Нису контакти";
 "ChatList.Filter.ReadChats" = "Прочитана";
 "ChatList.Main.EmptyPlaceholder.Subtitle" = "Имате %s на ⟦name⟧-у";
-"ChatList.Main.EmptyPlaceholder.SubtitleNoContacts" = "Користите ⟦name⟧ апликацију на свом [Android](⟦url⟧/android) или [iOS](⟦url⟧/dl/ios) уређају да бисте синхронизовали своје контакте.";
+"ChatList.Main.EmptyPlaceholder.SubtitleNoContacts" = "Користите ⟦name⟧ апликацију на свом [Android](⟦site⟧/android) или [iOS](⟦site⟧/dl/ios) уређају да бисте синхронизовали своје контакте.";
 "ChatList.Main.EmptyPlaceholder.Title" = "Овде ће бити ваша ћаскања";
 "ChatList.Menu.SwitchTo.A" = "Пребаци на верзију A";
 "ChatList.Menu.SwitchTo.Webogram" = "Пребаци на стару верзију";
@@ -2038,7 +2038,7 @@
 "InviteLink.Observe.Fee.Subtitle" = "Добијате око %s месечно";
 "InviteLink.Observe.Fee.Title" = "%s месечно x %d";
 "InviteLink.Sticker.TimeLeft" = "истиче за %@";
-"InviteLink.Subscription.Caption" = "Наплатите претплату од корисника који се придруже вашем каналу путем ове везе. [Сазнај више >](⟦url⟧/)";
+"InviteLink.Subscription.Caption" = "Наплатите претплату од корисника који се придруже вашем каналу путем ове везе. [Сазнај више >](⟦site⟧/)";
 "InviteLink.Subscription.Edit" = "Да бисте променили износ претплате, направите нову позивницу са другом ценом.";
 "InviteLink.Subscription.Placeholder" = "Месечни износ звездица";
 "InviteLink.Subscription.Price" = "~%s месечно";
@@ -2463,8 +2463,8 @@
 "Message.Context.Selection.SendNow" = "Пошаљи изабрано сада";
 "Message.Context.Unpin" = "Откачи";
 "Message.ReplyActionButtonShowReceipt" = "Прикажи рачун";
-"Message.Unsupported.Desktop" = "__Ова порука тренутно није подржана у апликацији ⟦name⟧ Web. Покушајте преко [⟦host⟧](⟦url⟧/)__";
-"Message.Unsupported.Mobile" = "__Ова порука тренутно није подржана у апликацији ⟦name⟧ Web. Покушајте преко [⟦host⟧/dl](⟦url⟧/dl/)__";
+"Message.Unsupported.Desktop" = "__Ова порука тренутно није подржана у апликацији ⟦name⟧ Web. Покушајте преко [⟦sitehost:getdesktop⟧](⟦site:getdesktop⟧/)__";
+"Message.Unsupported.Mobile" = "__Ова порука тренутно није подржана у апликацији ⟦name⟧ Web. Покушајте преко [⟦sitehost⟧/dl](⟦site⟧/dl/)__";
 "MessageContainsEmojiPack" = "Ова порука садржи емоџије из пакета %s.";
 "MessageContainsEmojiPacks#one" = "Ова порука садржи емоџије из **%d пакета**.";
 "MessageContainsEmojiPacks#few" = "Ова порука садржи емоџије из **%d пакета**.";
@@ -2898,8 +2898,8 @@
 "PeerInfo.Action.LiveStream" = "Пренос уживо";
 "PeerInfo.Action.VoiceChat" = "Видео-ћаск.";
 "PeerInfo.Administrators" = "Администратори";
-"PeerInfo.AppFooter" = "Покретањем ове мини-апликације прихватате [Услове коришћења мини-апликација](⟦url⟧/privacy).";
-"PeerInfo.AppFooterAdmin" = "Објављивањем ове мини-апликације прихватате [⟦name⟧ Услове коришћења за програмере](⟦url⟧/privacy).";
+"PeerInfo.AppFooter" = "Покретањем ове мини-апликације прихватате [Услове коришћења мини-апликација](⟦site⟧/privacy).";
+"PeerInfo.AppFooterAdmin" = "Објављивањем ове мини-апликације прихватате [⟦name⟧ Услове коришћења за програмере](⟦site⟧/privacy).";
 "PeerInfo.DeleteChannel" = "Избриши канал";
 "PeerInfo.DeleteContact" = "Избриши контакт";
 "PeerInfo.Discussion" = "Дискусија";
@@ -3320,7 +3320,7 @@
 "Report2CommentOptional" = "Додајте коментар (необавезно)";
 "Report2Send" = "Пријави";
 "ReportAd" = "Пријави оглас";
-"ReportAdLearnMore" = "Сазнајте више о нашим [смерницама за оглашавање](⟦url⟧/guidelines).";
+"ReportAdLearnMore" = "Сазнајте више о нашим [смерницама за оглашавање](⟦site:ads⟧/guidelines).";
 "ReportBug" = "Пријави грешку";
 "ReportChat" = "Пријави";
 "ReportChatChild" = "Злостављање деце";
@@ -3388,7 +3388,7 @@
 "RevenueSharingAdsInfo3Subtitle" = "Огласе можете искључити претплатом на **⟦premium⟧**, а канали који достигну ниво %1$s могу их уклонити за своје пратиоце.";
 "RevenueSharingAdsInfo3Title" = "Могу се уклонити";
 "RevenueSharingAdsInfo4Subtitle2" = "Свако може направити оглас који ће се приказивати на овом каналу — уз минималан буџет. Погледајте детаље на **⟦name⟧ платформи за оглашавање**. %1$s";
-"RevenueSharingAdsInfo4SubtitleLearnMore1" = "**[Сазнај више >](⟦url⟧/)**";
+"RevenueSharingAdsInfo4SubtitleLearnMore1" = "**[Сазнај више >](⟦site:ads⟧/)**";
 "RevenueSharingAdsInfo4Title" = "Могу ли и ја покренути оглас?";
 "RevokeAlert" = "Желите ли да опозовете ову везу? Када се веза опозове, нико неће моћи да се придружи путем ње.";
 "RevokeButton" = "Опозови";
@@ -3955,7 +3955,7 @@
 "Stars.Subscribe.Button" = "Претплати ме";
 "Stars.Subscribe.Description" = "Желите ли да се претплатите на **%s** за **%s** месечно?";
 "Stars.Subscribe.Need" = "Купите **звездице** и користите их да бисте се претплатили на канале.";
-"Stars.Subscribe.Terms" = "Претплатом прихватате [Услове коришћења](⟦url⟧).";
+"Stars.Subscribe.Terms" = "Претплатом прихватате [Услове коришћења](⟦site⟧).";
 "Stars.Subscribe.Title" = "Претплата на канал";
 "Stars.Subscription" = "Претплата";
 "Stars.Subscription.Active" = "Ако сада откажете, и даље ћете моћи да приступите својој претплати до %s.";
@@ -3975,13 +3975,13 @@
 "Stars.Subscriptions.Expires" = "истиче %s";
 "Stars.Subscriptions.PerMonth" = "месечно";
 "Stars.Subscriptions.Renews" = "обнавља се %s";
-"Stars.TOS" = "Наставком и куповином звездица прихватате [Услове коришћења](⟦url⟧/tos).";
+"Stars.TOS" = "Наставком и куповином звездица прихватате [Услове коришћења](⟦site⟧/tos).";
 "Stars.TopUp" = "Допуна звездица";
 "Stars.TopUp.Enough" = "Тренутно имате довољно звездица. [Ипак купи]()";
 "Stars.TopUp.Label_default" = "Купите звездице да откључате садржаје и услуге у мини-апликацијама на ⟦name⟧-у.";
 "Stars.TopUp.Label_stargift" = "Купите **звездице** да бисте слали поклоне.";
 "Stars.TopUp.Reaction" = "Купите **звездице** да бисте подржали објаве на каналу **%s**.";
-"Stars.TransactionTOS" = "Прочитајте **[Услове коришћења](⟦url⟧/tos)** звездица.";
+"Stars.TransactionTOS" = "Прочитајте **[Услове коришћења](⟦site⟧/tos)** звездица.";
 "Stars.Unlock" = "Желите ли да откључате %s на **%s** за **%s**?";
 "Stars.Unlock.FromBot" = "Желите ли да откључате %s од **%s** за **%s**?";
 "Stars.Unlock.Media" = "%s и %s";
@@ -4513,8 +4513,8 @@
 "Verified.Channel" = "⟦name⟧ је верификовао овај канал.";
 "Verified.Group" = "⟦name⟧ је верификовао ову групу.";
 "ViaBot" = "преко";
-"Video.Unsupported.Desktop" = "__Овај видео се не може репродуковати у апликацији ⟦name⟧ Web. Покушајте отворити помоћу наше [апликације за рачунар](⟦url⟧/)__";
-"Video.Unsupported.Mobile" = "__Овај видео се не може репродуковати у апликацији ⟦name⟧ Web. Покушајте отворити помоћу наше [апликације за мобилне уређаје](⟦url⟧/dl/).__";
+"Video.Unsupported.Desktop" = "__Овај видео се не може репродуковати у апликацији ⟦name⟧ Web. Покушајте отворити помоћу наше [апликације за рачунар](⟦site:getdesktop⟧/)__";
+"Video.Unsupported.Mobile" = "__Овај видео се не може репродуковати у апликацији ⟦name⟧ Web. Покушајте отворити помоћу наше [апликације за мобилне уређаје](⟦site⟧/dl/).__";
 "VideoCall" = "Видео-позив";
 "Videos#one" = "%d видео";
 "Videos#few" = "%d видеа";
@@ -4588,7 +4588,7 @@
 "WebApp.InstallBot" = "Инсталирај бота";
 "WebApp.WriteAccess.Description" = "Дозволити боту %s да шаље поруке?";
 "WebApp.WriteAccess.Title" = "Дозволите слање порука";
-"WebAppDisclaimerUrl" = "⟦url⟧/tos/mini-apps";
+"WebAppDisclaimerUrl" = "⟦site⟧/tos/mini-apps";
 "WebPage.InstantView" = "БРЗИ ПРЕГЛЕД";
 "WebPage.OpenLink" = "ОТВОРИ ВЕЗУ";
 "WebPage.RemovePreview" = "Уклони преглед везе";

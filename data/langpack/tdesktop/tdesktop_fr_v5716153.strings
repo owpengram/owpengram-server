@@ -162,7 +162,7 @@
 "cloud_lng_passport_in_uk" = "ukrainien";
 "cloud_lng_passport_in_uz" = "ouzbek";
 "cloud_lng_passport_in_vi" = "vietnamien";
-"cloud_lng_tooltip_psa_covid" = "Ce message est une annonce de service public au sujet de la pandémie actuelle de COVID-19. Pour plus de détails sur cette initiative, rendez-vous sur ⟦url⟧/blog/coronavirus";
+"cloud_lng_tooltip_psa_covid" = "Ce message est une annonce de service public au sujet de la pandémie actuelle de COVID-19. Pour plus de détails sur cette initiative, rendez-vous sur ⟦site⟧/blog/coronavirus";
 "cloud_lng_tooltip_psa_psa" = "Ceci est un message officiel du PDG de Telegram concernant le conflit en cours.";
 "cloud_lng_topup_purpose_subs" = "Achetez des **étoiles** pour conserver vos abonnements aux canaux.";
 "cloud_lng_translate_to_ar" = "arabe";
@@ -1389,7 +1389,7 @@
 "lng_bot_download_starting" = "Démarrage...";
 "lng_bot_earn_available" = "Solde disponible";
 "lng_bot_earn_balance_about" = "Les étoiles de votre solde total peuvent être utilisées pour acheter des publicités ou être retirées en tant que récompenses 21 jours après leur obtention.";
-"lng_bot_earn_balance_about_url" = "⟦url⟧/tos/stars/fr";
+"lng_bot_earn_balance_about_url" = "⟦site⟧/tos/stars/fr";
 "lng_bot_earn_balance_button#one" = "Retirer {emoji} {count}";
 "lng_bot_earn_balance_button#other" = "Retirer {emoji} {count}";
 "lng_bot_earn_balance_button_all" = "Retirer toutes les étoiles";
@@ -1530,7 +1530,7 @@
 "lng_business_about_quick_replies" = "Créez des raccourcis avec du texte enrichi et des médias pour répondre plus rapidement aux messages.";
 "lng_business_about_sponsored" = "En tant qu’abonné Premium, vous ne voyez aucune publicité sur ⟦name⟧, mais vous pouvez les activer, par exemple, pour afficher vos propres publicités que vous avez lancées sur la {link}";
 "lng_business_about_sponsored_link" = "plateforme publicitaire ⟦name⟧ {emoji}";
-"lng_business_about_sponsored_url" = "⟦url⟧/fr";
+"lng_business_about_sponsored_url" = "⟦site:ads⟧/fr";
 "lng_business_button_sponsored" = "Ne pas masquer les publicités";
 "lng_business_edit_messages" = "Modifier les messages";
 "lng_business_limit_reached#one" = "Limite de {count} message atteinte.";
@@ -1711,7 +1711,7 @@
 "lng_channel_earn_learn_bot_in_about" = "⟦name⟧ peut afficher des publicités dans votre bot.";
 "lng_channel_earn_learn_close" = "Compris";
 "lng_channel_earn_learn_coin_about" = "**Gram** est la cryptomonnaie de la plateforme blockchain TON sur laquelle ⟦name⟧ s'appuie pour assurer des transactions rapides et à faible commission. {link}";
-"lng_channel_earn_learn_coin_link" = "⟦url⟧/blog/monetization-for-channels/fr";
+"lng_channel_earn_learn_coin_link" = "⟦site⟧/blog/monetization-for-channels/fr";
 "lng_channel_earn_learn_coin_title" = "Qu'est-ce que {emoji} Gram ?";
 "lng_channel_earn_learn_in_about" = "⟦name⟧ peut afficher des publicités dans votre canal.";
 "lng_channel_earn_learn_in_subtitle" = "Publicités ⟦name⟧";
@@ -1874,7 +1874,7 @@
 "lng_chatbots_gift_settings" = "Modifier les paramètres des cadeaux";
 "lng_chatbots_include_button" = "Sélectionner les échanges";
 "lng_chatbots_included_title" = "Échanges inclus";
-"lng_chatbots_info_url" = "⟦url⟧/blog/telegram-business/fr#bots-integres-pour-les-professionnels";
+"lng_chatbots_info_url" = "⟦site⟧/blog/telegram-business/fr#bots-integres-pour-les-professionnels";
 "lng_chatbots_leave_without_added_text" = "Vous n'avez ajouté aucun bot pour gérer votre compte. Quitter quand même ?";
 "lng_chatbots_leave_without_added_title" = "Aucun bot ajouté";
 "lng_chatbots_manage_gifts" = "Gérer les cadeaux et étoiles";
@@ -2460,7 +2460,7 @@
 "lng_credits_box_history_entry_floodskip_row" = "Messages";
 "lng_credits_box_history_entry_fragment" = "Fragment";
 "lng_credits_box_history_entry_gift_about_link" = "Voir des exemples {emoji}";
-"lng_credits_box_history_entry_gift_about_url" = "⟦url⟧/blog/telegram-stars/fr";
+"lng_credits_box_history_entry_gift_about_url" = "⟦site⟧/blog/telegram-stars/fr";
 "lng_credits_box_history_entry_gift_bought" = "Achat de cadeaux";
 "lng_credits_box_history_entry_gift_bought_from" = "De";
 "lng_credits_box_history_entry_gift_converted" = "Cadeau converti";
@@ -2499,7 +2499,7 @@
 "lng_credits_box_history_entry_via" = "Via";
 "lng_credits_box_history_entry_via_premium_bot" = "Bot premium";
 "lng_credits_box_out_about" = "Consultez les {link} pour les étoiles.";
-"lng_credits_box_out_about_link" = "⟦url⟧/tos/stars/fr";
+"lng_credits_box_out_about_link" = "⟦site⟧/tos/stars/fr";
 "lng_credits_box_out_both" = "{photo} et {video}";
 "lng_credits_box_out_confirm#one" = "Confirmer et payer {emoji} {count} étoiles";
 "lng_credits_box_out_confirm#other" = "Confirmer et payer {emoji} {count} étoiles";
@@ -2600,7 +2600,7 @@
 "lng_credits_summary_in_toast_title" = "Étoiles obtenues";
 "lng_credits_summary_options_about" = "En continuant et en achetant des étoiles, vous acceptez les {link}.";
 "lng_credits_summary_options_about_link" = "Conditions d'utilisation";
-"lng_credits_summary_options_about_url" = "⟦url⟧/tos/stars/fr";
+"lng_credits_summary_options_about_url" = "⟦site⟧/tos/stars/fr";
 "lng_credits_summary_options_credits#one" = "{count} étoile";
 "lng_credits_summary_options_credits#other" = "{count} étoiles";
 "lng_credits_summary_options_more" = "Plus d'options";
@@ -4412,7 +4412,7 @@
 "lng_group_invite_subscription" = "Exiger des frais mensuels";
 "lng_group_invite_subscription_about" = "Faites payer un abonnement aux personnes qui rejoignent votre canal avec ce lien. {link}";
 "lng_group_invite_subscription_about_link" = "En savoir plus {emoji}";
-"lng_group_invite_subscription_about_url" = "⟦url⟧/tos/stars/fr";
+"lng_group_invite_subscription_about_url" = "⟦site⟧/tos/stars/fr";
 "lng_group_invite_subscription_info_about" = "vous obtenez environ {total} par mois";
 "lng_group_invite_subscription_info_subtitle" = "Frais d'abonnement";
 "lng_group_invite_subscription_info_title" = "{price} {emoji} / mois {multiplier} {total}";
@@ -5181,7 +5181,7 @@
 "lng_mini_apps_disclaimer_link" = "Conditions d'utilisation";
 "lng_mini_apps_disclaimer_text" = "Vous êtes sur le point d'utiliser une mini-application gérée par un tiers indépendant **non affilié à ⟦name⟧**. Vous devez accepter les conditions d'utilisation des mini-applications pour continuer.";
 "lng_mini_apps_disclaimer_title" = "Avertissement";
-"lng_mini_apps_tos_url" = "⟦url⟧/tos/mini-apps/fr";
+"lng_mini_apps_tos_url" = "⟦site⟧/tos/mini-apps/fr";
 "lng_minimize_to_tray" = "Réduire la fenêtre";
 "lng_minimize_window" = "Réduire";
 "lng_minutes#one" = "{count} minute";
@@ -5361,7 +5361,7 @@
 "lng_owner_badge" = "propriétaire";
 "lng_paid_about" = "Les utilisateurs devront transférer ce nombre d'étoiles à votre canal pour pouvoir visionner ces médias. {link}";
 "lng_paid_about_link" = "Plus d'infos sur les étoiles >";
-"lng_paid_about_link_url" = "⟦url⟧/blog/telegram-stars/fr";
+"lng_paid_about_link_url" = "⟦site⟧/blog/telegram-stars/fr";
 "lng_paid_admin_about" = "Les spectateurs peuvent vous envoyer des réactions étoiles.";
 "lng_paid_admin_title" = "Recevez des étoiles des spectateurs";
 "lng_paid_comment_about" = "Surlignez et épinglez un message\nen ajoutant des étoiles a {name}.";
@@ -6205,7 +6205,7 @@
 "lng_profile_bot_help" = "Aide";
 "lng_profile_bot_permissions_title" = "Autoriser l'accès à";
 "lng_profile_bot_privacy" = "Politique de confidentialité du bot";
-"lng_profile_bot_privacy_url" = "⟦url⟧/privacy-tpa/fr";
+"lng_profile_bot_privacy_url" = "⟦site⟧/privacy-tpa/fr";
 "lng_profile_bot_settings" = "Paramètres du bot";
 "lng_profile_camera_title" = "Prenez-vous en photo";
 "lng_profile_changed_photo_about" = "Vous pouvez le modifier dans {link}.";
@@ -7285,7 +7285,7 @@
 "lng_settings_export_data" = "Exporter les données ⟦name⟧";
 "lng_settings_faq" = "FAQ ⟦name⟧";
 "lng_settings_faq_button" = "FAQ";
-"lng_settings_faq_link" = "⟦url⟧/faq/fr#questions-generales";
+"lng_settings_faq_link" = "⟦site⟧/faq/fr#questions-generales";
 "lng_settings_faq_subtitle" = "FAQ";
 "lng_settings_features" = "Fonctionnalités de ⟦name⟧";
 "lng_settings_file_confirmations" = "Confirmations d'ouverture de fichiers";
@@ -7482,7 +7482,7 @@
 "lng_settings_suggestion_password_title" = "Votre mot de passe";
 "lng_settings_suggestion_password_yes" = "Oui, bien sûr.";
 "lng_settings_suggestion_phone_number_about" = "Gardez votre numéro à jour pour vous assurer de toujours pouvoir vous connecter à ⟦name⟧. {link}";
-"lng_settings_suggestion_phone_number_about_link" = "⟦url⟧/faq#q-j-39ai-un-nouveau-numero-de-telephone-que-dois-je-faire";
+"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/faq#q-j-39ai-un-nouveau-numero-de-telephone-que-dois-je-faire";
 "lng_settings_suggestion_phone_number_change" = "Veuillez changer votre numéro de téléphone dans l'application officielle ⟦name⟧ sur votre téléphone dès que possible. {emoji}";
 "lng_settings_suggestion_phone_number_title" = "{phone} est toujours votre numéro ?";
 "lng_settings_system_integration" = "Intégration système";
@@ -7691,7 +7691,7 @@
 "lng_sponsored_info_description1" = "Contrairement à d'autres applications, ⟦name⟧ n'utilise jamais vos données personnelles pour du ciblage de publicité. Les messages sponsorisés sur ⟦name⟧ sont uniquement basés sur le sujet des canaux publics dans lesquels ils sont affichés. Cela signifie qu'aucune donnée utilisateur n'est exploitée ou analysée pour afficher des publicités, et que tous les utilisateurs consultant un canal sur ⟦name⟧ visualisent les mêmes messages sponsorisés.\n\nContrairement à d'autres applications, ⟦name⟧ ne vérifie pas si vous avez cliqué sur un message sponsorisé et ne vous profile pas en fonction de votre activité. Nous empêchons également les liens externes dans les messages sponsorisés afin de garantir que les tiers ne puissent pas espionner nos utilisateurs. Nous pensons que chacun a un droit à la confidentialité et que les plateformes numériques doivent respecter ce principe.\n\n⟦name⟧ offre un service gratuit et illimité à des centaines de millions d'utilisateurs, ce qui implique des coûts de serveur et de trafic importants. Afin de rester indépendant et fidèle à ses valeurs, ⟦name⟧ a développé un outil payant pour promouvoir des messages en respectant la vie privée des utilisateurs. Nous invitons les annonceurs à consulter la page suivante :";
 "lng_sponsored_info_description1_link" = "En savoir plus dans la Politique de confidentialité";
 "lng_sponsored_info_description1_linked" = "Contrairement à d'autres applications, ⟦name⟧ n'utilise jamais vos données privées pour cibler des publicités. {link}  \n\nContrairement à d'autres applications, ⟦name⟧ ne suit pas vos clics sur les messages sponsorisés et ne crée pas de profil basé sur votre activité. Nous empêchons également les liens externes dans les messages sponsorisés afin de garantir que des tiers ne puissent pas espionner nos utilisateurs. Nous pensons que chacun a droit à la vie privée et que les plateformes technologiques doivent respecter ce droit.\n\n⟦name⟧ offre un service gratuit et illimité à des centaines de millions d'utilisateurs, ce qui implique des coûts importants en termes de serveurs et de trafic. Afin de rester indépendant et fidèle à ses valeurs, ⟦name⟧ a développé un outil payant pour promouvoir les messages en tenant compte de la vie privée des utilisateurs. Nous accueillons les annonceurs responsables à l'adresse suivante :";
-"lng_sponsored_info_description1_url" = "⟦url⟧/privacy#5-6-no-ads-based-on-user-data";
+"lng_sponsored_info_description1_url" = "⟦site⟧/privacy#5-6-no-ads-based-on-user-data";
 "lng_sponsored_info_description2" = "Les messages sponsorisés sont actuellement en mode test. Une fois qu'ils seront pleinement déployés et permettront à ⟦name⟧ de couvrir ses coûts de fonctionnement, nous commencerons à partager les revenus publicitaires avec les propriétaires des canaux publics dans lesquels les messages sponsorisés sont affichés.\n\nLes publicités en ligne ne doivent plus être synonymes d'abus de la vie privée des utilisateurs. Redéfinissons le mode de fonctionnement d'une entreprise digitale, ensemble.";
 "lng_sponsored_info_menu" = "Infos du publicitaire";
 "lng_sponsored_info_submenu" = "Publicitaire : {text}";
@@ -7918,7 +7918,7 @@
 "lng_star_ref_start_info" = "En créant un programme d'affiliation, vous acceptez les {terms} des programmes d'affiliation.";
 "lng_star_ref_stopped" = "Ce lien d'affiliation n'est plus actif.";
 "lng_star_ref_title" = "Programme d'affiliation";
-"lng_star_ref_tos_url" = "⟦url⟧/tos/affiliate-program?setln=fr";
+"lng_star_ref_tos_url" = "⟦site⟧/tos/affiliate-program?setln=fr";
 "lng_star_ref_transparent_about" = "Suivez en temps réel les commissions que vous recevez des utilisateurs recommandés.";
 "lng_star_ref_transparent_title" = "Transparent";
 "lng_star_ref_update" = "Modifier le programme d'affiliation";

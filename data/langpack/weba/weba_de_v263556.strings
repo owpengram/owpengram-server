@@ -1328,7 +1328,7 @@
 "SomethingWentWrong" = "Etwas ist schief gelaufen";
 "Speaking" = "spricht";
 "SpeakingWithVolume" = "{volume}% speaking";
-"SponsoredMessageAlertLearnMoreUrl" = "⟦url⟧";
+"SponsoredMessageAlertLearnMoreUrl" = "⟦site:ads⟧";
 "SponsoredMessageInfo" = "Was sind gesponserte\nNachrichten?";
 "SponsoredMessageInfoDescription1" = "Im Gegensatz zu anderen Apps nutzt ⟦name⟧ niemals deine privaten Daten, um Werbung zu schalten. Gesponserte Nachrichten auf ⟦name⟧ basieren ausschließlich auf dem Thema der öffentlichen Kanäle, in denen sie angezeigt werden. Das bedeutet, dass keine Nutzerdaten gesammelt oder analysiert werden, um Werbung anzuzeigen, und dass jeder Nutzer, der einen Kanal auf ⟦name⟧ besucht, die gleichen gesponserten Nachrichten sieht.";
 "SponsoredMessageInfoDescription3" = "⟦name⟧ bietet hunderten Millionen Nutzern einen kostenlosen und unbegrenzten Dienst, der mit erheblichen Server- und Datenverkehrskosten verbunden ist. Um unabhängig zu bleiben und unseren Werten treu zu bleiben, hat ⟦name⟧ ein kostenpflichtiges Werkzeug entwickelt, um Nachrichten unter Berücksichtigung der Privatsphäre der Nutzer zu bewerben. Verantwortungsbewusste Werbetreibende sind bei uns willkommen:";

@@ -164,7 +164,7 @@
 "cloud_lng_passport_in_uk" = "українською";
 "cloud_lng_passport_in_uz" = "узбецькою";
 "cloud_lng_passport_in_vi" = "вʼєтнамською";
-"cloud_lng_tooltip_psa_covid" = "Це екстрене оголошення про пандемію COVID-19. Докладніше про цю ініціативу: ⟦url⟧/blog/coronavirus";
+"cloud_lng_tooltip_psa_covid" = "Це екстрене оголошення про пандемію COVID-19. Докладніше про цю ініціативу: ⟦site⟧/blog/coronavirus";
 "cloud_lng_tooltip_psa_psa" = "Ви бачите офіційне звернення від керівника Telegram щодо поточного конфлікту.";
 "cloud_lng_topup_purpose_subs" = "Придбайте **зірки**, щоб зберегти всі ваші підписки.";
 "cloud_lng_translate_to_ar" = "арабську";
@@ -1603,7 +1603,7 @@
 "lng_bot_download_starting" = "Підготовка...";
 "lng_bot_earn_available" = "Доступний баланс";
 "lng_bot_earn_balance_about" = "Зірки із загального балансу можна витратити на рекламу або вивести як винагороду через 21 день після нарахування.";
-"lng_bot_earn_balance_about_url" = "⟦url⟧/tos/stars/ua";
+"lng_bot_earn_balance_about_url" = "⟦site⟧/tos/stars/ua";
 "lng_bot_earn_balance_button#one" = "Вивести {emoji} {count}";
 "lng_bot_earn_balance_button#few" = "Вивести {emoji} {count}";
 "lng_bot_earn_balance_button#many" = "Вивести {emoji} {count}";
@@ -1754,7 +1754,7 @@
 "lng_business_about_quick_replies" = "Заготовлені відповіді з форматованим текстом та медіа.";
 "lng_business_about_sponsored" = "Ви підписані на Premium, тому в ⟦name⟧ офіційна реклама для вас прихована. Її можна увімкнути, наприклад, для перегляду власних оголошень, які ви створили на {link}";
 "lng_business_about_sponsored_link" = "Рекламній платформі ⟦name⟧ {emoji}";
-"lng_business_about_sponsored_url" = "⟦url⟧";
+"lng_business_about_sponsored_url" = "⟦site:ads⟧";
 "lng_business_button_sponsored" = "Не приховувати рекламу";
 "lng_business_edit_messages" = "Змінити повідомлення";
 "lng_business_limit_reached#one" = "Можна створити до {count} повідомлення.";
@@ -1951,7 +1951,7 @@
 "lng_channel_earn_learn_bot_in_about" = "⟦name⟧ може показувати рекламу у вашому боті.";
 "lng_channel_earn_learn_close" = "Зрозуміло";
 "lng_channel_earn_learn_coin_about" = "Gram —\u00a0це криптовалюта на блокчейн-платформі TON, яку ⟦name⟧ використовує через високу швидкість та низькі комісії за перекази. {link}";
-"lng_channel_earn_learn_coin_link" = "⟦url⟧/blog/monetization-for-channels/uk";
+"lng_channel_earn_learn_coin_link" = "⟦site⟧/blog/monetization-for-channels/uk";
 "lng_channel_earn_learn_coin_title" = "Що таке {emoji} Gram?";
 "lng_channel_earn_learn_in_about" = "⟦name⟧ може показувати рекламу у вашому каналі.";
 "lng_channel_earn_learn_in_subtitle" = "Реклама в ⟦name⟧";
@@ -2131,7 +2131,7 @@
 "lng_chatbots_gift_settings" = "Налаштовувати подарунки";
 "lng_chatbots_include_button" = "Додати чати";
 "lng_chatbots_included_title" = "Включені чати";
-"lng_chatbots_info_url" = "⟦url⟧/blog/telegram-business/uk?ln=a#chatboti-dlya-business";
+"lng_chatbots_info_url" = "⟦site⟧/blog/telegram-business/uk?ln=a#chatboti-dlya-business";
 "lng_chatbots_leave_without_added_text" = "Ви не додали бота для керування вашим акаунтом. Все одно вийти?";
 "lng_chatbots_leave_without_added_title" = "Бота не додано";
 "lng_chatbots_manage_gifts" = "Керувати подарунками й зірками";
@@ -2784,7 +2784,7 @@
 "lng_credits_box_history_entry_floodskip_row" = "Повідомлення";
 "lng_credits_box_history_entry_fragment" = "Fragment";
 "lng_credits_box_history_entry_gift_about_link" = "Приклади {emoji}";
-"lng_credits_box_history_entry_gift_about_url" = "⟦url⟧/blog/telegram-stars/uk";
+"lng_credits_box_history_entry_gift_about_url" = "⟦site⟧/blog/telegram-stars/uk";
 "lng_credits_box_history_entry_gift_bought" = "Купівля подарунка";
 "lng_credits_box_history_entry_gift_bought_from" = "Від";
 "lng_credits_box_history_entry_gift_converted" = "Обмін подарунка";
@@ -2823,7 +2823,7 @@
 "lng_credits_box_history_entry_via" = "через";
 "lng_credits_box_history_entry_via_premium_bot" = "Premium Bot";
 "lng_credits_box_out_about" = "Ознайомтеся з {link} зірок.";
-"lng_credits_box_out_about_link" = "⟦url⟧/tos/stars/ua";
+"lng_credits_box_out_about_link" = "⟦site⟧/tos/stars/ua";
 "lng_credits_box_out_both" = "{photo} та {video}";
 "lng_credits_box_out_confirm#one" = "Підтвердити й заплатити {emoji} {count} зірку";
 "lng_credits_box_out_confirm#few" = "Підтвердити й заплатити {emoji} {count} зірки";
@@ -2952,7 +2952,7 @@
 "lng_credits_summary_in_toast_title" = "Зірки придбано";
 "lng_credits_summary_options_about" = "Продовжуючи та купуючи зірки, ви погоджуєтеся з {link}.";
 "lng_credits_summary_options_about_link" = "Умовами використання";
-"lng_credits_summary_options_about_url" = "⟦url⟧/tos/stars/ua";
+"lng_credits_summary_options_about_url" = "⟦site⟧/tos/stars/ua";
 "lng_credits_summary_options_credits#one" = "{count} зірка";
 "lng_credits_summary_options_credits#few" = "{count} зірки";
 "lng_credits_summary_options_credits#many" = "{count} зірок";
@@ -5059,7 +5059,7 @@
 "lng_group_invite_subscription" = "Вимагати щомісячну плату";
 "lng_group_invite_subscription_about" = "Стягувати плату за підписку з людей, які приєднуються до вашого каналу за цим посиланням. {link}";
 "lng_group_invite_subscription_about_link" = "Докладніше {emoji}";
-"lng_group_invite_subscription_about_url" = "⟦url⟧/tos/stars/ua";
+"lng_group_invite_subscription_about_url" = "⟦site⟧/tos/stars/ua";
 "lng_group_invite_subscription_info_about" = "ви отримуєте приблизно {total} на місяць";
 "lng_group_invite_subscription_info_subtitle" = "Вартість підписки";
 "lng_group_invite_subscription_info_title" = "{emoji} {price} на місяць {multiplier} {total}";
@@ -5949,7 +5949,7 @@
 "lng_mini_apps_disclaimer_link" = "Умови використання";
 "lng_mini_apps_disclaimer_text" = "Відкриється мінізастосунок, яким керує сторонній розробник, **не повʼязаний з ⟦name⟧**. Щоб продовжити, ви повинні погодитися з Умовами використання мінізастосунків.";
 "lng_mini_apps_disclaimer_title" = "Увага";
-"lng_mini_apps_tos_url" = "⟦url⟧/tos/mini-apps";
+"lng_mini_apps_tos_url" = "⟦site⟧/tos/mini-apps";
 "lng_minimize_to_tray" = "Згорнути до трею";
 "lng_minimize_window" = "Згорнути";
 "lng_minutes#one" = "{count} хвилину";
@@ -6159,7 +6159,7 @@
 "lng_owner_badge" = "власник";
 "lng_paid_about" = "Користувачі повинні будуть перерахувати цю кількість зірок на ваш канал, щоб переглянути цей вміст. {link}";
 "lng_paid_about_link" = "Докладніше про зірки >";
-"lng_paid_about_link_url" = "⟦url⟧/blog/telegram-stars/uk";
+"lng_paid_about_link_url" = "⟦site⟧/blog/telegram-stars/uk";
 "lng_paid_admin_about" = "Глядачі можуть надсилати вам реакції із зірками.";
 "lng_paid_admin_title" = "Зірки від глядачів";
 "lng_paid_comment_about" = "Виділіть та прикріпіть своє повідомлення, надіславши зірки **{name}**.";
@@ -7171,7 +7171,7 @@
 "lng_profile_bot_help" = "Довідка бота";
 "lng_profile_bot_permissions_title" = "Надати дозвіл до";
 "lng_profile_bot_privacy" = "Політика конфіденційності бота";
-"lng_profile_bot_privacy_url" = "⟦url⟧/privacy-tpa/ua";
+"lng_profile_bot_privacy_url" = "⟦site⟧/privacy-tpa/ua";
 "lng_profile_bot_settings" = "Налаштування бота";
 "lng_profile_camera_title" = "Фото з вебкамери";
 "lng_profile_changed_photo_about" = "Ви можете змінити його в {link}.";
@@ -8354,7 +8354,7 @@
 "lng_settings_export_data" = "Експортувати дані ⟦name⟧";
 "lng_settings_faq" = "Часті питання про ⟦name⟧";
 "lng_settings_faq_button" = "Ознайомитися";
-"lng_settings_faq_link" = "⟦url⟧/faq/uk#zagalni-zapitannya";
+"lng_settings_faq_link" = "⟦site⟧/faq/uk#zagalni-zapitannya";
 "lng_settings_faq_subtitle" = "ЧаПи";
 "lng_settings_features" = "Можливості ⟦name⟧";
 "lng_settings_file_confirmations" = "Підтвердження відкриття файлів";
@@ -8555,7 +8555,7 @@
 "lng_settings_suggestion_password_title" = "Ваш пароль";
 "lng_settings_suggestion_password_yes" = "Так, памʼятаю";
 "lng_settings_suggestion_phone_number_about" = "Щоб не втратити можливості увійти до акаунта, підтримуйте актуальність привʼязаного номера телефону. {link}";
-"lng_settings_suggestion_phone_number_about_link" = "⟦url⟧/faq/uk#scho-robiti-yakscho-ya-zminiv-nomer-telefonu";
+"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/faq/uk#scho-robiti-yakscho-ya-zminiv-nomer-telefonu";
 "lng_settings_suggestion_phone_number_change" = "Якнайшвидше змініть свій номер телефону в офіційному застосунку ⟦name⟧ на вашому телефоні. {emoji}";
 "lng_settings_suggestion_phone_number_title" = "{phone}\u00a0— ваш номер?";
 "lng_settings_system_integration" = "Інтеграція в систему";
@@ -8794,7 +8794,7 @@
 "lng_sponsored_info_description1" = "На відміну від інших застосунків, ⟦name⟧ не використовує особистих даних користувачів для показу цільової реклами. Спонсоровані повідомлення в ⟦name⟧ відповідають виключно темам каналів, у яких вони розміщуються. Це означає, що жодних даних не збирається та не аналізується для показу оголошень, і рекламні оголошення є спільними для всіх користувачів.\n\nНа відміну від інших застосунків, ⟦name⟧ не відстежує натискання користувачів на спонсоровані повідомлення і не формує профілі користувачів на основі їхньої активності. Ми також попереджаємо перед відкриттям зовнішніх посилань у спонсорованих повідомленнях, щоб сторонні особи не могли стежити за нашими користувачами. Ми віримо, що кожен має право на приватність, і технологічні платформи повинні його поважати.\n\n⟦name⟧ витрачає чимало коштів на сервери та трафік для надання безплатного та необмеженого сервісу сотням мільйонам користувачів. Щоб залишатися незалежним і вірним своїм цінностям, ⟦name⟧ створив платний інструмент для просування повідомлень, що цінує конфіденційність користувачів. Розміщення реклами:";
 "lng_sponsored_info_description1_link" = "Докладніше в Політиці конфіденційності";
 "lng_sponsored_info_description1_linked" = "На відміну від інших застосунків, ⟦name⟧ не використовує особистих даних користувачів для показу цільової реклами.  {link}\n\nНа відміну від інших застосунків, ⟦name⟧ не відстежує натискання користувачів на спонсоровані повідомлення і не формує профілі користувачів на основі їхньої активності. Ми також попереджаємо перед відкриттям зовнішніх посилань у спонсорованих повідомленнях, щоб сторонні особи не могли стежити за нашими користувачами. Ми віримо, що кожен має право на приватність, і технологічні платформи повинні його поважати.\n\n⟦name⟧ витрачає чимало коштів на сервери та трафік для надання безплатного та необмеженого сервісу сотням мільйонам користувачів. Щоб залишатися незалежним і вірним своїм цінностям, ⟦name⟧ створив платний інструмент для просування повідомлень, що цінує конфіденційність користувачів. Розміщення реклами:";
-"lng_sponsored_info_description1_url" = "⟦url⟧/privacy/ua#5-6-vdsutnst-reklami-na-osnov-danih-listuvannya";
+"lng_sponsored_info_description1_url" = "⟦site⟧/privacy/ua#5-6-vdsutnst-reklami-na-osnov-danih-listuvannya";
 "lng_sponsored_info_description2" = "Наразі рекламна платформа працює в тестовому режимі. Щойно відбудеться повноцінний запуск і ⟦name⟧ почне покривати базові витрати, ми почнемо ділитися прибутком від реклами з власниками каналів, у яких вона розміщена.\n\nРеклама більше не повинна асоціюватися зі зловживанням конфіденційністю користувачів. Разом ми можемо дати приклад іншим технологічним компаніям.";
 "lng_sponsored_info_menu" = "Про рекламодавця";
 "lng_sponsored_info_submenu" = "Рекламодавець: {text}";
@@ -9037,7 +9037,7 @@
 "lng_star_ref_start_info" = "Створюючи партнерську програму, ви погоджуєтеся з {terms} партнерських програм.";
 "lng_star_ref_stopped" = "Це реферальне посилання більше не активне.";
 "lng_star_ref_title" = "Партнерська програма";
-"lng_star_ref_tos_url" = "⟦url⟧/tos/affiliate-program/uk";
+"lng_star_ref_tos_url" = "⟦site⟧/tos/affiliate-program/uk";
 "lng_star_ref_transparent_about" = "Відстежуйте свою комісію від залучених користувачів у режимі реального часу.";
 "lng_star_ref_transparent_title" = "Прозоро";
 "lng_star_ref_update" = "Оновити партнерську програму";

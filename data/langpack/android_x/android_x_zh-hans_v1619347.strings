@@ -202,7 +202,7 @@
 "AsSeparateMessages" = "逐条发送";
 "AsXMessages#other" = "以 %1$s 条消息的形式发送";
 "AskAQuestion" = "向我们提问";
-"AskAQuestionInfo" = "请注意：⟦name⟧ 的支持服务来自志愿者。我们会尽快回复，但仍可能需要等待一段时间。\n\n请前往[⟦name⟧ 常见问题](⟦url⟧/faq#general-questions)看看：那里有绝大多数问题的答案和重要的[故障排除](⟦url⟧/faq#troubleshooting)提示。";
+"AskAQuestionInfo" = "请注意：⟦name⟧ 的支持服务来自志愿者。我们会尽快回复，但仍可能需要等待一段时间。\n\n请前往[⟦name⟧ 常见问题](⟦site⟧/faq#general-questions)看看：那里有绝大多数问题的答案和重要的[故障排除](⟦site⟧/faq#troubleshooting)提示。";
 "AskButton" = "向志愿者提问";
 "AttachAudio" = "语音消息";
 "AttachContact" = "联系人";
@@ -225,7 +225,7 @@
 "AutoInstantViewAll" = "全部链接";
 "AutoInstantViewDesc" = "当您点击链接时，⟦name⟧ 会尝试为其生成「即时预览」。";
 "AutoInstantViewNone" = "禁用";
-"AutoInstantViewTelegram" = "仅限 ⟦host⟧ 和 telegra.ph";
+"AutoInstantViewTelegram" = "仅限 ⟦sitehost⟧ 和 telegra.ph";
 "AutoLock" = "自动锁定";
 "AutoLockDisabled" = "已停用";
 "AutoLockInstant" = "即时";
@@ -1383,7 +1383,7 @@
 "ExperimentalSettingsWarning" = "**警告：** 这些设置为实验性设置。部分设置可能无法使用，部分设置可能会导致 App 崩溃。部分设置可能会被移除。\n\n需自行承担风险。";
 "Exposure" = "曝光";
 "Fade" = "褪色";
-"FailureMessageText" = "非常抱歉，此消息因为某些错误而无法显示。\n\n请将下面的错误信息通过邮件发送到 support@⟦host⟧ 好让我们能够调查此问题，谢谢！";
+"FailureMessageText" = "非常抱歉，此消息因为某些错误而无法显示。\n\n请将下面的错误信息通过邮件发送到 support@⟦sitehost⟧ 好让我们能够调查此问题，谢谢！";
 "Fake" = "假冒";
 "FakeMark" = "假冒";
 "FeatureUnavailable" = "抱歉，您所在的国家/地区目前无法使用此功能。";
@@ -1749,7 +1749,7 @@
 "LaunchAppGuideDiskFull" = "⟦name⟧ X启动失败是因为设备空间已满。\n\n确保有足够的可用存储空间，然后按**启动应用程序**再试一次。\n\n目前可用空间： %1$s";
 "LaunchAppGuideExternalError" = "⟦name⟧ X 之前因为设备出错未能启动。\n\n点按 **启动 App** 再试一次。如果依旧失败，请尝试以下几个步骤：\n\n• 确保储存空间可用： **%1$s**。\n• 确保没有其他储存问题，例如 SD 卡弹出或无法识别。\n• 重启您的设备。\n\n如果这没有帮助，您可能希望在 [TDLib's GitHub page](https://github.com/tdlib/td/issues) 上查找类似的问题以获取可能的解决方案，或者创建一个新问题，包括错误消息和设备细节。";
 "LaunchAppGuideFatalError" = "⟦name⟧ X 在您上次使用时意外关闭。\n\n按下**启动应用程序**再试一次。";
-"LaunchAppGuideTdlibIssue" = "⟦name⟧ X 之前因为 TDLib 致命错误未能启动。可能由于设备存储故障出现这种情况。\n\n点按 **启动 App** 再试一次。如果依旧失败，请尝试以下几个步骤：\n\n• [确保](%2$s) 你安装了最新版本的 ⟦name⟧ X version。\n• 重启您的设备。\n\n**如果以上步骤没有帮助**\n\n1. 使用下面其中一个方式向 TDLib 开发者分享错误细节：\n— 在其他设备或者 [⟦name⟧ Web](⟦url⟧/)私信[@tdlib_bot](https://t.me/tdlib_bot)。\n— 在 [GitHub page](https://github.com/tdlib/td/issues)公开分享。 **不要** 公开分享 **tdlib_log.txt** 文件。\n2. 耐心等待响应。\n3. 根据TDLib开发人员的要求更改以下日志设置。\n4. 点按 **启动 APP** 使 APP 再次强制停止。\n5. 向TDLib开发人员分享 **tdlib_log.txt** 文件，并等待问题解决。\n6. 更新后，你将能够正常启动应用。\n\n**替代选项**\n\n• 在[TDLib's GitHub page](https://github.com/tdlib/td/issues) 上查找类似的问题以获取可能的解决方案。\n• 重新安装 APP。私密聊天将丢失。如果您使用的是同一个电话号码，则会从 ⟦name⟧ 云服务器中恢复所有其他对话和数据。";
+"LaunchAppGuideTdlibIssue" = "⟦name⟧ X 之前因为 TDLib 致命错误未能启动。可能由于设备存储故障出现这种情况。\n\n点按 **启动 App** 再试一次。如果依旧失败，请尝试以下几个步骤：\n\n• [确保](%2$s) 你安装了最新版本的 ⟦name⟧ X version。\n• 重启您的设备。\n\n**如果以上步骤没有帮助**\n\n1. 使用下面其中一个方式向 TDLib 开发者分享错误细节：\n— 在其他设备或者 [⟦name⟧ Web](⟦site:web⟧/)私信[@tdlib_bot](https://t.me/tdlib_bot)。\n— 在 [GitHub page](https://github.com/tdlib/td/issues)公开分享。 **不要** 公开分享 **tdlib_log.txt** 文件。\n2. 耐心等待响应。\n3. 根据TDLib开发人员的要求更改以下日志设置。\n4. 点按 **启动 APP** 使 APP 再次强制停止。\n5. 向TDLib开发人员分享 **tdlib_log.txt** 文件，并等待问题解决。\n6. 更新后，你将能够正常启动应用。\n\n**替代选项**\n\n• 在[TDLib's GitHub page](https://github.com/tdlib/td/issues) 上查找类似的问题以获取可能的解决方案。\n• 重新安装 APP。私密聊天将丢失。如果您使用的是同一个电话号码，则会从 ⟦name⟧ 云服务器中恢复所有其他对话和数据。";
 "LaunchAppShareError" = "分享错误的详细信息";
 "LaunchAppUserSubtitle" = "离线";
 "LaunchAppViewError" = "查看错误详情";
@@ -2693,7 +2693,7 @@
 "ProxyTorNetwork" = "Tor 网络 (%1$s)";
 "ProxyUsernameHint" = "用户名";
 "PsaChatInfo" = "本聊天为您提供公共服务公告。";
-"PsaChatInfoCovid" = "此对话为您提供正在发生的新冠肺炎疫情相关公共服务公告。了解有关此计划的更多咨询：⟦url⟧/blog/coronavirus";
+"PsaChatInfoCovid" = "此对话为您提供正在发生的新冠肺炎疫情相关公共服务公告。了解有关此计划的更多咨询：⟦site⟧/blog/coronavirus";
 "PsaForward" = "公共服务通知";
 "PsaForwardCovid" = "新冠病毒肺炎通知";
 "PsaHide" = "隐藏";
@@ -2701,7 +2701,7 @@
 "PsaHideConfirmCovid" = "隐藏来自 %1$s 的新冠病毒肺炎通知？";
 "PsaHideDone" = "从列表中隐藏";
 "PsaInfo" = "该信息提供公共服务通知。";
-"PsaInfoCovid" = "此信息为您提供正在发生的新冠肺炎疫情相关公共服务公告。了解有关此计划的更多咨询：⟦url⟧/blog/coronavirus";
+"PsaInfoCovid" = "此信息为您提供正在发生的新冠肺炎疫情相关公共服务公告。了解有关此计划的更多咨询：⟦site⟧/blog/coronavirus";
 "PsaType" = "公共服务通告";
 "PsaTypeCovid" = "新冠病毒肺炎\n";
 "PublicGroup" = "公开群组";
@@ -2875,7 +2875,7 @@
 "ReportAdFail" = "举办此广告时出现了错误。";
 "ReportAdHidden" = "您将再不会看到任何广告。";
 "ReportAdOk" = "管理员将会监视广告。";
-"ReportAdPolicy" = "了解更多关于我们的[广告政策和准则](⟦url⟧/guidelines)。";
+"ReportAdPolicy" = "了解更多关于我们的[广告政策和准则](⟦site:ads⟧/guidelines)。";
 "ReportAdPremiumRequired" = "需要订阅 **⟦name⟧ 高级版** 才能隐藏广告。";
 "ReportAdSubtitle" = "这则广告有什么问题？";
 "ReportChat" = "举报 %1$s";
@@ -4013,10 +4013,10 @@
 "email_LoginDeadEnd_subject" = "⟦name⟧ X 短信未发送：%1$s";
 "email_LoginError_subject" = "⟦name⟧ X 报错: %1$s";
 "email_LoginError_text" = "我正在尝试使用我的手机号： %1$s\n但是电报显示一个错误。请求帮助。\n错误： %2$s";
-"email_LoginHelp" = "recover@⟦host⟧";
+"email_LoginHelp" = "recover@⟦sitehost⟧";
 "email_LoginTooLong_subject" = "⟦name⟧ X 连接问题";
 "email_LoginTooLong_text" = "My Internet service provider is: （请在此处输入您的 ISP 名称，建议使用英文填写）\n\nI've just installed the application and tried to start messaging, but ⟦name⟧ X is unable to connect to the server. Please help.\n\nApp version: %1$s\nLanguage: %2$s\nAwait time: %3$s\nSystem Language: %4$s\nSystem Version: %5$s";
-"email_SmsHelp" = "sms@⟦host⟧";
+"email_SmsHelp" = "sms@⟦sitehost⟧";
 "email_metadata" = "应用版本：%1$s\n应用语言：%2$s\n系统语言：%3$s\n系统版本：%4$s";
 "errorChatInaccessible" = "不能访问该聊天";
 "errorPrivacyAddMember" = "抱歉，此用户在隐私设置中限制了可将其添加至聊天内的用户。";
@@ -4226,7 +4226,7 @@
 "login_Password" = "密码";
 "login_PhoneNumber" = "手机号码";
 "login_PremiumRequired" = "您需要 ⟦name⟧ 高级版才能继续。\n\n遗憾的是，目前 ⟦name⟧ X 不支持应用内购买。\n\n请使用其他官方应用，并输入相同的电话号码以建立订阅。";
-"login_PremiumRequiredBtn" = "前往 ⟦host⟧";
+"login_PremiumRequiredBtn" = "前往 ⟦sitehost⟧";
 "login_PremiumRequiredTitle" = "需要 ⟦name⟧ 高级版";
 "login_SmsHint" = "我们将会向您的手机号码发送一条带有验证码的短信。";
 "login_error" = "错误：%1$s。 如果您需要帮助， __请联系我们__。";
@@ -4370,10 +4370,10 @@
 "turnsTomorrow#other" = "明天满 %1$s 岁";
 "unknownUser" = "未知用户";
 "url_betaSubscription" = "https://play.google.com/apps/testing/org.thunderdog.challegram";
-"url_faq" = "⟦url⟧/faq#general-questions";
-"url_faqPhoneNumber" = "⟦url⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
-"url_privacyPolicy" = "⟦url⟧/privacy";
-"url_promote" = "⟦url⟧/";
+"url_faq" = "⟦site⟧/faq#general-questions";
+"url_faqPhoneNumber" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"url_privacyPolicy" = "⟦site⟧/privacy";
+"url_promote" = "⟦site:promote⟧/";
 "url_translationsPrefix" = "https://translations.telegram.org/zh-hans/android_x/unsorted/";
 "viewed_date" = "%1$s %2$s 看过";
 "viewed_hours#other" = "%1$s 小时前读过";

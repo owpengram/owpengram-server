@@ -240,7 +240,7 @@
 "AsXMessages#few" = "ca %1$s mesaje";
 "AsXMessages#other" = "ca %1$s de mesaje";
 "AskAQuestion" = "Pune o Întrebare";
-"AskAQuestionInfo" = "Reține că asistența ⟦name⟧ este realizată de voluntari. Încercăm să răspundem în cel mai scurt timp posibil, dar ar putea să dureze.\n\nAruncă o privire la [⟦name⟧ FAQ](⟦url⟧/faq#general-questions): sunt răspunsuri la majoritatea întrebărilor și ponturi pentru [depanare](⟦url⟧/faq#troubleshooting).";
+"AskAQuestionInfo" = "Reține că asistența ⟦name⟧ este realizată de voluntari. Încercăm să răspundem în cel mai scurt timp posibil, dar ar putea să dureze.\n\nAruncă o privire la [⟦name⟧ FAQ](⟦site⟧/faq#general-questions): sunt răspunsuri la majoritatea întrebărilor și ponturi pentru [depanare](⟦site⟧/faq#troubleshooting).";
 "AskButton" = "Întreabă un voluntar";
 "AttachAudio" = "Mesaj Vocal";
 "AttachContact" = "Contact";
@@ -269,7 +269,7 @@
 "AutoInstantViewAll" = "Toate linkurile";
 "AutoInstantViewDesc" = "Când deschizi un link, ⟦name⟧ va încerca să genereze o pagină Vezi Instant pentru el.";
 "AutoInstantViewNone" = "Niciun link";
-"AutoInstantViewTelegram" = "⟦host⟧ + telegra.ph";
+"AutoInstantViewTelegram" = "⟦sitehost⟧ + telegra.ph";
 "AutoLock" = "Blocare automată";
 "AutoLockDisabled" = "Dezactivată";
 "AutoLockInstant" = "Instant";
@@ -2064,7 +2064,7 @@
 "LaunchAppGuideDiskFull" = "⟦name⟧ X nu s-a putut deschide pentru că spațiul de stocare este plin.\n\nAsigură-te că există suficient spațiu de stocare și atinge **Lansează aplicația** pentru a reîncerca.\n\nDisponibil: %1$s";
 "LaunchAppGuideExternalError" = "⟦name⟧ X nu s-a putut deschide din cauza unei erori a dispozitivului.\n\nAtinge **Lansează aplicația** pentru a reîncerca. Dacă tot nu reușești, urmează acești pași:\n\n• Verifică dacă ai suficient spațiu: **%1$s**.\n• Asigură-te că nu există probleme cu stocarea, card SD scos sau nerecunoscut.\n• Restartează dispozitivul.\n\nDacă nimic nu ajută, poate ai vrea să cauți problema pe [pagina de GitHub TDLib](https://github.com/tdlib/td/issues) pentru posibile rezolvări, sau posteaz-o tu, incluzând mesajele de eroare și detaliile dispozitivului.";
 "LaunchAppGuideFatalError" = "⟦name⟧ X s-a închis neașteptat ultima dată când l-ai folosit.\n\nApasă **Lansează Aplicația** pt. a reîncerca.";
-"LaunchAppGuideTdlibIssue" = "⟦name⟧ X nu s-a putut deschide din cauza unei erori TDLib.\n\nApasă **Deschide aplicația** pentru a reîncerca. Dacă tot nu reușești, urmează acești pași:\n\n• [Verifică](%2$s) dacă ai ultima versiune ⟦name⟧ X instalată.\n• Repornește-ți dispozitivul.\n\n**Dacă pașii de mai sus nu ajută**\n\n1. Partajează detaliile erorii TDLib cu dezvoltatorii printr-una dintre metodele:\n— În privat via [@tdlib_bot](https://t.me/tdlib_bot) folosind alt dispozitiv sau [⟦name⟧ Web](⟦url⟧/).\n— Public pe [pagina de GitHub](https://github.com/tdlib/td/issues). **Să nu** publici fișierul **tdlib_log.txt**.\n2. Așteaptă pentru un răspuns.\n3. Schimbă setările TDLib de mai jos așa cum ți-au spus dezvoltatorii.\n4. Apasă **Deschide aplicația** pentru a forța aplicația să se închidă.\n5. Partajează fișierul **tdlib_log.txt** cu dezvoltatorii TDLib și așteaptă ca problema să fie rezolvată.\n6. Odată actualizată, vei putea lansa aplicația normal.\n\n**Opțiuni alternative**\n\n• Caută probleme similare pe [GitHub](https://github.com/tdlib/td/issues) pentru a vedea dacă găsești vreo soluție.\n• Reinstalează aplicația. Conversațiile secrete vor fi pierdute. Dacă folosești același număr de telefon de pe care ai fost conectat, toate conversațiile și conținutul vor fi restabilite de pe serverele ⟦name⟧.";
+"LaunchAppGuideTdlibIssue" = "⟦name⟧ X nu s-a putut deschide din cauza unei erori TDLib.\n\nApasă **Deschide aplicația** pentru a reîncerca. Dacă tot nu reușești, urmează acești pași:\n\n• [Verifică](%2$s) dacă ai ultima versiune ⟦name⟧ X instalată.\n• Repornește-ți dispozitivul.\n\n**Dacă pașii de mai sus nu ajută**\n\n1. Partajează detaliile erorii TDLib cu dezvoltatorii printr-una dintre metodele:\n— În privat via [@tdlib_bot](https://t.me/tdlib_bot) folosind alt dispozitiv sau [⟦name⟧ Web](⟦site:web⟧/).\n— Public pe [pagina de GitHub](https://github.com/tdlib/td/issues). **Să nu** publici fișierul **tdlib_log.txt**.\n2. Așteaptă pentru un răspuns.\n3. Schimbă setările TDLib de mai jos așa cum ți-au spus dezvoltatorii.\n4. Apasă **Deschide aplicația** pentru a forța aplicația să se închidă.\n5. Partajează fișierul **tdlib_log.txt** cu dezvoltatorii TDLib și așteaptă ca problema să fie rezolvată.\n6. Odată actualizată, vei putea lansa aplicația normal.\n\n**Opțiuni alternative**\n\n• Caută probleme similare pe [GitHub](https://github.com/tdlib/td/issues) pentru a vedea dacă găsești vreo soluție.\n• Reinstalează aplicația. Conversațiile secrete vor fi pierdute. Dacă folosești același număr de telefon de pe care ai fost conectat, toate conversațiile și conținutul vor fi restabilite de pe serverele ⟦name⟧.";
 "LaunchAppShareError" = "Partajează detaliile erorii";
 "LaunchAppUserSubtitle" = "offline";
 "LaunchAppViewError" = "Vezi detaliile erorii";
@@ -3154,7 +3154,7 @@
 "ProxyTorNetwork" = "Rețeaua Tor %1$s";
 "ProxyUsernameHint" = "Nume de utilizator";
 "PsaChatInfo" = "Această conversație îți oferă anunțuri de serviciu public.";
-"PsaChatInfoCovid" = "Această conversație îți oferă un anunț de serviciu public în legătură cu pandemia de **COVID-19** în desfășurare. Mai multe despre această inițiativă la ⟦url⟧/blog/coronavirus";
+"PsaChatInfoCovid" = "Această conversație îți oferă un anunț de serviciu public în legătură cu pandemia de **COVID-19** în desfășurare. Mai multe despre această inițiativă la ⟦site⟧/blog/coronavirus";
 "PsaForward" = "Notificare PSA";
 "PsaForwardCovid" = "Notificare COVID-19";
 "PsaFromX" = "de la %1$s";
@@ -3164,7 +3164,7 @@
 "PsaHideConfirmCovid" = "Ascunzi notificările COVID-19 de la %1$s?";
 "PsaHideDone" = "Ascunde din lista conversațiilor";
 "PsaInfo" = "Acest mesaj îți oferă un anunț de serviciu public.";
-"PsaInfoCovid" = "Acest mesaj îți oferă un anunț de serviciu public în legătură cu pandemia de **COVID-19** în desfășurare. Mai multe despre această inițiativă la ⟦url⟧/blog/coronavirus";
+"PsaInfoCovid" = "Acest mesaj îți oferă un anunț de serviciu public în legătură cu pandemia de **COVID-19** în desfășurare. Mai multe despre această inițiativă la ⟦site⟧/blog/coronavirus";
 "PsaType" = "PSA";
 "PsaTypeCovid" = "COVID-19";
 "PublicGroup" = "Grup public";
@@ -3382,7 +3382,7 @@
 "ReportAdFail" = "A intervenit o eroare la raportarea acestei reclame.";
 "ReportAdHidden" = "Nu vei mai vedea nicio reclamă.";
 "ReportAdOk" = "Reclama a fi analizată de moderatori.";
-"ReportAdPolicy" = "Învață mai multe despre [Politicile și Ghidurile Reclamelor](⟦url⟧/guidelines) noastre.";
+"ReportAdPolicy" = "Învață mai multe despre [Politicile și Ghidurile Reclamelor](⟦site:ads⟧/guidelines) noastre.";
 "ReportAdPremiumRequired" = "Abonament **⟦premium⟧** necesar pentru a ascunde reclamele.";
 "ReportAdSubtitle" = "Ce e în neregulă cu această reclamă?";
 "ReportChat" = "Reclamație pentru %1$s";
@@ -4817,10 +4817,10 @@
 "email_LoginDeadEnd_text" = "Furnizorul meu de Internet este: (introdu numele)\n\nÎncerc să-mi folosesc nr. de telefon: %1$s\nDar ⟦name⟧ nu a putut să-mi trimită SMS cu codul de confirmare. Ajutor.\n\nMai jos se regăsesc toate detaliile care pot duce la înțelegerea problemei.\nEroare: %3$s\n%2$s";
 "email_LoginError_subject" = "⟦name⟧ X eroare: %1$s";
 "email_LoginError_text" = "Încerc să îmi folosesc numărul de telefon: %1$s\n⟦name⟧ afișează o eroare. Ajutați-mă.\nEroarea: %2$s";
-"email_LoginHelp" = "recover@⟦host⟧";
+"email_LoginHelp" = "recover@⟦sitehost⟧";
 "email_LoginTooLong_subject" = "⟦name⟧ X are probleme de conexiune";
 "email_LoginTooLong_text" = "Furnizorul meu de internet este: (introdu numele)\n\nDoar ce am instalat aplicația și încerc să trimit mesaje, dar ⟦name⟧ X nu se poate conecta la server. Vă rog să mă ajutați.\n\nVersiune aplicație: %1$s\nLimbă: %2$s\nTimp de așteptare: %3$s\nLimbă sistem: %4$s\nVersiune sistem: %5$s";
-"email_SmsHelp" = "sms@⟦host⟧";
+"email_SmsHelp" = "sms@⟦sitehost⟧";
 "email_metadata" = "Versiunea aplicației: %1$s\nLimba: %2$s\nLimba de sistem: %3$s\nVersiunea de sistem: %4$s";
 "errorChatInaccessible" = "Nu poți accesa conversația";
 "errorPrivacyAddMember" = "Utilizatorul a restricționat cine îl poate adăuga în conversații în setările sale de confidențialitate.";
@@ -4843,7 +4843,7 @@
 "error_LANG_CODE_NOT_SUPPORTED" = "Ne pare rău, acest pachet lingvistic nu există";
 "error_NotFound" = "Pagină negăsită sau nu mai există. ";
 "error_PEER_ID_INVALID" = "Ne pare rău, nu ai acces la această conversație sau canal.";
-"error_PHONE_NUMBER_BANNED" = "Ne pare rău, acest număr de telefon este interzis. Contactează-ne la login@⟦host⟧ dacă ai nevoie de ajutor.";
+"error_PHONE_NUMBER_BANNED" = "Ne pare rău, acest număr de telefon este interzis. Contactează-ne la login@⟦sitehost⟧ dacă ai nevoie de ajutor.";
 "error_PREMIUM_ACCOUNT_REQUIRED" = "Această funcționalitate necesită abonament ⟦premium⟧.";
 "error_STICKERSET_INVALID" = "Stickerul nu a fost găsit sau nu mai există.";
 "error_USER_NOT_MUTUAL_CONTACT" = "Dacă o persoană a părăsit grupul în trecut, trebuie să te regăsești printre contactele ei ⟦name⟧ pentru a o adăuga înapoi.\n\nÎncă se poate alătura folosind un link de invitație al grupului atât timp cât nu se află în lista de Utilizatori eliminați.";
@@ -5061,7 +5061,7 @@
 "login_Password" = "Parolă";
 "login_PhoneNumber" = "Număr de telefon";
 "login_PremiumRequired" = "**⟦premium⟧** este necesar pentru a continua.\n\nDin păcate, momentan nu este posibilă efectuarea de achiziții in-app prin **⟦name⟧ X**.\n\nTe rugăm folosește una dintre celelalte aplicații oficiale și introdu același număr de telefon pentru a configura abonamentul.";
-"login_PremiumRequiredBtn" = "Vizitează ⟦host⟧";
+"login_PremiumRequiredBtn" = "Vizitează ⟦sitehost⟧";
 "login_PremiumRequiredTitle" = "Necesită ⟦premium⟧";
 "login_SmsHint" = "Vom trimite un SMS cu un cod de confirmare către numărul tău de telefon.";
 "login_error" = "Eroare: %1$s. __Contactează-ne__, dacă ai nevoie de ajutor.";
@@ -5286,10 +5286,10 @@
 "turnsTomorrow#other" = "împlinește %1$s mâine";
 "unknownUser" = "utilizator necunoscut";
 "url_betaSubscription" = "https://play.google.com/apps/testing/org.thunderdog.challegram";
-"url_faq" = "⟦url⟧/faq#general-questions";
-"url_faqPhoneNumber" = "⟦url⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
-"url_privacyPolicy" = "⟦url⟧/privacy";
-"url_promote" = "⟦url⟧";
+"url_faq" = "⟦site⟧/faq#general-questions";
+"url_faqPhoneNumber" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"url_privacyPolicy" = "⟦site⟧/privacy";
+"url_promote" = "⟦site:ads⟧";
 "url_translationsPrefix" = "https://translations.telegram.org/ro/android_x/unsorted/";
 "viewed_date" = "a văzut pe %1$s la %2$s";
 "viewed_hours#one" = "a văzut acum %1$s oră";

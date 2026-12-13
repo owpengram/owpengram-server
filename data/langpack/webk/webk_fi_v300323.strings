@@ -306,7 +306,7 @@
 "AdminRights.Other" = "Muu";
 "AdminRights.PostStories" = "Julkaista tarinoita";
 "Administrators" = "Valvojat";
-"Ads.Reported" = "Tarkistamme, noudattaako kyseinen mainos **[käytäntöjämme ja ehtojamme](⟦url⟧/guidelines)**.";
+"Ads.Reported" = "Tarkistamme, noudattaako kyseinen mainos **[käytäntöjämme ja ehtojamme](⟦site:ads⟧/guidelines)**.";
 "AgeVerification.Action" = "Vahvista ikäni";
 "AgeVerification.Failed" = "Et saa katsella aikuisille rajoitettua sisältöä.";
 "AgeVerification.Text" = "Alueesi laki vaatii, että tarkistamme sinun olevan vähintään 18-vuotias nähdäksesi tämän sisällön.\n\nTämä on kertaluonteinen tarkistus puhelimesi kameralla. Kuvaasi ei tallenneta ⟦name⟧in palvelimille.";
@@ -1008,7 +1008,7 @@
 "Chat.Message.Ad.Text" = "⟦name⟧ ei muiden sovellusten tavoin käytä yksityistä dataasi mainosten kohdentamiseen. Sponsoroitujen viestien näyttäminen perustuu julkisen kanavan aiheeseen. Käyttäjätietoja ei louhita tai analysoida mainosten näyttämiseksi, ja kaikki kanavaa katsovat näkevät samat sponsoroidut viestit.\n\n⟦name⟧ ei myöskään muiden sovellusten tavoin tarkkaile, napautatko sponsoroitua viestiä, eikä luo sinusta mainostusprofiilia. Estämme myös ulkopuoliset linkit, jotta käyttäjiämme ei voitaisi seurata. Periaatteisimme kuuluu, että jokaisella on oikeus yksityisyyteen, ja että verkkoalustojen tulisi kunnioittaa tätä oikeutta.\n\n⟦name⟧ tarjoaa ilmaisen ja rajattoman palvelun sadoille miljoonille, minkä takia palvelin- ja kaistakustannukset ovat merkittävät. Kehitimme maksullisen työkalun viestien mainostamiseen, jotta rahatilanteemme antaisi meidän pysyä riippumattomina sekä pitää periaatteistamme kiinni. Vastuulliset mainostajat ovat tervetulleita ottamaan meihin yhteyttä:\n\n%@\n\nSponsoroidut viestit ovat tällä hetkellä koekäytössä. Kun ne on otettu täysin käyttöön ja ⟦name⟧ pystyy kattamaan kulunsa, alamme jakamaan mainostuloja sponsoroituja viestejä näyttävien julkisten kanavan omistajille.\n\nMainosten ei välttämättä tarvitse tarkoittaa käyttäjien yksityisyydensuojan rikkomista. Voimme yhdessä muuttaa teknologiayritysten toimintasääntöjä.";
 "Chat.Message.RequestToJoin" = "PYYDÄ LIITTYÄ";
 "Chat.Message.SendMessage" = "LÄHETÄ VIESTI";
-"Chat.Message.Sponsored.Link" = "⟦url⟧";
+"Chat.Message.Sponsored.Link" = "⟦site:ads⟧";
 "Chat.Message.Sponsored.What" = "Mitä on viestien sponsorointi?";
 "Chat.Message.ViewApp" = "KÄYNNISTÄ";
 "Chat.Message.ViewBot" = "NÄYTÄ BOTTI";
@@ -1172,7 +1172,7 @@
 "ChatList.Filter.NonContacts" = "Ei-yhteystiedot";
 "ChatList.Filter.ReadChats" = "Luetut";
 "ChatList.Main.EmptyPlaceholder.Subtitle" = "Sinulla on ⟦name⟧issa %s";
-"ChatList.Main.EmptyPlaceholder.SubtitleNoContacts" = "Synkronoi yhteystietosi ⟦name⟧in [Android](⟦url⟧/android)- tai [iOS](⟦url⟧/dl/ios)-sovelluksella.";
+"ChatList.Main.EmptyPlaceholder.SubtitleNoContacts" = "Synkronoi yhteystietosi ⟦name⟧in [Android](⟦site⟧/android)- tai [iOS](⟦site⟧/dl/ios)-sovelluksella.";
 "ChatList.Main.EmptyPlaceholder.Title" = "Keskustelusi näkyvät täällä";
 "ChatList.Menu.SwitchTo.A" = "Vaihda A-versioon";
 "ChatList.Menu.SwitchTo.Webogram" = "Vaihda vanhaan versioon";
@@ -1897,7 +1897,7 @@
 "InviteLink.Observe.Fee.Subtitle" = "Saat keskimäärin %s kuussa";
 "InviteLink.Observe.Fee.Title" = "%s/kk x %d";
 "InviteLink.Sticker.TimeLeft" = "erääntyy (%@)";
-"InviteLink.Subscription.Caption" = "Vaatii kuukausittaisen tilauksen heiltä, jotka liittyvät kanavalle tällä linkillä. [Lue lisää >](⟦url⟧/)";
+"InviteLink.Subscription.Caption" = "Vaatii kuukausittaisen tilauksen heiltä, jotka liittyvät kanavalle tällä linkillä. [Lue lisää >](⟦site⟧/)";
 "InviteLink.Subscription.Edit" = "Jos haluat muuttaa tilaushintaa, luo uusi kutsulinkki, jossa on eri hinta.";
 "InviteLink.Subscription.Placeholder" = "Tähtiä kuussa";
 "InviteLink.Subscription.Price" = "~%s / kk";
@@ -2309,8 +2309,8 @@
 "Message.Context.Selection.SendNow" = "Lähetä valitut heti";
 "Message.Context.Unpin" = "Irrota";
 "Message.ReplyActionButtonShowReceipt" = "Näytä kuitti";
-"Message.Unsupported.Desktop" = "__Tätä viestiä ei tällä hetkellä tueta ⟦name⟧in verkkoversiossa. Kokeile [⟦name⟧in työpöytäsovellusta](⟦url⟧/).__";
-"Message.Unsupported.Mobile" = "__Tätä viestiä ei tällä hetkellä tueta ⟦name⟧in verkkoversiossa. Kokeile [⟦name⟧in mobiilisovellusta](⟦url⟧/dl/).__";
+"Message.Unsupported.Desktop" = "__Tätä viestiä ei tällä hetkellä tueta ⟦name⟧in verkkoversiossa. Kokeile [⟦name⟧in työpöytäsovellusta](⟦site:getdesktop⟧/).__";
+"Message.Unsupported.Mobile" = "__Tätä viestiä ei tällä hetkellä tueta ⟦name⟧in verkkoversiossa. Kokeile [⟦name⟧in mobiilisovellusta](⟦site⟧/dl/).__";
 "MessageContainsEmojiPack" = "Tässä viestissä on emojeita kokoelmasta %s.";
 "MessageContainsEmojiPacks#other" = "Tässä viestissä on emojeita **%d kokoelmasta**.";
 "MessageContainsReactionPack" = "Tämä reaktio on emoji kokoelmasta %s.";
@@ -2713,8 +2713,8 @@
 "PeerInfo.Action.LiveStream" = "Suora lähetys";
 "PeerInfo.Action.VoiceChat" = "Videokeskustelu";
 "PeerInfo.Administrators" = "Valvojat";
-"PeerInfo.AppFooter" = "Käynnistämällä pienoissovelluksen hyväksyt [⟦name⟧in pienoissovellusten käyttöehdot](⟦url⟧/privacy).";
-"PeerInfo.AppFooterAdmin" = "Julkaisemalla pienoissovelluksen hyväksyt [⟦name⟧in käyttöehdot kehittäjille](⟦url⟧/privacy).";
+"PeerInfo.AppFooter" = "Käynnistämällä pienoissovelluksen hyväksyt [⟦name⟧in pienoissovellusten käyttöehdot](⟦site⟧/privacy).";
+"PeerInfo.AppFooterAdmin" = "Julkaisemalla pienoissovelluksen hyväksyt [⟦name⟧in käyttöehdot kehittäjille](⟦site⟧/privacy).";
 "PeerInfo.DeleteChannel" = "Poista kanava";
 "PeerInfo.DeleteContact" = "Poista yhteystieto";
 "PeerInfo.Discussion" = "Keskustelu";
@@ -3113,7 +3113,7 @@
 "Report2CommentOptional" = "Lisää kommentti (valinnainen)";
 "Report2Send" = "Lähetä ilmianto";
 "ReportAd" = "Ilmianna mainos";
-"ReportAdLearnMore" = "Lue lisää [mainoskäytännöistämme ja -ehdoistamme](⟦url⟧/guidelines).";
+"ReportAdLearnMore" = "Lue lisää [mainoskäytännöistämme ja -ehdoistamme](⟦site:ads⟧/guidelines).";
 "ReportBug" = "Ilmoita ongelmasta";
 "ReportChat" = "Ilmianna";
 "ReportChatChild" = "Lasten hyväksikäyttö";
@@ -3177,7 +3177,7 @@
 "RevenueSharingAdsInfo3Subtitle" = "Voit piilottaa mainokset **⟦premium⟧** -tilauksella, ja kanavat, jotka ovat tasolla %1$s, voivat poistaa ne tilaajiltaan.";
 "RevenueSharingAdsInfo3Title" = "Voidaan poistaa";
 "RevenueSharingAdsInfo4Subtitle2" = "Kuka tahansa voi esittää tällä kanavalla mainoksia – vähilläkin varoilla. **⟦name⟧in mainosalusta** tekee siitä mahdollista. %1$s";
-"RevenueSharingAdsInfo4SubtitleLearnMore1" = "**[Lue lisää >](⟦url⟧/)**";
+"RevenueSharingAdsInfo4SubtitleLearnMore1" = "**[Lue lisää >](⟦site:ads⟧/)**";
 "RevenueSharingAdsInfo4Title" = "Voinko esittää mainoksen?";
 "RevokeAlert" = "Haluatko varmasti mitätöidä tämän linkin? Mitätöidyn linkin kautta ei voi liittyä.";
 "RevokeButton" = "Mitätöi";
@@ -3715,7 +3715,7 @@
 "Stars.Subscribe.Button" = "Tilaa";
 "Stars.Subscribe.Description" = "Haluatko tilata kanavan **%s** hintaan **%s** kuussa?";
 "Stars.Subscribe.Need" = "Osta **tähtiä** ja käytä niitä kanavien tilaamiseen.";
-"Stars.Subscribe.Terms" = "Tilaamalla hyväksyt [käyttöehdot](⟦url⟧).";
+"Stars.Subscribe.Terms" = "Tilaamalla hyväksyt [käyttöehdot](⟦site⟧).";
 "Stars.Subscribe.Title" = "Tilaa kanava";
 "Stars.Subscription" = "Tilaus";
 "Stars.Subscription.Active" = "Jos perut tilauksen nyt, voit vielä käyttää sitä %s asti.";
@@ -3735,13 +3735,13 @@
 "Stars.Subscriptions.Expires" = "vanhenee %s";
 "Stars.Subscriptions.PerMonth" = "kuussa";
 "Stars.Subscriptions.Renews" = "uusiutuu %s";
-"Stars.TOS" = "Ostamalla tähtiä hyväksyt [käyttöehdot](⟦url⟧/tos).";
+"Stars.TOS" = "Ostamalla tähtiä hyväksyt [käyttöehdot](⟦site⟧/tos).";
 "Stars.TopUp" = "Tähtien osto";
 "Stars.TopUp.Enough" = "Sinulla on jo tarpeeksi tähtiä. [Osta silti]()";
 "Stars.TopUp.Label_default" = "Tähdillä pääset ⟦name⟧in pienois-\nsovelluksissa lisäsisältöön ja -palveluihin.";
 "Stars.TopUp.Label_stargift" = "Osta **tähtiä** lähettääksesi lahjoja.";
 "Stars.TopUp.Reaction" = "Ostamillasi **tähdillä** voit tukea kanavan **%s** julkaisuja lähettämällä niitä sille.";
-"Stars.TransactionTOS" = "Tarkista tähtien **[käyttöehdot](⟦url⟧/tos)**.";
+"Stars.TransactionTOS" = "Tarkista tähtien **[käyttöehdot](⟦site⟧/tos)**.";
 "Stars.Unlock" = "Haluatko avata %s keskustelussa **%s** **%s** hintaan?";
 "Stars.Unlock.FromBot" = "Haluatko avata %s keskustelussa **%s** **%s** hintaan?";
 "Stars.Unlock.Media" = "%s ja %s";
@@ -4242,8 +4242,8 @@
 "Verified.Channel" = "⟦name⟧ on vahvistanut tämän kanavan.";
 "Verified.Group" = "⟦name⟧ on vahvistanut tämän ryhmän.";
 "ViaBot" = "botilla";
-"Video.Unsupported.Desktop" = "__Tätä videota ei valitettavasti voi toistaa ⟦name⟧in verkkoversiossa. Kokeile katsoa se [⟦name⟧in työpöytäsovelluksella](⟦url⟧/).__";
-"Video.Unsupported.Mobile" = "__Tätä videota ei valitettavasti voi toistaa ⟦name⟧in verkkoversiossa. Kokeile katsoa se [⟦name⟧in mobiilisovelluksella](⟦url⟧/dl/).__";
+"Video.Unsupported.Desktop" = "__Tätä videota ei valitettavasti voi toistaa ⟦name⟧in verkkoversiossa. Kokeile katsoa se [⟦name⟧in työpöytäsovelluksella](⟦site:getdesktop⟧/).__";
+"Video.Unsupported.Mobile" = "__Tätä videota ei valitettavasti voi toistaa ⟦name⟧in verkkoversiossa. Kokeile katsoa se [⟦name⟧in mobiilisovelluksella](⟦site⟧/dl/).__";
 "VideoCall" = "Videopuhelu";
 "Videos#one" = "%d video";
 "Videos#other" = "%d videota";
@@ -4312,7 +4312,7 @@
 "WebApp.InstallBot" = "Lisää botti";
 "WebApp.WriteAccess.Description" = "Annatko botin %s lähettää viestejä?";
 "WebApp.WriteAccess.Title" = "Anna lähettää viestejä";
-"WebAppDisclaimerUrl" = "⟦url⟧/tos/mini-apps";
+"WebAppDisclaimerUrl" = "⟦site⟧/tos/mini-apps";
 "WebPage.InstantView" = "PIKAKATSELU";
 "WebPage.OpenLink" = "AVAA LINKKI";
 "WebPage.RemovePreview" = "Poista linkin esikatselu";

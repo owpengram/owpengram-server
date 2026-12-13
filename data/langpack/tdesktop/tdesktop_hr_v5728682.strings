@@ -163,7 +163,7 @@
 "cloud_lng_passport_in_uk" = "ukrajinskom";
 "cloud_lng_passport_in_uz" = "uzbečkom";
 "cloud_lng_passport_in_vi" = "vijetnamskom";
-"cloud_lng_tooltip_psa_covid" = "Ovaj razgovor vam pruža objave javnih tijela koje se odnose na COVID-19 pandemiju. Saznajte više o ovoj inicijativi na ⟦url⟧/blog/coronavirus";
+"cloud_lng_tooltip_psa_covid" = "Ovaj razgovor vam pruža objave javnih tijela koje se odnose na COVID-19 pandemiju. Saznajte više o ovoj inicijativi na ⟦site⟧/blog/coronavirus";
 "cloud_lng_tooltip_psa_psa" = "Ovo je službeno priopćenje izvršnog direktora Telegrama u vezi sukoba koji je u tijeku.";
 "cloud_lng_topup_purpose_subs" = "Kupite **zvjezdice** kako biste zadržali svoje pretplate na kanale.";
 "cloud_lng_translate_to_ar" = "arapski";
@@ -1488,7 +1488,7 @@
 "lng_bot_download_starting" = "Pokretanje...";
 "lng_bot_earn_available" = "Dostupno stanje";
 "lng_bot_earn_balance_about" = "Zvjezdice iz vašeg ukupnog salda mogu se koristiti za oglase ili preuzeti kao nagrade 21 dan nakon što su zarađene.";
-"lng_bot_earn_balance_about_url" = "⟦url⟧/tos/stars";
+"lng_bot_earn_balance_about_url" = "⟦site⟧/tos/stars";
 "lng_bot_earn_balance_button#one" = "Isplati {emoji} {count}";
 "lng_bot_earn_balance_button#few" = "Isplati {emoji} {count}";
 "lng_bot_earn_balance_button#other" = "Isplati {emoji} {count}";
@@ -1634,7 +1634,7 @@
 "lng_business_about_quick_replies" = "Postavite prečace s tekstom i medijima za brže odgovaranje na poruke.";
 "lng_business_about_sponsored" = "Kao Premium pretplatnik, ne vidite nikakve oglase na ⟦name⟧u, ali ih možete uključiti, na primjer, da vidite vlastite oglase koje ste pokrenuli na {link}";
 "lng_business_about_sponsored_link" = "⟦name⟧ovoj platformi za oglase {emoji}";
-"lng_business_about_sponsored_url" = "⟦url⟧";
+"lng_business_about_sponsored_url" = "⟦site:ads⟧";
 "lng_business_button_sponsored" = "Nemoj skrivati oglase";
 "lng_business_edit_messages" = "Uređivanje poruka";
 "lng_business_limit_reached#one" = "Dosegnut je limit od {count} poruke.";
@@ -1823,7 +1823,7 @@
 "lng_channel_earn_learn_bot_in_about" = "⟦name⟧ može prikazivati \u200b\u200boglase u vašem botu.";
 "lng_channel_earn_learn_close" = "U redu";
 "lng_channel_earn_learn_coin_about" = "Gram je kriptovaluta TON blockchain platforme, koju ⟦name⟧ koristi zbog velike brzine i niskih provizija na transakcije. {link}";
-"lng_channel_earn_learn_coin_link" = "⟦url⟧/blog/monetization-for-channels";
+"lng_channel_earn_learn_coin_link" = "⟦site⟧/blog/monetization-for-channels";
 "lng_channel_earn_learn_coin_title" = "Što je {emoji} Gram?";
 "lng_channel_earn_learn_in_about" = "⟦name⟧ može prikazivati oglase na vašem kanalu.";
 "lng_channel_earn_learn_in_subtitle" = "⟦name⟧ oglasi";
@@ -1995,7 +1995,7 @@
 "lng_chatbots_gift_settings" = "Promjena postavki poklona";
 "lng_chatbots_include_button" = "Odaberi razgovore";
 "lng_chatbots_included_title" = "Odabrani razgovori";
-"lng_chatbots_info_url" = "⟦url⟧/blog/telegram-business#chatbots-for-business";
+"lng_chatbots_info_url" = "⟦site⟧/blog/telegram-business#chatbots-for-business";
 "lng_chatbots_leave_without_added_text" = "Niste dodali bot za upravljanje svojim računom. Svejedno napustiti?";
 "lng_chatbots_leave_without_added_title" = "Bot nije dodan";
 "lng_chatbots_manage_gifts" = "Pokloni i zvjezdice";
@@ -2582,7 +2582,7 @@
 "lng_credits_box_history_entry_floodskip_row" = "Poruke";
 "lng_credits_box_history_entry_fragment" = "Fragment";
 "lng_credits_box_history_entry_gift_about_link" = "Pogledaj primjere {emoji}";
-"lng_credits_box_history_entry_gift_about_url" = "⟦url⟧/blog/telegram-stars";
+"lng_credits_box_history_entry_gift_about_url" = "⟦site⟧/blog/telegram-stars";
 "lng_credits_box_history_entry_gift_bought" = "Kupnja poklona";
 "lng_credits_box_history_entry_gift_bought_from" = "Od";
 "lng_credits_box_history_entry_gift_converted" = "Pretvoreni poklon";
@@ -2621,7 +2621,7 @@
 "lng_credits_box_history_entry_via" = "Preko";
 "lng_credits_box_history_entry_via_premium_bot" = "Premium Bot";
 "lng_credits_box_out_about" = "Pregledajte {link} za zvjezdice.";
-"lng_credits_box_out_about_link" = "⟦url⟧/tos/stars";
+"lng_credits_box_out_about_link" = "⟦site⟧/tos/stars";
 "lng_credits_box_out_both" = "{photo} i {video}";
 "lng_credits_box_out_confirm#one" = "Potvrdi i plati {emoji}{count} zvjezdicu";
 "lng_credits_box_out_confirm#few" = "Potvrdi i plati {emoji}{count} zvjezdice";
@@ -2736,7 +2736,7 @@
 "lng_credits_summary_in_toast_title" = "Kupili ste zvjezdice";
 "lng_credits_summary_options_about" = "Nastavkom i kupnjom zvjezdica slažete se s {link}.";
 "lng_credits_summary_options_about_link" = "Uvjetima i odredbama";
-"lng_credits_summary_options_about_url" = "⟦url⟧/tos/stars";
+"lng_credits_summary_options_about_url" = "⟦site⟧/tos/stars";
 "lng_credits_summary_options_credits#one" = "{count} zvjezdica";
 "lng_credits_summary_options_credits#few" = "{count} zvjezdice";
 "lng_credits_summary_options_credits#other" = "{count} zvjezdica";
@@ -4692,7 +4692,7 @@
 "lng_group_invite_subscription" = "Zahtijevaj mjesečnu pretplatu";
 "lng_group_invite_subscription_about" = "Naplatite pretplatu od osoba koji se pridruže vašem kanalu preko ovog linka. {link}";
 "lng_group_invite_subscription_about_link" = "Saznajte više {emoji}";
-"lng_group_invite_subscription_about_url" = "⟦url⟧/tos/stars";
+"lng_group_invite_subscription_about_url" = "⟦site⟧/tos/stars";
 "lng_group_invite_subscription_info_about" = "dobivate otprilike {total} mjesečno";
 "lng_group_invite_subscription_info_subtitle" = "Naknada za pretplatu";
 "lng_group_invite_subscription_info_title" = "{emoji} {price} / mjesečno {multiplier} {total}";
@@ -5518,7 +5518,7 @@
 "lng_mini_apps_disclaimer_link" = "Uvjete korištenja";
 "lng_mini_apps_disclaimer_text" = "Upravo ćete koristiti mini-aplikaciju kojom upravlja neovisna strana **koja nije povezana s ⟦name⟧om**. Za nastavak morate prihvatiti Uvjete korištenja mini-aplikacija.";
 "lng_mini_apps_disclaimer_title" = "Upozorenje";
-"lng_mini_apps_tos_url" = "⟦url⟧/tos/mini-apps";
+"lng_mini_apps_tos_url" = "⟦site⟧/tos/mini-apps";
 "lng_minimize_to_tray" = "Minimiziraj";
 "lng_minimize_window" = "Smanji";
 "lng_minutes#one" = "{count} minutu";
@@ -5713,7 +5713,7 @@
 "lng_owner_badge" = "vlasnik";
 "lng_paid_about" = "Korisnici će morati poslati ovu količinu zvjezdica na vaš kanal kako bi mogli vidjeti ovaj medij. {link}";
 "lng_paid_about_link" = "Više o zvjezdicama >";
-"lng_paid_about_link_url" = "⟦url⟧/blog/telegram-stars";
+"lng_paid_about_link_url" = "⟦site⟧/blog/telegram-stars";
 "lng_paid_admin_about" = "Gledatelji vam mogu slati reakcije sa zvjezdicama";
 "lng_paid_admin_title" = "Primite zvjezdice od gledatelja";
 "lng_paid_comment_about" = "Istaknite i prikvačite poruku slanjem zvjezdica za {name}.";
@@ -6641,7 +6641,7 @@
 "lng_profile_bot_help" = "Pomoć bota";
 "lng_profile_bot_permissions_title" = "Dopusti pristup za";
 "lng_profile_bot_privacy" = "Pravila privatnosti bota";
-"lng_profile_bot_privacy_url" = "⟦url⟧/privacy-tpa";
+"lng_profile_bot_privacy_url" = "⟦site⟧/privacy-tpa";
 "lng_profile_bot_settings" = "Postavke bota";
 "lng_profile_camera_title" = "Snimite sliku";
 "lng_profile_changed_photo_about" = "To možete promijeniti koristeći {link}.";
@@ -7774,7 +7774,7 @@
 "lng_settings_export_data" = "Izvezi ⟦name⟧ podatke";
 "lng_settings_faq" = "Česta pitanja o ⟦name⟧u";
 "lng_settings_faq_button" = "Idi na ČPP";
-"lng_settings_faq_link" = "⟦url⟧/faq#general-questions";
+"lng_settings_faq_link" = "⟦site⟧/faq#general-questions";
 "lng_settings_faq_subtitle" = "FAQ";
 "lng_settings_features" = "Značajke ⟦name⟧a";
 "lng_settings_file_confirmations" = "Potvrde za otvaranje datoteka";
@@ -7973,7 +7973,7 @@
 "lng_settings_suggestion_password_title" = "Vaša lozinka";
 "lng_settings_suggestion_password_yes" = "Da, naravno";
 "lng_settings_suggestion_phone_number_about" = "Koristite ažuriran broj telefona kako biste se uvijek mogli prijaviti na ⟦name⟧. {link}";
-"lng_settings_suggestion_phone_number_about_link" = "⟦url⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
 "lng_settings_suggestion_phone_number_change" = "Molimo vas da što prije promijenite svoj broj telefona preko službene mobilne ⟦name⟧ aplikacije. {emoji}";
 "lng_settings_suggestion_phone_number_title" = "Je li broj {phone} još uvijek vaš?";
 "lng_settings_system_integration" = "Integracija sustava";
@@ -8197,7 +8197,7 @@
 "lng_sponsored_info_description1" = "Za razliku od drugih aplikacija, ⟦name⟧ nikada ne koristi vaše privatne podatke za ciljane oglase. Sponzorirane poruke na ⟦name⟧u temelje se isključivo na temi javnog kanala na kojem su prikazane. To znači da se za prikaz oglasa ne traže niti analiziraju korisnički podaci, a svaki korisnik koji gleda kanal na ⟦name⟧u vidi istu sponzoriranu poruku.\n\nZa razliku od drugih aplikacija, ⟦name⟧ nikada ne prati koju ste sponzoriranu poruku otvorili i ne profilira vas na temelju vaše aktivnosti. Također sprječavamo vanjske linkove u sponzoriranim porukama kako bismo osigurali da treće strane ne mogu špijunirati naše korisnike. Smatramo da svatko ima pravo na privatnost, a tehnološke platforme bi to trebale poštivati.\n\n⟦name⟧ nudi besplatne i neograničene usluge stotinama milijuna korisnika, što uključuje značajne troškove za podatkovni promet i održavanje servera. Kako bi ostao neovisan i vjeran svojim vrijednostima, ⟦name⟧ je razvio alat za promociju poruka imajući na umu privatnost korisnika. Pozivamo odgovorne oglašivače da posjete:";
 "lng_sponsored_info_description1_link" = "Saznajte više u Pravilima privatnosti";
 "lng_sponsored_info_description1_linked" = "Za razliku od drugih aplikacija, ⟦name⟧ nikada ne koristi vaše privatne podatke za ciljane oglase. {link}\n\nZa razliku od drugih aplikacija, ⟦name⟧ nikada ne prati koju ste sponzoriranu poruku otvorili i ne profilira vas na temelju vaše aktivnosti. Također sprječavamo vanjske linkove u sponzoriranim porukama kako bismo osigurali da treće strane ne mogu špijunirati naše korisnike. Smatramo da svatko ima pravo na privatnost, a tehnološke platforme bi to trebale poštivati.\n\n⟦name⟧ nudi besplatne i neograničene usluge stotinama milijuna korisnika, što uključuje značajne troškove za podatkovni promet i održavanje servera. Kako bi ostao neovisan i vjeran svojim vrijednostima, ⟦name⟧ je razvio alat za promociju poruka imajući na umu privatnost korisnika. Pozivamo odgovorne oglašivače da posjete:";
-"lng_sponsored_info_description1_url" = "⟦url⟧/privacy#5-6-no-ads-based-on-user-data";
+"lng_sponsored_info_description1_url" = "⟦site⟧/privacy#5-6-no-ads-based-on-user-data";
 "lng_sponsored_info_description2" = "Sponzorirane poruke trenutno su u testnom načinu rada. Nakon što u potpunosti budu dostupne i omoguće ⟦name⟧u da pokrije svoje osnovne troškove, počet ćemo dijeliti prihod od oglasa s vlasnicima javnih kanala na kojima se prikazuju sponzorirane poruke.\n\nOglasi više ne smiju biti sinonim za zlouporabu privatnosti korisnika. Zajedno ćemo pokazati kako bi to sve tehnološke tvrtke trebale raditi.";
 "lng_sponsored_info_menu" = "Podaci o oglašivaču";
 "lng_sponsored_info_submenu" = "Oglašivač: {text}";
@@ -8431,7 +8431,7 @@
 "lng_star_ref_start_info" = "Pokretanjem partnerskog programa pristajete na {terms} partnerskih programa.";
 "lng_star_ref_stopped" = "Ovaj link za preporuku više nije aktivan.";
 "lng_star_ref_title" = "Partnerski program";
-"lng_star_ref_tos_url" = "⟦url⟧/tos/affiliate-program";
+"lng_star_ref_tos_url" = "⟦site⟧/tos/affiliate-program";
 "lng_star_ref_transparent_about" = "Pratite svoje provizije od preporučenih korisnika u stvarnom vremenu.";
 "lng_star_ref_transparent_title" = "Transparentno";
 "lng_star_ref_update" = "Ažuriraj partnerski program";

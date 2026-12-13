@@ -61,7 +61,7 @@
 "AdsInfo.Bot.Split.Title" = "Hjälper bottskaparen";
 "AdsInfo.Info" = "⟦name⟧ annonser är väldigt olikt annonser på andra plattformar.\nAnnonser som denna:";
 "AdsInfo.Launch.Text" = "Alla kan skapa annonser att visa i den här kanalen - även med liten budget. Gå till ⟦name⟧ annonsplatformen för detaljer. [Läs mer >]()";
-"AdsInfo.Launch.Text_URL" = "⟦url⟧";
+"AdsInfo.Launch.Text_URL" = "⟦site:ads⟧";
 "AdsInfo.Launch.Title" = "Kan jag skapa en annons?";
 "AdsInfo.Respect.Text" = "Annonser på ⟦name⟧ använder inte din personliga information och är baserade på kanalen du ser den i.";
 "AdsInfo.Respect.Title" = "Respekterar din integritet";
@@ -82,7 +82,7 @@
 "AffiliateProgram.JoinSubtitleMonths#other" = "**{bot}** delar **{commission}** av intäkterna från varje användare du hänvisar till den i **%d månader.**";
 "AffiliateProgram.JoinSubtitleYears#one" = "**{bot}** delar **{commission}** av intäkterna från varje användare du hänvisar till den i **%d år**.";
 "AffiliateProgram.JoinSubtitleYears#other" = "**{bot}** delar **{commission}** av intäkterna från varje användare du hänvisar till den i **%d år**.";
-"AffiliateProgram.JoinTerms" = "Genom att gå med i detta program godkänner du [villkoren](⟦url⟧/tos/affiliate-program) för affiliate-program.";
+"AffiliateProgram.JoinTerms" = "Genom att gå med i detta program godkänner du [villkoren](⟦site⟧/tos/affiliate-program) för affiliate-program.";
 "AffiliateProgram.JoinTitle" = "Affiliate-program";
 "AffiliateProgram.LinkSubtitleLifetime" = "Dela den här länken med dina användare för att tjäna en **{commission}** provision på deras utgifter i **{bot}** **för alltid** efter att de följt din länk.";
 "AffiliateProgram.LinkSubtitleMonths#one" = "Dela den här länken med dina användare för att tjäna en **{commission}** provision på deras utgifter i **{bot}** i **1 månad** efter att de följt din länk.";
@@ -148,7 +148,7 @@
 "AffiliateSetup.StartTitle" = "Starta affiliate-program";
 "AffiliateSetup.SuggestedSectionEmpty" = "Inga tillgängliga program ännu.\nVänligen kolla sidan senare.";
 "AffiliateSetup.SuggestedSectionTitle" = "PROGRAM";
-"AffiliateSetup.TermsFooter" = "Genom att skapa ett Affiliate-program godkänner du [Villkoren](⟦url⟧/terms) för Affiliate-program.";
+"AffiliateSetup.TermsFooter" = "Genom att skapa ett Affiliate-program godkänner du [Villkoren](⟦site⟧/terms) för Affiliate-program.";
 "AffiliateSetup.TextJoin" = "Tjäna en provision varje gång en användare som först öppnade en miniapp via din hänvisningslänk spenderar **Stjärnor** i den.";
 "AffiliateSetup.TextNew" = "Belöna dem som hjälper till att utöka din användarbas.";
 "AffiliateSetup.TitleJoin" = "Affiliate-program";
@@ -509,11 +509,11 @@
 "AuthSessions.AddDevice" = "Skanna QR-kod";
 "AuthSessions.AddDevice.InvalidQRCode" = "Ogiltig QR-kod";
 "AuthSessions.AddDevice.ScanInfo" = "Skanna en QR-kod för inloggning \npå kontot från en annan enhet.";
-"AuthSessions.AddDevice.ScanInstallInfo" = "Gå till [⟦host⟧](desktop) eller [⟦host⟧](webb) för att få QR-koden.";
+"AuthSessions.AddDevice.ScanInstallInfo" = "Gå till [⟦sitehost:getdesktop⟧](desktop) eller [⟦sitehost:web⟧](webb) för att få QR-koden.";
 "AuthSessions.AddDevice.ScanTitle" = "Skanna QR-kod";
 "AuthSessions.AddDevice.UrlLoginHint" = "Koden kan användas för att tillåta nån annan att logga in på ditt konto.\n\nFör att bekräfta inloggning, gå till Inställningar > Enheter > Lägg till enhet och skanna koden.";
 "AuthSessions.AddDeviceIntro.Action" = "Skanna QR-kod";
-"AuthSessions.AddDeviceIntro.Text1" = "Hämta ⟦name⟧ Desktop från [⟦host⟧]()";
+"AuthSessions.AddDeviceIntro.Text1" = "Hämta ⟦name⟧ Desktop från [⟦sitehost:desktop⟧]()";
 "AuthSessions.AddDeviceIntro.Text2" = "Kör ⟦name⟧ på din dator för att skaffa QR-koden";
 "AuthSessions.AddDeviceIntro.Text3" = "Skanna koden för att ansluta ditt konto";
 "AuthSessions.AddDeviceIntro.Title" = "Logga in med QR-kod";
@@ -944,7 +944,7 @@
 "Business.AddPost" = "Lägg till inlägg";
 "Business.AddPostInfo" = "Publicera bilder och videor på dina varor och tjänster på din sida.";
 "Business.AdsInfo" = "Som en Premium-prenumerant ser du inga annonser på ⟦name⟧, men du kan slå på dem, för att till exempel, se dina egna annonser som du skapat på [⟦name⟧ annonsplatformen >]()";
-"Business.AdsInfo_URL" = "⟦url⟧";
+"Business.AdsInfo_URL" = "⟦site:ads⟧";
 "Business.AdsTitle" = "ANNONSER I KANALER";
 "Business.AwayMessages" = "Frånvaromeddelanden";
 "Business.AwayMessagesInfo" = "Specificera meddelanden som skickas automatiskt när du är ledig.";
@@ -2604,7 +2604,7 @@
 "Chat.PrivateMessageSentTimestamp.Date" = "skickat %@";
 "Chat.PrivateMessageSentTimestamp.TodayAt" = "skickat idag %@";
 "Chat.PrivateMessageSentTimestamp.YesterdayAt" = "skickat igår %@";
-"Chat.PsaTooltip.covid" = "Det här meddelandet förser dig med en kanal för offentlig information om den pågående covid-19-pandemin. Läs mer på ⟦url⟧/blog/coronavirus.";
+"Chat.PsaTooltip.covid" = "Det här meddelandet förser dig med en kanal för offentlig information om den pågående covid-19-pandemin. Läs mer på ⟦site⟧/blog/coronavirus.";
 "Chat.PsaTooltip.psa" = "Det här är ett officiellt meddelande från Telegrams VD med anledning av den pågående konflikten.";
 "Chat.QuickReply.ServiceHeader1" = "För att redigera eller ta bort ditt snabbsvar, tryck och håll på det.";
 "Chat.QuickReply.ServiceHeader2" = "För att använda detta snabbsvar i en chatt, skriv / och välj kortkommandot i listan.";
@@ -3010,7 +3010,7 @@
 "ChatList.PremiumRestoreDiscountTitle" = "Få tillbaka Premium med upp till %@ rabatt";
 "ChatList.PremiumXmasGiftText" = "Skicka samlarobjekt till dina vänner!";
 "ChatList.PremiumXmasGiftTitle" = "👑 Snoop Dogg Gåvor 🎁";
-"ChatList.PsaAlert.covid" = "Det här meddelandet förser dig med en kanal för offentlig information om den pågående covid-19-pandemin. Läs mer på ⟦url⟧/blog/coronavirus.";
+"ChatList.PsaAlert.covid" = "Det här meddelandet förser dig med en kanal för offentlig information om den pågående covid-19-pandemin. Läs mer på ⟦site⟧/blog/coronavirus.";
 "ChatList.PsaAlert.psa" = "Det här är ett officiellt meddelande från Telegrams VD med anledning av den pågående konflikten.";
 "ChatList.PsaLabel.covid" = "Covid-19";
 "ChatList.PsaLabel.psa" = "Meddelande";
@@ -3283,7 +3283,7 @@
 "ChatbotSetup.SetupNotCompleted.Text" = "Du har inte lagt till någon bot för att hantera ditt konto. Vill du avsluta ändå?";
 "ChatbotSetup.SetupNotCompleted.Title" = "Ingen bot tillagd";
 "ChatbotSetup.Text" = "Lägg till en bot som kan svara på meddelanden åt dig.";
-"ChatbotSetup.TextLink" = "⟦url⟧/blog/telegram-business#chatbots-for-business";
+"ChatbotSetup.TextLink" = "⟦site⟧/blog/telegram-business#chatbots-for-business";
 "ChatbotSetup.Title" = "Kommer snart";
 "ChatbotSetup.TitleItem" = "Chattautomatisering";
 "Checkout.Email" = "E-post";
@@ -4220,7 +4220,7 @@
 "Conversation.Unpin" = "Lossa";
 "Conversation.UnpinMessageAlert" = "Vill du ta loss meddelandet?";
 "Conversation.UnreadMessages" = "Olästa meddelanden";
-"Conversation.UnsupportedMedia" = "Meddelandet stöds inte av din version av ⟦name⟧. Uppdatera appen för att visa: ⟦url⟧/update";
+"Conversation.UnsupportedMedia" = "Meddelandet stöds inte av din version av ⟦name⟧. Uppdatera appen för att visa: ⟦site⟧/update";
 "Conversation.UnsupportedMediaPlaceholder" = "Meddelandet stöds inte av din ⟦name⟧version. Uppdatera till den senaste versionen.";
 "Conversation.UnvotePoll" = "Ångra röst";
 "Conversation.UpdateTelegram" = "UPPDATERA ⟦name⟧";
@@ -4427,7 +4427,7 @@
 "DeleteAccount.ConfirmationAlertText" = "Radering av konto tar permanent bort din data! \n\nDet är omöjligt att ångra denna handling! ";
 "DeleteAccount.ConfirmationAlertTitle" = "Fortsätt för att radera ditt konto?";
 "DeleteAccount.Continue" = "Fortsätt";
-"DeleteAccount.DeleteMessagesURL" = "⟦url⟧/faq#q-kan-jag-radera-mina-meddelanden";
+"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/faq#q-kan-jag-radera-mina-meddelanden";
 "DeleteAccount.DeleteMyAccount" = "Radera mitt konto";
 "DeleteAccount.DeleteMyAccountTitle" = "Radera mitt konto";
 "DeleteAccount.EnterPassword" = "Ange ditt lösenord";
@@ -4674,7 +4674,7 @@
 "EnableSharing.SendRequest" = "Skicka förfrågan";
 "EnableSharing.Text" = "Du behöver **%@**s godkännande för att aktivera delning. Skicka en förfrågan?";
 "EnableSharing.Title" = "Aktivera delning";
-"EncryptionKey.Description" = "Bilden och texten hämtades från krypteringsnyckeln för den hemliga chatten med %1$@.\n\nOm de ser likadana ut på %2$@s enhet, är end-till-end-kryptering säkrad.\n\nLäs mer på ⟦host⟧";
+"EncryptionKey.Description" = "Bilden och texten hämtades från krypteringsnyckeln för den hemliga chatten med %1$@.\n\nOm de ser likadana ut på %2$@s enhet, är end-till-end-kryptering säkrad.\n\nLäs mer på ⟦sitehost⟧";
 "EncryptionKey.Title" = "Krypteringsnyckel";
 "EnterPasscode.ChangeTitle" = "Byt åtkomstkod ";
 "EnterPasscode.EnterCurrentPasscode" = "Ange din åtkomstkod";
@@ -4881,7 +4881,7 @@
 "FrozenAccount.Understood" = "Jag förstår";
 "FrozenAccount.Violation.Text" = "Ditt konto är fruset för att ha brutit mot ⟦name⟧s användarvillkor.";
 "FrozenAccount.Violation.TextNew" = "Ditt konto är fruset för att ha brutit mot ⟦name⟧s [Användavillkor]().";
-"FrozenAccount.Violation.TextNew_URL" = "⟦url⟧/tos";
+"FrozenAccount.Violation.TextNew_URL" = "⟦site⟧/tos";
 "FrozenAccount.Violation.Title" = "Brutit mot våra villkor";
 "Gallery.Ad" = "Annons";
 "Gallery.AirPlay" = "AirPlay";
@@ -6144,7 +6144,7 @@
 "InviteText.ContactsCountText#one" = "Hej, jag använder ⟦name⟧ för att chatta. Gå med! Ladda ner här: {url}";
 "InviteText.ContactsCountText#other" = "Hej, jag använder ⟦name⟧ för att chatta – och så gör %@ av våra andra kontakter. Gå med! Ladda ner här: {url}";
 "InviteText.SingleContact" = "Hej, jag använder ⟦name⟧ för att chatta. Gå med du också! Hämta här här: %@";
-"InviteText.URL" = "⟦url⟧/dl";
+"InviteText.URL" = "⟦site⟧/dl";
 "Items.NOfM" = "%1$@ av %2$@";
 "Join.ChannelsTooMuch" = "Du är medlem i för många grupper och kanaler. Lämna några innan du går med i en ny.";
 "KeyCommand.ChatInfo" = "Chattinfo";
@@ -6418,7 +6418,7 @@
 "Login.NewNumber" = "Nytt nummer";
 "Login.OpenFragment" = "Öppna Fragment";
 "Login.Or" = "eller";
-"Login.PRIVACY_URL" = "⟦url⟧/privacy";
+"Login.PRIVACY_URL" = "⟦site⟧/privacy";
 "Login.PadPhoneHelp" = "\nDu kan använda ditt mobilnummer för att logga in på ⟦name⟧ på alla enheter. \nAnvänd inte din iPads sim-nummer här - vi behöver skicka dig ett SMS. \n\nÄr detta nummer korrekt? \n{number}";
 "Login.PadPhoneHelpTitle" = "Ditt telefonnummer";
 "Login.Paste" = "Klista in";
@@ -6951,9 +6951,9 @@
 "Monetization.Balance.ComingLaterInfo" = "I de kommande veckorna kommer du kunna ta ut ditt intjänade belopp med Fragment, en tredjepartsplattform som används av annonsörer för att betala för annonser. [Läs mer >]()";
 "Monetization.Balance.StarsInfo" = "Du kan få utbetalningar för Stjärnor via Fragment, eller använda Stjärnor för att göra reklam för din kanal. Du kan inte ta ut mindre än 1000 stjärnor. [Läs mer >]()";
 "Monetization.Balance.StarsInfoGroup" = "Du kan ta ut belöningar för Stjärnor genom Fragment. Du kan inte ta ut mindre än 1000 Stjärnor. [Lär dig mer>]()";
-"Monetization.Balance.StarsInfo_URL" = "⟦url⟧/tos/stars";
+"Monetization.Balance.StarsInfo_URL" = "⟦site⟧/tos/stars";
 "Monetization.Balance.ZeroInfo" = "Du kommer kunna ta ut ditt intjänade belopp med Fragment, en tredjepartsplattform som används av annonsörer för att betala för annonser. [Läs mer >]()";
-"Monetization.BalanceInfo_URL" = "⟦url⟧/tos/content-creator-rewards";
+"Monetization.BalanceInfo_URL" = "⟦site⟧/tos/content-creator-rewards";
 "Monetization.BalanceStarsBuyAds" = "Köp annonser";
 "Monetization.BalanceStarsWithdraw" = "Uttag via Fragment";
 "Monetization.BalanceStarsWithdrawShort" = "Ta ut";
@@ -6970,7 +6970,7 @@
 "Monetization.Intro.Bot.Ads.Text" = "⟦name⟧ kan visa annonser i din bot.";
 "Monetization.Intro.Bot.Title" = "Tjäna på din bot";
 "Monetization.Intro.Info.Text" = "Gram är kryptovalutan för blockkedjeplattformen TON, som ⟦name⟧ använder tack vare dess höga hastighet och låga transaktionsavgifter. [Läs mer >]()";
-"Monetization.Intro.Info.Text_URL" = "⟦url⟧/blog/monetization-for-channels";
+"Monetization.Intro.Info.Text_URL" = "⟦site⟧/blog/monetization-for-channels";
 "Monetization.Intro.Info.Title" = "Vad är #Gram?";
 "Monetization.Intro.Split.Text" = "Du får hälften av annonsintäkterna i Grams.";
 "Monetization.Intro.Split.Title" = "50:50 intäktsfördelning";
@@ -8332,7 +8332,7 @@
 "Passport.Identity.TypePassportUploadScan" = "Ladda upp en skanning av ditt pass";
 "Passport.Identity.TypePersonalDetails" = "Personuppgifter";
 "Passport.Identity.UploadOneOfScan" = "Ladda upp en skanning av ditt %@";
-"Passport.InfoFAQ_URL" = "⟦url⟧/faq#passport";
+"Passport.InfoFAQ_URL" = "⟦site⟧/faq#passport";
 "Passport.InfoLearnMore" = "Läs mer";
 "Passport.InfoText" = "Med **⟦name⟧ Passport** kan du enkelt registrera dig på webbplatser och tjänster som kräver ID-verifiering.\n\nDin information, personuppgifter och dokument skyddas via end-to-end-kryptering. Inga, inklusive ⟦name⟧, har åtkomst till dessa data utan ditt medgivande.";
 "Passport.InfoTitle" = "Vad är ⟦name⟧ Passport?";
@@ -8440,10 +8440,10 @@
 "PeerInfo.AllowedReactions.OptionSomeReactions" = "Utvalda reaktioner";
 "PeerInfo.AllowedReactions.ReactionListHeader" = "REAKTIONSVAL";
 "PeerInfo.AllowedReactions.StarReactions" = "Aktivera betalda reaktioner";
-"PeerInfo.AllowedReactions.StarReactionsFooter" = "Aktivera för att låta prenumeranter reagera på inlägg med ⟦name⟧ Stjärnor som du sedan kan ta ut som Grams. [Läs mer >](⟦url⟧/tos/content-creator-rewards#2-3-subscriber-donations)";
+"PeerInfo.AllowedReactions.StarReactionsFooter" = "Aktivera för att låta prenumeranter reagera på inlägg med ⟦name⟧ Stjärnor som du sedan kan ta ut som Grams. [Läs mer >](⟦site⟧/tos/content-creator-rewards#2-3-subscriber-donations)";
 "PeerInfo.AllowedReactions.Title" = "Reaktioner";
-"PeerInfo.AppFooter" = "Genom att öppna denna miniapp godkänner du [Användarvillkoren för miniappar](⟦url⟧/tos/mini-apps).";
-"PeerInfo.AppFooterAdmin" = "Genom att publicera denna miniapp godkänner du [⟦name⟧s användarvillkor för utvecklare](⟦url⟧/tos/bot-developers).";
+"PeerInfo.AppFooter" = "Genom att öppna denna miniapp godkänner du [Användarvillkoren för miniappar](⟦site⟧/tos/mini-apps).";
+"PeerInfo.AppFooterAdmin" = "Genom att publicera denna miniapp godkänner du [⟦name⟧s användarvillkor för utvecklare](⟦site⟧/tos/bot-developers).";
 "PeerInfo.AutoDeleteDisable" = "Inaktivera";
 "PeerInfo.AutoDeleteInfo" = "Ta automatiskt bort meddelanden som har skickats i denna chatt efter en viss tid.";
 "PeerInfo.AutoDeleteSettingOther" = "Annat...";
@@ -9544,7 +9544,7 @@
 "Report.Title.Story" = "Anmäl story";
 "Report.Title.User" = "Anmäl användare";
 "ReportAd.Help" = "Läs mer om [⟦name⟧ annonspolicyer och riktlinjer]().";
-"ReportAd.Help_URL" = "⟦url⟧/guidelines";
+"ReportAd.Help_URL" = "⟦site:ads⟧/guidelines";
 "ReportAd.Hidden" = "Du kommer inte längre se annonser från ⟦name⟧.";
 "ReportAd.Reported" = "Vi kommer att granska den här annonsen för att säkerställa att den matchar våra [Annonspolicyer och riktlinjer]().";
 "ReportAd.Title" = "Anmäl annons";
@@ -9793,7 +9793,7 @@
 "SendStarReactions.ShowMyselfInTop" = "Visa mig bland toppavsändare";
 "SendStarReactions.SliderTop" = "TOPP";
 "SendStarReactions.SubtitleFrom" = "från %@";
-"SendStarReactions.TermsOfServiceFooter" = "Genom att skicka Stjärnor godkänner du [Användarvillkoren](⟦url⟧/tos/stars)";
+"SendStarReactions.TermsOfServiceFooter" = "Genom att skicka Stjärnor godkänner du [Användarvillkoren](⟦site⟧/tos/stars)";
 "SendStarReactions.TextGeneric" = "Välj hur många Stjärnor du vill skicka till **%@** för att stödja detta inlägg.";
 "SendStarReactions.TextSentStars#one" = "Du skickade **1** Stjärna för att stödja detta inlägg.";
 "SendStarReactions.TextSentStars#other" = "Du skickade **%d** Stjärnor för att stödja detta inlägg.";
@@ -9895,7 +9895,7 @@
 "Settings.FAQ" = "⟦name⟧ FAQ";
 "Settings.FAQ_Button" = "FAQ";
 "Settings.FAQ_Intro" = "Observera att ⟦name⟧s support sköts av frivilliga. Vi försöker svara så snabbt som möjligt men det kan ta lite tid.\n\nTa en titt på FAQ om ⟦name⟧: den har viktiga felsökningstips och svar på de flesta frågorna.";
-"Settings.FAQ_URL" = "⟦url⟧/faq#general-questions";
+"Settings.FAQ_URL" = "⟦site⟧/faq#general-questions";
 "Settings.FrequentlyAskedQuestions" = "Vanliga frågor";
 "Settings.KeepPassword" = "Ja, absolut";
 "Settings.KeepPhoneNumber" = "Behåll %@";
@@ -9935,7 +9935,7 @@
 "Settings.Privacy.ReadTimePremiumActive" = "Prenumerera på ⟦premium⟧";
 "Settings.Privacy.ReadTimePremiumActiveFooter" = "Eftersom du prenumererar på ⟦premium⟧ kommer du se Senast här och lästider för alla användare som delar det med dig - även om du döljer dina egna tider.";
 "Settings.Privacy.ReadTimePremiumFooter" = "Om du prenumererar på Premium kommer du se andras Senast här och lästider även om du döljer dina för dem (om de inte själva väljer att dölja dem).";
-"Settings.PrivacyPolicy_URL" = "⟦url⟧/integritet";
+"Settings.PrivacyPolicy_URL" = "⟦site⟧/integritet";
 "Settings.PrivacySettings" = "Integritet och säkerhet";
 "Settings.Proxy" = "Proxy";
 "Settings.ProxyConnected" = "Ansluten";
@@ -9974,7 +9974,7 @@
 "Settings.SuggestSetupPasswordText" = "Ange ett lösenord som krävs varje gång du loggar in med detta telefonnummer.";
 "Settings.SuggestSetupPasswordTitle" = "Skydda ditt konto";
 "Settings.Support" = "Ställ en fråga";
-"Settings.Terms_URL" = "⟦url⟧/tos";
+"Settings.Terms_URL" = "⟦site⟧/tos";
 "Settings.Tips" = "⟦name⟧-funktioner";
 "Settings.TipsUsername" = "⟦name⟧tips";
 "Settings.Title" = "Inställningar";
@@ -10242,10 +10242,10 @@
 "SocksProxySetup.Warning.Text" = "Detta kommer exponera din IP-adress till administratören av proxyservern.";
 "SocksProxySetup.Warning.Title" = "Varning";
 "SponsoredMessageInfo.Action" = "Läs mer";
-"SponsoredMessageInfo.ActionUrl" = "⟦url⟧";
-"SponsoredMessageInfo.Text" = "Läs på ⟦url⟧";
-"SponsoredMessageInfo.Url" = "⟦url⟧";
-"SponsoredMessageInfoScreen.MarkdownText" = "Till skillnad från andra appar använder ⟦name⟧ aldrig din data för att rikta annonser. [Läs mer i vår integritetspolicy](⟦url⟧/privacy#5-6-no-ads-based-on-user-data)\nDu ser detta meddelande eftersom någon valde denna publika en-till-många kanal för ett sponsrat inlägg. Detta betyder även att ingen data samlas in eller analyseras för att visa reklam, och alla användare i en kanal på ⟦name⟧ ser samma sponsrade meddelande. \n\nTill skillnad från andra appar profilerar inte ⟦name⟧ dig baserat på din aktivitet, eller om du trycker på ett sponsrat meddelande. Vi blockerar även externa länkar i sponsrade meddelanden för att försäkra att tredjepart inte spionerar på våra användare. Vi anser att alla har rätt till sekretess och att teknikplattformar bör respektera detta.\n\n⟦name⟧ erbjuder gratis och obegränsad service till hundratals miljoner användare, vilket innebär betydande server- och trafikkostnader. För att kunna fortsätta vara fristående och trogen våra värderingar har vi utvecklat ett betalverktyg för att sponsra meddelanden med integritet i åtanke. Vi välkomnar ansvarsfulla annonsörer till:\n[url]\nReklam bör inte vara synonymt med integritetsintrång. Låt oss omdefiniera hur ett techbolag bör agera - tillsammans.";
+"SponsoredMessageInfo.ActionUrl" = "⟦site:ads⟧";
+"SponsoredMessageInfo.Text" = "Läs på ⟦site⟧";
+"SponsoredMessageInfo.Url" = "⟦site:ads⟧";
+"SponsoredMessageInfoScreen.MarkdownText" = "Till skillnad från andra appar använder ⟦name⟧ aldrig din data för att rikta annonser. [Läs mer i vår integritetspolicy](⟦site⟧/privacy#5-6-no-ads-based-on-user-data)\nDu ser detta meddelande eftersom någon valde denna publika en-till-många kanal för ett sponsrat inlägg. Detta betyder även att ingen data samlas in eller analyseras för att visa reklam, och alla användare i en kanal på ⟦name⟧ ser samma sponsrade meddelande. \n\nTill skillnad från andra appar profilerar inte ⟦name⟧ dig baserat på din aktivitet, eller om du trycker på ett sponsrat meddelande. Vi blockerar även externa länkar i sponsrade meddelanden för att försäkra att tredjepart inte spionerar på våra användare. Vi anser att alla har rätt till sekretess och att teknikplattformar bör respektera detta.\n\n⟦name⟧ erbjuder gratis och obegränsad service till hundratals miljoner användare, vilket innebär betydande server- och trafikkostnader. För att kunna fortsätta vara fristående och trogen våra värderingar har vi utvecklat ett betalverktyg för att sponsra meddelanden med integritet i åtanke. Vi välkomnar ansvarsfulla annonsörer till:\n[url]\nReklam bör inte vara synonymt med integritetsintrång. Låt oss omdefiniera hur ett techbolag bör agera - tillsammans.";
 "SponsoredMessageInfoScreen.Text" = "⟦name⟧ använder aldrig, likt andra appar, dina data för riktade annonser. Sponsrade meddelanden på ⟦name⟧ inriktar sig enbart på den publika kanalens diskussionsämne. Inga användardata läses in eller analyseras. Alla kanalens följare ser samma meddelande.\n\n⟦name⟧ spårar inte dina eventuella tryckningar på nån sponsorlänk and skapar heller inga profiler utifrån vad du här. Vi förhindrar också att länkar till externt innehåll i sponsrade meddelanden inte kan nyttjas för att spionera på våra användare. Vi respekterar allas krav på personlig integritet och anser att alla tekniska plattformar ska respektera detta.\n\n⟦name⟧ levererar en kostnadsfri och obegränsade tjänst till hundratals miljoner användare. Kostnader för servrar och trafikavgifter är betydande. För att bevara vårt oberoende och våra ideal har vi tagit fram ett verktyg för annonsmeddelanden som respekterar användarintegritet. Vi inbjuder ansvarsfulla annonsörer till:\n[url]\n\nSponsrade meddelanden är i försöksläge. När funktionen lanseras brett kan ⟦name⟧ få täckning för sina grundläggande kostnader och också börja dela intäkter med ägarna till de kanaler där annonserna visas.\n\nInternet-annonser skall inte längre vara synonymt med integritetsbrott. Låt oss tillsammans omdefiniera sättet som teknikföretag skall agera.";
 "SponsoredMessageInfoScreen.Title" = "Vad är sponsrade meddelanden?";
 "SponsoredMessageMenu.Hide" = "Dölj";
@@ -10263,7 +10263,7 @@
 "Stars.BotRevenue.Withdraw.Balance" = "Tillgängligt saldo";
 "Stars.BotRevenue.Withdraw.BuyAds" = "Köp annonser";
 "Stars.BotRevenue.Withdraw.Info" = "Du kan få utbetalningar för Stjärnor via Fragment, eller använda Stjärnor för att göra reklam för din bot. Du kan inte ta ut mindre än 1000 stjärnor. [Läs mer >]()";
-"Stars.BotRevenue.Withdraw.Info_URL" = "⟦url⟧/tos/bot-developers#6-2-2-tpa-balance";
+"Stars.BotRevenue.Withdraw.Info_URL" = "⟦site⟧/tos/bot-developers#6-2-2-tpa-balance";
 "Stars.BotRevenue.Withdraw.Withdraw" = "Ta ut via Fragment";
 "Stars.BotRevenue.Withdraw.WithdrawShort" = "Ta ut";
 "Stars.Gift.Received.Text" = "Använd Stjärnor för att låsa upp innehåll och tjänster på ⟦name⟧. [Visa exempel >]()";
@@ -10351,7 +10351,7 @@
 "Stars.Intro.Withdraw" = "Ta ut";
 "Stars.Intro.YourBalance" = "ditt saldo";
 "Stars.PaidContent.AmountInfo" = "Användare måste föra över denna mängd Stjärnor till din kanal för att se denna media. [Läs mer om Stjärnor]()";
-"Stars.PaidContent.AmountInfo_URL" = "⟦url⟧/tos/stars";
+"Stars.PaidContent.AmountInfo_URL" = "⟦site⟧/tos/stars";
 "Stars.PaidContent.AmountPlaceholder" = "Stjärnor för att låsa upp";
 "Stars.PaidContent.AmountTitle" = "ANGE UPPLÅSNINGSKOSTNAD";
 "Stars.PaidContent.Create" = "Gör denna media betald";
@@ -10382,7 +10382,7 @@
 "Stars.Purchase.StarsReactionsNeededInfo" = "Köp **Stjärnor** för att skicka betalda reaktioner till **%@** och andra kanaler.";
 "Stars.Purchase.SubscriptionInfo" = "Köp Stjärnor för att prenumerera på **%@**.";
 "Stars.Purchase.SubscriptionRenewInfo" = "Köp Stjärnor för att behålla din prenumeration på **%@**.";
-"Stars.Purchase.Terms_URL" = "⟦url⟧/tos/stars";
+"Stars.Purchase.Terms_URL" = "⟦site⟧/tos/stars";
 "Stars.Purchase.TransferStarGiftInfo" = "Köp Stjärnor för att överföra ägandeskapet av dina samlarobjekt.";
 "Stars.Purchase.UpgradeStarGiftInfo" = "Köp Stjärnor för att uppgradera din gåva till ett samlarobjekt.";
 "Stars.SellGift.AmountInfo" = "Du kommer få **%@**.";
@@ -10412,7 +10412,7 @@
 "Stars.SendStars.SendStars" = "Bekräfta och skicka";
 "Stars.SendStars.Title" = "Skicka Stjärnor";
 "Stars.Subscription.Terms" = "Genom att prenumerera godkänner du [Användarvillkoren]().";
-"Stars.Subscription.Terms_URL" = "⟦url⟧/tos/stars";
+"Stars.Subscription.Terms_URL" = "⟦site⟧/tos/stars";
 "Stars.Ton.Description" = "Använd Grams för att köpa gåvor och föreslå inlägg i kanaler.";
 "Stars.Ton.Title" = "Gramssaldo";
 "Stars.Transaction.AppleTopUp.Subtitle" = "App Store";
@@ -10508,7 +10508,7 @@
 "Stars.Transaction.TelegramPremium#one" = "Premium i %@ månad";
 "Stars.Transaction.TelegramPremium#other" = "Premium i %@ månader";
 "Stars.Transaction.Terms" = "Läs [användarvillkoren]() för Stjärnor.";
-"Stars.Transaction.Terms_URL" = "⟦url⟧/tos/stars";
+"Stars.Transaction.Terms_URL" = "⟦site⟧/tos/stars";
 "Stars.Transaction.To" = "Till";
 "Stars.Transaction.Unsupported.Title" = "Stöds ej";
 "Stars.Transaction.Via" = "Via";
@@ -10539,7 +10539,7 @@
 "Stars.Transfer.SubscribeInfo" = "Vill du prenumerera på **%1$@** för **%2$@** per månad?";
 "Stars.Transfer.SubscribePerMonth" = "/ månad";
 "Stars.Transfer.Terms" = "Genom att köpa godkänner du [Användarvillkoren[().";
-"Stars.Transfer.Terms_URL" = "⟦url⟧/tos/stars";
+"Stars.Transfer.Terms_URL" = "⟦site⟧/tos/stars";
 "Stars.Transfer.Title" = "Bekräfta ditt köp";
 "Stars.Transfer.Unavailable" = "Tyvärr är det inte möjligt att köpa Stjärnor i ditt land.";
 "Stars.Transfer.UnlockBotInfo" = "Vill du låsa upp %1$@ från **%2$@** för **%3$@**?";
@@ -11486,7 +11486,7 @@
 "Ton.ProceedsOverview" = "INTÄKTSÖVERSIKT";
 "Ton.WithdrawViaFragment" = "Ta ut via Fragment";
 "Ton.WithdrawViaFragment.Info" = "Ta ut dina Grams genom Fragment. [Läs mer >]()";
-"Ton.WithdrawViaFragment.Info_URL" = "⟦url⟧/tos/bot-developers#6-2-2-tpa-balance";
+"Ton.WithdrawViaFragment.Info_URL" = "⟦site⟧/tos/bot-developers#6-2-2-tpa-balance";
 "TopApps.Info.Done" = "Jag förstår";
 "TopApps.Info.Text" = "Den här katalogen rangordnar miniappar baserat på deras dagliga intäkter, mätt i Stjärnor. För att bli listad måste utvecklare ställa in sin huvudsakliga miniapp i [@botfather]() (som beskrivs [här](https://core.telegram.org/bots/webapps#launching-the-main-mini-app)) , ha över **1.000** dagliga användare och tjäna en daglig intäkt över **1.000** Stjärnor, baserat på veckogenomsnitt.";
 "TopApps.Info.Title" = "Topp miniappar";
@@ -12408,7 +12408,7 @@
 "WebApp.DisclaimerContinue" = "Fortsätt";
 "WebApp.DisclaimerText" = "Du är på väg att använda en mini-app som drivs av tredjepart, som inte är ansluten till ⟦name⟧. Du måste godkänna Användarvillkoren för mini-appar för att fortsätta.";
 "WebApp.DisclaimerTitle" = "Användarvillkor";
-"WebApp.Disclaimer_URL" = "⟦url⟧/tos/mini-apps";
+"WebApp.Disclaimer_URL" = "⟦site⟧/tos/mini-apps";
 "WebApp.Download.Cancel" = "Ångra";
 "WebApp.Download.Document" = "Hämta dokument";
 "WebApp.Download.Download" = "Hämta";
@@ -12438,7 +12438,7 @@
 "WebApp.LaunchMoreInfo" = "Läs mer om denna bot";
 "WebApp.LaunchOpenApp" = "Öppna";
 "WebApp.LaunchTermsConfirmation" = "Genom att öppna denna miniapp godkänner du våra [Användarvillkor för miniappar]().";
-"WebApp.LaunchTermsConfirmation_URL" = "⟦url⟧/tos/mini-apps";
+"WebApp.LaunchTermsConfirmation_URL" = "⟦site⟧/tos/mini-apps";
 "WebApp.LocationPermission.Allow" = "Tillåt";
 "WebApp.LocationPermission.Decline" = "Neka";
 "WebApp.LocationPermission.Succeed" = "**%@** har nu åtkomst till din plats.";
@@ -12456,7 +12456,7 @@
 "WebApp.OpenWebViewAlertText" = "**%@**\u00a0skulle vilja öppna sin webbapp för att fortsätta.\n\nDen kommer få tillgång till din **IP adress* och grundläggande enhetsinfo.";
 "WebApp.OpenWebViewAlertTitle" = "Starta app";
 "WebApp.PrivacyPolicy" = "Integritetspolicy";
-"WebApp.PrivacyPolicy_URL" = "⟦url⟧/privacy-tpa";
+"WebApp.PrivacyPolicy_URL" = "⟦site⟧/privacy-tpa";
 "WebApp.ReloadPage" = "Uppdatera Sida";
 "WebApp.RemoveAllConfirmationText" = "Detta kommer ta bort genvägar till **%@** i alla menyer.";
 "WebApp.RemoveBot" = "Ta bort från Meny";
@@ -12478,7 +12478,7 @@
 "WebApp.ShortcutsAdded" = "Genväg till **%@** lades till i bilagemenyn.";
 "WebApp.ShortcutsSettingsAdded" = "Genvägar till **%@** lades till i bilage- och sidomenyn.";
 "WebApp.TermsOfUse" = "Användarvillkor";
-"WebApp.TermsOfUse_URL" = "⟦url⟧/tos/mini-apps";
+"WebApp.TermsOfUse_URL" = "⟦site⟧/tos/mini-apps";
 "WebBrowser.AddBookmark" = "Lägg till bokmärke";
 "WebBrowser.AddressBar.Bookmarks" = "BOKMÄRKEN";
 "WebBrowser.AddressBar.RecentlyVisited" = "NYLIGEN BESÖKTA";

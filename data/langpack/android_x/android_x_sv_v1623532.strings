@@ -223,7 +223,7 @@
 "AsXMessages#one" = "som %1$s meddelande";
 "AsXMessages#other" = "som %1$s meddelanden";
 "AskAQuestion" = "Ställ en fråga";
-"AskAQuestionInfo" = "Vänligen beakta att ⟦name⟧ Support sköts av frivilliga. Vi försöker återkomma så fort vi kan även om det ibland kan dröja.\n\nKolla in vår [⟦name⟧ FAQ](⟦url⟧/faq#general-questions): där finns svar på de flesta frågorna med viktiga tips för [felsökning](⟦url⟧/faq#troubleshooting).";
+"AskAQuestionInfo" = "Vänligen beakta att ⟦name⟧ Support sköts av frivilliga. Vi försöker återkomma så fort vi kan även om det ibland kan dröja.\n\nKolla in vår [⟦name⟧ FAQ](⟦site⟧/faq#general-questions): där finns svar på de flesta frågorna med viktiga tips för [felsökning](⟦site⟧/faq#troubleshooting).";
 "AskButton" = "Fråga en volontär";
 "AttachAudio" = "Röstmeddelande";
 "AttachContact" = "Kontakt";
@@ -249,7 +249,7 @@
 "AutoInstantViewAll" = "Alla länkar";
 "AutoInstantViewDesc" = "När du öppnar en länk ska ⟦name⟧ försöka generera en direktvisningssida.";
 "AutoInstantViewNone" = "Inga länkar";
-"AutoInstantViewTelegram" = "⟦host⟧ + telegra.ph";
+"AutoInstantViewTelegram" = "⟦sitehost⟧ + telegra.ph";
 "AutoLock" = "Autolås";
 "AutoLockDisabled" = "Inaktiverat";
 "AutoLockInstant" = "Omedelbar";
@@ -1936,7 +1936,7 @@
 "LaunchAppGuideDiskFull" = "⟦name⟧ X har tidigare misslyckats med att startat p.g.a. att minnesutrymmet var fullt.\n\nKolla upp så att det finns tillräckligt utrymme och tryck **¨Starta app** för nytt försök.\n\nTillgängligt just nu: %1$s";
 "LaunchAppGuideExternalError" = "⟦name⟧ X har tidigare misslyckats att starta p.g.a. fel i enheten.\n\nTryck på **Starta app** för nytt försök. Om appen ändå inte startar följ följande steg:\n\n• Kolla att du har tillräckligt lagringsutrymme: **%1$s**.\n• Kolla efter andra lagringsfel, som ex. oläsbart SD-kort.\n• Starta om enheten.\n\nOm detta inte hjälper kan du kanske leta efter liknande bekymmer på [TDLib's GitHub sida](https://github.com/tdlib/td/issues) för att lösningar eller skapa ett nytt inlägg inkluderande felmeddelanden och uppgifter om enheten.";
 "LaunchAppGuideFatalError" = "⟦name⟧ X stängdes oväntat vid senaste användningen.\n\nTryck **Starta app** och försök igen.";
-"LaunchAppGuideTdlibIssue" = "⟦name⟧ X har tidigare inte startat p.g.a. ett allvarligt fel i TDLib.\n\nTryck **Starta App** för att försöka igen. Om det ändå misslyckas följ följande steg:\n\n• [Kontrollera](%2$s) att du har senaste version av ⟦name⟧ X installerad.\n• Starta om din enhet.\n\n**Om det inte hjälper gör följande**\n\n1. Dela felinformationerna med TDLib-utvecklarna på följande sätt:\n— Privat via [@tdlib_bot](https://t.me/tdlib_bot) genom att använda en annan enhet eller [⟦name⟧ Web](⟦url⟧/).\n— Publikt via [GitHub-sida](https://github.com/tdlib/td/issues). **Dela inte** **tdlib_log.txt** öppet.\n2. Vänligen invänta svar.\n3. Ändra logginställningar som begärts av TDLib-utvecklarna.\n4. Tryck **Starta App** för att få appen att stoppa igen.\n5. Dela **tdlib_log.txt** med TDLib-utvecklarna och avvakta till problemet lösts.\n6. Efter uppdatering kommer kunna starta appen normal.\n\n**Alternativa val**\n\n• Leta efter liknande problem på [GitHub](https://github.com/tdlib/td/issues) för att se om det finns kända lösningar.\n• Ominstallera appen. Hemliga chattar förloras.Om du använder samma telefonnummer som du var inloggad på kommer alla chattar och data att återskapas från ⟦name⟧s moln.";
+"LaunchAppGuideTdlibIssue" = "⟦name⟧ X har tidigare inte startat p.g.a. ett allvarligt fel i TDLib.\n\nTryck **Starta App** för att försöka igen. Om det ändå misslyckas följ följande steg:\n\n• [Kontrollera](%2$s) att du har senaste version av ⟦name⟧ X installerad.\n• Starta om din enhet.\n\n**Om det inte hjälper gör följande**\n\n1. Dela felinformationerna med TDLib-utvecklarna på följande sätt:\n— Privat via [@tdlib_bot](https://t.me/tdlib_bot) genom att använda en annan enhet eller [⟦name⟧ Web](⟦site:web⟧/).\n— Publikt via [GitHub-sida](https://github.com/tdlib/td/issues). **Dela inte** **tdlib_log.txt** öppet.\n2. Vänligen invänta svar.\n3. Ändra logginställningar som begärts av TDLib-utvecklarna.\n4. Tryck **Starta App** för att få appen att stoppa igen.\n5. Dela **tdlib_log.txt** med TDLib-utvecklarna och avvakta till problemet lösts.\n6. Efter uppdatering kommer kunna starta appen normal.\n\n**Alternativa val**\n\n• Leta efter liknande problem på [GitHub](https://github.com/tdlib/td/issues) för att se om det finns kända lösningar.\n• Ominstallera appen. Hemliga chattar förloras.Om du använder samma telefonnummer som du var inloggad på kommer alla chattar och data att återskapas från ⟦name⟧s moln.";
 "LaunchAppShareError" = "Dela feldetaljer";
 "LaunchAppUserSubtitle" = "offline";
 "LaunchAppViewError" = "Visa feldetaljer";
@@ -2988,7 +2988,7 @@
 "ProxyTorNetwork" = "Nätverket Tor %1$s";
 "ProxyUsernameHint" = "Användarnamn";
 "PsaChatInfo" = "Chatten erbjuder dig publika informationsnotiser.";
-"PsaChatInfoCovid" = "Det här chatten erbjuder dig med en kanal för offentlig information om den pågående **covid-19**-pandemin. Läs mer på ⟦url⟧/blog/coronavirus";
+"PsaChatInfoCovid" = "Det här chatten erbjuder dig med en kanal för offentlig information om den pågående **covid-19**-pandemin. Läs mer på ⟦site⟧/blog/coronavirus";
 "PsaForward" = "Offentlig information (0I)";
 "PsaForwardCovid" = "Information om covid-19";
 "PsaFromX" = "från %1$s";
@@ -2998,7 +2998,7 @@
 "PsaHideConfirmCovid" = "Dölj covid19-notiser från %1$s?";
 "PsaHideDone" = "Dölj i chattlistan";
 "PsaInfo" = "Meddelandet förser dig med en kanal för offentlig info (OI).";
-"PsaInfoCovid" = "Det här meddelandet förser dig med en kanal för offentlig information om den pågående covid-19-pandemin. Läs mer på ⟦url⟧/blog/coronavirus.";
+"PsaInfoCovid" = "Det här meddelandet förser dig med en kanal för offentlig information om den pågående covid-19-pandemin. Läs mer på ⟦site⟧/blog/coronavirus.";
 "PsaType" = "OI";
 "PsaTypeCovid" = "COVID-19";
 "PublicGroup" = "Publik grupp";
@@ -3196,7 +3196,7 @@
 "ReportAdFail" = "Ett fel inträffade vid anmälan av denna annons.";
 "ReportAdHidden" = "Du kommer inte längre se några annonser.";
 "ReportAdOk" = "Annons kommer granskas av moderatorer.";
-"ReportAdPolicy" = "Läs mer om våra [annonspolicyer och riktlinjer](⟦url⟧/guidelines).";
+"ReportAdPolicy" = "Läs mer om våra [annonspolicyer och riktlinjer](⟦site:ads⟧/guidelines).";
 "ReportAdPremiumRequired" = "**⟦premium⟧**-prenumeration krävs för att dölja annonser.";
 "ReportAdSubtitle" = "Vad är problemet med denna annons?";
 "ReportChat" = "Anmäl %1$s";
@@ -4496,10 +4496,10 @@
 "email_LoginDeadEnd_text" = "Min internetleverantör är: (ange namn här)\n\nJag försöker använda mitt mobilnummer: %1$s\nMen ⟦name⟧ kan inte skicka ett SMS med en bekräftelsekod. Skulle behöva hjälp. \n\nNedan är alla detaljer som eventuellt skulle kunna förklara problemet.\nFel: %3$s\n%2$s";
 "email_LoginError_subject" = "⟦name⟧ X fel: %1$s";
 "email_LoginError_text" = "Jag försöker använda mitt mobilnummer: %1$s\nMen ⟦name⟧ visar ett fel. Vänligen hjälp.\nFel: %2$s";
-"email_LoginHelp" = "recover@⟦host⟧";
+"email_LoginHelp" = "recover@⟦sitehost⟧";
 "email_LoginTooLong_subject" = "⟦name⟧ X-anslutningsproblem";
 "email_LoginTooLong_text" = "Min operatör är: (ange namn)\n\nJag har just installerat programmet och försöker börja kommunicera men ⟦name⟧ X kan inte ansluta till servern. Var snälla och hjälp.\n\nAppversion: %1$s\nSpråk: %2$s\nVäntetid: %3$s\nSystemspråk: %4$s\nSystemversion: %5$s";
-"email_SmsHelp" = "sms@⟦host⟧";
+"email_SmsHelp" = "sms@⟦sitehost⟧";
 "email_metadata" = "Appversion: %1$s\nSpråk: %2$s\nSystemspråk: %3$s\nSystemversion: %4$s";
 "errorChatInaccessible" = "Kan inte komma åt chatt.";
 "errorPrivacyAddMember" = "Beklagar. Användaren har,  i sina integritetsinställningar, satt upp gränser för vem som kan lägga till denne i chattar.";
@@ -4522,7 +4522,7 @@
 "error_LANG_CODE_NOT_SUPPORTED" = "Beklagar, språkpaketet finns ej";
 "error_NotFound" = "Sidan hittades ej. Den finns kanske inte.";
 "error_PEER_ID_INVALID" = "Beklagar, du har inte tillgång till den här chatten eller kanalen.";
-"error_PHONE_NUMBER_BANNED" = "Beklagar, telefonnumret är blockerat. Kontakta oss på login@⟦host⟧ om du behöver hjälp.";
+"error_PHONE_NUMBER_BANNED" = "Beklagar, telefonnumret är blockerat. Kontakta oss på login@⟦sitehost⟧ om du behöver hjälp.";
 "error_PREMIUM_ACCOUNT_REQUIRED" = "Funktionen kräver abonnemang av ⟦premium⟧.";
 "error_STICKERSET_INVALID" = "Dekalset hittades ej, finns kanske inte längre.";
 "error_USER_NOT_MUTUAL_CONTACT" = "Om en person lämnat gruppen måste du finnas med bland dennes ⟦name⟧kontakter för att lägga tillbaks personen.\n\nDe kan fortfarande gå med via gruppens inbjudningslänk, så länge de inte finns på listan för Borttagna användare.";
@@ -4728,7 +4728,7 @@
 "login_Password" = "Lösenord";
 "login_PhoneNumber" = "Telefonnummer";
 "login_PremiumRequired" = "**⟦premium⟧** krävs för att fortsätta.\n\nJust nu är det inte möjligt att göra köp i appen genom **⟦name⟧ X**.\n\nVänligen använd en av våra officiella appar och ange samma telefonnummer för att aktivera prenumerationen.";
-"login_PremiumRequiredBtn" = "Besök ⟦host⟧";
+"login_PremiumRequiredBtn" = "Besök ⟦sitehost⟧";
 "login_PremiumRequiredTitle" = "⟦premium⟧ krävs";
 "login_SmsHint" = "Vi skickar ett SMS med en verifieringskod till ditt telefonnummer.";
 "login_error" = "Fel: %1$s. __Kontakta oss__, om du behöver hjälp.";
@@ -4916,10 +4916,10 @@
 "turnsTomorrow#other" = "fyller %1$s imorgon";
 "unknownUser" = "okänd användare";
 "url_betaSubscription" = "https://play.google.com/apps/testing/org.thunderdog.challegram";
-"url_faq" = "⟦url⟧/faq#general-questions";
-"url_faqPhoneNumber" = "⟦url⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
-"url_privacyPolicy" = "⟦url⟧/privacy";
-"url_promote" = "⟦url⟧";
+"url_faq" = "⟦site⟧/faq#general-questions";
+"url_faqPhoneNumber" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"url_privacyPolicy" = "⟦site⟧/privacy";
+"url_promote" = "⟦site:ads⟧";
 "url_translationsPrefix" = "https://translations.telegram.org/sv/android_x/unsorted/";
 "viewed_date" = "visat den %1$s kl %2$s";
 "viewed_hours#one" = "visat för %1$s timme sedan";

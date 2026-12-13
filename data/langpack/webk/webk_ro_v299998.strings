@@ -309,7 +309,7 @@
 "AdminRights.Other" = "Altele";
 "AdminRights.PostStories" = "Postează Povești";
 "Administrators" = "Administratori";
-"Ads.Reported" = "Vom analiza această reclamă pentru a ne asigura că se aliniază **[Politicilor și Ghidurilor Reclamelor](⟦url⟧/guidelines)**.";
+"Ads.Reported" = "Vom analiza această reclamă pentru a ne asigura că se aliniază **[Politicilor și Ghidurilor Reclamelor](⟦site:ads⟧/guidelines)**.";
 "AgeVerification.Action" = "Verifică-mi vârsta";
 "AgeVerification.Failed" = "Nu poți vizualiza conținut 18+.";
 "AgeVerification.Text" = "Pentru a accesa astfel de conținut, trebuie să confirmi că ai cel puțin 18 ani, potrivit legilor locale.\n\nVerificarea se face o singură dată, cu camera telefonului. Fotografia ta nu va fi stocată de ⟦name⟧.";
@@ -1075,7 +1075,7 @@
 "Chat.Message.Ad.Text" = "Spre deosebire de alte aplicații, ⟦name⟧ nu folosește niciodată datele tale private pentru reclame personalizate. Mesajele sponsorizate pe ⟦name⟧ sunt bazate doar pe subiectele canalelor în care ele sunt afișate. Asta înseamnă că niciun fel de date ale utilizatorilor nu sunt extrase sau analizate pentru a afișa reclame, și toți utilizatorii care vizionează un canal pe ⟦name⟧ văd exact aceleași mesaje sponsorizate.\n\nSpre deosebire de alte aplicații, ⟦name⟧ nu urmărește dacă ai atins un mesaj sponsorizat și nu te profilează bazat pe activitatea ta. Prevenim de asemenea linkurile externe în mesajele sponsorizate pentru a ne asigura că terțe părți nu pot spiona utilizatorii noștri. Credem că toată lumea are dreptul la confidențialitate, și platformele tehnologice ar trebui să respecte asta.\n\n⟦name⟧ oferă un serviciu gratuit și nelimitat pentru sute de milioane de utilizatori, fapt care implică costuri semnificative pentru servere și trafic. Pentru a rămâne independent și fidel valorilor sale, ⟦name⟧ a dezvoltat o unealtă cu plată pentru a promova mesaje, având confidențialitatea utilizatorilor în minte. Așteptăm agenții publicitari responsabili pe:\n\n%@\n\nMesajele Sponsorizate sunt momentan în modul de testare. După ce vor fi lansate în totalitate și vor permite ⟦name⟧ să-și acopere costurile de bază, vom începe să împărțim veniturile din reclame cu proprietarii canalelor publice în care mesajele sponsorizate sunt afișate.\n\nReclamele online nu ar trebui să mai fie sinonime cu abuzul confidențialității utilizatorului. Permite-ne să redefinim cum o companie de tehnologie ar trebui să opereze – împreună.";
 "Chat.Message.RequestToJoin" = "CERE SĂ TE ALĂTURI";
 "Chat.Message.SendMessage" = "TRIMITE MESAJ";
-"Chat.Message.Sponsored.Link" = "⟦url⟧";
+"Chat.Message.Sponsored.Link" = "⟦site:ads⟧";
 "Chat.Message.Sponsored.What" = "Ce sunt mesajele sponsorizate?";
 "Chat.Message.ViewApp" = "LANSEAZĂ APLICAȚIA";
 "Chat.Message.ViewBot" = "VEZI ROBOTUL";
@@ -1247,7 +1247,7 @@
 "ChatList.Filter.NonContacts" = "Necunoscuți";
 "ChatList.Filter.ReadChats" = "Citite";
 "ChatList.Main.EmptyPlaceholder.Subtitle" = "Ai %s pe ⟦name⟧";
-"ChatList.Main.EmptyPlaceholder.SubtitleNoContacts" = "Folosește aplicația ⟦name⟧ pe dispozitivul tău [Android](⟦url⟧/android) sau [iOS](⟦url⟧/dl/ios) pentru a-ți sincroniza contactele";
+"ChatList.Main.EmptyPlaceholder.SubtitleNoContacts" = "Folosește aplicația ⟦name⟧ pe dispozitivul tău [Android](⟦site⟧/android) sau [iOS](⟦site⟧/dl/ios) pentru a-ți sincroniza contactele";
 "ChatList.Main.EmptyPlaceholder.Title" = "Conversațiile tale vor apărea aici";
 "ChatList.Menu.SwitchTo.A" = "Comută la versiunea A";
 "ChatList.Menu.SwitchTo.Webogram" = "Comută la Versiunea Veche";
@@ -2030,7 +2030,7 @@
 "InviteLink.Observe.Fee.Subtitle" = "Obții aproximativ %s lunar";
 "InviteLink.Observe.Fee.Title" = "%s / lună x %d";
 "InviteLink.Sticker.TimeLeft" = "expiră în %@";
-"InviteLink.Subscription.Caption" = "Percepe o taxă de abonare de la persoanele care se alătură canalului tău prin acest link. [Mai Multe >](⟦url⟧/)";
+"InviteLink.Subscription.Caption" = "Percepe o taxă de abonare de la persoanele care se alătură canalului tău prin acest link. [Mai Multe >](⟦site⟧/)";
 "InviteLink.Subscription.Edit" = "Dacă trebuie să schimbi taxa de abonare, creează un link de invitație nou cu preț diferit.";
 "InviteLink.Subscription.Placeholder" = "Sumă Stele pe lună";
 "InviteLink.Subscription.Price" = "~%s / lună";
@@ -2455,8 +2455,8 @@
 "Message.Context.Selection.SendNow" = "Trimite articolele selectate acum";
 "Message.Context.Unpin" = "Detașează";
 "Message.ReplyActionButtonShowReceipt" = "Arată factura";
-"Message.Unsupported.Desktop" = "__Acest mesaj nu este suportat momentan de ⟦name⟧ Web. Încearcă [⟦host⟧](⟦url⟧/)__";
-"Message.Unsupported.Mobile" = "__Acest mesaj nu este suportat momentan de ⟦name⟧ Web. Încearcă [⟦host⟧/dl](⟦url⟧/dl/)__";
+"Message.Unsupported.Desktop" = "__Acest mesaj nu este suportat momentan de ⟦name⟧ Web. Încearcă [⟦sitehost:getdesktop⟧](⟦site:getdesktop⟧/)__";
+"Message.Unsupported.Mobile" = "__Acest mesaj nu este suportat momentan de ⟦name⟧ Web. Încearcă [⟦sitehost⟧/dl](⟦site⟧/dl/)__";
 "MessageContainsEmojiPack" = "Mesajul conține emojiuri din pachetul %s.";
 "MessageContainsEmojiPacks#one" = "Mesajul conține emojiuri din **%d pachet**.";
 "MessageContainsEmojiPacks#few" = "Mesajul conține emojiuri din **%d pachete**.";
@@ -2888,8 +2888,8 @@
 "PeerInfo.Action.LiveStream" = "Stream Live";
 "PeerInfo.Action.VoiceChat" = "Conversație video";
 "PeerInfo.Administrators" = "Administratori";
-"PeerInfo.AppFooter" = "Lansând această mini app, ești de accord cu [Termenii de utilizare pentru Mini Apps](⟦url⟧/privacy).";
-"PeerInfo.AppFooterAdmin" = "Publicând această mini app, ești de accord cu [Termenii de Utilizare ⟦name⟧ pentru Dezvoltatori](⟦url⟧/privacy).";
+"PeerInfo.AppFooter" = "Lansând această mini app, ești de accord cu [Termenii de utilizare pentru Mini Apps](⟦site⟧/privacy).";
+"PeerInfo.AppFooterAdmin" = "Publicând această mini app, ești de accord cu [Termenii de Utilizare ⟦name⟧ pentru Dezvoltatori](⟦site⟧/privacy).";
 "PeerInfo.DeleteChannel" = "Șterge canalul";
 "PeerInfo.DeleteContact" = "Șterge contact";
 "PeerInfo.Discussion" = "Discuție";
@@ -3308,7 +3308,7 @@
 "Report2CommentOptional" = "Adaugă Comentariu (Opțional)";
 "Report2Send" = "Trimite Raport";
 "ReportAd" = "Raportează Reclama";
-"ReportAdLearnMore" = "Mai multe despre [Politicile și Ghidurile Reclamelor](⟦url⟧/guidelines).";
+"ReportAdLearnMore" = "Mai multe despre [Politicile și Ghidurile Reclamelor](⟦site:ads⟧/guidelines).";
 "ReportBug" = "Raportează eroare";
 "ReportChat" = "Reclamație";
 "ReportChatChild" = "Abuz Asupra Minorilor";
@@ -3376,7 +3376,7 @@
 "RevenueSharingAdsInfo3Subtitle" = "Poți opri reclamele abonându-te la **⟦premium⟧**, și canalele de Nivelul %1$s le pot elimina pentru abonații lor.";
 "RevenueSharingAdsInfo3Title" = "Pot Fi Eliminate";
 "RevenueSharingAdsInfo4Subtitle2" = "Oricine poate crea o reclamă pentru a fi afișată în acest canal – cu bugete minime. Verifică **Platforma ⟦name⟧ Ad** pentru detalii. %1$s";
-"RevenueSharingAdsInfo4SubtitleLearnMore1" = "**[Mai Multe >](⟦url⟧/)**";
+"RevenueSharingAdsInfo4SubtitleLearnMore1" = "**[Mai Multe >](⟦site:ads⟧/)**";
 "RevenueSharingAdsInfo4Title" = "Pot Lansa o Reclamă?";
 "RevokeAlert" = "Ești sigur că vrei să revoci acest link? Odată revocat, nimeni nu îl va mai putea folosi.";
 "RevokeButton" = "Revocă";
@@ -3943,7 +3943,7 @@
 "Stars.Subscribe.Button" = "Abonare";
 "Stars.Subscribe.Description" = "Vrei să te abonezi la **%s** pentru **%s** pe lună?";
 "Stars.Subscribe.Need" = "Cumpără **Stele** și folosește-le pentru a te abona la canale.";
-"Stars.Subscribe.Terms" = "Abonându-te ești de acord cu [Termenii de Utilizare](⟦url⟧).";
+"Stars.Subscribe.Terms" = "Abonându-te ești de acord cu [Termenii de Utilizare](⟦site⟧).";
 "Stars.Subscribe.Title" = "Abonează-te la Canal";
 "Stars.Subscription" = "Abonament";
 "Stars.Subscription.Active" = "Dacă anulezi acum, îți poți încă accesa abonamentul până pe %s.";
@@ -3963,13 +3963,13 @@
 "Stars.Subscriptions.Expires" = "expiră pe %s";
 "Stars.Subscriptions.PerMonth" = "pe lună";
 "Stars.Subscriptions.Renews" = "reînnoire pe %s";
-"Stars.TOS" = "Continuând și achiziționând Stele, ești de acord cu [Termenii și Condițiile](⟦url⟧/tos).";
+"Stars.TOS" = "Continuând și achiziționând Stele, ești de acord cu [Termenii și Condițiile](⟦site⟧/tos).";
 "Stars.TopUp" = "Încărcare Stele";
 "Stars.TopUp.Enough" = "Ai suficiente stele momentan. [Cumpără oricum]()";
 "Stars.TopUp.Label_default" = "Cumpără Stele pentru a debloca conținut și servicii\nîn mini apps pe ⟦name⟧.";
 "Stars.TopUp.Label_stargift" = "Cumpără **Stele** pt. a trimite cadouri.";
 "Stars.TopUp.Reaction" = "Cumpără **Stele** și trimite-le către **%s** pentru a susține postările lor.";
-"Stars.TransactionTOS" = "Revizuiește **[Termenii de Utilizare](⟦url⟧/tos)** pentru Stele.";
+"Stars.TransactionTOS" = "Revizuiește **[Termenii de Utilizare](⟦site⟧/tos)** pentru Stele.";
 "Stars.Unlock" = "Vrei să deblochezi %s în **%s** pentru **%s**?";
 "Stars.Unlock.FromBot" = "Vrei să deblochezi %s de la **%s** pentru **%s**?";
 "Stars.Unlock.Media" = "%s și %s";
@@ -4501,8 +4501,8 @@
 "Verified.Channel" = "Acest canal a fost verificat de ⟦name⟧.";
 "Verified.Group" = "Acest grup a fost verificat de ⟦name⟧.";
 "ViaBot" = "via";
-"Video.Unsupported.Desktop" = "__Din păcate, acest video nu poate fi redat pe ⟦name⟧ Web. Încearcă să îl deschizi cu [aplicația noastră desktop](⟦url⟧/) în loc.__";
-"Video.Unsupported.Mobile" = "__Din păcate, acest video nu poate fi redat pe ⟦name⟧ Web. Încearcă să îl deschizi cu [aplicația noastră mobilă](⟦url⟧/dl/) în loc.__";
+"Video.Unsupported.Desktop" = "__Din păcate, acest video nu poate fi redat pe ⟦name⟧ Web. Încearcă să îl deschizi cu [aplicația noastră desktop](⟦site:getdesktop⟧/) în loc.__";
+"Video.Unsupported.Mobile" = "__Din păcate, acest video nu poate fi redat pe ⟦name⟧ Web. Încearcă să îl deschizi cu [aplicația noastră mobilă](⟦site⟧/dl/) în loc.__";
 "VideoCall" = "Apel video";
 "Videos#one" = "%d clip";
 "Videos#few" = "%d clipuri";
@@ -4576,7 +4576,7 @@
 "WebApp.InstallBot" = "Instalează robot";
 "WebApp.WriteAccess.Description" = "Permiți lui %s să trimită mesaje?";
 "WebApp.WriteAccess.Title" = "Permite trimiterea de mesaje";
-"WebAppDisclaimerUrl" = "⟦url⟧/tos/mini-apps";
+"WebAppDisclaimerUrl" = "⟦site⟧/tos/mini-apps";
 "WebPage.InstantView" = "VEZI INSTANT";
 "WebPage.OpenLink" = "DESCHIDE LINK";
 "WebPage.RemovePreview" = "Elimină Previzualizare Link";

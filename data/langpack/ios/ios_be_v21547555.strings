@@ -87,7 +87,7 @@
 "AffiliateProgram.JoinSubtitleYears#few" = "На працягу **%d гадоў** вы будзеце атрымліваць **{commission}** даходу **{bot}** ад кожнага карыстальніка, накіраванага вамі.";
 "AffiliateProgram.JoinSubtitleYears#many" = "На працягу **%d гадоў** вы будзеце атрымліваць **{commission}** даходу **{bot}** ад кожнага карыстальніка, накіраванага вамі.";
 "AffiliateProgram.JoinSubtitleYears#other" = "На працягу **%d года** вы будзеце атрымліваць **{commission}** даходу **{bot}** ад кожнага карыстальніка, накіраванага вамі.";
-"AffiliateProgram.JoinTerms" = "Далучаючыся да гэтай праграмы, вы згаджаецеся з [умовамі выкарыстання](⟦url⟧/tos/affiliate-program) партнёрскіх праграм.";
+"AffiliateProgram.JoinTerms" = "Далучаючыся да гэтай праграмы, вы згаджаецеся з [умовамі выкарыстання](⟦site⟧/tos/affiliate-program) партнёрскіх праграм.";
 "AffiliateProgram.JoinTitle" = "Партнёрская праграма";
 "AffiliateProgram.LinkSubtitleLifetime" = "Абагуліце гэту спасылку для сваіх карыстальнікаў і зарабляйце **{commission}** камісіі з іх выдаткаў у **{bot}** **заўсёды** пасля іх пераходу па спасылцы.";
 "AffiliateProgram.LinkSubtitleMonths#one" = "Абагуліце гэту спасылку для сваіх карыстальнікаў і зарабляйце **{commission}** камісіі з іх выдаткаў у **{bot}** на працягу **%d месяца** пасля іх пераходу па спасылцы.";
@@ -167,7 +167,7 @@
 "AffiliateSetup.StartTitle" = "Запусціць партнёрскую праграму";
 "AffiliateSetup.SuggestedSectionEmpty" = "Пакуль няма даступных праграм.\nПраверце старонку пазней.";
 "AffiliateSetup.SuggestedSectionTitle" = "ПРАГРАМЫ";
-"AffiliateSetup.TermsFooter" = "Ствараючы партнёрскую праграму, вы згаджаецеся з [умовамі выкарыстання](⟦url⟧/terms) партнёрскіх праграм.";
+"AffiliateSetup.TermsFooter" = "Ствараючы партнёрскую праграму, вы згаджаецеся з [умовамі выкарыстання](⟦site⟧/terms) партнёрскіх праграм.";
 "AffiliateSetup.TextJoin" = "Зарабляйце камісію кожны раз, калі карыстальнік, які ўпершыню атрымаў доступ да міні-праграмы па вашай накіравальнай спасылцы, выдаткоўвае ў ёй **зоркі**.";
 "AffiliateSetup.TextNew" = "Узнагароджвайце тых, хто дапамагае пашыраць вашу базу карыстальнікаў.";
 "AffiliateSetup.TitleJoin" = "Партнёрскія праграмы";
@@ -546,11 +546,11 @@
 "AuthSessions.AddDevice" = "Сканаваць QR-код";
 "AuthSessions.AddDevice.InvalidQRCode" = "Памылковы QR-код";
 "AuthSessions.AddDevice.ScanInfo" = "Адскануйце QR-код, каб увайсці\nў гэты ўліковы запіс на іншай прыладзе.";
-"AuthSessions.AddDevice.ScanInstallInfo" = "Перайдзіце на [⟦host⟧](⟦host⟧) ці [⟦host⟧](⟦host⟧), каб атрымаць QR-код";
+"AuthSessions.AddDevice.ScanInstallInfo" = "Перайдзіце на [⟦sitehost:getdesktop⟧](⟦sitehost:getdesktop⟧) ці [⟦sitehost:web⟧](⟦sitehost:web⟧), каб атрымаць QR-код";
 "AuthSessions.AddDevice.ScanTitle" = "Сканаваць QR-код";
 "AuthSessions.AddDevice.UrlLoginHint" = "Гэты код можа быць выкарыстаны, каб дазволіць камусьці ўвайсці ў ваш уліковы запіс ⟦name⟧.\n\nКаб пацвердзіць уваход у ⟦name⟧, перайдзіце ў «Налады > Прылады > Сканаваць QR-код» і адскануйце код.";
 "AuthSessions.AddDeviceIntro.Action" = "Сканаваць QR-код";
-"AuthSessions.AddDeviceIntro.Text1" = "Спампуйце ⟦name⟧ на ваш камп'ютар з [⟦host⟧]()";
+"AuthSessions.AddDeviceIntro.Text1" = "Спампуйце ⟦name⟧ на ваш камп'ютар з [⟦sitehost:desktop⟧]()";
 "AuthSessions.AddDeviceIntro.Text2" = "Запусціце ⟦name⟧ на вашым камп'ютары, каб атрымаць QR-код";
 "AuthSessions.AddDeviceIntro.Text3" = "Адскануйце QR-код, каб злучыцца з вашым уліковым запісам.";
 "AuthSessions.AddDeviceIntro.Title" = "Увайсці праз QR-код";
@@ -1021,7 +1021,7 @@
 "Business.AddPost" = "Дадаць публікацыю";
 "Business.AddPostInfo" = "Публікуйце фота і відэа вашых тавараў ці паслуг на сваёй старонцы.";
 "Business.AdsInfo" = "Як падпісчык Premium, вы не бачыце рэкламы ў ⟦name⟧, але вы можаце вярнуць яе, напрыклад, каб бачыць сваю ўласную рэкламу, якую вы стварылі на [платформе рэкламы ⟦name⟧ >]()";
-"Business.AdsInfo_URL" = "⟦url⟧";
+"Business.AdsInfo_URL" = "⟦site:ads⟧";
 "Business.AdsTitle" = "РЭКЛАМА Ў КАНАЛАХ";
 "Business.AwayMessages" = "Паведамленне аб адсутнасці";
 "Business.AwayMessagesInfo" = "Наладзьце паведамленні для аўтаматычнай адпраўкі, калі вы адсутнічаеце.";
@@ -2819,7 +2819,7 @@
 "Chat.PrivateMessageSentTimestamp.Date" = "адпраўлена\u00a0%@";
 "Chat.PrivateMessageSentTimestamp.TodayAt" = "адпраўлена сёння ў %@";
 "Chat.PrivateMessageSentTimestamp.YesterdayAt" = "адпраўлена ўчора а %@";
-"Chat.PsaTooltip.covid" = "Гэта паведамленне падаецца вам службай саціяльнай рэкламы. Даведайцеся больш аб гэтай ініцыятыве па спасылцы \n⟦url⟧/blog/coronavirus";
+"Chat.PsaTooltip.covid" = "Гэта паведамленне падаецца вам службай саціяльнай рэкламы. Даведайцеся больш аб гэтай ініцыятыве па спасылцы \n⟦site⟧/blog/coronavirus";
 "Chat.PsaTooltip.psa" = "Гэта афіцыйнае паведамленне ад кіраўніка Telegram датычна бягучага канфлікту.";
 "Chat.QuickReply.ServiceHeader1" = "Каб рэдагаваць ці выдаліць хуткі адказ, націсніце і трымайце яго.";
 "Chat.QuickReply.ServiceHeader2" = "Для выкарыстання гэтага хуткага адказу ў чаце, увядзіце «/» і выберыце скарот са спісу.";
@@ -3271,7 +3271,7 @@
 "ChatList.PremiumRestoreDiscountTitle" = "Падпішыцеся на Premium зноў са скідкай %@";
 "ChatList.PremiumXmasGiftText" = "Адпраў сябрам калекцыйныя рэдкасці!";
 "ChatList.PremiumXmasGiftTitle" = "🎁 Падарункавы дроп Snoop Dogg 👑";
-"ChatList.PsaAlert.covid" = "Гэта паведамленне падаецца вам службай саціяльнай рэкламы. Даведайцеся больш аб гэтай ініцыятыве па спасылцы\n⟦url⟧/blog/coronavirus";
+"ChatList.PsaAlert.covid" = "Гэта паведамленне падаецца вам службай саціяльнай рэкламы. Даведайцеся больш аб гэтай ініцыятыве па спасылцы\n⟦site⟧/blog/coronavirus";
 "ChatList.PsaAlert.psa" = "Гэта афіцыйнае паведамленне ад кіраўніка Telegram датычна бягучага канфлікту.";
 "ChatList.PsaLabel.covid" = "COVID-19";
 "ChatList.PsaLabel.psa" = "Аб’ява";
@@ -4572,7 +4572,7 @@
 "Conversation.Unpin" = "Адмацаваць";
 "Conversation.UnpinMessageAlert" = "Вы хочаце адмацаваць гэта паведамленне?";
 "Conversation.UnreadMessages" = "Непрачытаныя паведамленні";
-"Conversation.UnsupportedMedia" = "Гэта паведамленне не падтрымліваецца вашай версіяй ⟦name⟧. Абнавіце праграму, каб убачыць яго:\n⟦url⟧/update";
+"Conversation.UnsupportedMedia" = "Гэта паведамленне не падтрымліваецца вашай версіяй ⟦name⟧. Абнавіце праграму, каб убачыць яго:\n⟦site⟧/update";
 "Conversation.UnsupportedMediaPlaceholder" = "Гэтае паведамленне не падтрымліваецца вашай версіяй ⟦name⟧. Абнавіце праграму да апошняй версіі.";
 "Conversation.UnvotePoll" = "Адклікаць голас";
 "Conversation.UpdateTelegram" = "АБНАВІЦЬ ⟦name⟧";
@@ -4793,7 +4793,7 @@
 "DeleteAccount.ConfirmationAlertText" = "Выдаленне ўліковага запісу назаўсёды выдаліць вашы даныя!\n\nГэта дзеянне немагчыма адрабіць!";
 "DeleteAccount.ConfirmationAlertTitle" = "Выдаліць свой уліковы запіс?";
 "DeleteAccount.Continue" = "Працягнуць";
-"DeleteAccount.DeleteMessagesURL" = "⟦url⟧/faq#q-can-i-delete-my-messages";
+"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/faq#q-can-i-delete-my-messages";
 "DeleteAccount.DeleteMyAccount" = "Выдаліць мой уліковы запіс";
 "DeleteAccount.DeleteMyAccountTitle" = "Выдаліць мой уліковы запіс";
 "DeleteAccount.EnterPassword" = "Увядзіце пароль";
@@ -5054,7 +5054,7 @@
 "EnableSharing.SendRequest" = "Адправіць запыт";
 "EnableSharing.Text" = "Каб уключыць абагульванне, патрэбны дазвол ад %@. Адправіць запыт?";
 "EnableSharing.Title" = "Уключыць абагульванне";
-"EncryptionKey.Description" = "Гэты відарыс і тэкст сфарміраваны з ключа шыфравання для сакрэтнага чата з %1$@.\n\nКалі яны выглядаюць гэтак жа на прыладзе ў %2$@, то мы гарантуем вам скразное шыфраванне.\n\nДаведайцеся больш на ⟦host⟧";
+"EncryptionKey.Description" = "Гэты відарыс і тэкст сфарміраваны з ключа шыфравання для сакрэтнага чата з %1$@.\n\nКалі яны выглядаюць гэтак жа на прыладзе ў %2$@, то мы гарантуем вам скразное шыфраванне.\n\nДаведайцеся больш на ⟦sitehost⟧";
 "EncryptionKey.Title" = "Ключ шыфравання";
 "EnterPasscode.ChangeTitle" = "Змяніць код доступу";
 "EnterPasscode.EnterCurrentPasscode" = "Увядзіце ваш бягучы код доступу";
@@ -5329,7 +5329,7 @@
 "FrozenAccount.Understood" = "Зразумела";
 "FrozenAccount.Violation.Text" = "Ваш уліковы запіс замарожаны за парушэнне ўмоў выкарыстання ⟦name⟧.";
 "FrozenAccount.Violation.TextNew" = "Ваш уліковы запіс быў замарожаны за парушэнне [Правілаў карыстання ⟦name⟧]().";
-"FrozenAccount.Violation.TextNew_URL" = "⟦url⟧/tos";
+"FrozenAccount.Violation.TextNew_URL" = "⟦site⟧/tos";
 "FrozenAccount.Violation.Title" = "Парушэнне ўмоў";
 "Gallery.Ad" = "Рэклама";
 "Gallery.AirPlay" = "AirPlay";
@@ -6752,7 +6752,7 @@
 "InviteText.ContactsCountText#many" = "Вітаю, я выкарыстоўваю ⟦name⟧ для сувязі — і таксама %@ нашых іншых кантактаў. Далучайся! Спампуй па спасылцы: {url}";
 "InviteText.ContactsCountText#other" = "Вітаю, я выкарыстоўваю ⟦name⟧ для сувязі — і таксама %@ нашых іншых кантактаў. Далучайся! Спампуй па спасылцы: {url}";
 "InviteText.SingleContact" = "Вітаю, я выкарыстоўваю ⟦name⟧ для сувязі. Далучайся! Спампуй па спасылцы: %@";
-"InviteText.URL" = "⟦url⟧/dl";
+"InviteText.URL" = "⟦site⟧/dl";
 "Items.NOfM" = "%1$@ з %2$@";
 "Join.ChannelsTooMuch" = "Вы з'яўляецеся ўдзельнікам максімальнай колькасці суполак і каналаў. Выйдзіце з некаторых, каб далучацца да новых.";
 "KeyCommand.ChatInfo" = "Звесткі аб чаце";
@@ -7050,7 +7050,7 @@
 "Login.NewNumber" = "Новы нумар";
 "Login.OpenFragment" = "Адкрыць Fragment";
 "Login.Or" = "або";
-"Login.PRIVACY_URL" = "⟦url⟧/privacy";
+"Login.PRIVACY_URL" = "⟦site⟧/privacy";
 "Login.PadPhoneHelp" = "Вы можаце карыстацца вашым нумарам тэлефона, каб уваходзіць у ⟦name⟧ на ўсіх прыладах.\nНе выкарыстоўвайце нумар SIM-карткі вашага iPad — нам спатрэбіцца адправіць вам SMS.\n\nГэты нумар правільны?\n{number}";
 "Login.PadPhoneHelpTitle" = "Ваш нумар тэлефону";
 "Login.Paste" = "Уставіць";
@@ -7672,9 +7672,9 @@
 "Monetization.Balance.ComingLaterInfo" = "Праз некалькі тыдняў вы зможаце забраць сваю ўзнагароду праз Fragment – платформу пабочных распрацоўшчыкаў, якою карыстаюцца рэкламадаўцы, каб аплаціць рэкламу. [Падрабязней >]()";
 "Monetization.Balance.StarsInfo" = "Вы можаце вывесці зоркі з дапамогай Fragment ці выкарыстаць іх для рэкламы вашага канала. [Падрабязней >] ()";
 "Monetization.Balance.StarsInfoGroup" = "Вы можаце абменьваць зоркі на ўзнагароды праз платформу Fragment. Нельга вывесці менш за 1000 зорак. [Падрабязней >]()";
-"Monetization.Balance.StarsInfo_URL" = "⟦url⟧/tos/stars";
+"Monetization.Balance.StarsInfo_URL" = "⟦site⟧/tos/stars";
 "Monetization.Balance.ZeroInfo" = "Вы зможаце вывесці атрыманую ўзнагароду парз Fragment, платформу ад пабочных распрацоўшчыкаў, праз якую рэкламадаўцы аплачваюць рэкламу. [Умовы выкарыстання >]()";
-"Monetization.BalanceInfo_URL" = "⟦url⟧/tos/content-creator-rewards";
+"Monetization.BalanceInfo_URL" = "⟦site⟧/tos/content-creator-rewards";
 "Monetization.BalanceStarsBuyAds" = "Купіць рэкламу";
 "Monetization.BalanceStarsWithdraw" = "Вывесці праз Fragment";
 "Monetization.BalanceStarsWithdrawShort" = "Вывесці";
@@ -7691,7 +7691,7 @@
 "Monetization.Intro.Bot.Ads.Text" = "⟦name⟧ можа паказваць рэкламы ў вашым боце.";
 "Monetization.Intro.Bot.Title" = "Зарабляйце на сваім боце";
 "Monetization.Intro.Info.Text" = "Gram – гэта блакчэйн-платформа і крыптавалюта, якой ⟦name⟧ карыстаецца таму, што яна мае высокую хуткасць і нізкія камісіі за транзакцыі.";
-"Monetization.Intro.Info.Text_URL" = "⟦url⟧/blog/monetization-for-channels/be";
+"Monetization.Intro.Info.Text_URL" = "⟦site⟧/blog/monetization-for-channels/be";
 "Monetization.Intro.Info.Title" = "Што такое #Gram?";
 "Monetization.Intro.Split.Text" = "Вы атрымаеце 50% даходу ад рэкламы як Gram у якасці ўзнагароды.";
 "Monetization.Intro.Split.Title" = "Даходы дзелім надвае";
@@ -9267,7 +9267,7 @@
 "Passport.Identity.TypePassportUploadScan" = "Запампуйце ваш сканаваны пашпарт";
 "Passport.Identity.TypePersonalDetails" = "Персанальныя звесткі";
 "Passport.Identity.UploadOneOfScan" = "Запампуйце ваш сканаваны %@";
-"Passport.InfoFAQ_URL" = "⟦url⟧/faq#passport";
+"Passport.InfoFAQ_URL" = "⟦site⟧/faq#passport";
 "Passport.InfoLearnMore" = "Даведацца больш";
 "Passport.InfoText" = "З **⟦name⟧ Passport** вы можаце лёгка аўтарызоўвацца на сайтах і сэрвісах, якія патрабуюць праверкі асобы.\n\nВашы звесткі, персанальныя даныя і дакументы абаронены скразным шыфраваннем. Ніхто, уключаючы супрацоўнікаў ⟦name⟧, не можа атрымаць доступ да іх без вашага дазволу.";
 "Passport.InfoTitle" = "Што такое ⟦name⟧ Passport?";
@@ -9377,10 +9377,10 @@
 "PeerInfo.AllowedReactions.OptionSomeReactions" = "Вызначаныя рэакцыі";
 "PeerInfo.AllowedReactions.ReactionListHeader" = "ДАСТУПНЫЯ РЭАКЦЫІ";
 "PeerInfo.AllowedReactions.StarReactions" = "Уключыць платныя рэакцыі";
-"PeerInfo.AllowedReactions.StarReactionsFooter" = "Уключыце гэта, каб падпісчыкі маглі рэагаваць на паведамленні зоркамі ⟦name⟧, якія вы зможаце выводзіць як Gram. [Падрабязней >](⟦url⟧/tos/content-creator-rewards#2-3-subscriber-donations)";
+"PeerInfo.AllowedReactions.StarReactionsFooter" = "Уключыце гэта, каб падпісчыкі маглі рэагаваць на паведамленні зоркамі ⟦name⟧, якія вы зможаце выводзіць як Gram. [Падрабязней >](⟦site⟧/tos/content-creator-rewards#2-3-subscriber-donations)";
 "PeerInfo.AllowedReactions.Title" = "Рэакцыі";
-"PeerInfo.AppFooter" = "Запускаючы гэтую міні-праграму, вы згаджаецеся з [Умовамі выкарыстання міні-праграм]\n(⟦url⟧/privacy).";
-"PeerInfo.AppFooterAdmin" = "Публікуючы гэтую міні-праграму, вы згаджаецеся з [Умовамі абслугоўвання ⟦name⟧ для распрацоўшчыкаў]\n(⟦url⟧/privacy).";
+"PeerInfo.AppFooter" = "Запускаючы гэтую міні-праграму, вы згаджаецеся з [Умовамі выкарыстання міні-праграм]\n(⟦site⟧/privacy).";
+"PeerInfo.AppFooterAdmin" = "Публікуючы гэтую міні-праграму, вы згаджаецеся з [Умовамі абслугоўвання ⟦name⟧ для распрацоўшчыкаў]\n(⟦site⟧/privacy).";
 "PeerInfo.AutoDeleteDisable" = "Адключыць";
 "PeerInfo.AutoDeleteInfo" = "Новыя паведамленні, адпраўленыя ў гэты чат, аўтаматычна выдаляюцца праз пэўны перыяд часу.";
 "PeerInfo.AutoDeleteSettingOther" = "Іншы...";
@@ -10566,7 +10566,7 @@
 "Report.Title.Message" = "Скарга на паведамленне";
 "Report.Title.Story" = "Паскардзіцца на гісторыю";
 "Report.Title.User" = "Паскардзіцца на карыстальніка";
-"ReportAd.Help" = "Даведайцеся больш аб нашай [палітыцы аб рэкламе](⟦url⟧/guidelines).";
+"ReportAd.Help" = "Даведайцеся больш аб нашай [палітыцы аб рэкламе](⟦site:ads⟧/guidelines).";
 "ReportAd.Hidden" = "Вы больш не будзеце бачыць рэкламу ад ⟦name⟧.";
 "ReportAd.Reported" = "Мы разгледзім гэту рэкламу, каб пераканацца, што яна адпавядае нашай [Рэкламнай Палітыцы]().";
 "ReportAd.Title" = "Паскардзіцца";
@@ -10841,7 +10841,7 @@
 "SendStarReactions.ShowMyselfInTop" = "Паказваць мяне ў лідарах";
 "SendStarReactions.SliderTop" = "ЛІДАР";
 "SendStarReactions.SubtitleFrom" = "ад %@";
-"SendStarReactions.TermsOfServiceFooter" = "Адпраўляючы зоркі, вы згаджаецеся з [Умовамі абслугоўвання](⟦url⟧/tos/stars)";
+"SendStarReactions.TermsOfServiceFooter" = "Адпраўляючы зоркі, вы згаджаецеся з [Умовамі абслугоўвання](⟦site⟧/tos/stars)";
 "SendStarReactions.TextGeneric" = "Выберыце, колькі зорак вы жадаеце адправіць для **%@**, каб падтрымаць гэты допіс.";
 "SendStarReactions.TextSentStars#one" = "Вы падтрымалі гэты допіс **%d** зоркаю.";
 "SendStarReactions.TextSentStars#few" = "Вы падтрымалі гэты допіс **%d** зоркамі.";
@@ -10959,7 +10959,7 @@
 "Settings.FAQ" = "Частыя пытанні";
 "Settings.FAQ_Button" = "Да пытанняў";
 "Settings.FAQ_Intro" = "Звярніце ўвагу, што падтрымка ⟦name⟧ ажыццяўляецца добраахвотнікамі. Мы пастараемся адказаць як мага хутчэй, але гэта можа заняць нейкі час.\n\nПраглядзіце частыя пытанні: там ёсць адказы на большасць пытанняў і важныя парады па выпраўленні непаладак.";
-"Settings.FAQ_URL" = "⟦url⟧/faq#general";
+"Settings.FAQ_URL" = "⟦site⟧/faq#general";
 "Settings.FrequentlyAskedQuestions" = "Частыя пытанні";
 "Settings.KeepPassword" = "Так, безумоўна";
 "Settings.KeepPhoneNumber" = "Захаваць %@";
@@ -10999,7 +10999,7 @@
 "Settings.Privacy.ReadTimePremiumActive" = "Вы падпісаны на ⟦premium⟧";
 "Settings.Privacy.ReadTimePremiumActiveFooter" = "Так як вы падпісчык ⟦premium⟧, то вы бачыце час апошняй актыўнасці і прачытання тых карыстальнікаў, якія не хаваюць яго менавіта ад вас – нават калі хаваеце свае.";
 "Settings.Privacy.ReadTimePremiumFooter" = "Калі вы падпішацеся на ⟦premium⟧, то будзеце бачыць час апошняй актыўнасці і прачытання іншых карыстальнікаў, нават калі хаваеце ад іх свае (калі яны спецыяльна не абмежавалі гэта).";
-"Settings.PrivacyPolicy_URL" = "⟦url⟧/privacy";
+"Settings.PrivacyPolicy_URL" = "⟦site⟧/privacy";
 "Settings.PrivacySettings" = "Прыватнасць і бяспека";
 "Settings.Proxy" = "Проксі-сервер";
 "Settings.ProxyConnected" = "Злучана";
@@ -11038,7 +11038,7 @@
 "Settings.SuggestSetupPasswordText" = "Задаць пароль, які будзе запатрабаваны пры кожным уваходзе па нумары тэлефона.";
 "Settings.SuggestSetupPasswordTitle" = "Абараніце ваш уліковы запіс";
 "Settings.Support" = "Задаць пытанне";
-"Settings.Terms_URL" = "⟦url⟧/tos";
+"Settings.Terms_URL" = "⟦site⟧/tos";
 "Settings.Tips" = "Магчымасці ⟦name⟧";
 "Settings.TipsUsername" = "⟦username⟧Tips";
 "Settings.Title" = "Налады";
@@ -11348,10 +11348,10 @@
 "SocksProxySetup.Warning.Text" = "Гэта дзеянне адкрые ваш IP-адрас кіраўніку проксі-сервера.";
 "SocksProxySetup.Warning.Title" = "Папярэджанне";
 "SponsoredMessageInfo.Action" = "Даведацца больш";
-"SponsoredMessageInfo.ActionUrl" = "⟦url⟧";
-"SponsoredMessageInfo.Text" = "Гл. ⟦url⟧";
-"SponsoredMessageInfo.Url" = "⟦url⟧";
-"SponsoredMessageInfoScreen.MarkdownText" = "У адрозненне ад іншых праграм, ⟦name⟧ ніколі не выкарыстоўвае вашыя звесткі для мэтавай рэкламы. [Даведацца больш у нашай Палітыцы прыватнасці](⟦url⟧/privacy/be#5-6-5-6-adsutnasts-reklami-na-padstave-danih-perapsk)\n\nУ адрозненне ад іншых праграм, ⟦name⟧ не сочыць, ці націскалі вы на рэкламнае паведамленне, і не вывучае вас на аснове вашай дзейнасці. Мы таксама прадухіляем знешнія спасылкі ў рэкламных паведамленнях, каб гарантаваць, што староннія асобы не могуць шпіёніць за нашымі карыстальнікамі. Мы мяркуем, што кожны мае права на прыватнасць, і тэхналагічныя платформы павінны гэта паважаць.\n\n⟦name⟧ прапануе бясплатны і неабмежаваны сэрвіс для соцень мільёнаў карыстальнікаў, які ўключае значныя выдаткі на сервер і трафік. Каб заставацца незалежным і заставацца верным сваім каштоўнасцям, ⟦name⟧ распрацаваў платны інструмент для прасоўвання паведамленняў з улікам прыватнасці карыстальнікаў. Запрашаем адказных рэкламадаўцаў па спасылцы:\n[url]\nРэклама не павінна быць сінонімам непавагі да прыватнасці карыстальнікаў. Давайце зменім звыклыя правілы таго, як працуюць тэхнічныя кампаніі — разам.";
+"SponsoredMessageInfo.ActionUrl" = "⟦site⟧";
+"SponsoredMessageInfo.Text" = "Гл. ⟦site⟧";
+"SponsoredMessageInfo.Url" = "⟦site:promote⟧";
+"SponsoredMessageInfoScreen.MarkdownText" = "У адрозненне ад іншых праграм, ⟦name⟧ ніколі не выкарыстоўвае вашыя звесткі для мэтавай рэкламы. [Даведацца больш у нашай Палітыцы прыватнасці](⟦site⟧/privacy/be#5-6-5-6-adsutnasts-reklami-na-padstave-danih-perapsk)\n\nУ адрозненне ад іншых праграм, ⟦name⟧ не сочыць, ці націскалі вы на рэкламнае паведамленне, і не вывучае вас на аснове вашай дзейнасці. Мы таксама прадухіляем знешнія спасылкі ў рэкламных паведамленнях, каб гарантаваць, што староннія асобы не могуць шпіёніць за нашымі карыстальнікамі. Мы мяркуем, што кожны мае права на прыватнасць, і тэхналагічныя платформы павінны гэта паважаць.\n\n⟦name⟧ прапануе бясплатны і неабмежаваны сэрвіс для соцень мільёнаў карыстальнікаў, які ўключае значныя выдаткі на сервер і трафік. Каб заставацца незалежным і заставацца верным сваім каштоўнасцям, ⟦name⟧ распрацаваў платны інструмент для прасоўвання паведамленняў з улікам прыватнасці карыстальнікаў. Запрашаем адказных рэкламадаўцаў па спасылцы:\n[url]\nРэклама не павінна быць сінонімам непавагі да прыватнасці карыстальнікаў. Давайце зменім звыклыя правілы таго, як працуюць тэхнічныя кампаніі — разам.";
 "SponsoredMessageInfoScreen.Text" = "У адрозненне ад іншых праграм, ⟦name⟧ ніколі не выкарыстоўвае вашы асабістыя даныя для мэтавай рэкламы. Рэкламныя паведамленні ў ⟦name⟧ грунтуюцца выключна на тэме публічных каналаў, на якіх яны паказваюцца. Гэта азначае, што даныя карыстальнікаў не збіраюцца і не аналізуюцца для паказу рэкламы, і кожны карыстальнік, які праглядае канал у ⟦name⟧, бачыць аднолькавыя рэкламныя паведамленні.\n\nУ адрозненне ад іншых праграм, ⟦name⟧ не сочыць, ці націскалі вы на рэкламнае паведамленне, і не вывучае вас на аснове вашай дзейнасці. Мы таксама прадухіляем знешнія спасылкі ў рэкламных паведамленнях, каб гарантаваць, што староннія асобы не могуць шпіёніць за нашымі карыстальнікамі. Мы мяркуем, што кожны мае права на прыватнасць, і тэхналагічныя платформы павінны гэта паважаць.\n\n⟦name⟧ прапануе бясплатны і неабмежаваны сэрвіс для соцень мільёнаў карыстальнікаў, які ўключае значныя выдаткі на сервер і трафік. Каб заставацца незалежным і заставацца верным сваім каштоўнасцям, ⟦name⟧ распрацаваў платны інструмент для прасоўвання паведамленняў з улікам прыватнасці карыстальнікаў. Мы вітаем адказных рэкламадаўцаў па спасылцы:\n[URL]\nРэкламныя паведамленні пакуль знаходзяцца ў тэставым рэжыме. Пасля таго, як яны будуць цалкам запушчаны і дазволяць ⟦name⟧ пакрыць свае асноўныя выдаткі, мы пачнём дзяліцца даходам ад рэкламы з уладальнікамі публічных каналаў, у якіх паказваюцца рэкламныя паведамленні.\n\nРэклама ў інтэрнэце больш не павінна быць сінонімам злоўжывання прыватнасцю карыстальнікаў. Давайце разам вызначым, як павінна працаваць тэхналагічная кампанія.";
 "SponsoredMessageInfoScreen.Title" = "Што значыць «паведамленні ад спонсара»?";
 "SponsoredMessageMenu.Hide" = "Схаваць";
@@ -11369,7 +11369,7 @@
 "Stars.BotRevenue.Withdraw.Balance" = "Даступны баланс";
 "Stars.BotRevenue.Withdraw.BuyAds" = "Набыць рэкламу";
 "Stars.BotRevenue.Withdraw.Info" = "Вы можаце вывесці зоркі праз Fragment ці\nвыкарыстаць іх на рэкламу свайго бота. Нельга\nвыводзіць менш за 1000 зорак. [Падрабязней >]()";
-"Stars.BotRevenue.Withdraw.Info_URL" = "⟦url⟧/tos/bot-developers#6-2-2-tpa-balance";
+"Stars.BotRevenue.Withdraw.Info_URL" = "⟦site⟧/tos/bot-developers#6-2-2-tpa-balance";
 "Stars.BotRevenue.Withdraw.Withdraw" = "Вывесці праз Fragment";
 "Stars.BotRevenue.Withdraw.WithdrawShort" = "Вывесці";
 "Stars.Gift.Received.Text" = "Выкарыстоўвайце зоркі на атрыманне доступу да змесціва і службаў ⟦name⟧ [Глядзець прыклады >]()";
@@ -11469,7 +11469,7 @@
 "Stars.Intro.Withdraw" = "Вывесці";
 "Stars.Intro.YourBalance" = "ваш баланс";
 "Stars.PaidContent.AmountInfo" = "Для прагляду гэтага медыя, карыстальнікам трэба будзе перавесці вашаму каналу гэту колькасць зорак.\n[Падрабязней аб зорках >]()";
-"Stars.PaidContent.AmountInfo_URL" = "⟦url⟧/tos/stars";
+"Stars.PaidContent.AmountInfo_URL" = "⟦site⟧/tos/stars";
 "Stars.PaidContent.AmountPlaceholder" = "Зорак за доступ";
 "Stars.PaidContent.AmountTitle" = "УВЯДЗІЦЕ КОШТ ДОСТУПУ";
 "Stars.PaidContent.Create" = "Зрабіць гэтае медыя платным";
@@ -11502,7 +11502,7 @@
 "Stars.Purchase.StarsReactionsNeededInfo" = "Купіце зоркі, каб адпраўляць платныя рэакцыі ў **%@** і іншых каналах.";
 "Stars.Purchase.SubscriptionInfo" = "Купіце зоркі, каб падпісацца на **%@**.";
 "Stars.Purchase.SubscriptionRenewInfo" = "Купіце **зоркі**, каб прадоўжыць сваю падпіску на **%@**.";
-"Stars.Purchase.Terms_URL" = "⟦url⟧/tos/stars";
+"Stars.Purchase.Terms_URL" = "⟦site⟧/tos/stars";
 "Stars.Purchase.TransferStarGiftInfo" = "Купіце зоркі, каб\u00a0перадаць правы ўладальніка ваш унікальны калекцыйны падарунак.";
 "Stars.Purchase.UpgradeStarGiftInfo" = "Купіце зоркі, каб палепшыць свой падарунак да ўнікальнага калекцыйнага.";
 "Stars.SellGift.AmountInfo" = "Вы атрымаеце **%@**.";
@@ -11534,7 +11534,7 @@
 "Stars.SendStars.SendStars" = "Пацвердзіць і адправіць";
 "Stars.SendStars.Title" = "Адправіць зоркі";
 "Stars.Subscription.Terms" = "Падпісваючыся, вы згаджаецеся з [Умовамі абслугоўвання]().";
-"Stars.Subscription.Terms_URL" = "⟦url⟧/tos/stars";
+"Stars.Subscription.Terms_URL" = "⟦site⟧/tos/stars";
 "Stars.Ton.Description" = "Выкарыстоўвайце Gram, каб купляць падарункі і прапаноўваць допісы для каналаў.";
 "Stars.Ton.Title" = "Баланс Gram";
 "Stars.Transaction.AppleTopUp.Subtitle" = "App Store";
@@ -11650,7 +11650,7 @@
 "Stars.Transaction.TelegramPremium#many" = "Premium на %@ месяцаў";
 "Stars.Transaction.TelegramPremium#other" = "Premium на %@ месяца";
 "Stars.Transaction.Terms" = "Азнаёмцеся з [Умовамі выкарыстання]() для зорак.";
-"Stars.Transaction.Terms_URL" = "⟦url⟧/tos/stars";
+"Stars.Transaction.Terms_URL" = "⟦site⟧/tos/stars";
 "Stars.Transaction.To" = "Каму";
 "Stars.Transaction.Unsupported.Title" = "Не падтрымліваецца";
 "Stars.Transaction.Via" = "Праз";
@@ -11691,7 +11691,7 @@
 "Stars.Transfer.SubscribeInfo" = "Хочаце падпісацца на **%1$@** за **%2$@** штомесяц?";
 "Stars.Transfer.SubscribePerMonth" = "/ месяц";
 "Stars.Transfer.Terms" = "Купляя, вы згаджаецеся з [Умовамі абслугоўвання]().";
-"Stars.Transfer.Terms_URL" = "⟦url⟧/tos/stars";
+"Stars.Transfer.Terms_URL" = "⟦site⟧/tos/stars";
 "Stars.Transfer.Title" = "Пацвердзіце пакупку";
 "Stars.Transfer.Unavailable" = "На жаль, пакупка зорак недаступна ў вашай краіне.";
 "Stars.Transfer.UnlockBotInfo" = "Хочаце атрымаць доступ да %1$@ ад **%2$@** за **%3$@**?";
@@ -12816,7 +12816,7 @@
 "Ton.ProceedsOverview" = "АГЛЯД ДАХОДАЎ";
 "Ton.WithdrawViaFragment" = "Вывесці праз Fragment";
 "Ton.WithdrawViaFragment.Info" = "Выводзьце вашы Gram праз Fragment. [Падрабязней >]()";
-"Ton.WithdrawViaFragment.Info_URL" = "⟦url⟧/tos/bot-developers#6-2-2-tpa-balance";
+"Ton.WithdrawViaFragment.Info_URL" = "⟦site⟧/tos/bot-developers#6-2-2-tpa-balance";
 "TopApps.Info.Done" = "Зразумела";
 "TopApps.Info.Text" = "Гэты каталог ранжыруе міні-праграмы на аснове іх штодзённага даходу, які вымяраецца ў зорках. Каб быць у спісе, распрацоўшчыкі павінны задаць свае асноўныя міні-праграмы ў [@botfather]() (як апісана [тут](https://core.telegram.org/bots/webapps#launching-the-main-mini-app)), мець больш за **1000** карыстальнікаў і зарабляць больш за **1000** зорак штодзень, зыходзячы з сярэдняга штотыднёвага значэння.";
 "TopApps.Info.Title" = "ТОП міні-праграм";
@@ -13780,7 +13780,7 @@
 "WebApp.DisclaimerContinue" = "Працягнуць";
 "WebApp.DisclaimerText" = "Вы збіраецеся адкрыць міні-праграму, якую стварыла незалежная група распрацоўшчыкаў, не звязаная з ⟦name⟧. Вы павінны згадзіцца з Умовамі выкарыстання міні-праграм, каб працягнуць.";
 "WebApp.DisclaimerTitle" = "Умовы выкарыстання";
-"WebApp.Disclaimer_URL" = "⟦url⟧/tos/mini-apps";
+"WebApp.Disclaimer_URL" = "⟦site⟧/tos/mini-apps";
 "WebApp.Download.Cancel" = "Скасаваць";
 "WebApp.Download.Document" = "Спампаваць дакумент";
 "WebApp.Download.Download" = "Спампаваць";
@@ -13810,7 +13810,7 @@
 "WebApp.LaunchMoreInfo" = "Больш пра гэтага бота";
 "WebApp.LaunchOpenApp" = "Запусціць";
 "WebApp.LaunchTermsConfirmation" = "Запускаючы гэтую міні-праграму, вы згаджаецеся з [Умовамі выкарыстання міні-праграм]().";
-"WebApp.LaunchTermsConfirmation_URL" = "⟦url⟧/tos/mini-apps";
+"WebApp.LaunchTermsConfirmation_URL" = "⟦site⟧/tos/mini-apps";
 "WebApp.LocationPermission.Allow" = "Дазволіць";
 "WebApp.LocationPermission.Decline" = "Адхіліць";
 "WebApp.LocationPermission.Succeed" = "**%@** мае доступ да вашага месцазнаходжання";
@@ -13832,7 +13832,7 @@
 "WebApp.OpenWebViewAlertText" = "**%@** прапануе далей працаваць у сваёй вэб-праграме.\n\nЁн зможа атрымаць доступ да вашага **IP-адраса** і асноўных звестак аб прыладзе.";
 "WebApp.OpenWebViewAlertTitle" = "Запусціць праграму";
 "WebApp.PrivacyPolicy" = "Палітыка прыватнасці";
-"WebApp.PrivacyPolicy_URL" = "⟦url⟧/privacy-tpa";
+"WebApp.PrivacyPolicy_URL" = "⟦site⟧/privacy-tpa";
 "WebApp.ReloadPage" = "Перазагрузіць старонку";
 "WebApp.RemoveAllConfirmationText" = "Гэта дзеянне выдаліць скароты **%@** з усіх меню.";
 "WebApp.RemoveBot" = "Выдаліць з меню";
@@ -13854,7 +13854,7 @@
 "WebApp.ShortcutsAdded" = "Скарот **%@** дададзены ў меню далучэнняў.";
 "WebApp.ShortcutsSettingsAdded" = "Скароты **%@** дададзены ў меню далучэнняў і ў бакавое меню.";
 "WebApp.TermsOfUse" = "Умовы выкарыстання ";
-"WebApp.TermsOfUse_URL" = "⟦url⟧/tos/mini-apps";
+"WebApp.TermsOfUse_URL" = "⟦site⟧/tos/mini-apps";
 "WebBrowser.AddBookmark" = "Дадаць закладку";
 "WebBrowser.AddressBar.Bookmarks" = "ЗАКЛАДКІ";
 "WebBrowser.AddressBar.RecentlyVisited" = "НЯДАЎНА НАВЕДАНЫЯ";

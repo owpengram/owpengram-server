@@ -1578,7 +1578,7 @@
 "GiftPeerUpgradeTransferableDescription" = "{user} сможет отправить подарок любому пользователю ⟦name⟧.";
 "GiftPeerUpgradeUniqueDescription" = "Подарку {user} будут присвоены уникальный номер, модель, фон и узор.";
 "GiftPremiumDescription" = "Подарите {user} доступ к эксклюзивным функциям ⟦name⟧. {link}";
-"GiftPremiumDescriptionLink" = "⟦url⟧/faq_premium";
+"GiftPremiumDescriptionLink" = "⟦site⟧/faq_premium";
 "GiftPremiumDescriptionLinkCaption" = "Подробнее о Premium >";
 "GiftPremiumDescriptionYourBalance" = "У Вас **{stars}**. {link}";
 "GiftPremiumHeader" = "Подарить Premium";
@@ -2513,7 +2513,7 @@
 "ProfileBirthdayValueAge#few" = "{date} ({age} года)";
 "ProfileBirthdayValueAge#many" = "{date} ({age} лет)";
 "ProfileBirthdayValueAge#other" = "{date} ({age} года)";
-"ProfileBotOpenAppInfoLink" = "⟦url⟧/tos/mini-apps/ru";
+"ProfileBotOpenAppInfoLink" = "⟦site⟧/tos/mini-apps/ru";
 "ProfileCopyPhone" = "Копировать телефон";
 "ProfileItemSubscribers" = "Подписчики";
 "ProfileJoinChannel" = "Присоединиться";
@@ -2882,7 +2882,7 @@
 "SpeakingWithVolume" = "{volume}% говорит";
 "SponsoredMessageAd" = "Реклама";
 "SponsoredMessageAdWhatIsThis" = "что это?";
-"SponsoredMessageAlertLearnMoreUrl" = "⟦url⟧";
+"SponsoredMessageAlertLearnMoreUrl" = "⟦site:ads⟧";
 "SponsoredMessageInfo" = "Как работают рекламные сообщения?";
 "SponsoredMessageInfoDescription1" = "В отличие от других приложений, ⟦name⟧ не использует Ваши личные данные для таргетирования рекламы. Рекламные сообщения в ⟦name⟧ зависят исключительно от тематики публичных каналов, в которых они отображаются. Это означает, что личные данные пользователей не собираются и не анализируются для отображения рекламы, и все пользователи, просматривающие тот или иной канал в ⟦name⟧, видят одинаковые рекламные сообщения.";
 "SponsoredMessageInfoDescription2" = "В отличие от других приложений, ⟦name⟧ не отслеживает, перешли ли Вы по рекламному сообщению, и не создаёт на Вас «досье» на основе Вашей активности. Мы также предупреждаем перед открытием внешних ссылок в рекламных сообщениях, чтобы третьи стороны не могли шпионить за нашими пользователями. Мы считаем, что каждый имеет право на неприкосновенность частной жизни и технологические платформы должны это уважать.";
@@ -2925,7 +2925,7 @@
 "StarsNeededTextSendPaidMessages" = "Купите **звёзды**, чтобы отправлять сообщения.";
 "StarsPay" = "Подтвердить и заплатить {amount}";
 "StarsPerMonth" = "{amount} ⭐️ в месяц";
-"StarsReactionLink" = "⟦url⟧/tos/stars";
+"StarsReactionLink" = "⟦site⟧/tos/stars";
 "StarsReactionLinkText" = "условия";
 "StarsReactionTerms" = "Отправляя звёзды, Вы принимаете {link} их покупки и использования";
 "StarsSubscribeBotButtonMonth" = "Подписаться за {amount} в месяц";
@@ -2934,14 +2934,14 @@
 "StarsSubscribeBotText#many" = "Оформить подписку «**{name}**» в **{bot}** за **{amount}** звёзд в месяц?";
 "StarsSubscribeBotText#other" = "Оформить подписку «**{name}**» в **{bot}** за **{amount}** звезды в месяц?";
 "StarsSubscribeInfo" = "Оформляя подписку, Вы принимаете {link} ⟦name⟧.";
-"StarsSubscribeInfoLink" = "⟦url⟧/tos/stars";
+"StarsSubscribeInfoLink" = "⟦site⟧/tos/stars";
 "StarsSubscribeInfoLinkText" = "условия";
 "StarsSubscribeText#one" = "Подписаться на **{chat}** за **{amount} звезду** в месяц?";
 "StarsSubscribeText#few" = "Подписаться на **{chat}** за **{amount} звезды** в месяц?";
 "StarsSubscribeText#many" = "Подписаться на **{chat}** за **{amount} звёзд** в месяц?";
 "StarsSubscribeText#other" = "Подписаться на **{chat}** за **{amount} звезды** в месяц?";
 "StarsTransactionTOS" = "Применяются {link} покупки и использования звёзд.";
-"StarsTransactionTOSLink" = "⟦url⟧/tos/stars/ru";
+"StarsTransactionTOSLink" = "⟦site⟧/tos/stars/ru";
 "StarsTransactionTOSLinkText" = "условия";
 "StarsTransactionsAll" = "Все операции";
 "StarsTransactionsIncoming" = "Зачисления";

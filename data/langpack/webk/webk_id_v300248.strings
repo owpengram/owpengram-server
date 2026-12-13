@@ -450,7 +450,7 @@
 "Chat.Menu.SelectMessages" = "Pilih Pesan";
 "Chat.Message.Ad.ReadMore" = "Selengkapnya";
 "Chat.Message.Ad.Text" = "Tidak seperti aplikasi lain, ⟦name⟧ tidak pernah menggunakan data pribadi Anda untuk menargetkan iklan. Pesan bersponsor di ⟦name⟧ hanya didasarkan pada topik channel publik tempat pesan tersebut ditampilkan. Ini berarti tidak ada data pengguna yang dikumpulkan atau dianalisis untuk menampilkan iklan, dan setiap pengguna yang melihat channel di ⟦name⟧ melihat pesan sponsor yang sama.\n\nTidak seperti aplikasi lain, ⟦name⟧ tidak melacak apakah Anda mengetuk pesan sponsor dan tidak membuat profil Anda berdasarkan aktivitas Anda. Kami juga mencegah tautan eksternal dalam pesan sponsor untuk memastikan bahwa pihak ketiga tidak dapat memata-matai pengguna kami. Kami percaya bahwa setiap orang memiliki hak atas privasi, dan platform teknologi harus menghormati itu.\n\n⟦name⟧ menawarkan layanan gratis dan tidak terbatas kepada ratusan juta pengguna, yang melibatkan biaya server dan lalu lintas yang signifikan. Agar tetap mandiri dan tetap setia pada nilai-nilainya, ⟦name⟧ mengembangkan alat berbayar untuk mempromosikan pesan dengan mempertimbangkan privasi pengguna. Kami menyambut pengiklan yang bertanggung jawab di:\n\n%@\n\nPesan Bersponsor saat ini dalam mode uji. Setelah pesan bersponsor sepenuhnya diluncurkan dan memungkinkan ⟦name⟧ untuk menutupi biaya dasar, kami akan mulai berbagi pendapatan iklan dengan pemilik channel publik tempat pesan sponsor ditampilkan.\n\nIklan online seharusnya tidak lagi identik dengan penyalahgunaan privasi pengguna. Mari kita definisikan kembali cara perusahaan teknologi harus beroperasi – bersama-sama.";
-"Chat.Message.Sponsored.Link" = "⟦url⟧";
+"Chat.Message.Sponsored.Link" = "⟦site:ads⟧";
 "Chat.Message.Sponsored.What" = "Apa itu pesan bersponsor?";
 "Chat.Message.ViewBot" = "LIHAT BOT";
 "Chat.Message.ViewChannel" = "LIHAT CHANNEL";
@@ -1546,7 +1546,7 @@
 "Report2CommentOptional" = "Tambah Komentar (Opsional)";
 "Report2Send" = "Kirim Laporan";
 "ReportAd" = "Laporkan Iklan";
-"ReportAdLearnMore" = "Pelajari lebih lanjut mengenai [Kebijakan dan Pedoman Iklan](⟦url⟧/guidelines) kami.";
+"ReportAdLearnMore" = "Pelajari lebih lanjut mengenai [Kebijakan dan Pedoman Iklan](⟦site:ads⟧/guidelines) kami.";
 "ReportBug" = "Laporkan Bug";
 "ReportChat" = "Laporkan";
 "ReportChatChild" = "Kekerasan Anak";
@@ -2014,7 +2014,7 @@
 "VoipUserCameraIsOff" = "Kamera %s tidak aktif";
 "VoipUserMicrophoneIsOff" = "Mikrofon %s  tidak aktif";
 "WebApp.Disclaimer.Check" = "Saya menyetujui **[Ketentuan Penggunaan]()**";
-"WebAppDisclaimerUrl" = "⟦url⟧/tos/mini-apps";
+"WebAppDisclaimerUrl" = "⟦site⟧/tos/mini-apps";
 "WebSessionsTitle" = "Masuk Dengan ⟦name⟧";
 "Weeks#other" = "%1$d minggu";
 "WhoCanAddMe" = "Siapa dapat tambahkan saya?";

@@ -134,7 +134,7 @@
 "AffiliateProgram.JoinSubtitleMonths_any" = "**{bot}** va împărți **{commission}** din venitul provenit de la fiecare utilizator pe care i-l recomanzi pentru **%d de luni**.";
 "AffiliateProgram.JoinSubtitleYears_1" = "**{bot}** va împărți **{commission}** din venitul provenit de la fiecare utilizator pe care i-l recomanzi pentru **1 an**.";
 "AffiliateProgram.JoinSubtitleYears_any" = "**{bot}** va împărți **{commission}** din venitul provenit de la fiecare utilizator pe care i-l recomanzi pentru **%d ani**.";
-"AffiliateProgram.JoinTerms" = "Alăturându-te acestui program, ești de acord cu [termenii și condițiile](⟦url⟧/tos/affiliate-program) Programelor de afiliere.";
+"AffiliateProgram.JoinTerms" = "Alăturându-te acestui program, ești de acord cu [termenii și condițiile](⟦site⟧/tos/affiliate-program) Programelor de afiliere.";
 "AffiliateProgram.JoinTitle" = "Program afiliere";
 "AffiliateProgram.LinkSubtitle" = "Partajează acest link cu utilizatorii tăi pentru a câștiga un comision de **%1$d** din cheltuielile lor în **%2$@** pentru **%3$@** după ce aceștia îți urmează linkul.";
 "AffiliateProgram.LinkSubtitleLifetime" = "Partajează acest link cu utilizatorii tăi pentru a câștiga un comision de **{commission}** din cheltuielile lor în **{bot}** **pentru totdeauna** după ce aceștia îți urmează linkul.";
@@ -204,7 +204,7 @@
 "AffiliateSetup.StartTitle" = "Începe program afiliere";
 "AffiliateSetup.SuggestedSectionEmpty" = "Niciun program disponibil încă.\nTe rugăm verifică pagina mai târziu.";
 "AffiliateSetup.SuggestedSectionTitle" = "PROGRAME";
-"AffiliateSetup.TermsFooter" = "Creând un program de afiliere, ești de acord cu [termenii și condițiile](⟦url⟧/terms) Programelor de afiliere.";
+"AffiliateSetup.TermsFooter" = "Creând un program de afiliere, ești de acord cu [termenii și condițiile](⟦site⟧/terms) Programelor de afiliere.";
 "AffiliateSetup.TextJoin" = "Câștigă un comision de fiecare dată când un utilizator care a accesat o mini app pentru prima dată prin linkul tău de recomandare cheltuie **Stele** în aceasta.";
 "AffiliateSetup.TextNew" = "Recompensează-i pe cei care ajută la creșterea bazei tale de utilizatori.";
 "AffiliateSetup.TitleJoin" = "Programe afiliere";
@@ -500,8 +500,8 @@
 "Bot.TransferOwner.Error.Title" = "Control de securitate";
 "Bot.TransferOwnership.Password.Desc" = "Te rugăm introdu-ți parola verificării în 2-Pași pentru a finaliza această acțiune.";
 "Bot.TransferOwnership.Password.Title" = "Verificare în doi pași";
-"BotInfo.LaunchInfo" = "Publicând această mini app, ești de accord cu [Termenii de Utilizare ⟦name⟧ pentru Dezvoltatori](⟦url⟧/tos/bot-developers).";
-"BotInfo.LaunchInfo.PrivacyUrl" = "⟦url⟧/privacy-tpa";
+"BotInfo.LaunchInfo" = "Publicând această mini app, ești de accord cu [Termenii de Utilizare ⟦name⟧ pentru Dezvoltatori](⟦site⟧/tos/bot-developers).";
+"BotInfo.LaunchInfo.PrivacyUrl" = "⟦site⟧/privacy-tpa";
 "BotInfo.LaunchInfo.User" = "Lansând această mini app, ești de accord cu [Termenii de utilizare pentru Mini Apps](%@).";
 "BotInfo.OpenApp" = "Deschide aplicația";
 "BotUsername.Activate.Info" = "Vrei să afișezi acest link la robot?";
@@ -683,7 +683,7 @@
 "Business.ScheduleStart" = "Programează deschidere";
 "Business.SelectPeers.Limit" = "Limită atinsă";
 "Business.SwitchAd" = "Nu ascunde reclamele";
-"Business.SwitchAd.Info" = "As a Premium subscriber, you don't see any ads on ⟦name⟧, but you can turn them on, for example, to view your own ads that you launched on the [⟦name⟧ Ad Platform >](⟦url⟧)";
+"Business.SwitchAd.Info" = "As a Premium subscriber, you don't see any ads on ⟦name⟧, but you can turn them on, for example, to view your own ads that you launched on the [⟦name⟧ Ad Platform >](⟦site:ads⟧)";
 "Business.SwitchAd.Title" = "RECLAME ÎN CANALE";
 "Business.Updated" = "Businessul tău ⟦name⟧ a fost actualizat";
 "CHAT_MESSAGE_INVOICE" = "%1$@ a trimis o factură de %3$@ în grupul %2$@";
@@ -1323,7 +1323,7 @@
 "ChannelReactions.EnableReactions" = "Activează reacții";
 "ChannelReactions.EnableReactions.Info" = "Poți adăuga emoji din orice pachet de emoji ca reacții.";
 "ChannelReactions.EnableStars" = "Activează reacțiile plătite";
-"ChannelReactions.EnableStars.Info" = "Pornește pentru a permite abonaților tăi să reacționeze la postări cu Stele ⟦name⟧, pe care le vei putea retrage ca Gram. [Mai Multe >](⟦url⟧/tos/content-creator-rewards#2-3-subscriber-donations)";
+"ChannelReactions.EnableStars.Info" = "Pornește pentru a permite abonaților tăi să reacționeze la postări cu Stele ⟦name⟧, pe care le vei putea retrage ca Gram. [Mai Multe >](⟦site⟧/tos/content-creator-rewards#2-3-subscriber-donations)";
 "ChannelReactions.LevelRequired" = "Nivelul %d Necesar";
 "ChannelReactions.MaxCount.Info" = "Limitează numărul de reacții diferite care pot fi adăugate la o postare, incluzându-le pe cele deja publicate.";
 "ChannelReactions.MaxCount.Title" = "MAXIM REACȚII PER POSTARE";
@@ -1852,7 +1852,7 @@
 "Chat.ManageMessages.What_countable" = "%d";
 "Chat.Message.Ad.ReadMore" = "Mai multe";
 "Chat.Message.Ad.Text" = "Spre deosebire de alte aplicații, ⟦name⟧ nu folosește niciodată datele tale private pentru reclame personalizate. Mesajele sponsorizate pe ⟦name⟧ sunt bazate doar pe subiectele canalelor în care ele sunt afișate. Asta înseamnă că niciun fel de date ale utilizatorilor nu sunt extrase sau analizate pentru a afișa reclame, și toți utilizatorii care vizionează un canal pe ⟦name⟧ văd exact aceleași mesaje sponsorizate.\n\nSpre deosebire de alte aplicații, ⟦name⟧ nu urmărește dacă ai atins un mesaj sponsorizat și nu te profilează bazat pe activitatea ta. Prevenim de asemenea linkurile externe în mesajele sponsorizate pentru a ne asigura că terțe părți nu pot spiona utilizatorii noștri. Credem că toată lumea are dreptul la intimitate, și platformele tehnologice ar trebui să respecte asta.\n\n⟦name⟧ oferă un serviciu gratuit și nelimitat pentru sute de milioane de utilizatori, fapt care implică costuri semnificative pentru servere și trafic. Pentru a rămâne independent și fidel valorilor sale, ⟦name⟧ a dezvoltat o unealtă cu plată pentru a promova mesaje, având intimitatea utilizatorilor în minte. Așteptăm agenții publicitari responsabili pe:\n\n%@\n\nMesajele Sponsorizate sunt momentan în modul de testare. După ce vor fi lansate în totalitate și vor permite ⟦name⟧ să-și acopere costurile de bază, vom începe să împărțim veniturile din reclame cu proprietarii canalelor publice în care mesajele sponsorizate sunt afișate.\n\nReclamele online nu ar trebui să mai fie sinonime cu abuzul intimității utilizatorului. Permite-ne să redefinim cum o companie de tehnologie ar trebui să opereze – împreună.";
-"Chat.Message.Ad.Url" = "⟦url⟧";
+"Chat.Message.Ad.Url" = "⟦site:ads⟧";
 "Chat.Message.Context.Quote" = "Citează";
 "Chat.Message.Context.Quote.LimitExceed" = "Prea lung.";
 "Chat.Message.DeleteForAll" = "Șterge pentru toți";
@@ -1901,7 +1901,7 @@
 "Chat.Message.Socks5.Config" = "Configurație SOCKS5";
 "Chat.Message.Sponsored" = "reclamă";
 "Chat.Message.Sponsored.Advertiser" = "Info agent publicitar";
-"Chat.Message.Sponsored.Link" = "⟦url⟧";
+"Chat.Message.Sponsored.Link" = "⟦site:ads⟧";
 "Chat.Message.Sponsored.What" = "Ce sunt mesajele sponsorizate?";
 "Chat.Message.Suggest.Markup.Approve" = "Aprobă";
 "Chat.Message.Suggest.Markup.Decline" = "Respinge";
@@ -1915,7 +1915,7 @@
 "Chat.Message.Todo.Total" = "%1$@ din %2$@ completate";
 "Chat.Message.UnsendMessages" = "Retrage mesajele mele";
 "Chat.Message.UnsendMessages_countable" = "%d";
-"Chat.Message.Unsupported" = "Acest mesaj nu este suportat de versiunea ta de ⟦name⟧. Actualizează la ultima versiune din AppStore sau instalează-o de pe ⟦url⟧";
+"Chat.Message.Unsupported" = "Acest mesaj nu este suportat de versiunea ta de ⟦name⟧. Actualizează la ultima versiune din AppStore sau instalează-o de pe ⟦site:macos⟧";
 "Chat.Message.UnsupportedNew" = "Acest mesaj nu este suportat de versiunea ta de ⟦name⟧. Fă o actualizare la ultima versiune.";
 "Chat.Message.Via" = "via";
 "Chat.Message.ViewBot" = "VEZI ROBOTUL";
@@ -2665,8 +2665,8 @@
 "ChatList.FolderUpdates.Title#few" = "%d conversații noi disponibile";
 "ChatList.FolderUpdates.Title#other" = "%d de conversații noi disponibile";
 "ChatList.FolderUpdates.Title_countable" = "%d";
-"ChatList.FreezeAccount" = "Contul tău a fost înghețat din cauza unei încălcări grave a [Termenilor și Condițiilor](⟦url⟧/tos) ⟦name⟧. Contul tău se află în modul doar citire acum (începând cu %1$@). Poți depune o contestație la [@SpamBot](%2$@) dacă consideri că aceasta a fost o greșeală. Dacă nu ne contactezi până pe %3$@, contul tău va și dezactivat complet și închis.";
-"ChatList.FreezeAccount.Alert" = "Contul tău a fost înghețat din cauza unei încălcări grave a [Termenilor și Condițiilor](⟦url⟧/tos) ⟦name⟧. Contul tău se află în modul doar citire acum (începând cu %1$@). Poți depune o contestație la [@SpamBot](%2$@) dacă consideri că aceasta a fost o greșeală. Dacă nu ne contactezi până pe %3$@, contul tău va și dezactivat complet și închis.";
+"ChatList.FreezeAccount" = "Contul tău a fost înghețat din cauza unei încălcări grave a [Termenilor și Condițiilor](⟦site⟧/tos) ⟦name⟧. Contul tău se află în modul doar citire acum (începând cu %1$@). Poți depune o contestație la [@SpamBot](%2$@) dacă consideri că aceasta a fost o greșeală. Dacă nu ne contactezi până pe %3$@, contul tău va și dezactivat complet și închis.";
+"ChatList.FreezeAccount.Alert" = "Contul tău a fost înghețat din cauza unei încălcări grave a [Termenilor și Condițiilor](⟦site⟧/tos) ⟦name⟧. Contul tău se află în modul doar citire acum (începând cu %1$@). Poți depune o contestație la [@SpamBot](%2$@) dacă consideri că aceasta a fost o greșeală. Dacă nu ne contactezi până pe %3$@, contul tău va și dezactivat complet și închis.";
 "ChatList.FreezeAccount.Alert.Appeal" = "Contestație";
 "ChatList.FreezeAccount.Alert.Title" = "Contul tău a fost înghețat";
 "ChatList.FreezeAccount.Title" = "Contul tău a fost înghețat";
@@ -2798,7 +2798,7 @@
 "ChatMessage.Sponsored.About" = "Despre această reclamă";
 "ChatMessage.Sponsored.Report" = "Raportează reclama";
 "ChatMessage.Sponsored.Report.Aready" = "Această reclamă e deja raportată";
-"ChatMessage.Sponsored.Report.LearnMore" = "Mai multe despre [Politicile și ghidurile reclamelor ⟦name⟧](⟦url⟧/guidelines).";
+"ChatMessage.Sponsored.Report.LearnMore" = "Mai multe despre [Politicile și ghidurile reclamelor ⟦name⟧](⟦site:ads⟧/guidelines).";
 "ChatMessage.Sponsored.Report.OptionTitle" = "CE E ÎN NEREGULĂ CU ACEASTĂ RECLAMĂ?";
 "ChatMessage.Sponsored.Report.Success" = "Moderatorii ⟦name⟧ vor analiza raportul tău. Mulțumim.";
 "ChatMessage.Sponsored.Title" = "Reclamă";
@@ -3815,7 +3815,7 @@
 "ForwardModalAction.description#few" = "Selectează un utilizator sau conversație pentru redirecționare mesaje de la %@";
 "ForwardModalAction.description#other" = "Selectează un utilizator sau conversație pentru redirecționare mesaje de la %@";
 "ForwardModalAction.description_countable" = "%d %@";
-"Fragment.AdsInfo.Block.Text" = "Oricine poate crea o reclamă pentru a fi afișată în acest canal – cu bugete minime. Verifică Platforma ⟦name⟧ Ad pentru detalii. [Mai Multe >](⟦url⟧)";
+"Fragment.AdsInfo.Block.Text" = "Oricine poate crea o reclamă pentru a fi afișată în acest canal – cu bugete minime. Verifică Platforma ⟦name⟧ Ad pentru detalii. [Mai Multe >](⟦site:ads⟧)";
 "Fragment.AdsInfo.Block.Title" = "Pot lansa o reclamă?";
 "Fragment.AdsInfo.OK" = "Am înțeles";
 "Fragment.AdsInfo.Option1.Info" = "Reclamele pe ⟦name⟧ nu folosesc informațiile tale personale și sunt bazate pe canalul în care le vezi.";
@@ -4074,9 +4074,9 @@
 "Gift.Upgrade.Unique.Title" = "Unic";
 "Gift.Upgrade.Upgrade" = "Avansează";
 "Gift.View.DisplayedInfoHide" = "Cadoul este vizibil la profilul tău. [Ascunde >]()";
-"Gift.View.KeepOrConvertDescription.Channel" = "Canalul tău poate adăuga la profil sau converti acest cadou în %@. [Mai multe despre Stele >](⟦url⟧)";
+"Gift.View.KeepOrConvertDescription.Channel" = "Canalul tău poate adăuga la profil sau converti acest cadou în %@. [Mai multe despre Stele >](⟦site⟧)";
 "Gift.View.KeepUpgradeOrConvertDescription" = "Poți păstra, avansa, sau vinde acest cadou pentru %@. [Mai multe despre Stele >]()";
-"Gift.View.KeepUpgradeOrConvertDescription.Channel" = "Canalul tău poate păstra, avansa, sau vinde acest cadou pentru %@. [Mai multe despre Stele >](⟦url⟧)";
+"Gift.View.KeepUpgradeOrConvertDescription.Channel" = "Canalul tău poate păstra, avansa, sau vinde acest cadou pentru %@. [Mai multe despre Stele >](⟦site⟧)";
 "Gift.View.Status" = "Stare";
 "Gift.View.Status.NonUnique" = "Non-unic";
 "Gift.View.Status.Upgrade" = "avansează";
@@ -4509,7 +4509,7 @@
 "InviteLink.Sticker.Revoked" = "• revocat";
 "InviteLink.Sticker.TimeLeft" = "expiră în %@";
 "InviteLink.Sub.Amount.Placeholder" = "Sumă Stele pe lună";
-"InviteLink.Sub.Info" = "Percepe o taxă de abonare de la persoanele care se alătură canalului tău prin acest link. [Mai multe >](⟦url⟧/tos/stars)";
+"InviteLink.Sub.Info" = "Percepe o taxă de abonare de la persoanele care se alătură canalului tău prin acest link. [Mai multe >](⟦site⟧/tos/stars)";
 "InviteLink.Sub.Info.Editing" = "Pentru a schimba taxa de abonare, creează un link de invitație nou cu preț diferit.";
 "InviteLink.Sub.ReqApproval" = "Nu poți activa aprobarea adminilor pentru linkurile care necesită o taxă lunară. ";
 "InviteLink.Sub.Text" = "Necesită taxă lunară";
@@ -4876,9 +4876,9 @@
 "Modal.Share" = "Partajează";
 "Modal.Yes" = "DA";
 "Monetization.AdRevenueTitle" = "RECOMPENSE RECLAME";
-"Monetization.Balance.ComingLaterInfo" = "Vei putea să colectezi recompense folosind Fragment, o platformă terță folosită de agenții publicitari pentru a plăti reclamele. [Termeni și Condiții >](⟦url⟧/tos/content-creator-rewards)";
-"Monetization.BalanceInfo" = "Vei putea să colectezi recompense folosind Fragment, o platformă terță folosită de agenții publicitari pentru a plăti reclamele. [Termeni și condiții >](⟦url⟧/tos/content-creator-rewards)";
-"Monetization.BalanceInfo_URL" = "⟦url⟧/tos/content-creator-rewards";
+"Monetization.Balance.ComingLaterInfo" = "Vei putea să colectezi recompense folosind Fragment, o platformă terță folosită de agenții publicitari pentru a plăti reclamele. [Termeni și Condiții >](⟦site⟧/tos/content-creator-rewards)";
+"Monetization.BalanceInfo" = "Vei putea să colectezi recompense folosind Fragment, o platformă terță folosită de agenții publicitari pentru a plăti reclamele. [Termeni și condiții >](⟦site⟧/tos/content-creator-rewards)";
+"Monetization.BalanceInfo_URL" = "⟦site⟧/tos/content-creator-rewards";
 "Monetization.BalanceTitle" = "RECOMPENSĂ DISPONIBILĂ";
 "Monetization.BalanceWithdraw" = "Colectează prin Fragment";
 "Monetization.BalanceWithdraw.Stars" = "Retrage prin Fragment";
@@ -4888,7 +4888,7 @@
 "Monetization.ImpressionsTitle" = "IMPRESII RECLAMĂ (PE ORE)";
 "Monetization.Intro.Ads.Text" = "⟦name⟧ poate afișa reclame în canalul tău.";
 "Monetization.Intro.Ads.Title" = "Reclame ⟦name⟧";
-"Monetization.Intro.Info.Text" = "Gram este criptomoneda platformei blockchain TON, pe care ⟦name⟧ o folosește pentru viteza sa mare și comisioanele reduse la tranzacții. [Mai multe >](⟦url⟧/blog/monetization-for-channels)";
+"Monetization.Intro.Info.Text" = "Gram este criptomoneda platformei blockchain TON, pe care ⟦name⟧ o folosește pentru viteza sa mare și comisioanele reduse la tranzacții. [Mai multe >](⟦site⟧/blog/monetization-for-channels)";
 "Monetization.Intro.Info.Title" = "Ce este %@ Gram?";
 "Monetization.Intro.Split.Text" = "Poți primi 50%@ din venitul din reclame ca recompense în Gram.";
 "Monetization.Intro.Split.Title" = "Împărțire venituri de 50:50";
@@ -4902,7 +4902,7 @@
 "Monetization.Overview.Current" = "Recompense de la ultima colectare";
 "Monetization.Overview.Total" = "Recompense totale cumulate";
 "Monetization.OverviewTitle" = "REZUMAT RECOMPENSE";
-"Monetization.Stars.WithdrawInfo" = "Poți colecta recompense pentru Stele folosind Fragment, sau folosește Stele pentru a face publicitate robotului tău. [Mai multe >](⟦url⟧/tos/bot-developers#6-2-2-tpa-balance)";
+"Monetization.Stars.WithdrawInfo" = "Poți colecta recompense pentru Stele folosind Fragment, sau folosește Stele pentru a face publicitate robotului tău. [Mai multe >](⟦site⟧/tos/bot-developers#6-2-2-tpa-balance)";
 "Monetization.Stars.WithdrawTitle" = "SOLD STELE";
 "Monetization.SwitchOffAds" = "Oprește reclamele";
 "Monetization.SwitchOffAdsInfo" = "Nu vei fi eligibil pentru nicio recompensă dacă oprești reclamele.";
@@ -5192,7 +5192,7 @@
 "PHONE_NUMBER_INVALID" = "Nr. de tel. invalid";
 "PINNED_INVOICE" = "%1$@ a fixat o factură";
 "PaidMedia.Header" = "INTRODU COST DEBLOCARE";
-"PaidMedia.Info" = "Utilizatorii vor trebui să transfere această sumă de Stele canalului tău pentru a vedea acest articol media. [Mai multe despre stele >](⟦url⟧/blog/telegram-stars)";
+"PaidMedia.Info" = "Utilizatorii vor trebui să transfere această sumă de Stele canalului tău pentru a vedea acest articol media. [Mai multe despre stele >](⟦site⟧/blog/telegram-stars)";
 "PaidMedia.Ok" = "Fă acest articol plătit";
 "PaidMedia.Placeholder" = "Stele pentru deblocare";
 "PaidMedia.Status.Purchased" = "Achiziționat";
@@ -5637,7 +5637,7 @@
 "PeerInfo.VerificationInfo.Bot" = "Acest robot a fost verificat de ⟦name⟧.";
 "PeerInfo.VerificationInfo.Channel" = "Acest canal a fost verificat de ⟦name⟧.";
 "PeerInfo.VerificationInfo.Group" = "Acest grup a fost verificat de ⟦name⟧.";
-"PeerInfo.VerificationInfo.URL" = "⟦url⟧/verify";
+"PeerInfo.VerificationInfo.URL" = "⟦site⟧/verify";
 "PeerInfo.Verified" = "%@ Acest robot este verificat ca fiind oficial de reprezentanții ⟦name⟧.";
 "PeerInfo.Verified.Tooltip" = "Cont verificat";
 "PeerInfo.VerifyAccounts" = "Verifică conturi";
@@ -7249,7 +7249,7 @@
 "Star.List.StarsNeeded_countable" = "%d";
 "Star.List.TelegramStars" = "Stele ⟦name⟧";
 "Star.List.TopUp" = "Încărcare";
-"Star.List.Tos" = "Continuând și achiziționând Stele, ești de acord cu [Termenii și condițiile](⟦url⟧/tos/stars).";
+"Star.List.Tos" = "Continuând și achiziționând Stele, ești de acord cu [Termenii și condițiile](⟦site⟧/tos/stars).";
 "Star.List.Transaction.Ads" = "Platformă Reclame";
 "Star.List.Transaction.AppStore" = "App Store";
 "Star.List.Transaction.Fragment" = "Fragment";
@@ -7335,7 +7335,7 @@
 "Star.Transaction.Availability.Of" = "%1$d din %2$@";
 "Star.Transaction.Availability.OfLeft" = "%1$@ din %2$@ rămase";
 "Star.Transaction.Availability.OfText" = "%1$@ din %2$@";
-"Star.Transaction.BotTos" = "Abonându-te ești de accord cu [Termenii de utilizare](⟦url⟧)";
+"Star.Transaction.BotTos" = "Abonându-te ești de accord cu [Termenii de utilizare](⟦site⟧)";
 "Star.Transaction.BroadcastMessages#one" = "%d mesaj";
 "Star.Transaction.BroadcastMessages#few" = "%d mesaje";
 "Star.Transaction.BroadcastMessages#other" = "%d de mesaje";
@@ -7391,7 +7391,7 @@
 "Star.Transaction.StarGift.ShownInProfile" = "Cadoul este vizibil la profilul tău. [Ascunde >](hide)";
 "Star.Transaction.To" = "Către";
 "Star.Transaction.Ton.Description" = "Folosește Gram pt. a cumpăra cadouri și a sugera postări canalelor.";
-"Star.Transaction.Tos" = "Revizuiește [Termenii de utilizare](⟦url⟧/tos/stars) pentru Stele.";
+"Star.Transaction.Tos" = "Revizuiește [Termenii de utilizare](⟦site⟧/tos/stars) pentru Stele.";
 "Star.Transaction.TransactionUrl" = "URL tranzacție";
 "Star.Transaction.UnknwonUser" = "[Utilizator Necunoscut](https://fragment.com/stars)";
 "Star.Transaction.Value" = "Valoare";
@@ -7499,7 +7499,7 @@
 "StarGift.ViewAllVariants" = "%1$@ Vezi toate variantele >";
 "StarGiftNft.ResaleMinPriceInfo" = "Opțiunea este disponibilă doar pentru cadouri mai scumpe de %1$@.";
 "StarList.Ton" = "Gram";
-"StarList.Ton.Withdraw.Info" = "Colectează-ți valuta Gram folosind Fragment. [Mai multe >](⟦host⟧)";
+"StarList.Ton.Withdraw.Info" = "Colectează-ți valuta Gram folosind Fragment. [Mai multe >](⟦sitehost⟧)";
 "StarList.TonInfo" = "Folosește Gram pt. a cumpăra cadouri și a sugera postări canalelor.";
 "StarTransaction.GiftRefundedInfo" = "Acest cadou a fost retrogradat deoarece a fost făcută o solicitare de rambursare a plății aferente acestui cadou, și banii au fost returnați.";
 "Stars.Balance.BuyAds" = "Cumpără reclame";
@@ -7555,7 +7555,7 @@
 "Stars.Purchase.Subscribe.Success" = "Te-ai abonat cu succes la **%@**";
 "Stars.Purchase.UpgradeStarGiftInfo" = "Cumpără Stele pentru a-ți avansa cadoul într-un articol de colecție unic.";
 "Stars.ReactScreen.Anonymous" = "Anonim";
-"Stars.ReactScreen.Footer" = "Trimițând Stele ești de accord cu [Termenii de utilizare](⟦url⟧/tos/stars).";
+"Stars.ReactScreen.Footer" = "Trimițând Stele ești de accord cu [Termenii de utilizare](⟦site⟧/tos/stars).";
 "Stars.ReactScreen.Info" = "Alege câte stele vrei să trimiți către **%@** pentru a susține această postare.";
 "Stars.ReactScreen.Send#one" = "Trimite %@%d";
 "Stars.ReactScreen.Send#few" = "Trimite %@%d";
@@ -8887,7 +8887,7 @@
 "WebBot.Account.Desclaimer.Desc" = "Scurtături către **%@** vor fi adăugate la meniul de atașamente și Configurări.";
 "WebBot.Account.Disclaimer.OK" = "Continuă";
 "WebBot.Account.Disclaimer.Text" = "Ești pe cale să folosești o mini app operată de o parte independentă **neafiliată cu ⟦name⟧**. Trebuie să fii de acord cu Termenii de utilizare ai mini apps pentru a continua.";
-"WebBot.Account.Disclaimer.Third" = "Sunt de acord cu [Termenii de Utilizare](⟦url⟧/tos/mini-apps)";
+"WebBot.Account.Disclaimer.Third" = "Sunt de acord cu [Termenii de Utilizare](⟦site⟧/tos/mini-apps)";
 "WebBot.Account.Disclaimer.Title" = "Termenii de utilizare";
 "WebBrowser.Error" = "**Ceva nu a mers bine, ne pare rău.**\nÎncearcă din nou mai târziu.";
 "WebBrowser.InstantView" = "Vezi instant";
@@ -8976,14 +8976,14 @@
 "psa.chat.alert.learnmore" = "Mai multe";
 "psa.chat.alert.learnmore.covid" = "Mai multe";
 "psa.chat.alert.learnmore.psa" = "Mai multe";
-"psa.chat.text.covid" = "Acest mesaj îți oferă un anunț de serviciu public în legătură cu pandemia de COVID-19 în desfășurare. Mai multe despre această inițiativă la ⟦url⟧/blog/coronavirus";
+"psa.chat.text.covid" = "Acest mesaj îți oferă un anunț de serviciu public în legătură cu pandemia de COVID-19 în desfășurare. Mai multe despre această inițiativă la ⟦site⟧/blog/coronavirus";
 "psa.chat.text.psa" = "Acesta este un mesaj oficial de la CEO-ul Telegram în legătură cu conflictul în desfășurare.";
 "psa.chat.title" = "Anunț de serviciu public";
 "psa.chatlist" = "PSA";
 "psa.chatlist.covid" = "COVID-19";
 "psa.chatlist.psa" = "Anunț";
 "psa.text" = "Acest mesaj îți oferă un anunț de serviciu public în lista ta de conversații.";
-"psa.text.covid" = "Acest mesaj îți oferă un anunț de serviciu public în legătură cu pandemia de COVID-19 în desfășurare. Mai multe despre această inițiativă la ⟦url⟧/blog/coronavirus";
+"psa.text.covid" = "Acest mesaj îți oferă un anunț de serviciu public în legătură cu pandemia de COVID-19 în desfășurare. Mai multe despre această inițiativă la ⟦site⟧/blog/coronavirus";
 "psa.text.psa" = "Acesta este un mesaj oficial de la CEO-ul Telegram în legătură cu conflictul în desfășurare.";
 "psa.title" = "Notificare PSA";
 "psa.title.bubbles" = "Notificare PSA\nde la: [%@]()";

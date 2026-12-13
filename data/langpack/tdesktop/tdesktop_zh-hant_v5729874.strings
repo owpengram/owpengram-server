@@ -161,7 +161,7 @@
 "cloud_lng_passport_in_uk" = "烏克蘭文";
 "cloud_lng_passport_in_uz" = "烏玆別克文";
 "cloud_lng_passport_in_vi" = "越南文";
-"cloud_lng_tooltip_psa_covid" = "此訊息為您提供正在發生的新冠肺炎疫情相關公共服務公告。了解有關此計劃的更多資訊：⟦url⟧/blog/coronavirus";
+"cloud_lng_tooltip_psa_covid" = "此訊息為您提供正在發生的新冠肺炎疫情相關公共服務公告。了解有關此計劃的更多資訊：⟦site⟧/blog/coronavirus";
 "cloud_lng_tooltip_psa_psa" = "這是 Telegram CEO 就目前衝突發布的正式聲明。";
 "cloud_lng_topup_purpose_subs" = "購買**星星**以保持您的頻道訂閱。";
 "cloud_lng_translate_to_ar" = "阿拉伯文";
@@ -1287,7 +1287,7 @@
 "lng_bot_download_starting" = "開始...";
 "lng_bot_earn_available" = "可用餘額";
 "lng_bot_earn_balance_about" = "總餘額中的星星可用於廣告支出或在獲得 21 天後作為獎勵提取。";
-"lng_bot_earn_balance_about_url" = "⟦url⟧/tos/stars";
+"lng_bot_earn_balance_about_url" = "⟦site⟧/tos/stars";
 "lng_bot_earn_balance_button#other" = "提取 {emoji}{count}";
 "lng_bot_earn_balance_button_all" = "提取全部星星";
 "lng_bot_earn_balance_button_buy_ads" = "投放廣告";
@@ -1423,7 +1423,7 @@
 "lng_business_about_quick_replies" = "設定包含格式化文本和媒體的捷徑，以更快地回覆訊息。";
 "lng_business_about_sponsored" = "作為 Premium 訂閱者，您在 ⟦name⟧ 上不會看到任何廣告，但您可以啟用廣告，例如用於查看您自己在 {link} 上發布的廣告";
 "lng_business_about_sponsored_link" = "⟦name⟧ 廣告平台 {emoji}";
-"lng_business_about_sponsored_url" = "⟦url⟧";
+"lng_business_about_sponsored_url" = "⟦site:ads⟧";
 "lng_business_button_sponsored" = "不要隱藏廣告";
 "lng_business_edit_messages" = "編輯訊息";
 "lng_business_limit_reached#other" = "已達到 {count} 則訊息的限制。";
@@ -1596,7 +1596,7 @@
 "lng_channel_earn_learn_bot_in_about" = "⟦name⟧ 可以在您的機器人中展示廣告。";
 "lng_channel_earn_learn_close" = "了解";
 "lng_channel_earn_learn_coin_about" = "Gram 是 TON 區塊鏈平台的加密貨幣，⟦name⟧ 選用此平台是因為其交易速度快且手續費低廉。{link}";
-"lng_channel_earn_learn_coin_link" = "⟦url⟧/blog/monetization-for-channels";
+"lng_channel_earn_learn_coin_link" = "⟦site⟧/blog/monetization-for-channels";
 "lng_channel_earn_learn_coin_title" = "什麽是 {emoji} Gram？";
 "lng_channel_earn_learn_in_about" = "⟦name⟧ 可以在您的頻道中顯示廣告。";
 "lng_channel_earn_learn_in_subtitle" = "⟦name⟧ 廣告";
@@ -1752,7 +1752,7 @@
 "lng_chatbots_gift_settings" = "變更禮物設定";
 "lng_chatbots_include_button" = "選擇聊天";
 "lng_chatbots_included_title" = "包含的聊天室";
-"lng_chatbots_info_url" = "⟦url⟧/blog/telegram-business#chatbots-for-business";
+"lng_chatbots_info_url" = "⟦site⟧/blog/telegram-business#chatbots-for-business";
 "lng_chatbots_leave_without_added_text" = "您尚未新增機器人來管理您的帳號。仍然退出？";
 "lng_chatbots_leave_without_added_title" = "未加入機器人";
 "lng_chatbots_manage_gifts" = "管理禮物和星星";
@@ -2306,7 +2306,7 @@
 "lng_credits_box_history_entry_floodskip_row" = "訊息";
 "lng_credits_box_history_entry_fragment" = "Fragment";
 "lng_credits_box_history_entry_gift_about_link" = "請參閱範例 {emoji}";
-"lng_credits_box_history_entry_gift_about_url" = "⟦url⟧/blog/telegram-stars";
+"lng_credits_box_history_entry_gift_about_url" = "⟦site⟧/blog/telegram-stars";
 "lng_credits_box_history_entry_gift_bought" = "購買禮物";
 "lng_credits_box_history_entry_gift_bought_from" = "來自";
 "lng_credits_box_history_entry_gift_converted" = "已轉換禮物";
@@ -2345,7 +2345,7 @@
 "lng_credits_box_history_entry_via" = "管道";
 "lng_credits_box_history_entry_via_premium_bot" = "Premium 機器人";
 "lng_credits_box_out_about" = "查看 ⟦name⟧ 星星的{link}。";
-"lng_credits_box_out_about_link" = "⟦url⟧/tos/stars";
+"lng_credits_box_out_about_link" = "⟦site⟧/tos/stars";
 "lng_credits_box_out_both" = "{photo} 和 {video}";
 "lng_credits_box_out_confirm#other" = "確認並支付 {emoji} {count} 顆星星";
 "lng_credits_box_out_media#other" = "您想以 **{count} 顆星星** 解鎖 **{chat}** 中的{media}嗎？";
@@ -2432,7 +2432,7 @@
 "lng_credits_summary_in_toast_title" = "已獲得星星";
 "lng_credits_summary_options_about" = "繼續操作並購買星星即表示您同意{link}。";
 "lng_credits_summary_options_about_link" = "條款和條件";
-"lng_credits_summary_options_about_url" = "⟦url⟧/tos/stars";
+"lng_credits_summary_options_about_url" = "⟦site⟧/tos/stars";
 "lng_credits_summary_options_credits#other" = "{count} 顆星星";
 "lng_credits_summary_options_more" = "更多選項";
 "lng_credits_summary_options_subtitle" = "選擇套餐";
@@ -4096,7 +4096,7 @@
 "lng_group_invite_subscription" = "需要月費";
 "lng_group_invite_subscription_about" = "向透過此連結加入您頻道的人收取訂閱費用。 {link}";
 "lng_group_invite_subscription_about_link" = "了解更多 {emoji}";
-"lng_group_invite_subscription_about_url" = "⟦url⟧/tos/stars";
+"lng_group_invite_subscription_about_url" = "⟦site⟧/tos/stars";
 "lng_group_invite_subscription_info_about" = "您每月約可獲得 {total}";
 "lng_group_invite_subscription_info_subtitle" = "訂閲費";
 "lng_group_invite_subscription_info_title" = "{emoji} {price} / 月 {multiplier} {total}";
@@ -4805,7 +4805,7 @@
 "lng_mini_apps_disclaimer_link" = "使用條款";
 "lng_mini_apps_disclaimer_text" = "您將要使用由**不隸屬於 ⟦name⟧** 的獨立第三方運營的迷你程式。您必須同意迷你程式的使用條款才能繼續。";
 "lng_mini_apps_disclaimer_title" = "警告";
-"lng_mini_apps_tos_url" = "⟦url⟧/tos/mini-apps";
+"lng_mini_apps_tos_url" = "⟦site⟧/tos/mini-apps";
 "lng_minimize_to_tray" = "最小化至系統匣";
 "lng_minimize_window" = "最小化";
 "lng_minutes#other" = "{count} 分鐘";
@@ -4970,7 +4970,7 @@
 "lng_owner_badge" = "擁有者";
 "lng_paid_about" = "用戶必須將一定數量的星星轉移到您的頻道才能查看此媒體。{link}";
 "lng_paid_about_link" = "更多關於星星的資訊 >";
-"lng_paid_about_link_url" = "⟦url⟧/blog/telegram-stars";
+"lng_paid_about_link_url" = "⟦site⟧/blog/telegram-stars";
 "lng_paid_admin_about" = "觀眾可以作出星星反應。";
 "lng_paid_admin_title" = "獲得觀眾贈送的星星";
 "lng_paid_comment_about" = "透過向 {name} 贈送星星，突顯並置頂您的訊息。";
@@ -5730,7 +5730,7 @@
 "lng_profile_bot_help" = "機器人說明";
 "lng_profile_bot_permissions_title" = "允許存取";
 "lng_profile_bot_privacy" = "Bot 隱私權政策";
-"lng_profile_bot_privacy_url" = "⟦url⟧/privacy-tpa";
+"lng_profile_bot_privacy_url" = "⟦site⟧/privacy-tpa";
 "lng_profile_bot_settings" = "機器人設定";
 "lng_profile_camera_title" = "拍攝自己";
 "lng_profile_changed_photo_about" = "您可以在{link}中變更它。";
@@ -6762,7 +6762,7 @@
 "lng_settings_export_data" = "匯出 ⟦name⟧ 資料";
 "lng_settings_faq" = "常見問題";
 "lng_settings_faq_button" = "前往 FAQ";
-"lng_settings_faq_link" = "⟦url⟧/faq#general-questions";
+"lng_settings_faq_link" = "⟦site⟧/faq#general-questions";
 "lng_settings_faq_subtitle" = "常見問題";
 "lng_settings_features" = "功能提示";
 "lng_settings_file_confirmations" = "檔案開啟確認";
@@ -6957,7 +6957,7 @@
 "lng_settings_suggestion_password_title" = "您的密碼";
 "lng_settings_suggestion_password_yes" = "當然";
 "lng_settings_suggestion_phone_number_about" = "保持您的號碼是最新的，以確保您可以隨時登入 ⟦name⟧。{link}";
-"lng_settings_suggestion_phone_number_about_link" = "⟦url⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
 "lng_settings_suggestion_phone_number_change" = "請盡快在手機上的官方 ⟦name⟧ 應用程式中變更您的電話號碼。 {emoji}";
 "lng_settings_suggestion_phone_number_title" = "您的電話號碼仍是 {phone} 嗎？";
 "lng_settings_system_integration" = "系統整合";
@@ -7151,7 +7151,7 @@
 "lng_sponsored_info_description1" = "與其他應用程式不同，⟦name⟧ 從不使用您的私人數據來投放廣告。⟦name⟧ 上的贊助商廣告訊息完全是基於公開頻道其所顯示的主題。這意味著不會挖掘或分析用戶數據來顯示廣告，並且每個在 ⟦name⟧ 上瀏覽某頻道的用戶所看到的贊助商廣告訊息都是一樣的。\n\n與其他應用程式不同，⟦name⟧ 不會在您點擊贊助商廣告訊息時追蹤您，不會根據您的活動來描述您。除此之外，我們也會避免贊助商廣告訊息中有外部連結，藉以確保我們的用戶不會被第三方所監視。我們相信，每個人都擁有隱私權，而科技平台應該重視這點。\n\n⟦name⟧ 為數億用戶提供免費且無限制的服務，這涉及大量的伺服器和流量成本。為了保持獨立並忠於自己的價值觀，在考慮用戶隱私的情況下，⟦name⟧ 開發了一種付費可宣傳訊息的工具。我們歡迎可信賴的廣告刊登者：";
 "lng_sponsored_info_description1_link" = "了解更多隱私權政策";
 "lng_sponsored_info_description1_linked" = "與其他應用程式不同，⟦name⟧ 從不使用您的私人數據來投放廣告。{link}\n\n與其他應用程式不同，⟦name⟧ 不會在您點擊贊助商廣告訊息時追蹤您，也不會根據您的活動來描述您。除此之外，我們也會避免贊助商廣告訊息中有外部連結，藉以確保我們的用戶不會被第三方所監視。我們相信，每個人都擁有隱私權，而科技平台應該重視這點。\n\n⟦name⟧ 為數億用戶提供免費且無限制的服務，這涉及大量的伺服器和流量成本。為了保持獨立並忠於自己的價值觀，在考慮用戶隱私的情況下，⟦name⟧ 開發了一種付費可宣傳訊息的工具。我們歡迎可信賴的廣告刊登者：";
-"lng_sponsored_info_description1_url" = "⟦url⟧/privacy#5-6-no-ads-based-on-user-data";
+"lng_sponsored_info_description1_url" = "⟦site⟧/privacy#5-6-no-ads-based-on-user-data";
 "lng_sponsored_info_description2" = "贊助商廣告訊息目前處於測試模式。一旦完全啟用並使 ⟦name⟧ 可以支付其基本費用，我們將開始分享廣告收入給顯示贊助商廣告訊息的公開頻道擁有者。\n\n線上廣告不應再等同於濫用用戶隱私。讓我們一起重新定義一家科技公司應該如何運作。";
 "lng_sponsored_info_menu" = "廣告商資訊";
 "lng_sponsored_info_submenu" = "贊助商資訊：{text}";
@@ -7370,7 +7370,7 @@
 "lng_star_ref_start_info" = "建立聯盟計畫即表示您同意聯盟計畫的{terms}。";
 "lng_star_ref_stopped" = "此聯盟連結不再有效。";
 "lng_star_ref_title" = "聯盟計劃";
-"lng_star_ref_tos_url" = "⟦url⟧/tos/affiliate-program";
+"lng_star_ref_tos_url" = "⟦site⟧/tos/affiliate-program";
 "lng_star_ref_transparent_about" = "即時追蹤推薦用戶的佣金。";
 "lng_star_ref_transparent_title" = "透明";
 "lng_star_ref_update" = "更新聯盟計劃";

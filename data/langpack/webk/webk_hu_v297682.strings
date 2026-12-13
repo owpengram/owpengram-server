@@ -196,7 +196,7 @@
 "AdminRights.ManageMessages" = "Üzenetek kezelése";
 "AdminRights.ManageStories" = "Történetek kezelése";
 "AdminRights.PostStories" = "Történetek közzététele";
-"Ads.Reported" = "Átnézzük ezt a hirdetést, hogy megbizonyosodjunk arról, hogy megfelel **[Hirdetési szabályzatunknak és irányelveinknek](⟦url⟧/guidelines)**.";
+"Ads.Reported" = "Átnézzük ezt a hirdetést, hogy megbizonyosodjunk arról, hogy megfelel **[Hirdetési szabályzatunknak és irányelveinknek](⟦site:ads⟧/guidelines)**.";
 "AgeVerification.Action" = "Korom ellenőrzése";
 "AgeVerification.Failed" = "Sajnáljuk, nem tekintheted meg a 18+ tartalmakat.";
 "AgeVerification.Text" = "Ahhoz, hogy hozzáférhess ehhez a tartalomhoz, meg kell erősítened, hogy legalább 18 éves vagy.\n\nEz egy egyszeri folyamat, amelyhez a telefonod kameráját kell használnod. A ⟦name⟧ nem tárolja a szelfidet.";
@@ -746,7 +746,7 @@
 "Chat.Message.Ad.Text" = "Más alkalmazásokkal ellentétben, a ⟦name⟧ soha nem használja az adataidat hirdetések személyre szabására. A szponzorált üzenetek kizárólag azon nyilvános csatornák témáján alapulnak, amelyeken megjelennek. Ez azt jelenti, hogy a felhasználói adatokat nem gyűjtik vagy elemzik, és minden felhasználó, aki egyazon csatorna tagja, ugyanazokat a szponzorált üzeneteket látja.\n\nMás alkalmazásokkal ellentétben, a ⟦name⟧ nem követi nyomon, hogy rákattintottál-e egy szponzorált üzenetre és nem profiloz téged az aktivitásod alapján. A szponzorált üzenetekben a külső linkeket is blokkoljuk, hogy harmadik fél ne kémkedhessen a felhasználóink után. Hisszük, hogy mindenkinek joga van a magánélethez és a technológiai platformoknak ezt tiszteletben kell tartaniuk!\n\nA ⟦name⟧ ingyenes és korlátlan szolgáltatást kínál több százmillió felhasználónak, ami jelentős szerver és forgalmi költségekkel jár. Annak érdekében, hogy független és hű maradjon az értékeihez, a ⟦name⟧ kifejlesztett egy fizetős rendszert az üzenetek népszerűsítésére, a felhasználók adatvédelmét szem előtt tartva. Örömmel várjuk a felelős hirdetőket az alábbi címen:\n\n%@\n\nA szponzorált üzenetek jelenleg tesztüzemmódban vannak. Amint véglegesen elindulnak és lehetővé teszik a ⟦name⟧ számára, hogy fedezze az alapvető költségeit, elkezdjük megosztani a hirdetési bevételeket azon nyilvános csatornák tulajdonosaival, amelyeken a szponzorált üzenetek megjelennek.\n\nAz online hirdetések többé nem jelenthetnek egyet a felhasználói magánélet visszaélésével. Definiáljuk újra, hogyan kell egy technológiai vállalatnak működnie – közösen!";
 "Chat.Message.RequestToJoin" = "CSATLAKOZÁSI KÉRELEM";
 "Chat.Message.SendMessage" = "ÜZENET KÜLDÉSE";
-"Chat.Message.Sponsored.Link" = "⟦url⟧";
+"Chat.Message.Sponsored.Link" = "⟦site:ads⟧";
 "Chat.Message.Sponsored.What" = "Mik azok a szponzorált üzenetek?";
 "Chat.Message.ViewApp" = "App indítása";
 "Chat.Message.ViewBot" = "BOT MEGTEKINTÉSE";
@@ -880,7 +880,7 @@
 "ChatList.Filter.NonContacts" = "Ismeretlenek";
 "ChatList.Filter.ReadChats" = "Olvasott";
 "ChatList.Main.EmptyPlaceholder.Subtitle" = "%s van a ⟦name⟧on";
-"ChatList.Main.EmptyPlaceholder.SubtitleNoContacts" = "Használd a ⟦name⟧ alkalmazást az [Android](⟦url⟧/android) vagy [iOS](⟦url⟧/dl/ios) eszközödön a névjegyeid szinkronizálásához.";
+"ChatList.Main.EmptyPlaceholder.SubtitleNoContacts" = "Használd a ⟦name⟧ alkalmazást az [Android](⟦site⟧/android) vagy [iOS](⟦site⟧/dl/ios) eszközödön a névjegyeid szinkronizálásához.";
 "ChatList.Main.EmptyPlaceholder.Title" = "A csevegéseid itt jelennek majd meg";
 "ChatList.Menu.SwitchTo.A" = "Váltás az A verzióra";
 "ChatList.Menu.SwitchTo.Webogram" = "Váltás a régi verzióra";
@@ -1479,7 +1479,7 @@
 "InviteLink.Observe.Fee.Subtitle" = "Nagyjából havi %s összeget kapsz";
 "InviteLink.Observe.Fee.Title" = "%s / hónap x %d";
 "InviteLink.Sticker.TimeLeft" = "lejár: %@";
-"InviteLink.Subscription.Caption" = "Kérj előfizetési díjat azoktól, akik ezen a linken keresztül csatlakoznak a csatornádhoz. [További információ >](⟦url⟧/)";
+"InviteLink.Subscription.Caption" = "Kérj előfizetési díjat azoktól, akik ezen a linken keresztül csatlakoznak a csatornádhoz. [További információ >](⟦site⟧/)";
 "InviteLink.Subscription.Edit" = "Az előfizetési díj megváltoztatásához hozzál létre egy új meghívó linket más árral.";
 "InviteLink.Subscription.Placeholder" = "Csillagok havi összege";
 "InviteLink.Subscription.Price" = "~%s/hónap";
@@ -1815,8 +1815,8 @@
 "Message.Context.Selection.SendNow" = "Kiválasztott küldése most";
 "Message.Context.Unpin" = "Felold";
 "Message.ReplyActionButtonShowReceipt" = "Nyugta megjelenítése";
-"Message.Unsupported.Desktop" = "__Ez az üzenet jelenleg nem támogatott a ⟦name⟧ Web-en. Próbáld meg [⟦host⟧](⟦url⟧/)__";
-"Message.Unsupported.Mobile" = "__Ez az üzenet jelenleg nem támogatott a ⟦name⟧ Web-en. Próbáld meg [⟦host⟧/dl](⟦url⟧/dl/)__";
+"Message.Unsupported.Desktop" = "__Ez az üzenet jelenleg nem támogatott a ⟦name⟧ Web-en. Próbáld meg [⟦sitehost:getdesktop⟧](⟦site:getdesktop⟧/)__";
+"Message.Unsupported.Mobile" = "__Ez az üzenet jelenleg nem támogatott a ⟦name⟧ Web-en. Próbáld meg [⟦sitehost⟧/dl](⟦site⟧/dl/)__";
 "MessageContainsEmojiPack" = "Ez az üzenet ebből a csomagból származó emojikat tartalmaz: %s.";
 "MessageContainsEmojiPacks#one" = "Ez az üzenet %d csomagból származó emojit tartalmaz.";
 "MessageContainsEmojiPacks#other" = "Ez az üzenet %d csomagból származó emojikat tartalmaz.";
@@ -2465,7 +2465,7 @@
 "Report2CommentOptional" = "Megjegyzés hozzáadása (nem kötelező)";
 "Report2Send" = "Jelentés küldése";
 "ReportAd" = "Hirdetés jelentése";
-"ReportAdLearnMore" = "Tudj meg többet: [Hirdetési irányelvek és útmutatók](⟦url⟧/guidelines).";
+"ReportAdLearnMore" = "Tudj meg többet: [Hirdetési irányelvek és útmutatók](⟦site:ads⟧/guidelines).";
 "ReportBug" = "Hiba jelentése";
 "ReportChat" = "Jelentés";
 "ReportChatChild" = "Gyermekbántalmazás";
@@ -2528,7 +2528,7 @@
 "RevenueSharingAdsInfo3Subtitle" = "A hirdetések kikapcsolhatók a **⟦premium⟧** előfizetéssel, a %1$s. szintű csatornák pedig eltávolíthatják azokat az előfizetőik számára.";
 "RevenueSharingAdsInfo3Title" = "Eltávolíthatóak";
 "RevenueSharingAdsInfo4Subtitle2" = "Bárki készíthet hirdetést, amelyet ezen a csatornán jeleníthet meg — minimális költségvetés mellett. A részletekért lásd a **⟦name⟧ hirdetési platformot**. %1$s";
-"RevenueSharingAdsInfo4SubtitleLearnMore1" = "**[Bővebben >](⟦url⟧/)**";
+"RevenueSharingAdsInfo4SubtitleLearnMore1" = "**[Bővebben >](⟦site:ads⟧/)**";
 "RevenueSharingAdsInfo4Title" = "Indíthatok hirdetést?";
 "RevokeAlert" = "Biztosan visszavonod ezt a hivatkozást? Ha visszavontad, akkor senki sem tud csatlakozni a használatával.";
 "RevokeButton" = "Visszavonás";
@@ -2900,7 +2900,7 @@
 "Stars#other" = "%d Csillag";
 "Stars.ConfirmPurchaseButton" = "Megerősítés és fizetés %d";
 "Stars.Subscribe.Button" = "Előfizetés";
-"Stars.Subscribe.Terms" = "A feliratkozással elfogadod a [Szolgáltatási feltételeket](⟦url⟧).";
+"Stars.Subscribe.Terms" = "A feliratkozással elfogadod a [Szolgáltatási feltételeket](⟦site⟧).";
 "Stars.Subscribe.Title" = "Előfizetés a csatornára";
 "Stars.Subscription" = "Előfizetés";
 "Stars.Subscription.Active" = "Ha most lemondod, még akkor is hozzáférhetsz az előfizetésedhez eddig: %s.";
@@ -2918,10 +2918,10 @@
 "Stars.Subscriptions.Expires" = "lejár %s";
 "Stars.Subscriptions.PerMonth" = "havonta";
 "Stars.Subscriptions.Renews" = "megújul: %s";
-"Stars.TOS" = "A Csillagok vásárlásával beleegyezel a [Felhasználási feltételekbe](⟦url⟧/tos).";
+"Stars.TOS" = "A Csillagok vásárlásával beleegyezel a [Felhasználási feltételekbe](⟦site⟧/tos).";
 "Stars.TopUp" = "Csillagfeltöltés";
 "Stars.TopUp.Label_default" = "Vásárolj csillagokat a tartalmak és szolgáltatások\nfeloldásához a ⟦name⟧ mini alkalmazásokban.";
-"Stars.TransactionTOS" = "Tekintsd át a Csillagok **[Szolgáltatási feltételeit](⟦url⟧/tos)**.";
+"Stars.TransactionTOS" = "Tekintsd át a Csillagok **[Szolgáltatási feltételeit](⟦site⟧/tos)**.";
 "Stars.Unlock.Media" = "%s és %s";
 "Stars.Unlock.Stars#one" = "%d Csillag";
 "Stars.Unlock.Stars#other" = "%d Csillag";
@@ -3296,8 +3296,8 @@
 "Verified.Channel" = "Ezt a csatornát a ⟦name⟧ hitelesítette.";
 "Verified.Group" = "Ezt a csoportot a ⟦name⟧ hitelesítette.";
 "ViaBot" = "ezzel: ";
-"Video.Unsupported.Desktop" = "__Ez a videó sajnos nem játszható le a ⟦name⟧ Web-en. Próbáld meg inkább az [asztali alkalmazásunkkal](⟦url⟧/) megnyitni.__";
-"Video.Unsupported.Mobile" = "__Ez a videó sajnos nem játszható le a ⟦name⟧ Web-en. Próbáld meg inkább a [mobilalkalmazásunkkal](⟦url⟧/dl/) megnyitni.__";
+"Video.Unsupported.Desktop" = "__Ez a videó sajnos nem játszható le a ⟦name⟧ Web-en. Próbáld meg inkább az [asztali alkalmazásunkkal](⟦site:getdesktop⟧/) megnyitni.__";
+"Video.Unsupported.Mobile" = "__Ez a videó sajnos nem játszható le a ⟦name⟧ Web-en. Próbáld meg inkább a [mobilalkalmazásunkkal](⟦site⟧/dl/) megnyitni.__";
 "VideoCall" = "Videóhívás";
 "Videos#one" = "%d videó";
 "Videos#other" = "%d videó";
@@ -3363,7 +3363,7 @@
 "WebApp.InstallBot" = "Bot telepítése";
 "WebApp.WriteAccess.Description" = "Engedélyezed %s számára az üzenetek küldését?";
 "WebApp.WriteAccess.Title" = "Üzenetküldés engedélyezése";
-"WebAppDisclaimerUrl" = "⟦url⟧/tos/mini-apps";
+"WebAppDisclaimerUrl" = "⟦site⟧/tos/mini-apps";
 "WebPage.InstantView" = "GYORSNÉZET";
 "WebPage.OpenLink" = "LINK MEGNYITÁSA";
 "WebPage.RemovePreview" = "Link előnézet törlése";

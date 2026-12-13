@@ -1147,7 +1147,7 @@
 "SomethingWentWrong" = "Bir şeyler ters gitti";
 "Speaking" = "konuşuyor";
 "SpeakingWithVolume" = "%{volume} konuşuyor";
-"SponsoredMessageAlertLearnMoreUrl" = "⟦url⟧";
+"SponsoredMessageAlertLearnMoreUrl" = "⟦site:ads⟧";
 "SponsoredMessageInfo" = "Sponsorlu mesajlar nedir?";
 "SponsoredMessageInfoDescription1" = "Diğer uygulamalardan farklı olarak ⟦name⟧, reklam hedeflemeleri için asla özel verilerinizi kullanmaz. ⟦name⟧'daki sponsorlu mesajlar, yalnızca gösterildikleri genel kanalların konusuna dayanmaktadır. Bu, reklamları görüntülemek için hiçbir kullanıcı verisinin çıkarılmadığı veya analiz edilmediği ve ⟦name⟧'da bir kanalı görüntüleyen her kullanıcının aynı sponsorlu mesajı gördüğü anlamına gelir.";
 "SponsoredMessageInfoDescription3" = "⟦name⟧, önemli sunucu ve trafik maliyetleri içeren hizmetini yüz milyonlarca kullanıcıya ücretsiz ve sınırsız olarak sunuyor. ⟦name⟧, bağımsız ve değerlerine sadık kalmak amacıyla mesajları tanıtmak için kullanıcı gizliliğini de göz önünde bulunduran ücretli bir araç geliştirdi. Sorumlu reklamverenleri memnuniyetle karşılıyoruz:";

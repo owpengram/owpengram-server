@@ -136,7 +136,7 @@
 "AffiliateProgram.JoinSubtitleMonths_any" = "Протягом **%d місяців** ви отримуватимете **{commission}** від доходу **{bot}** з кожного користувача, якого ви приведете.";
 "AffiliateProgram.JoinSubtitleYears_1" = "Протягом **1 року** ви отримуватимете **{commission}** від доходу **{bot}** з кожного користувача, якого ви приведете.";
 "AffiliateProgram.JoinSubtitleYears_any" = "Протягом **%d років** ви отримуватимете **{commission}** від доходу **{bot}** з кожного користувача, якого ви приведете.";
-"AffiliateProgram.JoinTerms" = "Приєднуючись до цієї програми, ви погоджуєтеся з [Умовами](⟦url⟧/tos/affiliate-program) партнерських програм.";
+"AffiliateProgram.JoinTerms" = "Приєднуючись до цієї програми, ви погоджуєтеся з [Умовами](⟦site⟧/tos/affiliate-program) партнерських програм.";
 "AffiliateProgram.JoinTitle" = "Партнерська програма";
 "AffiliateProgram.LinkSubtitle" = "Поділіться цим посиланням зі своїми користувачами, щоб протягом **%3$@** отримувати **%1$d** від їхніх витрат у **%2$@** після переходу за посиланням.";
 "AffiliateProgram.LinkSubtitleLifetime" = "Поділіться цим посиланням зі своїми користувачами, щоб **безстроково* отримувати **{commission}** від їхніх витрат у **{bot}** після переходу за посиланням.";
@@ -207,7 +207,7 @@
 "AffiliateSetup.StartTitle" = "Розпочати партнерську програму";
 "AffiliateSetup.SuggestedSectionEmpty" = "Ще немає доступних програм.\nПеревірте цю сторінку пізніше.";
 "AffiliateSetup.SuggestedSectionTitle" = "Програми";
-"AffiliateSetup.TermsFooter" = "Створюючи партнерську програму, ви погоджуєтеся з [Умовами](⟦url⟧/terms) партнерських програм.";
+"AffiliateSetup.TermsFooter" = "Створюючи партнерську програму, ви погоджуєтеся з [Умовами](⟦site⟧/terms) партнерських програм.";
 "AffiliateSetup.TextJoin" = "Заробляйте комісію щоразу, коли користувач, який вперше зайшов у мінізастосунок за вашим посиланням, витрачає у ньому **зірки**.";
 "AffiliateSetup.TextNew" = "Винагороджуйте тих, хто допомагає\nрозширювати вашу базу користувачів.";
 "AffiliateSetup.TitleJoin" = "Партнерські програми";
@@ -509,8 +509,8 @@
 "Bot.TransferOwner.Error.Title" = "Перевірка безпеки";
 "Bot.TransferOwnership.Password.Desc" = "Введіть ваш пароль двоетапної перевірки, щоб завершити цю дію.";
 "Bot.TransferOwnership.Password.Title" = "Двоетапна перевірка";
-"BotInfo.LaunchInfo" = "Розміщуючи цей мінізастосунок, ви погоджуєтеся з [Умовами використання для розробників](⟦url⟧/tos/bot-developers).";
-"BotInfo.LaunchInfo.PrivacyUrl" = "⟦url⟧/privacy-tpa/ua";
+"BotInfo.LaunchInfo" = "Розміщуючи цей мінізастосунок, ви погоджуєтеся з [Умовами використання для розробників](⟦site⟧/tos/bot-developers).";
+"BotInfo.LaunchInfo.PrivacyUrl" = "⟦site⟧/privacy-tpa/ua";
 "BotInfo.LaunchInfo.User" = "Відкриваючи цей мінізастосунок, ви погоджуєтеся з [Умовами використання мінізастосунків](%@).";
 "BotInfo.OpenApp" = "Відкрити застосунок";
 "BotUsername.Activate.Info" = "Ви хочете, щоб це посилання показувалося у профілі бота?";
@@ -694,7 +694,7 @@
 "Business.ScheduleStart" = "Початок";
 "Business.SelectPeers.Limit" = "Досягнуто обмеження";
 "Business.SwitchAd" = "Не приховувати рекламу";
-"Business.SwitchAd.Info" = "Ви підписані на Premium, тому в ⟦name⟧ офіційна реклама для вас прихована. Її можна увімкнути, наприклад, для перегляду власних оголошень, які ви створили на [Рекламній платформі ⟦name⟧ >](⟦url⟧)";
+"Business.SwitchAd.Info" = "Ви підписані на Premium, тому в ⟦name⟧ офіційна реклама для вас прихована. Її можна увімкнути, наприклад, для перегляду власних оголошень, які ви створили на [Рекламній платформі ⟦name⟧ >](⟦site:ads⟧)";
 "Business.SwitchAd.Title" = "РЕКЛАМА В КАНАЛАХ";
 "Business.Updated" = "Ваш акаунт ⟦name⟧ Business оновлено";
 "CHAT_MESSAGE_INVOICE" = "%1$@ надсилає рахунок на %3$@ у групі %2$@";
@@ -1349,7 +1349,7 @@
 "ChannelReactions.EnableReactions" = "Увімкнути реакції";
 "ChannelReactions.EnableReactions.Info" = "Ви можете додати емоджі для реакцій з будь-якого набору.";
 "ChannelReactions.EnableStars" = "Дозволити платні реакції";
-"ChannelReactions.EnableStars.Info" = "Увімкніть цю опцію, щоб ваші підписники могли ставити платні реакції за допомогою зірок ⟦name⟧, які ви зможете вивести як Gram. [Докладніше >](⟦url⟧/tos/content-creator-rewards#2-3-subscriber-donations)";
+"ChannelReactions.EnableStars.Info" = "Увімкніть цю опцію, щоб ваші підписники могли ставити платні реакції за допомогою зірок ⟦name⟧, які ви зможете вивести як Gram. [Докладніше >](⟦site⟧/tos/content-creator-rewards#2-3-subscriber-donations)";
 "ChannelReactions.LevelRequired" = "Потрібен Рівень %d";
 "ChannelReactions.MaxCount.Info" = "Обмежте кількість різних реакцій, які можна додати до допису, включно з дописами, які вже були опубліковані раніше.";
 "ChannelReactions.MaxCount.Title" = "МАКС. КІЛЬКІСТЬ РЕАКЦІЙ НА ДОПИС";
@@ -1916,7 +1916,7 @@
 "Chat.ManageMessages.What_countable" = "%d";
 "Chat.Message.Ad.ReadMore" = "Докладніше";
 "Chat.Message.Ad.Text" = "На відміну від інших застосунків, ⟦name⟧ не використовує особистих даних користувачів для показу цільової реклами. Спонсоровані повідомлення в ⟦name⟧ відповідають виключно темам каналів, у яких вони розміщуються. Це означає, що жодних даних не збирається та не аналізується для показу оголошень, і рекламні оголошення є спільними для всіх користувачів.\n\nНа відміну від інших застосунків, ⟦name⟧ не відстежує натискання користувачів на спонсоровані повідомлення і не формує профілі користувачів на основі їхньої активності. Ми також попереджаємо перед відкриттям зовнішніх посилань у спонсорованих повідомленнях, щоб сторонні особи не могли стежити за нашими користувачами. Ми віримо, що кожен має право на приватність, і технологічні платформи повинні його поважати.\n\n⟦name⟧ витрачає чимало коштів на сервери та трафік для надання безплатного та необмеженого сервісу сотням мільйонам користувачів. Щоб залишатися незалежним і вірним своїм цінностям, ⟦name⟧ створив платний інструмент для просування повідомлень, що цінує конфіденційність користувачів. Розміщення реклами:\n\n%@\n\nНаразі рекламна платформа працює в тестовому режимі. Щойно відбудеться повноцінний запуск і ⟦name⟧ почне покривати базові витрати, ми почнемо ділитися прибутком від реклами з власниками каналів, у яких вона розміщена.\n\nРеклама більше не повинна асоціюватися зі зловживанням конфіденційністю користувачів. Разом ми можемо дати приклад іншим технологічним компаніям.";
-"Chat.Message.Ad.Url" = "⟦url⟧";
+"Chat.Message.Ad.Url" = "⟦site:ads⟧";
 "Chat.Message.Context.Quote" = "Цитувати";
 "Chat.Message.Context.Quote.LimitExceed" = "Цитата занадто довга.";
 "Chat.Message.DeleteForAll" = "Видалити для всіх";
@@ -1968,7 +1968,7 @@
 "Chat.Message.Socks5.Config" = "Налаштування SOCKS5";
 "Chat.Message.Sponsored" = "реклама";
 "Chat.Message.Sponsored.Advertiser" = "Про рекламодавця";
-"Chat.Message.Sponsored.Link" = "⟦url⟧";
+"Chat.Message.Sponsored.Link" = "⟦site:ads⟧";
 "Chat.Message.Sponsored.What" = "Як працює реклама?";
 "Chat.Message.Suggest.Markup.Approve" = "Прийняти";
 "Chat.Message.Suggest.Markup.Decline" = "Відхилити";
@@ -1982,7 +1982,7 @@
 "Chat.Message.Todo.Total" = "%1$@ з %2$@ виконано";
 "Chat.Message.UnsendMessages" = "Відкликати мої повідомлення";
 "Chat.Message.UnsendMessages_countable" = "%d";
-"Chat.Message.Unsupported" = "Це повідомлення не підтримується вашою версією ⟦name⟧. Оновіться до останньої версії у Налаштуваннях або встановіть її через ⟦url⟧";
+"Chat.Message.Unsupported" = "Це повідомлення не підтримується вашою версією ⟦name⟧. Оновіться до останньої версії у Налаштуваннях або встановіть її через ⟦site:macos⟧";
 "Chat.Message.UnsupportedNew" = "Це повідомлення не підтримується у вашій версії ⟦name⟧. Оновіться до останньої версії.";
 "Chat.Message.Via" = "через";
 "Chat.Message.ViewBot" = "ПЕРЕГЛЯНУТИ БОТА";
@@ -2773,8 +2773,8 @@
 "ChatList.FolderUpdates.Title#many" = "Доступні %d нових чатів";
 "ChatList.FolderUpdates.Title#other" = "Доступні %d нових чатів";
 "ChatList.FolderUpdates.Title_countable" = "%d";
-"ChatList.FreezeAccount" = "Ваш акаунт було заморожено за серйозне порушення [Умов використання ⟦name⟧](⟦url⟧/tos). Зараз ваш акаунт перебуває у режимі «тільки читання» (з %1$@). Ви можете подати апеляцію через [@SpamBot](%2$@), якщо вважаєте, що сталася помилка. Якщо ми не отримаємо звернення від вас до %3$@, ваш акаунт буде повністю деактивовано та видалено.";
-"ChatList.FreezeAccount.Alert" = "Ваш акаунт було заморожено за серйозне порушення [Умов використання ⟦name⟧](⟦url⟧/tos). Зараз ваш акаунт перебуває у режимі «тільки читання» (з %1$@). Ви можете подати апеляцію через [@SpamBot](%2$@), якщо вважаєте, що сталася помилка. Якщо ми не отримаємо звернення від вас до %3$@, ваш акаунт буде повністю деактивовано та видалено.";
+"ChatList.FreezeAccount" = "Ваш акаунт було заморожено за серйозне порушення [Умов використання ⟦name⟧](⟦site⟧/tos). Зараз ваш акаунт перебуває у режимі «тільки читання» (з %1$@). Ви можете подати апеляцію через [@SpamBot](%2$@), якщо вважаєте, що сталася помилка. Якщо ми не отримаємо звернення від вас до %3$@, ваш акаунт буде повністю деактивовано та видалено.";
+"ChatList.FreezeAccount.Alert" = "Ваш акаунт було заморожено за серйозне порушення [Умов використання ⟦name⟧](⟦site⟧/tos). Зараз ваш акаунт перебуває у режимі «тільки читання» (з %1$@). Ви можете подати апеляцію через [@SpamBot](%2$@), якщо вважаєте, що сталася помилка. Якщо ми не отримаємо звернення від вас до %3$@, ваш акаунт буде повністю деактивовано та видалено.";
 "ChatList.FreezeAccount.Alert.Appeal" = "Апелювати";
 "ChatList.FreezeAccount.Alert.Title" = "Ваш акаунт було заморожено";
 "ChatList.FreezeAccount.Title" = "Ваш акаунт було заморожено";
@@ -2915,7 +2915,7 @@
 "ChatMessage.Sponsored.About" = "Про рекламу в ⟦name⟧";
 "ChatMessage.Sponsored.Report" = "Поскаржитися";
 "ChatMessage.Sponsored.Report.Aready" = "Скарга на цю рекламу вже надіслана";
-"ChatMessage.Sponsored.Report.LearnMore" = "Докладніше про [Правила розміщення реклами в ⟦name⟧](⟦url⟧/guidelines).";
+"ChatMessage.Sponsored.Report.LearnMore" = "Докладніше про [Правила розміщення реклами в ⟦name⟧](⟦site:ads⟧/guidelines).";
 "ChatMessage.Sponsored.Report.OptionTitle" = "ЩО НЕ ТАК З ЦИМ ОГОЛОШЕННЯМ?";
 "ChatMessage.Sponsored.Report.Success" = "Модератори ⟦name⟧ розглянуть вашу скаргу. Дякуємо.";
 "ChatMessage.Sponsored.Title" = "Реклама";
@@ -3981,7 +3981,7 @@
 "ForwardModalAction.description#many" = "Виберіть користувача або чат для пересилання повідомлень від %@";
 "ForwardModalAction.description#other" = "Виберіть користувача або чат для пересилання повідомлень від %@";
 "ForwardModalAction.description_countable" = "%d %@";
-"Fragment.AdsInfo.Block.Text" = "Будь-хто може створити рекламне оголошення для показу в цьому каналі — з мінімальним бюджетом. Дізнайтеся більше на Рекламній платформі ⟦name⟧. [Докладніше >](⟦url⟧)";
+"Fragment.AdsInfo.Block.Text" = "Будь-хто може створити рекламне оголошення для показу в цьому каналі — з мінімальним бюджетом. Дізнайтеся більше на Рекламній платформі ⟦name⟧. [Докладніше >](⟦site:ads⟧)";
 "Fragment.AdsInfo.Block.Title" = "Чи можу я розмістити рекламу?";
 "Fragment.AdsInfo.OK" = "Зрозуміло";
 "Fragment.AdsInfo.Option1.Info" = "Особисті дані не використовуються для показу реклами в ⟦name⟧ — вона залежить лише від каналів, в яких ви її бачите.";
@@ -4246,9 +4246,9 @@
 "Gift.Upgrade.Unique.Title" = "Унікальність";
 "Gift.Upgrade.Upgrade" = "Покращити";
 "Gift.View.DisplayedInfoHide" = "Подарунок показується у вашому профілі. [Приховати >]()";
-"Gift.View.KeepOrConvertDescription.Channel" = "Ваш канал може додати цей подарунок до свого профілю або обміняти його на %@. [Докладніше про зірки >](⟦url⟧)";
+"Gift.View.KeepOrConvertDescription.Channel" = "Ваш канал може додати цей подарунок до свого профілю або обміняти його на %@. [Докладніше про зірки >](⟦site⟧)";
 "Gift.View.KeepUpgradeOrConvertDescription" = "Ви можете залишити цей подарунок собі, покращити його або продати за %@. [Докладніше про зірки >]()";
-"Gift.View.KeepUpgradeOrConvertDescription.Channel" = "Ваш канал може залишити цей подарунок, покращити його або продати за %@. [Докладніше про зірки >](⟦url⟧)";
+"Gift.View.KeepUpgradeOrConvertDescription.Channel" = "Ваш канал може залишити цей подарунок, покращити його або продати за %@. [Докладніше про зірки >](⟦site⟧)";
 "Gift.View.Status" = "Статус";
 "Gift.View.Status.NonUnique" = "Неунікальний";
 "Gift.View.Status.Upgrade" = "покращити";
@@ -4703,7 +4703,7 @@
 "InviteLink.Sticker.Revoked" = "• відкликане";
 "InviteLink.Sticker.TimeLeft" = "спиливає за %@";
 "InviteLink.Sub.Amount.Placeholder" = "Кількість зірок на місяць";
-"InviteLink.Sub.Info" = "Стягувати плату за підписку з людей, які приєднуються до вашого каналу за цим посиланням. [Докладніше >](⟦url⟧/tos/stars/ua)";
+"InviteLink.Sub.Info" = "Стягувати плату за підписку з людей, які приєднуються до вашого каналу за цим посиланням. [Докладніше >](⟦site⟧/tos/stars/ua)";
 "InviteLink.Sub.Info.Editing" = "Щоб змінити вартість підписки, створіть нове посилання з іншою ціною.";
 "InviteLink.Sub.ReqApproval" = "Не можна ввімкнути схвалення адміністратором для посилань, які вимагають щомісячної плати.";
 "InviteLink.Sub.Text" = "Вимагати щомісячну плату";
@@ -5077,9 +5077,9 @@
 "Modal.Share" = "Поділитися";
 "Modal.Yes" = "ТАК";
 "Monetization.AdRevenueTitle" = "ВИНАГОРОДА ЗА РЕКЛАМУ";
-"Monetization.Balance.ComingLaterInfo" = "Ви зможете вивести свою винагороду за допомогою Fragment — сторонньої платформи, яку рекламодавці використовують для оплати реклами. [Умови >](⟦url⟧/tos/content-creator-rewards/ua)";
-"Monetization.BalanceInfo" = "Ви зможете отримати винагороду через Fragment — сторонню платформу, на якій рекламодавці оплачують рекламу. [Умови >](⟦url⟧/tos/content-creator-rewards/ua)";
-"Monetization.BalanceInfo_URL" = "⟦url⟧/tos/content-creator-rewards/ua";
+"Monetization.Balance.ComingLaterInfo" = "Ви зможете вивести свою винагороду за допомогою Fragment — сторонньої платформи, яку рекламодавці використовують для оплати реклами. [Умови >](⟦site⟧/tos/content-creator-rewards/ua)";
+"Monetization.BalanceInfo" = "Ви зможете отримати винагороду через Fragment — сторонню платформу, на якій рекламодавці оплачують рекламу. [Умови >](⟦site⟧/tos/content-creator-rewards/ua)";
+"Monetization.BalanceInfo_URL" = "⟦site⟧/tos/content-creator-rewards/ua";
 "Monetization.BalanceTitle" = "ДОСТУПНА ВИНАГОРОДА";
 "Monetization.BalanceWithdraw" = "Отримати через Fragment";
 "Monetization.BalanceWithdraw.Stars" = "Вивести через Fragment";
@@ -5089,7 +5089,7 @@
 "Monetization.ImpressionsTitle" = "ПОКАЗ РЕКЛАМИ (ПОГОДИННО)";
 "Monetization.Intro.Ads.Text" = "⟦name⟧ може показувати рекламу у вашому каналі.";
 "Monetization.Intro.Ads.Title" = "Реклама в ⟦name⟧";
-"Monetization.Intro.Info.Text" = "Gram —\u00a0це криптовалюта на блокчейн-платформі TON, яку ⟦name⟧ використовує через високу швидкість та низькі комісії за перекази.[Докладніше >](⟦url⟧/blog/monetization-for-channels/uk)";
+"Monetization.Intro.Info.Text" = "Gram —\u00a0це криптовалюта на блокчейн-платформі TON, яку ⟦name⟧ використовує через високу швидкість та низькі комісії за перекази.[Докладніше >](⟦site⟧/blog/monetization-for-channels/uk)";
 "Monetization.Intro.Info.Title" = "Що таке %@ Gram?";
 "Monetization.Intro.Split.Text" = "Ви отримуєте 50%@ доходу з реклами в Gram.";
 "Monetization.Intro.Split.Title" = "Розподіл доходу 50:50";
@@ -5103,7 +5103,7 @@
 "Monetization.Overview.Current" = "Нараховано з останнього отримання";
 "Monetization.Overview.Total" = "Нараховано за весь час";
 "Monetization.OverviewTitle" = "ОГЛЯД ВИНАГОРОД";
-"Monetization.Stars.WithdrawInfo" = "Ви можете вивести зірки за допомогою Fragment або використати їх для рекламування бота. [Докладніше >](⟦url⟧/tos/bot-developers#6-2-2-tpa-balance)";
+"Monetization.Stars.WithdrawInfo" = "Ви можете вивести зірки за допомогою Fragment або використати їх для рекламування бота. [Докладніше >](⟦site⟧/tos/bot-developers#6-2-2-tpa-balance)";
 "Monetization.Stars.WithdrawTitle" = "БАЛАНС ЗІРОК";
 "Monetization.SwitchOffAds" = "Вимкнути рекламу";
 "Monetization.SwitchOffAdsInfo" = "Якщо ви вимкнете рекламу, ви не отримуватимете жодних винагород.";
@@ -5400,7 +5400,7 @@
 "PHONE_NUMBER_INVALID" = "Некоректний номер телефону";
 "PINNED_INVOICE" = "%1$@ прикріплює рахунок";
 "PaidMedia.Header" = "ВВЕДІТЬ ЦІНУ РОЗБЛОКУВАННЯ";
-"PaidMedia.Info" = "Користувачі повинні будуть перерахувати цю кількість зірок на ваш канал, щоб переглянути цей вміст. [Більше про зірки >](⟦url⟧/blog/telegram-stars/uk)";
+"PaidMedia.Info" = "Користувачі повинні будуть перерахувати цю кількість зірок на ваш канал, щоб переглянути цей вміст. [Більше про зірки >](⟦site⟧/blog/telegram-stars/uk)";
 "PaidMedia.Ok" = "Зробити це медіа платним";
 "PaidMedia.Placeholder" = "Зірок для розблокування";
 "PaidMedia.Status.Purchased" = "Придбано";
@@ -5859,7 +5859,7 @@
 "PeerInfo.VerificationInfo.Bot" = "Цього бота верифіковано ⟦name⟧.";
 "PeerInfo.VerificationInfo.Channel" = "Цей канал верифіковано ⟦name⟧.";
 "PeerInfo.VerificationInfo.Group" = "Цю групу верифіковано ⟦name⟧.";
-"PeerInfo.VerificationInfo.URL" = "⟦url⟧/verify/uk";
+"PeerInfo.VerificationInfo.URL" = "⟦site⟧/verify/uk";
 "PeerInfo.Verified" = "%@ Бота верифіковано представниками ⟦name⟧.";
 "PeerInfo.Verified.Tooltip" = "Верифікований акаунт";
 "PeerInfo.VerifyAccounts" = "Верифікувати акаунти";
@@ -7521,7 +7521,7 @@
 "Star.List.StarsNeeded_countable" = "%d";
 "Star.List.TelegramStars" = "Зірки ⟦name⟧";
 "Star.List.TopUp" = "Поповнити";
-"Star.List.Tos" = "Продовжуючи та купуючи зірки, ви погоджуєтеся з [Умовами](⟦url⟧/tos/stars/ua).";
+"Star.List.Tos" = "Продовжуючи та купуючи зірки, ви погоджуєтеся з [Умовами](⟦site⟧/tos/stars/ua).";
 "Star.List.Transaction.Ads" = "Рекламна платформа";
 "Star.List.Transaction.AppStore" = "App Store";
 "Star.List.Transaction.Fragment" = "Fragment";
@@ -7609,7 +7609,7 @@
 "Star.Transaction.Availability.Of" = "%1$d з %2$@";
 "Star.Transaction.Availability.OfLeft" = "%1$@ з %2$@";
 "Star.Transaction.Availability.OfText" = "%1$@ з %2$@";
-"Star.Transaction.BotTos" = "Підписуючись, ви погоджуєтеся з [Умовами використання](⟦url⟧).";
+"Star.Transaction.BotTos" = "Підписуючись, ви погоджуєтеся з [Умовами використання](⟦site⟧).";
 "Star.Transaction.BroadcastMessages#one" = "%d повідомлення";
 "Star.Transaction.BroadcastMessages#few" = "%d повідомлення";
 "Star.Transaction.BroadcastMessages#many" = "%d повідомлень";
@@ -7668,7 +7668,7 @@
 "Star.Transaction.StarGift.ShownInProfile" = "Подарунок показується у вашому профілі. [Приховати >](hide)";
 "Star.Transaction.To" = "Отримувач";
 "Star.Transaction.Ton.Description" = "За допомогою Gram можна купувати подарунки та пропонувати дописи на каналах.";
-"Star.Transaction.Tos" = "Ознайомтеся з [Умовами використання](⟦url⟧/tos/stars/ua) зірок.";
+"Star.Transaction.Tos" = "Ознайомтеся з [Умовами використання](⟦site⟧/tos/stars/ua) зірок.";
 "Star.Transaction.TransactionUrl" = "Посилання на операцію";
 "Star.Transaction.UnknwonUser" = "[Невідомий користувач](https://fragment.com/stars)";
 "Star.Transaction.Value" = "Вартість";
@@ -7779,7 +7779,7 @@
 "StarGift.ViewAllVariants" = "%1$@ Переглянути всі варіанти >";
 "StarGiftNft.ResaleMinPriceInfo" = "Ця можливість доступна тільки для подарунків вартістю понад %1$@.";
 "StarList.Ton" = "Gram";
-"StarList.Ton.Withdraw.Info" = "Gram можна отримати через платформу Fragment. [Докладніше >](⟦host⟧)";
+"StarList.Ton.Withdraw.Info" = "Gram можна отримати через платформу Fragment. [Докладніше >](⟦sitehost⟧)";
 "StarList.TonInfo" = "Пропонуйте Gram за публікацію дописів у каналах ⟦name⟧";
 "StarTransaction.GiftRefundedInfo" = "Покращення цього подарунка було скасовано, оскільки було зроблено запит на повернення платежу, повʼязаного з цим подарунком, і гроші були повернуті.";
 "Stars.Balance.BuyAds" = "Купити рекламу";
@@ -7839,7 +7839,7 @@
 "Stars.Purchase.Subscribe.Success" = "Підписку на **%@** оформлено.";
 "Stars.Purchase.UpgradeStarGiftInfo" = "Купуйте зірки, щоб покращувати свої подарунки до унікальних колекційних предметів.";
 "Stars.ReactScreen.Anonymous" = "Анонім";
-"Stars.ReactScreen.Footer" = "Надсилаючи зірки, ви погоджуєтеся з [Умовами використання](⟦url⟧/tos/stars/ua).";
+"Stars.ReactScreen.Footer" = "Надсилаючи зірки, ви погоджуєтеся з [Умовами використання](⟦site⟧/tos/stars/ua).";
 "Stars.ReactScreen.Info" = "Виберіть, скільки зірок ви хочете надіслати **%@** на підтримку цього допису.";
 "Stars.ReactScreen.Send#one" = "Надіслати %@%d";
 "Stars.ReactScreen.Send#few" = "Надіслати %@%d";
@@ -9213,7 +9213,7 @@
 "WebBot.Account.Desclaimer.Desc" = "Ярлики **%@** буде додано до меню вкладень та до налаштувань.";
 "WebBot.Account.Disclaimer.OK" = "Продовжити";
 "WebBot.Account.Disclaimer.Text" = "Відкриється мінізастосунок, яким керує сторонній розробник, **не повʼязаний з ⟦name⟧**. Щоб продовжити, ви повинні погодитися з Умовами використання мінізастосунків.";
-"WebBot.Account.Disclaimer.Third" = "Я приймаю [Умови використання](⟦url⟧/tos/mini-apps)";
+"WebBot.Account.Disclaimer.Third" = "Я приймаю [Умови використання](⟦site⟧/tos/mini-apps)";
 "WebBot.Account.Disclaimer.Title" = "Умови використання";
 "WebBrowser.Error" = "**Щось пішло не так.**\nБудь ласка, повторіть спробу пізніше.";
 "WebBrowser.InstantView" = "Миттєвий перегляд";
@@ -9302,14 +9302,14 @@
 "psa.chat.alert.learnmore" = "Докладніше";
 "psa.chat.alert.learnmore.covid" = "Докладніше";
 "psa.chat.alert.learnmore.psa" = "Докладніше";
-"psa.chat.text.covid" = "Це екстрене оголошення про пандемію COVID-19. Докладніше про цю ініціативу: ⟦url⟧/blog/coronavirus";
+"psa.chat.text.covid" = "Це екстрене оголошення про пандемію COVID-19. Докладніше про цю ініціативу: ⟦site⟧/blog/coronavirus";
 "psa.chat.text.psa" = "Ви бачите офіційне звернення від керівника Telegram щодо поточного конфлікту.";
 "psa.chat.title" = "Екстрені оголошення";
 "psa.chatlist" = "PSA";
 "psa.chatlist.covid" = "COVID-19";
 "psa.chatlist.psa" = "Оголошення";
 "psa.text" = "Це екстрене оголошення";
-"psa.text.covid" = "Це екстрене оголошення про пандемію COVID-19. Докладніше про цю ініціативу: ⟦url⟧/blog/coronavirus";
+"psa.text.covid" = "Це екстрене оголошення про пандемію COVID-19. Докладніше про цю ініціативу: ⟦site⟧/blog/coronavirus";
 "psa.text.psa" = "Ви бачите офіційне звернення від керівника Telegram щодо поточного конфлікту.";
 "psa.title" = "Екстрене сповіщення";
 "psa.title.bubbles" = "Екстрене сповіщення\nвід: [%@]()";

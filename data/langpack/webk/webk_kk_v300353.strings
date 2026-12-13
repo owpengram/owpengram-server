@@ -306,7 +306,7 @@
 "AdminRights.Other" = "Басқа";
 "AdminRights.PostStories" = "Хикая жариялау";
 "Administrators" = "Әкімші";
-"Ads.Reported" = "Біз бұл жарнаманы **[Жарнама туралы ережелеріне](⟦url⟧/guidelines)** сәйкес келетініне көз жеткізу үшін тексереміз.";
+"Ads.Reported" = "Біз бұл жарнаманы **[Жарнама туралы ережелеріне](⟦site:ads⟧/guidelines)** сәйкес келетініне көз жеткізу үшін тексереміз.";
 "AgeVerification.Action" = "Жасымды растау";
 "AgeVerification.Failed" = "Сізге 18+ контенті қолжетімсіз.";
 "AgeVerification.Text" = "Бұндай контентке қол жеткізу үшін Ұлыбритания заңына сәйкес кем дегенде 18 жаста екеніңізді растауыңыз керек.\n\nБұл телефоныңыздың камерасын қолданатын бір реттік іс-әрекет. Селфиіңіз ⟦name⟧-да сақталмайды.";
@@ -1010,7 +1010,7 @@
 "Chat.Message.Ad.Text" = "Басқа қолданбалармен салыстырғанда ⟦name⟧ жеке деректеріңізді ешқашан жарнама үшін қолданбайды. ⟦name⟧-дағы демеуші хаттары жария арналарда олардың тақырыбына ғана негізделіп көрсетіледі. Бұл - қолданушының ешбір дерегі жарнама көрсету үшін алынбайды я талданбайды деген сөз. ⟦name⟧-дағы арнаны қарайтын қолданушылардың бәрі бірдей демеуші хатын көреді.\n\nБасқа қолданбалармен салыстырғанда ⟦name⟧ демеуші хатына басқаныңызды тіркемейді және әрекеттеріңізге негізделген бейін жасамайды. Сондай-ақ қолданушыларды әлдебір үшінші тарап аңдымауы үшін біз демеуші хаттарындағы сыртқы сілтемелерді бұғаттаймыз. Біз әркімнің жеке өмірге құқығы бар деп санаймыз және технологиялық платформалар бұл құқықты құрметтеуі тиіс.\n\n⟦name⟧ жүздеген миллион қолданушыға тегін әрі шексіз қызмет көрсетіп отыруы үшін сервер мен желі траффигіне шығындалып жатыр. Бұдан ары қарай да тәуелсіз жұмыс істеп, өз құндылықтарын сақтап қалу мақсатында ⟦name⟧ хаттарға демеу жасайтын ақылы құрал енгізбек. Жауапты жарнама берушілерді мына парақшаға шақырамыз:\n\n%@\n\nДемеуші хаттары қазір сынақ режімінде. Олар толық іске қосылып, ⟦name⟧ өз шығындарын жапқан соң жарнама табысын демеуші хаттар көрсетілетін жария арналардың иелерімен бөлісе бастаймыз.\n\nЕнді онлайн жарнама қолданушының жеке өміріне қол сұғумен байланыстырылмауы керек. Технологиялық компания қалай жұмыс істеу керектігін жаңадан ұсынайық – сізбен бірге.";
 "Chat.Message.RequestToJoin" = "ҚОСЫЛУҒА ӨТІНІШ";
 "Chat.Message.SendMessage" = "ХАТ ЖІБЕРУ";
-"Chat.Message.Sponsored.Link" = "⟦url⟧";
+"Chat.Message.Sponsored.Link" = "⟦site:ads⟧";
 "Chat.Message.Sponsored.What" = "Демеуші хаты деген не?";
 "Chat.Message.ViewApp" = "ҚОЛДАНБАНЫ АШУ";
 "Chat.Message.ViewBot" = "БОТТЫ КӨРУ";
@@ -1174,7 +1174,7 @@
 "ChatList.Filter.NonContacts" = "Контакт емес";
 "ChatList.Filter.ReadChats" = "Оқылған";
 "ChatList.Main.EmptyPlaceholder.Subtitle" = "⟦name⟧-да %s";
-"ChatList.Main.EmptyPlaceholder.SubtitleNoContacts" = "⟦name⟧-ды [Android](⟦url⟧/android) не [iOS](⟦url⟧/dl/ios) құрылғыңызда қолданып, контактілерді үйлестіріңіз";
+"ChatList.Main.EmptyPlaceholder.SubtitleNoContacts" = "⟦name⟧-ды [Android](⟦site⟧/android) не [iOS](⟦site⟧/dl/ios) құрылғыңызда қолданып, контактілерді үйлестіріңіз";
 "ChatList.Main.EmptyPlaceholder.Title" = "Чатыңыз осында көрінеді";
 "ChatList.Menu.SwitchTo.A" = "A нұсқасына ауысу";
 "ChatList.Menu.SwitchTo.Webogram" = "Ескі нұсқасына ауысу";
@@ -1900,7 +1900,7 @@
 "InviteLink.Observe.Fee.Subtitle" = "айына шамамен %s аласыз";
 "InviteLink.Observe.Fee.Title" = "%s / айына x %d";
 "InviteLink.Sticker.TimeLeft" = "%@ мерзімі өтеді";
-"InviteLink.Subscription.Caption" = "Cілтеме арқылы арнаңызға қосылған адамдардан жазылу ақысын алыңыз. [Толығырақ >](⟦url⟧/)";
+"InviteLink.Subscription.Caption" = "Cілтеме арқылы арнаңызға қосылған адамдардан жазылу ақысын алыңыз. [Толығырақ >](⟦site⟧/)";
 "InviteLink.Subscription.Edit" = "Жазылымның ақысын өзгерту үшін жаңа шақыру сілтемесіне жаңа бағаны қосыңыз.";
 "InviteLink.Subscription.Placeholder" = "Айына жұлдыз саны";
 "InviteLink.Subscription.Price" = "~%s / айына";
@@ -2312,8 +2312,8 @@
 "Message.Context.Selection.SendNow" = "Таңдалғанды жіберу";
 "Message.Context.Unpin" = "Шешу";
 "Message.ReplyActionButtonShowReceipt" = "Чекті көрсету";
-"Message.Unsupported.Desktop" = "__⟦name⟧ Web-те бұл хат ашылмайды. [⟦host⟧](⟦url⟧/) қолданып көріңіз.__";
-"Message.Unsupported.Mobile" = "__⟦name⟧ Web-те бұл хат ашылмайды. [⟦host⟧/dl](⟦url⟧/dl/) қолданып көріңіз.__";
+"Message.Unsupported.Desktop" = "__⟦name⟧ Web-те бұл хат ашылмайды. [⟦sitehost:getdesktop⟧](⟦site:getdesktop⟧/) қолданып көріңіз.__";
+"Message.Unsupported.Mobile" = "__⟦name⟧ Web-те бұл хат ашылмайды. [⟦sitehost⟧/dl](⟦site⟧/dl/) қолданып көріңіз.__";
 "MessageContainsEmojiPack" = "Хатта %s жинағының эмоджиі бар.";
 "MessageContainsEmojiPacks#one" = "Хатта **%d жинақтың** эмоджиі бар.";
 "MessageContainsEmojiPacks#other" = "Хатта **%d жинақтың** эмоджиі бар.";
@@ -2717,8 +2717,8 @@
 "PeerInfo.Action.LiveStream" = "Эфир";
 "PeerInfo.Action.VoiceChat" = "Бейнечат";
 "PeerInfo.Administrators" = "Әкімші";
-"PeerInfo.AppFooter" = "Шағын қолданба ашып, сіз [шағын қолданбаға арналған қызмет көрсету шарттарына](⟦url⟧/privacy) келісесіз.";
-"PeerInfo.AppFooterAdmin" = "Шағын қолданба ашып, [әзірлеушіге арналған қызмет көрсету шарттарына](⟦url⟧/privacy) келісесіз.";
+"PeerInfo.AppFooter" = "Шағын қолданба ашып, сіз [шағын қолданбаға арналған қызмет көрсету шарттарына](⟦site⟧/privacy) келісесіз.";
+"PeerInfo.AppFooterAdmin" = "Шағын қолданба ашып, [әзірлеушіге арналған қызмет көрсету шарттарына](⟦site⟧/privacy) келісесіз.";
 "PeerInfo.DeleteChannel" = "Арнаны жою";
 "PeerInfo.DeleteContact" = "Контактіні жою";
 "PeerInfo.Discussion" = "Талқы";
@@ -3117,7 +3117,7 @@
 "Report2CommentOptional" = "Пікір қосу (міндетті емес)";
 "Report2Send" = "Шағым жіберу";
 "ReportAd" = "Шағыну";
-"ReportAdLearnMore" = "Толығырақ [жарнама туралы ережелер](⟦url⟧/guidelines).";
+"ReportAdLearnMore" = "Толығырақ [жарнама туралы ережелер](⟦site:ads⟧/guidelines).";
 "ReportBug" = "Қате жайлы хабарлау";
 "ReportChat" = "Шағыну";
 "ReportChatChild" = "Балаға зорлық";
@@ -3181,7 +3181,7 @@
 "RevenueSharingAdsInfo3Subtitle" = "**⟦premium⟧** жазылымы арқылы жарнамаларды жасыруға болады, %1$s-деңгейге жеткен арналар өз жазылушыларына жарнама көрсетпеуі мүмкін.";
 "RevenueSharingAdsInfo3Title" = "Жасыру мүмкіндігі";
 "RevenueSharingAdsInfo4Subtitle2" = "Кез келген қолданушы осы арнада жарнамасын аздаған қаражат төлеп көрсете алады. Толық ақпар алу үшін **⟦name⟧ жарнама платформасына** өтіңіз. %1$s";
-"RevenueSharingAdsInfo4SubtitleLearnMore1" = "**[Толығырақ >](⟦url⟧/)**";
+"RevenueSharingAdsInfo4SubtitleLearnMore1" = "**[Толығырақ >](⟦site:ads⟧/)**";
 "RevenueSharingAdsInfo4Title" = "Мен де жарнама бере аламын ба?";
 "RevokeAlert" = "Сілтеменің күшін жоясыз ба? Күші жойылған сілтеме арқылы ешкім топқа қосыла алмайды.";
 "RevokeButton" = "Жою";
@@ -3718,7 +3718,7 @@
 "Stars.Subscribe.Button" = "Жазылу";
 "Stars.Subscribe.Description" = "**%s** арнасына жазылу үшін айына **%s** төлейсіз бе?";
 "Stars.Subscribe.Need" = "Арнаға жазылу үшін **жұлдыз** сатып алыңыз.";
-"Stars.Subscribe.Terms" = "Жазылып, [қызмет көрсету шарттарына](⟦url⟧) келісесіз.";
+"Stars.Subscribe.Terms" = "Жазылып, [қызмет көрсету шарттарына](⟦site⟧) келісесіз.";
 "Stars.Subscribe.Title" = "Арнаға жазылу";
 "Stars.Subscription" = "Жазылым";
 "Stars.Subscription.Active" = "Бас тартсаңыз, жазылым %s дейін істейді";
@@ -3738,13 +3738,13 @@
 "Stars.Subscriptions.Expires" = "%s дейін жарамды";
 "Stars.Subscriptions.PerMonth" = "айына";
 "Stars.Subscriptions.Renews" = "%s ұзартылады";
-"Stars.TOS" = "Жұлдыз сатып алып, [шарттарына](⟦url⟧/tos) келісесіз.";
+"Stars.TOS" = "Жұлдыз сатып алып, [шарттарына](⟦site⟧/tos) келісесіз.";
 "Stars.TopUp" = "Жұлдыз сатып алу";
 "Stars.TopUp.Enough" = "Сізде қазір жұлдыз жеткілікті. [Сатып алу]()";
 "Stars.TopUp.Label_default" = "⟦name⟧-дағы контент пен қызмет\nалу үшін жұлдыз сатып алыңыз.";
 "Stars.TopUp.Label_stargift" = "Сыйлық жіберу үшін **жұлдыз** сатып алыңыз.";
 "Stars.TopUp.Reaction" = "**%s** жазбасын қолдау үшін **жұлдыз** сатып алыңыз.";
-"Stars.TransactionTOS" = "Жұлдыздың **[шарттарын](⟦url⟧/tos)** оқып шығу.";
+"Stars.TransactionTOS" = "Жұлдыздың **[шарттарын](⟦site⟧/tos)** оқып шығу.";
 "Stars.Unlock" = "%s алу үшін **%s** арнасында **%s** сатып аласыз ба?";
 "Stars.Unlock.FromBot" = "%s алу үшін **%s** ішінде **%s** сатып аласыз ба?";
 "Stars.Unlock.Media" = "%s және %s";
@@ -4245,8 +4245,8 @@
 "Verified.Channel" = "Бұл арнаны ⟦name⟧ растады.";
 "Verified.Group" = "Бұл топты ⟦name⟧ растады.";
 "ViaBot" = "көз:";
-"Video.Unsupported.Desktop" = "__⟦name⟧ Web-те бұл бейне ойнатылмайды. [Ұялы қолданбасын](⟦url⟧/dl/) қолданып, ашып көріңіз.__";
-"Video.Unsupported.Mobile" = "__⟦name⟧ Web-те бұл бейне ойнатылмайды. [Ұялы қолданбасын](⟦url⟧/dl/) қолданып, ашып көріңіз.__";
+"Video.Unsupported.Desktop" = "__⟦name⟧ Web-те бұл бейне ойнатылмайды. [Ұялы қолданбасын](⟦site⟧/dl/) қолданып, ашып көріңіз.__";
+"Video.Unsupported.Mobile" = "__⟦name⟧ Web-те бұл бейне ойнатылмайды. [Ұялы қолданбасын](⟦site⟧/dl/) қолданып, ашып көріңіз.__";
 "VideoCall" = "Бейнеқоңырау";
 "Videos#one" = "%d бейне";
 "Videos#other" = "%d бейне";
@@ -4315,7 +4315,7 @@
 "WebApp.InstallBot" = "Ботты орнату";
 "WebApp.WriteAccess.Description" = "%s сізге хат жаза алсын ба?";
 "WebApp.WriteAccess.Title" = "Хат жіберуге рұқсат беру";
-"WebAppDisclaimerUrl" = "⟦url⟧/tos/mini-apps";
+"WebAppDisclaimerUrl" = "⟦site⟧/tos/mini-apps";
 "WebPage.InstantView" = "КӨЗ ЖҮГІРТУ";
 "WebPage.OpenLink" = "СІЛТЕМЕНІ АШУ";
 "WebPage.RemovePreview" = "Сілтеме көрінісін жою";

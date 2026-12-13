@@ -257,7 +257,7 @@
 "AsXMessages#many" = "jako %1$s zpráv";
 "AsXMessages#other" = "jako %1$s zpráv";
 "AskAQuestion" = "Položit otázku";
-"AskAQuestionInfo" = "Upozorňujeme, že podporu ⟦name⟧u provádí dobrovolníci. Snažíme se odpovědět co nejrychleji, ale to může chvíli trvat.\n\nPodívejte se na [Časté otázky](⟦url⟧/faq#general-questions): najdete tam odpovědi na většinu otázek a důležitých tipů pro [troubleshooting](⟦url⟧/faq#troubleshooting).";
+"AskAQuestionInfo" = "Upozorňujeme, že podporu ⟦name⟧u provádí dobrovolníci. Snažíme se odpovědět co nejrychleji, ale to může chvíli trvat.\n\nPodívejte se na [Časté otázky](⟦site⟧/faq#general-questions): najdete tam odpovědi na většinu otázek a důležitých tipů pro [troubleshooting](⟦site⟧/faq#troubleshooting).";
 "AskButton" = "Zeptat se dobrovolníka";
 "AttachAudio" = "Hlasová zpráva";
 "AttachContact" = "Kontakt";
@@ -289,7 +289,7 @@
 "AutoInstantViewAll" = "Všechny odkazy";
 "AutoInstantViewDesc" = "Kdykoli otevřete odkaz, ⟦name⟧ z něj zkusí vygenerovat okamžitý náhled.";
 "AutoInstantViewNone" = "Žádné odkazy";
-"AutoInstantViewTelegram" = "⟦host⟧ + telegra.ph";
+"AutoInstantViewTelegram" = "⟦sitehost⟧ + telegra.ph";
 "AutoLock" = "Automatické uzamknutí";
 "AutoLockDisabled" = "Vypnuto";
 "AutoLockInstant" = "Okamžitě";
@@ -1449,7 +1449,7 @@
 "EncryptedDescription3" = "Mají časovač samozničení";
 "EncryptedDescription4" = "Nelze je přeposílat";
 "EncryptionKey" = "Šifrovací klíč";
-"EncryptionKeyDescription" = "Tento obrázek a text bude doručen pomocí šifrovacího klíče pro tuto konverzaci s  %1$s.\n\nPokud vypadá stejně na zařízení uživatele %1$s, end-to-end šifrování je zaručeno.\n\nVíce na ⟦host⟧";
+"EncryptionKeyDescription" = "Tento obrázek a text bude doručen pomocí šifrovacího klíče pro tuto konverzaci s  %1$s.\n\nPokud vypadá stejně na zařízení uživatele %1$s, end-to-end šifrování je zaručeno.\n\nVíce na ⟦sitehost⟧";
 "EndsInDuration" = "končí za %1$s";
 "Enhance" = "Vylepšit";
 "EnterANewEmail" = "Zadejte nový e-mail";
@@ -2194,7 +2194,7 @@
 "LaunchAppGuideDiskFull" = "⟦name⟧ X se minule nespustil, protože je plné úložiště vašeho zařízení.\n\nUjistěte se, že máte dostatek místa, a klepněte znovu na **Spustit aplikaci**.\n\nMomentálně dostupné místo: %1$s";
 "LaunchAppGuideExternalError" = "⟦name⟧ X se minule nespustil z důvodu chyby zařízení.\n\nKlepněte znovu na **Spustit aplikaci**. Pokud se aplikaci stále nedaří nastartovat, následujte tyto kroky:\n\n• Ujistěte se, že máte dostatek místa v zařízení: **%1$s**.\n• Ujistěte se, že nemáte nějaké jiné problémy s úložištěm, jako vysunutou SD kartu a podobně.\n• Restartujte své zařízení.\n\nPokud toto nepomůže, můžete se podívat po podobných problémech na [stránku TDLib's GitHub](https://github.com/tdlib/td/issues) pro možná řešení, nebo tam vytvořit nový problém, kde svoje problémy popíšete, včetně chybových kódu, popisu chování atd.";
 "LaunchAppGuideFatalError" = "⟦name⟧ X se při posledním použití neočekávaně ukončil.\n\nStiskněte **Spustit aplikaci** a zkuste to znovu.";
-"LaunchAppGuideTdlibIssue" = "⟦name⟧ X se naposledy nespustil z důvodu fatální chyby TDLib.\n\nPro opětovné spuštění klepněte znovu na **Spustit aplikaci**. Pokud bude mít aplikace nadále problémy se spouštěním, následujte tyto kroky:\n\n• [Zkontrolujte](%2$s) zda máte poslední verzi ⟦name⟧ X.\n• Restartujte své zařízení.\n\n**Pokud výše uvedené nepomůže**\n\n1. Sdílejte podrobnosti chyby s vývojáři TDLib pomocí jednoho z následujících postupů:\n— Soukromě, skrz [@tdlib_bot](https://t.me/tdlib_bot) pomocí jiného zařízení nebo [⟦name⟧ Web](⟦url⟧/).\n— Veřejně, přes stránku [GitHub page](https://github.com/tdlib/td/issues). **Nesdílejte** veřejně soubor **tdlib_log.txt**.\n2. Vyčkejte prosím na odezvu.\n3. Změnte nastavení logování, pokud si to vývojáři vyžádají.\n5. Klepněte na **Spustit aplikaci** pro znovu vyvolání chyby.\n6. Sdílejte **tdlib_log.txt** s vývojáři TDLib a vyčkejte, než bude problém vyřešen.\n7. Po aktualizaci budete moci spustit aplikaci znovu normálním způsobem.\n\n**Alternativní možnosti**\n\n• Vyhledat podobné problémy na [GitHub](https://github.com/tdlib/td/issues) a zjistit, zda již nemají řešení.\n• Znovu přeinstalovat aplikaci. Důvěrné konverzace budou ztraceny. Pokud použijete stejné telefonní číslo, veškerá ostatní data budou zachována a obnovena z ⟦name⟧ cloudu.";
+"LaunchAppGuideTdlibIssue" = "⟦name⟧ X se naposledy nespustil z důvodu fatální chyby TDLib.\n\nPro opětovné spuštění klepněte znovu na **Spustit aplikaci**. Pokud bude mít aplikace nadále problémy se spouštěním, následujte tyto kroky:\n\n• [Zkontrolujte](%2$s) zda máte poslední verzi ⟦name⟧ X.\n• Restartujte své zařízení.\n\n**Pokud výše uvedené nepomůže**\n\n1. Sdílejte podrobnosti chyby s vývojáři TDLib pomocí jednoho z následujících postupů:\n— Soukromě, skrz [@tdlib_bot](https://t.me/tdlib_bot) pomocí jiného zařízení nebo [⟦name⟧ Web](⟦site:web⟧/).\n— Veřejně, přes stránku [GitHub page](https://github.com/tdlib/td/issues). **Nesdílejte** veřejně soubor **tdlib_log.txt**.\n2. Vyčkejte prosím na odezvu.\n3. Změnte nastavení logování, pokud si to vývojáři vyžádají.\n5. Klepněte na **Spustit aplikaci** pro znovu vyvolání chyby.\n6. Sdílejte **tdlib_log.txt** s vývojáři TDLib a vyčkejte, než bude problém vyřešen.\n7. Po aktualizaci budete moci spustit aplikaci znovu normálním způsobem.\n\n**Alternativní možnosti**\n\n• Vyhledat podobné problémy na [GitHub](https://github.com/tdlib/td/issues) a zjistit, zda již nemají řešení.\n• Znovu přeinstalovat aplikaci. Důvěrné konverzace budou ztraceny. Pokud použijete stejné telefonní číslo, veškerá ostatní data budou zachována a obnovena z ⟦name⟧ cloudu.";
 "LaunchAppShareError" = "Sdílet podrobnosti o chybě";
 "LaunchAppUserSubtitle" = "offline";
 "LaunchAppViewError" = "Zobrazit detaily chyby";
@@ -3321,7 +3321,7 @@
 "ProxyTorNetwork" = "Síť Tor %1$s";
 "ProxyUsernameHint" = "Uživatelské jméno";
 "PsaChatInfo" = "Tato konverzace poskytuje oznámení veřejné služby.";
-"PsaChatInfoCovid" = "Tyto zprávy poskytuje veřejná služba, v návaznosti na COVID-19 situaci. Další informace se dozvíte na ⟦url⟧/blog/coronavirus";
+"PsaChatInfoCovid" = "Tyto zprávy poskytuje veřejná služba, v návaznosti na COVID-19 situaci. Další informace se dozvíte na ⟦site⟧/blog/coronavirus";
 "PsaForward" = "PSA Oznámení";
 "PsaForwardCovid" = "COVID-19 oznámení";
 "PsaFromX" = "od %1$s";
@@ -3331,7 +3331,7 @@
 "PsaHideConfirmCovid" = "Skrýt oznámení COVID-19 od %1$s?";
 "PsaHideDone" = "Skrýt v seznamu konverzací";
 "PsaInfo" = "Tato zpráva je poskytnuta veřejnou službou.";
-"PsaInfoCovid" = "Tyto zprávy poskytuje veřejná služba, v návaznosti na COVID-19 situaci. Další informace se dozvíte na ⟦url⟧/blog/coronavirus";
+"PsaInfoCovid" = "Tyto zprávy poskytuje veřejná služba, v návaznosti na COVID-19 situaci. Další informace se dozvíte na ⟦site⟧/blog/coronavirus";
 "PsaType" = "PSA";
 "PsaTypeCovid" = "COVID-19";
 "PublicGroup" = "Veřejná skupina";
@@ -3569,7 +3569,7 @@
 "ReportAdFail" = "Při nahlašování této reklamy došlo k chybě.";
 "ReportAdHidden" = "Nebudou se vám již zobrazovat žádné reklamy.";
 "ReportAdOk" = "Reklama bude přezkoumána moderátory.";
-"ReportAdPolicy" = "Další informace o [Zásadách a pokynech pro reklamu](⟦url⟧/guidelines).";
+"ReportAdPolicy" = "Další informace o [Zásadách a pokynech pro reklamu](⟦site:ads⟧/guidelines).";
 "ReportAdPremiumRequired" = "Pro skrytí reklam je nutné předplatné **⟦premium⟧**.";
 "ReportAdSubtitle" = "Co je na této reklamě špatně?";
 "ReportChat" = "Nahlásit %1$s";
@@ -5140,10 +5140,10 @@
 "email_LoginDeadEnd_text" = "Můj poskytovatel internetových služeb je: (uveďte název)\n\nSnažím se použít své mobilní telefonní číslo: %1$s\n⟦name⟧ mi však nemohl poslat SMS s potvrzovacím kódem. Prosím, pomozte mi.\n\nNíže jsou uvedeny všechny podrobnosti, které by mohly pomoci pochopit problém.\nChyba: %3$s\n%2$s";
 "email_LoginError_subject" = "⟦name⟧ X chyba: %1$s";
 "email_LoginError_text" = "Snažím se použít své telefonní číslo: %1$s\nAle ⟦name⟧ zobrazuje chybu. Prosím pomozte.\nChyba: %2$s";
-"email_LoginHelp" = "recover@⟦host⟧";
+"email_LoginHelp" = "recover@⟦sitehost⟧";
 "email_LoginTooLong_subject" = "⟦name⟧ X - Chyba připojení";
 "email_LoginTooLong_text" = "Můj poskytovatel internetu: (prosím zadejte název)\n\nPrávě jsem nainstaloval aplikaci a začal komunikovat, ale ⟦name⟧ X se nebyl schopen připojit k serveru. Prosím pomozte.\n\nVerze aplikace: %1$s\nJazyk: %2$s\nDoba čekání: %3$s\nJazyk systému: %4$s\nVerze systému: %5$s";
-"email_SmsHelp" = "sms@⟦host⟧";
+"email_SmsHelp" = "sms@⟦sitehost⟧";
 "email_metadata" = "Verze aplikace: %1$s\nJazyk: %2$s\nSystémový jazyk: %3$s\nSystémová verze: %4$s";
 "errorChatInaccessible" = "Nelze přistupovat ke konverzaci";
 "errorPrivacyAddMember" = "Litujeme, uživatel si ve svém nastavení soukromí vymezil, kdo ho smí přidávat do konverzací.";
@@ -5166,7 +5166,7 @@
 "error_LANG_CODE_NOT_SUPPORTED" = "Litujeme, tento překlad neexistuje.";
 "error_NotFound" = "Stránka nenalezena, nebo již neexistuje.";
 "error_PEER_ID_INVALID" = "Litujeme, do tohoto kanálu/konverzace nemáte přístup.";
-"error_PHONE_NUMBER_BANNED" = "Litujeme, toto telefonní číslo je zablokováno. Kontaktujte nás na login@⟦host⟧, pokud potřebujete pomoc.";
+"error_PHONE_NUMBER_BANNED" = "Litujeme, toto telefonní číslo je zablokováno. Kontaktujte nás na login@⟦sitehost⟧, pokud potřebujete pomoc.";
 "error_PREMIUM_ACCOUNT_REQUIRED" = "Tato funkce vyžaduje předplatné ⟦premium⟧.";
 "error_STICKERSET_INVALID" = "Sada samolepek nenalezena, nebo již není k dispozici.";
 "error_USER_NOT_MUTUAL_CONTACT" = "Pokud se uživatel rozhodne odejít ze skupiny, potřebujete ho mít ve svých kontaktech pro možnost přidat jej zpět.\n\nStále se ale může vrátit zpět přes odkaz s pozvánkou, pokud nebude v seznamu odstraněných uživatelů.";
@@ -5396,7 +5396,7 @@
 "login_Password" = "Heslo";
 "login_PhoneNumber" = "Telefonní číslo";
 "login_PremiumRequired" = "Pro pokračování je vyžadován **⟦premium⟧**.\n\nV současné době bohužel není možné provádět nákupy v aplikaci skrze **⟦name⟧ X**.\n\nPro nastavení předplatného použijte některou z dalších oficiálních aplikací a zadejte stejné telefonní číslo.";
-"login_PremiumRequiredBtn" = "Navštivte ⟦host⟧";
+"login_PremiumRequiredBtn" = "Navštivte ⟦sitehost⟧";
 "login_PremiumRequiredTitle" = "Je vyžadován ⟦premium⟧";
 "login_SmsHint" = "Na vaše číslo byla odeslána SMS s ověřovacím kódem";
 "login_error" = "Chyba: %1$s. __Kontaktujte nás__, pokud potřebujete pomoc.";
@@ -5662,10 +5662,10 @@
 "turnsTomorrow#other" = "oslaví zítra %1$s";
 "unknownUser" = "neznámý uživatel";
 "url_betaSubscription" = "https://play.google.com/apps/testing/org.thunderdog.challegram";
-"url_faq" = "⟦url⟧/faq#general-questions";
-"url_faqPhoneNumber" = "⟦url⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
-"url_privacyPolicy" = "⟦url⟧/privacy";
-"url_promote" = "⟦url⟧";
+"url_faq" = "⟦site⟧/faq#general-questions";
+"url_faqPhoneNumber" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"url_privacyPolicy" = "⟦site⟧/privacy";
+"url_promote" = "⟦site:ads⟧";
 "url_translationsPrefix" = "https://translations.telegram.org/en/android_x/unsorted/";
 "viewed_date" = "zobrazil/a %1$s v %2$s";
 "viewed_hours#one" = "zobrazeno před %1$s hodinou";

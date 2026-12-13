@@ -257,7 +257,7 @@
 "AsXMessages#many" = "כ\u2068%1$s\u2069 הודעות";
 "AsXMessages#other" = "כ\u2068%1$s\u2069 הודעות";
 "AskAQuestion" = "שאל שאלה";
-"AskAQuestionInfo" = "יש לשים לב כי התמיכה ב⟦name⟧ נעשית על ידי מתנדבים. אנו מנסים להשיב במהירות האפשרית, אך זה יכול לקחת זמן.\n\nנא לבקר ב[שו\"ת ⟦name⟧](⟦url⟧/faq#general-questions): קיימות תשובות לרוב השאלות וטיפים חשובים ל[פתרון תקלות](⟦url⟧/faq#troubleshooting).";
+"AskAQuestionInfo" = "יש לשים לב כי התמיכה ב⟦name⟧ נעשית על ידי מתנדבים. אנו מנסים להשיב במהירות האפשרית, אך זה יכול לקחת זמן.\n\nנא לבקר ב[שו\"ת ⟦name⟧](⟦site⟧/faq#general-questions): קיימות תשובות לרוב השאלות וטיפים חשובים ל[פתרון תקלות](⟦site⟧/faq#troubleshooting).";
 "AskButton" = "שאל מתנדב";
 "AttachAudio" = "הודעה קולית";
 "AttachContact" = "איש קשר";
@@ -289,7 +289,7 @@
 "AutoInstantViewAll" = "כל הקישורים";
 "AutoInstantViewDesc" = "בכל פעם שאתה לוחץ על קישור, ⟦name⟧ תנסה ליצור תצוגה מיידית עבורו.";
 "AutoInstantViewNone" = "אף קישור";
-"AutoInstantViewTelegram" = "⟦host⟧ + telegra.ph";
+"AutoInstantViewTelegram" = "⟦sitehost⟧ + telegra.ph";
 "AutoLock" = "נעילה אוטומטית";
 "AutoLockDisabled" = "מבוטל";
 "AutoLockInstant" = "מיידי";
@@ -2194,7 +2194,7 @@
 "LaunchAppGuideDiskFull" = "⟦name⟧ X נכשל להפתח קודם כיוון ששטח האחסון של המכשיר מלא.\n\nיש לוודא שיש מספיק שטח אחסון פנוי וללחוץ על **פתח אפליקציה** כדי לנסות שוב.\n\nכרגע זמינים: \u2068%1$s\u2069";
 "LaunchAppGuideExternalError" = "⟦name⟧ X נכשל בפתיחה כתוצאה משגיאה במכשיר.\n\nלחץ **פתח אפליקציה** כדי לנסות שוב. אם האפליקציה ממשיכה לקרוס, עקוב אחר השלבים הבאים:\n\n• בדוק אם יש מספיק שטח אחסון פנוי: **\u2068%1$s\u2069**.\n• וודא שאין בעיות אחסון אחרות, כגון כרטיס SD שהוצא או שאינו מזוהה.\n• אתחל את המכשיר.\n\nאם זה לא עוזר, אולי תרצה לחפש בעיות דומות ב[דף הGitHub של TDLib](https://github.com/tdlib/td/issues) עבור פתרונות אפשריים, או ליצור אחד חדש, שיכיל את הודעת השגיאה ואת פרטי המכשיר.";
 "LaunchAppGuideFatalError" = "אפליקציית ⟦name⟧ X נסגרה באופן מפתיע בפעם האחרונה שהשתמשת בה.\n\nלחץ **פתח אפליקציה** כדי לנסות שוב.";
-"LaunchAppGuideTdlibIssue" = "⟦name⟧ X נכשל בפתיחה כתוצאה משגיאה קריטית של TDLib.\n\nלחץ **פתח אפליקציה** כדי לנסות שוב. אם האפליקציה ממשיכה לקרוס, עקוב אחר השלבים הבאים:\n\n• [אמת](\u2068%2$s\u2069) שהגרסה האחרונה של ⟦name⟧ X מותקנת אצלך.\n• אתחל את המכשיר.\n\n1. שתף את פרטי התקלה עם מתכנתים של TDLib באחת מהדרכים הבאות:\n-באופן פרטי דרך [@tdlib_bot](https://t.me/tdlib_bot) באמצעות מכשיר אחר או [⟦name⟧ web](⟦url⟧).\n- באופן ציבורי דרך [דף הGitHub](https://github.com/tdlib/td/issues). **אל תשתף** את **tdlib_log.txt** באופן ציבורי.\n2. המתן בסבלנות לתגובה.\n3. שנה את הגדרות היומן מטה על פי דרישות מתכנתי הTDLib.\n4. לחץ **פתח אפליקציה** כדי לכפות עצירה על האפליקציה.\n5. שתף את **tdlib_log.txt** עם מתכנתי הTDLib והמתן שהבעיה תיפתר.\n6. לאחר עדכון, תוכל לפתוח את האפליקציה כרגיל.\n\n**דרכים חלופיות**\n\n• חפש בעיה דומה ב[GitHub](https://github.com/tdlib/td/issues) כדי לבדוק אם יש שם פתרונות נפוצים.\n• התקן מחדש את האפליקציה. הצ'אטים הסודיים יאבדו. אם תשתמש באותו מספר טלפון שהתחברת איתו, כל שאר הנתונים והצ'אטים ישוחזרו מהענן של ⟦name⟧.";
+"LaunchAppGuideTdlibIssue" = "⟦name⟧ X נכשל בפתיחה כתוצאה משגיאה קריטית של TDLib.\n\nלחץ **פתח אפליקציה** כדי לנסות שוב. אם האפליקציה ממשיכה לקרוס, עקוב אחר השלבים הבאים:\n\n• [אמת](\u2068%2$s\u2069) שהגרסה האחרונה של ⟦name⟧ X מותקנת אצלך.\n• אתחל את המכשיר.\n\n1. שתף את פרטי התקלה עם מתכנתים של TDLib באחת מהדרכים הבאות:\n-באופן פרטי דרך [@tdlib_bot](https://t.me/tdlib_bot) באמצעות מכשיר אחר או [⟦name⟧ web](⟦site:web⟧).\n- באופן ציבורי דרך [דף הGitHub](https://github.com/tdlib/td/issues). **אל תשתף** את **tdlib_log.txt** באופן ציבורי.\n2. המתן בסבלנות לתגובה.\n3. שנה את הגדרות היומן מטה על פי דרישות מתכנתי הTDLib.\n4. לחץ **פתח אפליקציה** כדי לכפות עצירה על האפליקציה.\n5. שתף את **tdlib_log.txt** עם מתכנתי הTDLib והמתן שהבעיה תיפתר.\n6. לאחר עדכון, תוכל לפתוח את האפליקציה כרגיל.\n\n**דרכים חלופיות**\n\n• חפש בעיה דומה ב[GitHub](https://github.com/tdlib/td/issues) כדי לבדוק אם יש שם פתרונות נפוצים.\n• התקן מחדש את האפליקציה. הצ'אטים הסודיים יאבדו. אם תשתמש באותו מספר טלפון שהתחברת איתו, כל שאר הנתונים והצ'אטים ישוחזרו מהענן של ⟦name⟧.";
 "LaunchAppShareError" = "שתף פרטי תקלה";
 "LaunchAppUserSubtitle" = "לא מחובר";
 "LaunchAppViewError" = "צפה בפרטי השגיאה";
@@ -3322,7 +3322,7 @@
 "ProxyTorNetwork" = "רשת Tor \u2068%1$s\u2069";
 "ProxyUsernameHint" = "שם משתמש";
 "PsaChatInfo" = "צ'אט זה מספק לך תשדיר שירות לציבור";
-"PsaChatInfoCovid" = "הודעה זו מספקת לך שירות הודעות ציבורי בנוגע למגיפת הקורונה הנוכחית. ניתן ללמוד על היוזמה הזאת בכתובת ⟦url⟧/blog/coronavirus";
+"PsaChatInfoCovid" = "הודעה זו מספקת לך שירות הודעות ציבורי בנוגע למגיפת הקורונה הנוכחית. ניתן ללמוד על היוזמה הזאת בכתובת ⟦site⟧/blog/coronavirus";
 "PsaForward" = "התראת תשדיר שירות לציבור";
 "PsaForwardCovid" = "התראת קורונה";
 "PsaFromX" = "מ\u2068%1$s\u2069";
@@ -3332,7 +3332,7 @@
 "PsaHideConfirmCovid" = "להסתיר התראות קורונה מ\u2068%1$s\u2069?";
 "PsaHideDone" = "הסתר ברשימת הצ'אטים";
 "PsaInfo" = "הודעה זו מספקת לך תשדיר שירות לציבור.";
-"PsaInfoCovid" = "הודעה זו מספקת לך שירות הודעות ציבורי בנוגע למגיפת הקורונה הנוכחית. ניתן ללמוד על היוזמה הזאת בכתובת ⟦url⟧/blog/coronavirus";
+"PsaInfoCovid" = "הודעה זו מספקת לך שירות הודעות ציבורי בנוגע למגיפת הקורונה הנוכחית. ניתן ללמוד על היוזמה הזאת בכתובת ⟦site⟧/blog/coronavirus";
 "PsaType" = "תשדיר שירות לציבור";
 "PsaTypeCovid" = "קורונה";
 "PublicGroup" = "קבוצה ציבורית";
@@ -3570,7 +3570,7 @@
 "ReportAdFail" = "קרתה תקלה בדיווח על מודעה זו.";
 "ReportAdHidden" = "לא יופיעו יותר מודעות.";
 "ReportAdOk" = "המודעה תיבדק על ידי עורכי התוכן.";
-"ReportAdPolicy" = "למד עוד אודות [מדיניות המודעות וההנחיות](⟦url⟧/guidelines) שלנו.";
+"ReportAdPolicy" = "למד עוד אודות [מדיניות המודעות וההנחיות](⟦site:ads⟧/guidelines) שלנו.";
 "ReportAdPremiumRequired" = "נדרש מינוי **⟦premium⟧** כדי להסתיר מודעות.";
 "ReportAdSubtitle" = "מה הבעיה במודעה זו?";
 "ReportChat" = "דווח על \u2068%1$s\u2069";
@@ -5142,10 +5142,10 @@
 "email_LoginDeadEnd_text" = "ספק האינטרנט שלי: (נא להכניס את שם הספק)\n\nאני מנסה להשתמש במספר הטלפון שלי: \u2068%1$s\u2069\nאבל ⟦name⟧ לא הצליחו לשלוח לי SMS עם קוד האימות. אשמח לעזרה.\n\nמצורפים מטה פרטים שעשויים להסביר את הבעיה.\nשגיאה: \u2068%3$s\u2069\n\u2068%2$s\u2069";
 "email_LoginError_subject" = "תקלה ב⟦name⟧ X: \u2068%1$s\u2069";
 "email_LoginError_text" = "אני מנסה להשתמש במספר הטלפון שלי: \u2068%1$s\u2069\nאבל ⟦name⟧ מציג תקלה. אשמח לעזרה.\nתקלה: \u2068%2$s\u2069";
-"email_LoginHelp" = "recover@⟦host⟧";
+"email_LoginHelp" = "recover@⟦sitehost⟧";
 "email_LoginTooLong_subject" = "שגיאת חיבור של ⟦name⟧ X";
 "email_LoginTooLong_text" = "ספק שירותי האינטרנט שלי הוא: (נא הזן את השם)\n\nיש לי כבר יישום מותקן, אבל ⟦name⟧ X אינו מצליח להתחבר לשרת. בבקשה עזרו לי.\n\nגרסת יישום: \u2068%1$s\u2069\nשפה: \u2068%2$s\u2069\nזמן ההמתנה: \u2068%3$s\u2069\nשפת מערכת: \u2068%4$s\u2069\nגרסת מערכת: \u2068%5$s\u2069";
-"email_SmsHelp" = "sms@⟦host⟧";
+"email_SmsHelp" = "sms@⟦sitehost⟧";
 "email_metadata" = "גרסת האפליקציה: \u2068%1$s\u2069\nשפה: \u2068%2$s\u2069\nשפת המערכת: \u2068%3$s\u2069\nגרסת המערכת: \u2068%4$s\u2069";
 "errorChatInaccessible" = "אין לך גישה לצ'אט זה";
 "errorPrivacyAddMember" = "מצטערים, המשתמש הגביל מי יכול להוסיף אותו לצ'אטים בהגדרות הפרטיות שלו.";
@@ -5168,7 +5168,7 @@
 "error_LANG_CODE_NOT_SUPPORTED" = "מצטערים, חבילת שפה זו אינה קיימת.";
 "error_NotFound" = "הדף לא נמצא או לא קיים יותר.";
 "error_PEER_ID_INVALID" = "מצטערים, אין לך גישה לצ'אט או ערוץ זה.";
-"error_PHONE_NUMBER_BANNED" = "מצטערים, מספר טלפון זה חסום. ניתן ליצור קשר איתנו ב login@⟦host⟧ אם תזדקק לעזרה.";
+"error_PHONE_NUMBER_BANNED" = "מצטערים, מספר טלפון זה חסום. ניתן ליצור קשר איתנו ב login@⟦sitehost⟧ אם תזדקק לעזרה.";
 "error_PREMIUM_ACCOUNT_REQUIRED" = "אפשרות זו דורשת הרשמה ל⟦name⟧ פרימיום.";
 "error_STICKERSET_INVALID" = "ערכת המדבקות לא נמצאה או שאינה קיימת יותר.";
 "error_USER_NOT_MUTUAL_CONTACT" = "אם אדם עוזב קבוצה, תצטרך להיות ברשימת אנשי הקשר שלו כדי להחזיר אותו.\n\nלתשומת לבך, הוא עדיין יכול להצטרף באמצעות קישור הזמנה כל עוד הוא לא ברשימת המשתמשים שהוסרו.";
@@ -5398,7 +5398,7 @@
 "login_Password" = "סיסמה";
 "login_PhoneNumber" = "מספר טלפון";
 "login_PremiumRequired" = "**נדרש **⟦premium⟧** בשביל להמשיך.\n\nלמרבה הצער, לא ניתן כרגע לבצע קניות בתוך האפליקציה דרך **⟦name⟧ X**.\n\nנא להשתמש באחת האפליקציות הרשמיות האחרות ולהכניס את אותו מספר טלפון לצורך ההרשמה.";
-"login_PremiumRequiredBtn" = "בקר ב ⟦host⟧";
+"login_PremiumRequiredBtn" = "בקר ב ⟦sitehost⟧";
 "login_PremiumRequiredTitle" = "נדרש ⟦premium⟧";
 "login_SmsHint" = "אנו נשלח SMS עם קוד אימות למספר הטלפון שלך.";
 "login_error" = "תקלה: \u2068%1$s\u2069. __צור איתנו קשר__, אם אתה צריך עזרה.";
@@ -5664,10 +5664,10 @@
 "turnsTomorrow#other" = "חוגג/ת מחר גיל \u2068%1$s\u2069";
 "unknownUser" = "שם משתמש לא ידוע";
 "url_betaSubscription" = "https://play.google.com/apps/testing/org.thunderdog.challegram";
-"url_faq" = "⟦url⟧/faq#general-questions";
-"url_faqPhoneNumber" = "⟦url⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
-"url_privacyPolicy" = "⟦url⟧/privacy";
-"url_promote" = "⟦url⟧";
+"url_faq" = "⟦site⟧/faq#general-questions";
+"url_faqPhoneNumber" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"url_privacyPolicy" = "⟦site⟧/privacy";
+"url_promote" = "⟦site:ads⟧";
 "url_translationsPrefix" = "https://translations.telegram.org/en/android_x/unsorted/";
 "viewed_date" = "נצפה ב\u2068%1$s\u2069 ב\u2068%2$s\u2069";
 "viewed_hours#one" = "נצפה לפני שעה";

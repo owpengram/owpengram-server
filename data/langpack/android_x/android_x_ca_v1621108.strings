@@ -223,7 +223,7 @@
 "AsXMessages#one" = "en %1$s missatge";
 "AsXMessages#other" = "en %1$s missatges";
 "AskAQuestion" = "Cap dubte?";
-"AskAQuestionInfo" = "Tingueu present que l'assistència del ⟦name⟧ es basa en voluntariat. Intentem respondre al més aviat possible, però podem trigar una mica.\n\nVegeu les [PMF del ⟦name⟧](⟦url⟧/faq#general-questions): hi trobareu consells importants i respostes a la majoria de preguntes per a [solucionar problemes](⟦url⟧/faq#troubleshooting).";
+"AskAQuestionInfo" = "Tingueu present que l'assistència del ⟦name⟧ es basa en voluntariat. Intentem respondre al més aviat possible, però podem trigar una mica.\n\nVegeu les [PMF del ⟦name⟧](⟦site⟧/faq#general-questions): hi trobareu consells importants i respostes a la majoria de preguntes per a [solucionar problemes](⟦site⟧/faq#troubleshooting).";
 "AskButton" = "Xat amb voluntaris";
 "AttachAudio" = "Missatge de veu";
 "AttachContact" = "Contacte";
@@ -249,7 +249,7 @@
 "AutoInstantViewAll" = "Tots els enllaços";
 "AutoInstantViewDesc" = "Sempre que obriu un enllaç, ⟦name⟧ intentarà generar-ne una pàgina de vista immediata.";
 "AutoInstantViewNone" = "Cap enllaç";
-"AutoInstantViewTelegram" = "⟦host⟧ i telegra.ph";
+"AutoInstantViewTelegram" = "⟦sitehost⟧ i telegra.ph";
 "AutoLock" = "Autoblocatge";
 "AutoLockDisabled" = "Desactivat";
 "AutoLockInstant" = "Instantani";
@@ -1936,7 +1936,7 @@
 "LaunchAppGuideDiskFull" = "El ⟦name⟧ X no s'ha pogut iniciar perquè no hi havia prou espai d'emmagatzematge al dispositiu.\n\nComproveu que n'hi ha prou disponible i premeu **Llança l'aplicació** per a tornar a provar-ho.\n\nActualment disponible: %1$s";
 "LaunchAppGuideExternalError" = "El ⟦name⟧ X no s'ha pogut iniciar a causa d'un error del dispositiu.\n\nPremeu **Llança l'aplicació** per a tornar a provar-ho. Si continua fallant, seguiu els passos següents: \n\n• Comproveu que teniu prou espai disponible: **%1$s**.\n• Comproveu que no hi ha cap altre error de l'estil (p. ex. la targeta SD s'expulsa o no es reconeix).\n• Reinicieu el dispositiu.\n\nSi res d'això no ajuda, potser voleu mirar errors similars a la [pàgina del TDLib al GitHub](https://github.com/tdlib/td/issues), o crear-ne de nous, incloent-hi el missatge d'error i els detalls del dispositiu.";
 "LaunchAppGuideFatalError" = "El ⟦name⟧ X es va tancar inesperadament l'última vegada.\n\nPremeu **Llança l'aplicació** per a tornar a provar-ho.";
-"LaunchAppGuideTdlibIssue" = "El ⟦name⟧ X no s'ha pogut iniciar a causa d'un error fatal del TDLib.\n\nPremeu **Llança l'aplicació** per a tornar a provar-ho. Si continua fallant, seguiu els passos següents:\n\n• [Verifiqueu](%2$s) que teniu l'última versió del ⟦name⟧ X.\n• Reinicieu el dispositiu.\n\n**Si els passos de dalt no ajuden**\n\n1. Compartiu els detalls de l'error amb els desenvolupadors del TDLib:\n— De manera privada via el [@tdlib_bot](https://t.me/tdlib_bot) amb altre dispositiu o amb el [⟦name⟧ Web](⟦url⟧/).\n— De manera pública via la [pàgina del GitHub](https://github.com/tdlib/td/issues). **No** feu públic el **tdlib_log.txt**.\n2. Espereu la resposta.\n3. Canvieu la configuració del registre de sota, segons ho indiquin els desenvolupadors.\n4. Premeu **Llança l'aplicació** per a forçar que es torni a aturar.\n5. Compartiu el **tdlib_log.txt** amb els desenvolupadors del TDLib i espereu que el problema es resolgui.\n6. Una vegada actualitzat, podeu llançar l'aplicació amb normalitat.\n\n**Opcions alternatives**\n\n• Cerqueu errors similars al [GitHub](https://github.com/tdlib/td/issues) per a veure si hi ha solucions generals.\n• Reinstal·leu l'aplicació. Perdreu els xats secrets. Si useu el mateix número de telèfon, tots els altres xats i dades es restauraran des del núvol del ⟦name⟧.";
+"LaunchAppGuideTdlibIssue" = "El ⟦name⟧ X no s'ha pogut iniciar a causa d'un error fatal del TDLib.\n\nPremeu **Llança l'aplicació** per a tornar a provar-ho. Si continua fallant, seguiu els passos següents:\n\n• [Verifiqueu](%2$s) que teniu l'última versió del ⟦name⟧ X.\n• Reinicieu el dispositiu.\n\n**Si els passos de dalt no ajuden**\n\n1. Compartiu els detalls de l'error amb els desenvolupadors del TDLib:\n— De manera privada via el [@tdlib_bot](https://t.me/tdlib_bot) amb altre dispositiu o amb el [⟦name⟧ Web](⟦site:web⟧/).\n— De manera pública via la [pàgina del GitHub](https://github.com/tdlib/td/issues). **No** feu públic el **tdlib_log.txt**.\n2. Espereu la resposta.\n3. Canvieu la configuració del registre de sota, segons ho indiquin els desenvolupadors.\n4. Premeu **Llança l'aplicació** per a forçar que es torni a aturar.\n5. Compartiu el **tdlib_log.txt** amb els desenvolupadors del TDLib i espereu que el problema es resolgui.\n6. Una vegada actualitzat, podeu llançar l'aplicació amb normalitat.\n\n**Opcions alternatives**\n\n• Cerqueu errors similars al [GitHub](https://github.com/tdlib/td/issues) per a veure si hi ha solucions generals.\n• Reinstal·leu l'aplicació. Perdreu els xats secrets. Si useu el mateix número de telèfon, tots els altres xats i dades es restauraran des del núvol del ⟦name⟧.";
 "LaunchAppShareError" = "Comparteix els detalls de l'error";
 "LaunchAppUserSubtitle" = "fora de línia";
 "LaunchAppViewError" = "Mostra els detalls de l'error";
@@ -2988,7 +2988,7 @@
 "ProxyTorNetwork" = "Xarxa Tor %1$s";
 "ProxyUsernameHint" = "Nom d'usuari";
 "PsaChatInfo" = "Aquest xat us proporciona comunicats de servei públic.";
-"PsaChatInfoCovid" = "Aquest xat us proporciona comunicats de servei públic en relació amb la pandèmia **COVID-19**. Vegeu més informació sobre aquesta iniciativa en ⟦url⟧/blog/coronavirus";
+"PsaChatInfoCovid" = "Aquest xat us proporciona comunicats de servei públic en relació amb la pandèmia **COVID-19**. Vegeu més informació sobre aquesta iniciativa en ⟦site⟧/blog/coronavirus";
 "PsaForward" = "Notificació ASP";
 "PsaForwardCovid" = "Notificació COVID-19";
 "PsaFromX" = "de %1$s";
@@ -2998,7 +2998,7 @@
 "PsaHideConfirmCovid" = "Voleu amagar les notificacions COVID-19 de: %1$s?";
 "PsaHideDone" = "Amaga de la llista de xats";
 "PsaInfo" = "Aquest missatge us proporciona un comunicat de servei públic.";
-"PsaInfoCovid" = "Aquest missatge us proporciona un comunicat de servei públic en relació amb la pandèmia de la **COVID-19**. Vegeu més informació sobre aquesta iniciativa en ⟦url⟧/blog/coronavirus";
+"PsaInfoCovid" = "Aquest missatge us proporciona un comunicat de servei públic en relació amb la pandèmia de la **COVID-19**. Vegeu més informació sobre aquesta iniciativa en ⟦site⟧/blog/coronavirus";
 "PsaType" = "ASP";
 "PsaTypeCovid" = "COVID-19";
 "PublicGroup" = "Grup públic";
@@ -3196,7 +3196,7 @@
 "ReportAdFail" = "S'ha produït un error en denunciar l'anunci.";
 "ReportAdHidden" = "Ja no veureu més anuncis.";
 "ReportAdOk" = "Els moderadors revisaran l'anunci.";
-"ReportAdPolicy" = "Llegiu més informació sobre les [Polítiques i Directrius dels anuncis](⟦url⟧/guidelines).";
+"ReportAdPolicy" = "Llegiu més informació sobre les [Polítiques i Directrius dels anuncis](⟦site:ads⟧/guidelines).";
 "ReportAdPremiumRequired" = "Cal una subscripció al **⟦premium⟧** per a amagar els anuncis.";
 "ReportAdSubtitle" = "Quin problema hi ha amb l'anunci?";
 "ReportChat" = "Denuncia %1$s";
@@ -4496,10 +4496,10 @@
 "email_LoginDeadEnd_text" = "El meu proveïdor d'Internet és: (introduïu el nom)\n\nEstic provant d'utilitzar el meu número de telèfon mòbil: %1$s\nPerò el ⟦name⟧ no m'ha pogut enviar l'SMS amb el codi de confirmació. Si us plau, ajudeu-me.\n\nA continuació teniu tota la informació que us pot ajudar a entendre el problema.\nError: %3$s\n%2$s";
 "email_LoginError_subject" = "Error del ⟦name⟧ X: %1$s";
 "email_LoginError_text" = "Intento usar el meu número de mòbil: %1$s\nPerò el ⟦name⟧ mostra un error. Si us plau, ajudeu-me.\nError: %2$s";
-"email_LoginHelp" = "recover@⟦host⟧";
+"email_LoginHelp" = "recover@⟦sitehost⟧";
 "email_LoginTooLong_subject" = "Problema de connexió amb ⟦name⟧ X";
 "email_LoginTooLong_text" = "El meu proveïdor d'Internet és: (indiqueu-ne el nom)\n\nAcabo d'instal·lar l'aplicació i he intentat començar a escriure missatges, però el ⟦name⟧ X no s'ha pogut connectar al servidor. Em podeu ajudar?\n\nVersió de l'aplicació: %1$s\nLlengua: %2$s\nTemps d'espera: %3$s\nLlengua del sistema: %4$s\nVersió del sistema: %5$s";
-"email_SmsHelp" = "sms@⟦host⟧";
+"email_SmsHelp" = "sms@⟦sitehost⟧";
 "email_metadata" = "Versió de l'aplicació: %1$s\nLlengua: %2$s\nLlengua del sistema: %3$s\nVersió del sistema: %4$s";
 "errorChatInaccessible" = "No es pot accedir al xat";
 "errorPrivacyAddMember" = "L'usuari ha restringit qui el pot afegir a xats en la seva configuració.";
@@ -4522,7 +4522,7 @@
 "error_LANG_CODE_NOT_SUPPORTED" = "Aquest paquet de llengua no existeix";
 "error_NotFound" = "No s'ha trobat la pàgina o ja no existeix.";
 "error_PEER_ID_INVALID" = "No teniu accés a aquest xat o canal.";
-"error_PHONE_NUMBER_BANNED" = "El número de telèfon està bandejat. Contacteu amb login@⟦host⟧ si us cal ajuda.";
+"error_PHONE_NUMBER_BANNED" = "El número de telèfon està bandejat. Contacteu amb login@⟦sitehost⟧ si us cal ajuda.";
 "error_PREMIUM_ACCOUNT_REQUIRED" = "Aquesta opció requereix subscriure's al ⟦premium⟧.";
 "error_STICKERSET_INVALID" = "El paquet no s'ha trobat o ja no existeix.";
 "error_USER_NOT_MUTUAL_CONTACT" = "Si una persona abandona un grup, heu de ser als seus contactes del ⟦name⟧ per a tornar a afegir-la-hi.\n\nEncara s'hi podria unir amb l'enllaç d'invitació del grup, sempre que no sigui als usuaris expulsats.";
@@ -4728,7 +4728,7 @@
 "login_Password" = "Contrasenya";
 "login_PhoneNumber" = "Número de telèfon";
 "login_PremiumRequired" = "Us cal el **⟦premium⟧** per a continuar.\n\nMalauradament, encara no és possible fer compres a l'aplicació de **⟦name⟧ X**.\n\nUseu una de les altres aplicacions oficials i introduïu el mateix número de telèfon per a completar la subscripció.";
-"login_PremiumRequiredBtn" = "Visiteu ⟦host⟧";
+"login_PremiumRequiredBtn" = "Visiteu ⟦sitehost⟧";
 "login_PremiumRequiredTitle" = "Us cal el ⟦premium⟧";
 "login_SmsHint" = "S'enviarà un SMS amb un codi de verificació al vostre número de telèfon.";
 "login_error" = "Error: %1$s. __Contacteu amb nosaltres__, si us cal ajuda.";
@@ -4916,10 +4916,10 @@
 "turnsTomorrow#other" = "fa %1$s anys demà";
 "unknownUser" = "usuari desconegut";
 "url_betaSubscription" = "https://play.google.com/apps/testing/org.thunderdog.challegram";
-"url_faq" = "⟦url⟧/faq#general-questions";
-"url_faqPhoneNumber" = "⟦url⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
-"url_privacyPolicy" = "⟦url⟧/privacy";
-"url_promote" = "⟦url⟧";
+"url_faq" = "⟦site⟧/faq#general-questions";
+"url_faqPhoneNumber" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"url_privacyPolicy" = "⟦site⟧/privacy";
+"url_promote" = "⟦site:ads⟧";
 "url_translationsPrefix" = "https://translations.telegram.org/ca/android_x/unsorted/";
 "viewed_date" = "vist el dia %1$s a les %2$s";
 "viewed_hours#one" = "vist fa %1$s hora";

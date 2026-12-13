@@ -130,7 +130,7 @@
 "AffiliateProgram.JoinSubtitleMonths_any" = "**{bot}** will share **{commission}** of the revenue from each user you refer to it for **%d months**.";
 "AffiliateProgram.JoinSubtitleYears_1" = "**{bot}** will share **{commission}** of the revenue from each user you refer to it for **1 year**.";
 "AffiliateProgram.JoinSubtitleYears_any" = "**{bot}** will share **{commission}** of the revenue from each user you refer to it for **%d years**.";
-"AffiliateProgram.JoinTerms" = "By joining this program, you agree to the [terms and conditions](⟦url⟧/tos/affiliate-program) of Affiliate Programs.";
+"AffiliateProgram.JoinTerms" = "By joining this program, you agree to the [terms and conditions](⟦site⟧/tos/affiliate-program) of Affiliate Programs.";
 "AffiliateProgram.JoinTitle" = "Affiliate Program";
 "AffiliateProgram.LinkSubtitle" = "Share this link with your users to earn a **%1$d** commission on their spending in **%2$@** for **%3$@** after they follow your link.";
 "AffiliateProgram.LinkSubtitleLifetime" = "Share this link with your users to earn a **{commission}** commission on their spending in **{bot}** **forever** after they follow your link.";
@@ -199,7 +199,7 @@
 "AffiliateSetup.StartTitle" = "Start Affiliate Program";
 "AffiliateSetup.SuggestedSectionEmpty" = "No available programs yet.\nPlease check the page later.";
 "AffiliateSetup.SuggestedSectionTitle" = "PROGRAMS";
-"AffiliateSetup.TermsFooter" = "By creating an affiliate program, you agree to the [terms and conditions](⟦url⟧/terms) of Affiliate Programs.";
+"AffiliateSetup.TermsFooter" = "By creating an affiliate program, you agree to the [terms and conditions](⟦site⟧/terms) of Affiliate Programs.";
 "AffiliateSetup.TextJoin" = "Earn a commission each time a user who first accessed a mini app through your referral link spends **Stars** within it.";
 "AffiliateSetup.TextNew" = "Reward those who help grow your user base.";
 "AffiliateSetup.TitleJoin" = "Affiliate Programs";
@@ -484,8 +484,8 @@
 "Bot.TransferOwner.Error.Title" = "Security Check";
 "Bot.TransferOwnership.Password.Desc" = "Please enter your 2-Step verification password to complete this action.";
 "Bot.TransferOwnership.Password.Title" = "Two-Step Verification";
-"BotInfo.LaunchInfo" = "By publishing this mini app, you agree to the [⟦name⟧ Terms of Service for Developers](⟦url⟧/tos/bot-developers).";
-"BotInfo.LaunchInfo.PrivacyUrl" = "⟦url⟧/privacy-tpa";
+"BotInfo.LaunchInfo" = "By publishing this mini app, you agree to the [⟦name⟧ Terms of Service for Developers](⟦site⟧/tos/bot-developers).";
+"BotInfo.LaunchInfo.PrivacyUrl" = "⟦site⟧/privacy-tpa";
 "BotInfo.LaunchInfo.User" = "By launching this mini app, you agree to the [⟦name⟧ Terms of Service Mini Apps.](%@)";
 "BotInfo.OpenApp" = "Open App";
 "BotUsername.Activate.Info" = "Do you want to show this link on bot?";
@@ -665,7 +665,7 @@
 "Business.ScheduleStart" = "Schedule Start";
 "Business.SelectPeers.Limit" = "Limit Reached";
 "Business.SwitchAd" = "Do Not Hide Ads";
-"Business.SwitchAd.Info" = "As a Premium subscriber, you don't see any ads on ⟦name⟧, but you can turn them on, for example, to view your own ads that you launched on the [⟦name⟧ Ad Platform >](⟦url⟧)";
+"Business.SwitchAd.Info" = "As a Premium subscriber, you don't see any ads on ⟦name⟧, but you can turn them on, for example, to view your own ads that you launched on the [⟦name⟧ Ad Platform >](⟦site:ads⟧)";
 "Business.SwitchAd.Title" = "ADS IN CHANNELS";
 "Business.Updated" = "Your ⟦name⟧ Business has been updated";
 "CHAT_MESSAGE_INVOICE" = "%1$@ sent an invoice for %3$@ to the group %2$@";
@@ -1284,7 +1284,7 @@
 "ChannelReactions.EnableReactions" = "Enable Reaction";
 "ChannelReactions.EnableReactions.Info" = "You can add emoji from any emoji pack as reactions.";
 "ChannelReactions.EnableStars" = "Enable Paid Reactions";
-"ChannelReactions.EnableStars.Info" = "Switch this on to let your subscribers react to posts with ⟦stars⟧, which you will be able to withdraw as Grams. [Learn More >](⟦url⟧/tos/content-creator-rewards#2-3-subscriber-donations)";
+"ChannelReactions.EnableStars.Info" = "Switch this on to let your subscribers react to posts with ⟦stars⟧, which you will be able to withdraw as Grams. [Learn More >](⟦site⟧/tos/content-creator-rewards#2-3-subscriber-donations)";
 "ChannelReactions.LevelRequired" = "%d Boost Level Required";
 "ChannelReactions.MaxCount.Info" = "Limit the number of different reactions that can be added to a post, including already published posts.";
 "ChannelReactions.MaxCount.Title" = "MAXIMUM REACTIONS PER POST";
@@ -1772,7 +1772,7 @@
 "Chat.ManageMessages.What_countable" = "%d";
 "Chat.Message.Ad.ReadMore" = "Read More";
 "Chat.Message.Ad.Text" = "Unlike other apps, ⟦name⟧ never uses your private data to target ads. Sponsored messages on ⟦name⟧ are based solely on the topic of the public channels in which they are shown. This means that no user data is mined or analyzed to display ads, and every user viewing a channel on ⟦name⟧ sees the same sponsored messages.\n\nUnlike other apps, ⟦name⟧ doesn't track whether you tapped on a sponsored message and doesn't profile you based on your activity. We also prevent external links in sponsored messages to ensure that third parties can’t spy on our users. We believe that everyone has the right to privacy, and technological platforms should respect that.\n\n⟦name⟧ offers a free and unlimited service to hundreds of millions of users, which involves significant server and traffic costs. In order to remain independent and stay true to its values, ⟦name⟧ developed a paid tool to promote messages with user privacy in mind. We welcome responsible advertisers at:\n\n%@\n\nSponsored Messages are currently in test mode. Once they are fully launched and allow ⟦name⟧ to cover its basic costs, we will start sharing ad revenue with the owners of public channels in which sponsored messages are displayed.\n\nOnline ads should no longer be synonymous with abuse of user privacy. Let us redefine how a tech company should operate – together.";
-"Chat.Message.Ad.Url" = "⟦url⟧";
+"Chat.Message.Ad.Url" = "⟦site:ads⟧";
 "Chat.Message.Context.Quote" = "Quote";
 "Chat.Message.Context.Quote.LimitExceed" = "Too Long.";
 "Chat.Message.DeleteForAll" = "Delete for All";
@@ -1818,7 +1818,7 @@
 "Chat.Message.Socks5.Config" = "SOCKS5 Configuration";
 "Chat.Message.Sponsored" = "ad";
 "Chat.Message.Sponsored.Advertiser" = "Advertiser info";
-"Chat.Message.Sponsored.Link" = "⟦url⟧";
+"Chat.Message.Sponsored.Link" = "⟦site:ads⟧";
 "Chat.Message.Sponsored.What" = "What are sponsored messages?";
 "Chat.Message.Suggest.Markup.Approve" = "Approve";
 "Chat.Message.Suggest.Markup.Decline" = "Decline";
@@ -1832,7 +1832,7 @@
 "Chat.Message.Todo.Total" = "%1$@ of %2$@ completed";
 "Chat.Message.UnsendMessages" = "Unsend my messages";
 "Chat.Message.UnsendMessages_countable" = "%d";
-"Chat.Message.Unsupported" = "This message is not supported by your version of ⟦name⟧. Please update to the latest version from the AppStore or install it from ⟦url⟧";
+"Chat.Message.Unsupported" = "This message is not supported by your version of ⟦name⟧. Please update to the latest version from the AppStore or install it from ⟦site:macos⟧";
 "Chat.Message.UnsupportedNew" = "This message is not supported in your version of ⟦name⟧. Please update to the latest version.";
 "Chat.Message.Via" = "via";
 "Chat.Message.ViewBot" = "VIEW BOT";
@@ -2540,8 +2540,8 @@
 "ChatList.FolderUpdates.Title#one" = "%d New Chats Available";
 "ChatList.FolderUpdates.Title#other" = "%d New Chats Available";
 "ChatList.FolderUpdates.Title_countable" = "%d";
-"ChatList.FreezeAccount" = "Your account has been frozen for a serious violation of ⟦name⟧'s [Terms and Conditions](⟦url⟧/tos). Your account is now in read-only mode (since %1$@). You can appeal via [@SpamBot](%2$@) if you believe this was a mistake. If we don't hear from you until %3$@, your account will be fully deactivated and terminated.";
-"ChatList.FreezeAccount.Alert" = "Your account has been frozen for a serious violation of ⟦name⟧'s [Terms and Conditions](⟦url⟧/tos). Your account is now in read-only mode (since %1$@). You can appeal via [@SpamBot](%2$@) if you believe this was a mistake. If we don't hear from you until %3$@, your account will be fully deactivated and terminated.";
+"ChatList.FreezeAccount" = "Your account has been frozen for a serious violation of ⟦name⟧'s [Terms and Conditions](⟦site⟧/tos). Your account is now in read-only mode (since %1$@). You can appeal via [@SpamBot](%2$@) if you believe this was a mistake. If we don't hear from you until %3$@, your account will be fully deactivated and terminated.";
+"ChatList.FreezeAccount.Alert" = "Your account has been frozen for a serious violation of ⟦name⟧'s [Terms and Conditions](⟦site⟧/tos). Your account is now in read-only mode (since %1$@). You can appeal via [@SpamBot](%2$@) if you believe this was a mistake. If we don't hear from you until %3$@, your account will be fully deactivated and terminated.";
 "ChatList.FreezeAccount.Alert.Appeal" = "Appeal";
 "ChatList.FreezeAccount.Alert.Title" = "Your account was frozen";
 "ChatList.FreezeAccount.Title" = "Your account was frozen";
@@ -2653,7 +2653,7 @@
 "ChatMessage.Sponsored.About" = "About This Ad";
 "ChatMessage.Sponsored.Report" = "Report Ad";
 "ChatMessage.Sponsored.Report.Aready" = "This Ad is already reported";
-"ChatMessage.Sponsored.Report.LearnMore" = "Learn more about [⟦name⟧ Ad Policies and Guidelines](⟦url⟧/guidelines).";
+"ChatMessage.Sponsored.Report.LearnMore" = "Learn more about [⟦name⟧ Ad Policies and Guidelines](⟦site:ads⟧/guidelines).";
 "ChatMessage.Sponsored.Report.OptionTitle" = "WHAT IS WRONG WITH THIS AD?";
 "ChatMessage.Sponsored.Report.Success" = "⟦name⟧ moderators will review your report. Thank you.";
 "ChatMessage.Sponsored.Title" = "Ad";
@@ -3457,7 +3457,7 @@
 "ForwardModalAction.description#one" = "Select a user or chat to forward message from %@";
 "ForwardModalAction.description#other" = "Select a user or chat to forward messages from %@";
 "ForwardModalAction.description_countable" = "%d %@";
-"Fragment.AdsInfo.Block.Text" = "Anyone can create an ad to display in this channel — with minimal budgets. Check out the ⟦name⟧ Ad Platform for details. [Learn More >](⟦url⟧)";
+"Fragment.AdsInfo.Block.Text" = "Anyone can create an ad to display in this channel — with minimal budgets. Check out the ⟦name⟧ Ad Platform for details. [Learn More >](⟦site:ads⟧)";
 "Fragment.AdsInfo.Block.Title" = "Can I Launch an Ad?";
 "Fragment.AdsInfo.OK" = "Understood";
 "Fragment.AdsInfo.Option1.Info" = "Ads on ⟦name⟧ do not use your personal information and are based on the channel in which you see them.";
@@ -3710,9 +3710,9 @@
 "Gift.Upgrade.Unique.Title" = "Unique";
 "Gift.Upgrade.Upgrade" = "Upgrade";
 "Gift.View.DisplayedInfoHide" = "The gift is visible on your profile. [Hide >]()";
-"Gift.View.KeepOrConvertDescription.Channel" = "Your channel can add this gift to its profile or convert it to %@. [More About Stars >](⟦url⟧)";
+"Gift.View.KeepOrConvertDescription.Channel" = "Your channel can add this gift to its profile or convert it to %@. [More About Stars >](⟦site⟧)";
 "Gift.View.KeepUpgradeOrConvertDescription" = "You can keep this gift, upgrade it, or sell it for %@. [More About Stars >]()";
-"Gift.View.KeepUpgradeOrConvertDescription.Channel" = "Your channel can keep this gift, upgrade it, or sell it for %@. [More About Stars >](⟦url⟧)";
+"Gift.View.KeepUpgradeOrConvertDescription.Channel" = "Your channel can keep this gift, upgrade it, or sell it for %@. [More About Stars >](⟦site⟧)";
 "Gift.View.Status" = "Status";
 "Gift.View.Status.NonUnique" = "Non-Unique";
 "Gift.View.Status.Upgrade" = "upgrade";
@@ -4118,7 +4118,7 @@
 "InviteLink.Sticker.Revoked" = "• revoked";
 "InviteLink.Sticker.TimeLeft" = "expires in %@";
 "InviteLink.Sub.Amount.Placeholder" = "Stars Amount per month";
-"InviteLink.Sub.Info" = "Charge a subscription fee from people who join your channel via this link. [Learn More >](⟦url⟧/tos/stars)";
+"InviteLink.Sub.Info" = "Charge a subscription fee from people who join your channel via this link. [Learn More >](⟦site⟧/tos/stars)";
 "InviteLink.Sub.Info.Editing" = "To change the subscription fee, create a new invite link with a different price.";
 "InviteLink.Sub.ReqApproval" = "You can't enable admin approval for links that require a monthly fee.";
 "InviteLink.Sub.Text" = "Require Monthly Fee";
@@ -4478,9 +4478,9 @@
 "Modal.Share" = "Share";
 "Modal.Yes" = "YES";
 "Monetization.AdRevenueTitle" = "AD REWARDS";
-"Monetization.Balance.ComingLaterInfo" = "You will be able to collect rewards using Fragment, a third-party platform used by advertisers to pay for ads. [Terms & Conditions >](⟦url⟧/tos/content-creator-rewards)";
-"Monetization.BalanceInfo" = "You will be able to collect rewards using Fragment, a third-party platform used by advertisers to pay for ads. [Terms & Conditions >](⟦url⟧/tos/content-creator-rewards)";
-"Monetization.BalanceInfo_URL" = "⟦url⟧/tos/content-creator-rewards";
+"Monetization.Balance.ComingLaterInfo" = "You will be able to collect rewards using Fragment, a third-party platform used by advertisers to pay for ads. [Terms & Conditions >](⟦site⟧/tos/content-creator-rewards)";
+"Monetization.BalanceInfo" = "You will be able to collect rewards using Fragment, a third-party platform used by advertisers to pay for ads. [Terms & Conditions >](⟦site⟧/tos/content-creator-rewards)";
+"Monetization.BalanceInfo_URL" = "⟦site⟧/tos/content-creator-rewards";
 "Monetization.BalanceTitle" = "AVAILABLE REWARD";
 "Monetization.BalanceWithdraw" = "Collect via Fragment";
 "Monetization.BalanceWithdraw.Stars" = "Withdraw via Fragment";
@@ -4490,7 +4490,7 @@
 "Monetization.ImpressionsTitle" = "AD IMPRESSIONS (BY HOURS)";
 "Monetization.Intro.Ads.Text" = "⟦name⟧ can display ads in your channel.";
 "Monetization.Intro.Ads.Title" = "⟦name⟧ Ads";
-"Monetization.Intro.Info.Text" = "Gram is the cryptocurrency of the TON blockchain platform, which ⟦name⟧ uses for its high speed and low commissions on transactions. [Learn More >](⟦url⟧/blog/monetization-for-channels)";
+"Monetization.Intro.Info.Text" = "Gram is the cryptocurrency of the TON blockchain platform, which ⟦name⟧ uses for its high speed and low commissions on transactions. [Learn More >](⟦site⟧/blog/monetization-for-channels)";
 "Monetization.Intro.Info.Title" = "What's %@ Gram?";
 "Monetization.Intro.Split.Text" = "You receive 50%@ of the ad revenue as rewards in Grams.";
 "Monetization.Intro.Split.Title" = "50:50 Revenue Split";
@@ -4504,7 +4504,7 @@
 "Monetization.Overview.Current" = "Rewards Since Last Collection";
 "Monetization.Overview.Total" = "Total Lifetime Rewards";
 "Monetization.OverviewTitle" = "REWARDS OVERVIEW";
-"Monetization.Stars.WithdrawInfo" = "You can collect rewards for Stars using Fragment, or use Stars to advertise your bot. [Learn More >](⟦url⟧/tos/bot-developers#6-2-2-tpa-balance)";
+"Monetization.Stars.WithdrawInfo" = "You can collect rewards for Stars using Fragment, or use Stars to advertise your bot. [Learn More >](⟦site⟧/tos/bot-developers#6-2-2-tpa-balance)";
 "Monetization.Stars.WithdrawTitle" = "STARS BALANCE";
 "Monetization.SwitchOffAds" = "Switch off Ads";
 "Monetization.SwitchOffAdsInfo" = "You will not be eligible for any rewards if you switch off ads.";
@@ -4785,7 +4785,7 @@
 "PHONE_NUMBER_INVALID" = "Invalid phone number";
 "PINNED_INVOICE" = "%1$@ pinned an invoice";
 "PaidMedia.Header" = "ENTER UNLOCK COST";
-"PaidMedia.Info" = "Users will have to transfer this amount of Stars to your channel in order to view this media. [More about stars >](⟦url⟧/blog/telegram-stars)";
+"PaidMedia.Info" = "Users will have to transfer this amount of Stars to your channel in order to view this media. [More about stars >](⟦site⟧/blog/telegram-stars)";
 "PaidMedia.Ok" = "Make This Media Paid";
 "PaidMedia.Placeholder" = "Stars to Unlock";
 "PaidMedia.Status.Purchased" = "Purchased";
@@ -5216,7 +5216,7 @@
 "PeerInfo.VerificationInfo.Bot" = "This bot was verified by ⟦name⟧.";
 "PeerInfo.VerificationInfo.Channel" = "This channel was verified by ⟦name⟧.";
 "PeerInfo.VerificationInfo.Group" = "This group was verified by ⟦name⟧.";
-"PeerInfo.VerificationInfo.URL" = "⟦url⟧/verify";
+"PeerInfo.VerificationInfo.URL" = "⟦site⟧/verify";
 "PeerInfo.Verified" = "%@ This bot is verified as official by the representatives of ⟦name⟧.";
 "PeerInfo.Verified.Tooltip" = "Verified Account";
 "PeerInfo.VerifyAccounts" = "Verify Accounts";
@@ -6674,7 +6674,7 @@
 "Star.List.StarsNeeded_countable" = "%d";
 "Star.List.TelegramStars" = "⟦stars⟧";
 "Star.List.TopUp" = "Top Up";
-"Star.List.Tos" = "By proceeding and purchasing Stars, you agree with the [Terms and Conditions](⟦url⟧/tos/stars).";
+"Star.List.Tos" = "By proceeding and purchasing Stars, you agree with the [Terms and Conditions](⟦site⟧/tos/stars).";
 "Star.List.Transaction.Ads" = "Ads Platform";
 "Star.List.Transaction.AppStore" = "App Store";
 "Star.List.Transaction.Fragment" = "Fragment";
@@ -6758,7 +6758,7 @@
 "Star.Transaction.Availability.Of" = "%1$d of %2$@";
 "Star.Transaction.Availability.OfLeft" = "%1$@ of %2$@ left";
 "Star.Transaction.Availability.OfText" = "%1$@ of %2$@";
-"Star.Transaction.BotTos" = "By subscribing you agree to the [Terms of Service](⟦url⟧)";
+"Star.Transaction.BotTos" = "By subscribing you agree to the [Terms of Service](⟦site⟧)";
 "Star.Transaction.BroadcastMessages#one" = "%d Message";
 "Star.Transaction.BroadcastMessages#other" = "%d Messages";
 "Star.Transaction.BroadcastMessages_countable" = "%d";
@@ -6811,7 +6811,7 @@
 "Star.Transaction.StarGift.ShownInProfile" = "The gift is visible on your profile. [Hide >](hide)";
 "Star.Transaction.To" = "To";
 "Star.Transaction.Ton.Description" = "Use Grams to buy gifts and suggest posts to channels.";
-"Star.Transaction.Tos" = "Review the [Terms of Services](⟦url⟧/tos/stars) for Stars.";
+"Star.Transaction.Tos" = "Review the [Terms of Services](⟦site⟧/tos/stars) for Stars.";
 "Star.Transaction.TransactionUrl" = "Transaction URL";
 "Star.Transaction.UnknwonUser" = "[Unknown User](https://fragment.com/stars)";
 "Star.Transaction.Value" = "Value";
@@ -6916,7 +6916,7 @@
 "StarGift.Value.Source.Telegram" = "⟦name⟧";
 "StarGift.ViewAllVariants" = "%1$@ View all variants >";
 "StarList.Ton" = "Grams";
-"StarList.Ton.Withdraw.Info" = "Collect your Grams using Fragment. [Learn More >](⟦host⟧)";
+"StarList.Ton.Withdraw.Info" = "Collect your Grams using Fragment. [Learn More >](⟦sitehost⟧)";
 "StarList.TonInfo" = "Use Grams to buy gifts and suggest posts to channels.";
 "StarTransaction.GiftRefundedInfo" = "This gift was downgraded because a request to refund the payment related to this gift was made, and the money was returned.";
 "Stars.Balance.BuyAds" = "Buy Ads";
@@ -6968,7 +6968,7 @@
 "Stars.Purchase.Subscribe.Success" = "You have successfully subscribed to **%@**";
 "Stars.Purchase.UpgradeStarGiftInfo" = "Buy Stars to upgrade your gift into a unique collectible.";
 "Stars.ReactScreen.Anonymous" = "Anonymous";
-"Stars.ReactScreen.Footer" = "By sending Stars you agree to the [Terms of Service](⟦url⟧/tos/stars).";
+"Stars.ReactScreen.Footer" = "By sending Stars you agree to the [Terms of Service](⟦site⟧/tos/stars).";
 "Stars.ReactScreen.Info" = "Choose how many stars you want to send to **%@** to support this post.";
 "Stars.ReactScreen.Send#one" = "Send %@%d";
 "Stars.ReactScreen.Send#other" = "Send %@%d";
@@ -8250,7 +8250,7 @@
 "WebBot.Account.Desclaimer.Desc" = "**%@** shortcuts will be added in your attachment menu and Settings.";
 "WebBot.Account.Disclaimer.OK" = "Continue";
 "WebBot.Account.Disclaimer.Text" = "You are about to use a mini app operated by an independent party **not affiliated with ⟦name⟧**. You must agree to the Terms of Use\u00a0for mini apps to continue.";
-"WebBot.Account.Disclaimer.Third" = "I agree to the [Terms of Use](⟦url⟧/tos/mini-apps)";
+"WebBot.Account.Disclaimer.Third" = "I agree to the [Terms of Use](⟦site⟧/tos/mini-apps)";
 "WebBot.Account.Disclaimer.Title" = "Terms of Use";
 "WebBrowser.Error" = "**Something went wrong, sorry.**\nPlease try again later.";
 "WebBrowser.InstantView" = "Instant View";
@@ -8339,14 +8339,14 @@
 "psa.chat.alert.learnmore" = "Learn More";
 "psa.chat.alert.learnmore.covid" = "Learn More";
 "psa.chat.alert.learnmore.psa" = "Learn More";
-"psa.chat.text.covid" = "This message provides you with a public service announcement in relation to the ongoing COVID-19 pandemic. Learn more about this initiative at ⟦url⟧/blog/coronavirus";
+"psa.chat.text.covid" = "This message provides you with a public service announcement in relation to the ongoing COVID-19 pandemic. Learn more about this initiative at ⟦site⟧/blog/coronavirus";
 "psa.chat.text.psa" = "This is an official message from the CEO of Telegram regarding the ongoing conflict.";
 "psa.chat.title" = "Public Service Announcement";
 "psa.chatlist" = "PSA";
 "psa.chatlist.covid" = "COVID-19";
 "psa.chatlist.psa" = "Announcement";
 "psa.text" = "This message provides you with a public service announcement in your chat list";
-"psa.text.covid" = "This message provides you with a public service announcement in relation to the ongoing COVID-19 pandemic. Learn more about this initiative at ⟦url⟧/blog/coronavirus";
+"psa.text.covid" = "This message provides you with a public service announcement in relation to the ongoing COVID-19 pandemic. Learn more about this initiative at ⟦site⟧/blog/coronavirus";
 "psa.text.psa" = "This is an official message from the CEO of Telegram regarding the ongoing conflict.";
 "psa.title" = "PSA Notification";
 "psa.title.bubbles" = "PSA Notification\nfrom: [%@]()";

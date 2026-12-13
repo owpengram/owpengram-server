@@ -61,7 +61,7 @@
 "AdsInfo.Bot.Split.Title" = "Auttavat botin kehittäjää";
 "AdsInfo.Info" = "⟦name⟧in mainokset eivät ole kuten muut. Tämänkaltaiset mainokset:";
 "AdsInfo.Launch.Text" = "Kuka tahansa voi esittää tällä kanavalla mainoksia – vähilläkin varoilla. ⟦name⟧in mainosalusta tekee siitä mahdollista. [Lue lisää]()";
-"AdsInfo.Launch.Text_URL" = "⟦url⟧";
+"AdsInfo.Launch.Text_URL" = "⟦site:ads⟧";
 "AdsInfo.Launch.Title" = "Voinko esittää mainoksen?";
 "AdsInfo.Respect.Text" = "⟦name⟧in mainokset eivät käytä henkilökohtaisia tietojasi ja perustuvat pelkästään katselemaasi kanavaan.";
 "AdsInfo.Respect.Title" = "Kunnioittavat yksityisyyttäsi";
@@ -82,7 +82,7 @@
 "AffiliateProgram.JoinSubtitleMonths#other" = "**{bot}** jakaa **{commission}** tuloista jokaiselta käyttäjältä, joka ryhtyy käyttämään sitä kauttasi, **%d kuukauden ajan.**";
 "AffiliateProgram.JoinSubtitleYears#one" = "**{bot}** jakaa **{commission}** tuloista jokaiselta käyttäjältä, joka ryhtyy käyttämään sitä kauttasi, **yhden vuoden ajan.**";
 "AffiliateProgram.JoinSubtitleYears#other" = "**{bot}** jakaa **{commission}** tuloista jokaiselta käyttäjältä, joka ryhtyy käyttämään sitä kauttasi, **%d vuoden ajan.**";
-"AffiliateProgram.JoinTerms" = "Liittymällä ohjelmaan hyväksyt kumppanuusohjelmien [käyttöehdot](⟦url⟧/tos/affiliate-program).";
+"AffiliateProgram.JoinTerms" = "Liittymällä ohjelmaan hyväksyt kumppanuusohjelmien [käyttöehdot](⟦site⟧/tos/affiliate-program).";
 "AffiliateProgram.JoinTitle" = "Kumppanuusohjelma";
 "AffiliateProgram.LinkSubtitleLifetime" = "Jaa tämä linkki käyttäjillesi saadaksesi **{commission}** tuloista botin **{bot}** maksuista jokaiselta käyttäjältä **pysyvästi**, jos he käyttävät tätä linkkiä.";
 "AffiliateProgram.LinkSubtitleMonths#one" = "Jaa tämä linkki käyttäjillesi saadaksesi **{commission}** tuloista botin **{bot}** maksuista jokaiselta käyttäjältä **yhden kuukauden ajan**, jos he käyttävät tätä linkkiä.";
@@ -148,7 +148,7 @@
 "AffiliateSetup.StartTitle" = "Aloita kumppanuusohjelma";
 "AffiliateSetup.SuggestedSectionEmpty" = "Ohjelmia ei ole vielä saatavilla.\nTarkista tämä sivu myöhemmin.";
 "AffiliateSetup.SuggestedSectionTitle" = "OHJELMAT";
-"AffiliateSetup.TermsFooter" = "Luomalla ohjelman hyväksyt kumppanuusohjelmien [käyttöehdot](⟦url⟧/terms).";
+"AffiliateSetup.TermsFooter" = "Luomalla ohjelman hyväksyt kumppanuusohjelmien [käyttöehdot](⟦site⟧/terms).";
 "AffiliateSetup.TextJoin" = "Saa osa tuloista, kun käyttäjä löytää uuden pienoissovelluksen suosittelulinkkisi kautta ja käyttää siinä **tähtiään**.";
 "AffiliateSetup.TextNew" = "Palkitse käyttäjäkuntasi kasvattajia.";
 "AffiliateSetup.TitleJoin" = "Kumppanuusohjelmat";
@@ -509,11 +509,11 @@
 "AuthSessions.AddDevice" = "Skannaa QR-koodi";
 "AuthSessions.AddDevice.InvalidQRCode" = "Virheellinen QR-koodi";
 "AuthSessions.AddDevice.ScanInfo" = "Skannaa QR-koodi kirjautuaksesi\ntälle tilille toiselta laitteelta.";
-"AuthSessions.AddDevice.ScanInstallInfo" = "Avaa [⟦host⟧](desktop) tai [⟦host⟧](web) saadaksesi QR-koodin";
+"AuthSessions.AddDevice.ScanInstallInfo" = "Avaa [⟦sitehost:getdesktop⟧](desktop) tai [⟦sitehost:web⟧](web) saadaksesi QR-koodin";
 "AuthSessions.AddDevice.ScanTitle" = "Skannaa QR-koodi";
 "AuthSessions.AddDevice.UrlLoginHint" = "Kuka tahansa voi kirjautua ⟦name⟧-tilillesi tällä koodilla.\n\nVahvista kirjautuminen siirtymällä asetuksiin > Laitteet > Lisää laite ja skannaamalla tämä koodi.";
 "AuthSessions.AddDeviceIntro.Action" = "Skannaa QR-koodi";
-"AuthSessions.AddDeviceIntro.Text1" = "Lataa ⟦name⟧ tietokoneellesi osoitteesta [⟦host⟧]()";
+"AuthSessions.AddDeviceIntro.Text1" = "Lataa ⟦name⟧ tietokoneellesi osoitteesta [⟦sitehost:desktop⟧]()";
 "AuthSessions.AddDeviceIntro.Text2" = "Suorita ⟦name⟧ tietokoneellasi saadaksesi QR-koodin";
 "AuthSessions.AddDeviceIntro.Text3" = "Skannaa QR-koodi yhdistääksesi tilisi";
 "AuthSessions.AddDeviceIntro.Title" = "Kirjaudu QR-koodilla";
@@ -944,7 +944,7 @@
 "Business.AddPost" = "Lisää julkaisu";
 "Business.AddPostInfo" = "Julkaise kuvia ja videoita tuotteistasi ja palveluistasi sivuillasi.";
 "Business.AdsInfo" = "Et näe Premium-tilaajana ⟦name⟧in mainoksia, mutta voit ottaa ne käyttöön, jos haluat esimerkiksi nähdä mainoksia, jotka olet julkaissut [⟦name⟧in mainosalustalla >]()";
-"Business.AdsInfo_URL" = "⟦url⟧";
+"Business.AdsInfo_URL" = "⟦site:ads⟧";
 "Business.AdsTitle" = "MAINOKSET KANAVILLA";
 "Business.AwayMessages" = "Poissaoloviestit";
 "Business.AwayMessagesInfo" = "Määritä viestejä, jotka lähetetään automaattisesti, kun et ole käytettävissä.";
@@ -2604,7 +2604,7 @@
 "Chat.PrivateMessageSentTimestamp.Date" = "lähetetty %@";
 "Chat.PrivateMessageSentTimestamp.TodayAt" = "lähetetty tänään klo %@";
 "Chat.PrivateMessageSentTimestamp.YesterdayAt" = "lähetetty eilen klo %@";
-"Chat.PsaTooltip.covid" = "Tämä viesti tarjoaa sinulle julkisen tiedotuksen tämänhetkisen COVID-19-pandemian suhteen. Lue lisää aloitteesta täältä: ⟦url⟧/blog/coronavirus";
+"Chat.PsaTooltip.covid" = "Tämä viesti tarjoaa sinulle julkisen tiedotuksen tämänhetkisen COVID-19-pandemian suhteen. Lue lisää aloitteesta täältä: ⟦site⟧/blog/coronavirus";
 "Chat.PsaTooltip.psa" = "Tämä on virallinen viesti Telegramin toimitusjohtajalta nykyiseen aseelliseen yhteenottoon liittyen.";
 "Chat.QuickReply.ServiceHeader1" = "Muokkaa pikavastausta tai poista se painamalla sitä pitkään.";
 "Chat.QuickReply.ServiceHeader2" = "Käytä pikavastausta kirjoittamalla / ja valitsemalla pikavastauksen tunnus luettelosta.";
@@ -3010,7 +3010,7 @@
 "ChatList.PremiumRestoreDiscountTitle" = "Jatka Premium-tilausta %@ halvemmalla";
 "ChatList.PremiumXmasGiftText" = "Yllätä kaverisi lahjoilla (rajoitettu erä)!";
 "ChatList.PremiumXmasGiftTitle" = "👑 Uutta: Snoop Dogg -lahjat 🎁 ";
-"ChatList.PsaAlert.covid" = "Tämä viesti tarjoaa sinulle julkisen tiedotuksen tämänhetkisen COVID-19-pandemian suhteen. Lue lisää aloitteesta täältä: ⟦url⟧/blog/coronavirus";
+"ChatList.PsaAlert.covid" = "Tämä viesti tarjoaa sinulle julkisen tiedotuksen tämänhetkisen COVID-19-pandemian suhteen. Lue lisää aloitteesta täältä: ⟦site⟧/blog/coronavirus";
 "ChatList.PsaAlert.psa" = "Tämä on virallinen viesti Telegramin toimitusjohtajalta nykyiseen aseelliseen yhteenottoon liittyen.";
 "ChatList.PsaLabel.covid" = "COVID-19";
 "ChatList.PsaLabel.psa" = "Tiedotus";
@@ -3283,7 +3283,7 @@
 "ChatbotSetup.SetupNotCompleted.Text" = "Et ole vielä lisännyt bottia hallinnoimaan tiliäsi. Haluatko silti poistua?";
 "ChatbotSetup.SetupNotCompleted.Title" = "Bottia ei ole lisätty";
 "ChatbotSetup.Text" = "Lisää botti, joka voi vastata viesteihin puolestasi.";
-"ChatbotSetup.TextLink" = "⟦url⟧/blog/telegram-business#chatbots-for-business";
+"ChatbotSetup.TextLink" = "⟦site⟧/blog/telegram-business#chatbots-for-business";
 "ChatbotSetup.Title" = "Työn alla";
 "ChatbotSetup.TitleItem" = "Keskusteluautomaatio";
 "Checkout.Email" = "Sähköposti";
@@ -4226,7 +4226,7 @@
 "Conversation.Unpin" = "Irrota";
 "Conversation.UnpinMessageAlert" = "Irrotetaanko viesti?";
 "Conversation.UnreadMessages" = "Uudet viestit";
-"Conversation.UnsupportedMedia" = "⟦name⟧-versiosi ei tue tätä viestiä. Päivitä sovelluksesi: ⟦url⟧/update";
+"Conversation.UnsupportedMedia" = "⟦name⟧-versiosi ei tue tätä viestiä. Päivitä sovelluksesi: ⟦site⟧/update";
 "Conversation.UnsupportedMediaPlaceholder" = "⟦name⟧-versiosi ei tue tätä viestiä. Päivitä uusimpaan versioon.";
 "Conversation.UnvotePoll" = "Peru ääni";
 "Conversation.UpdateTelegram" = "PÄIVITÄ ⟦name⟧";
@@ -4433,7 +4433,7 @@
 "DeleteAccount.ConfirmationAlertText" = "Tilisi poistaminen poistaa tietosi pysyvästi!\n\nTätä ei voi perua!";
 "DeleteAccount.ConfirmationAlertTitle" = "Haluatko poistaa tilisi?";
 "DeleteAccount.Continue" = "Jatka";
-"DeleteAccount.DeleteMessagesURL" = "⟦url⟧/faq#q-can-i-delete-my-messages";
+"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/faq#q-can-i-delete-my-messages";
 "DeleteAccount.DeleteMyAccount" = "Poista tilini";
 "DeleteAccount.DeleteMyAccountTitle" = "Poista tilini";
 "DeleteAccount.EnterPassword" = "Syötä salasana";
@@ -4680,7 +4680,7 @@
 "EnableSharing.SendRequest" = "Lähetä pyyntö";
 "EnableSharing.Text" = "Jakamisen sallimiseen vaaditaan käyttäjän **%@** hyväksyntä. Haluatko pyytää sitä?";
 "EnableSharing.Title" = "Salli jakaminen";
-"EncryptionKey.Description" = "Tämä kuva ja teksti on muodostettu sinun ja käyttäjän %1$@ välisen salatun keskustelun salausavaimesta.\n\nJos ne näyttävät samoilta kuin käyttäjän %2$@ laitteella, päästä-päähän-salaus on käytössä.\n\nLue lisää: ⟦host⟧";
+"EncryptionKey.Description" = "Tämä kuva ja teksti on muodostettu sinun ja käyttäjän %1$@ välisen salatun keskustelun salausavaimesta.\n\nJos ne näyttävät samoilta kuin käyttäjän %2$@ laitteella, päästä-päähän-salaus on käytössä.\n\nLue lisää: ⟦sitehost⟧";
 "EncryptionKey.Title" = "Salausavain";
 "EnterPasscode.ChangeTitle" = "Vaihda pääsykoodi";
 "EnterPasscode.EnterCurrentPasscode" = "Syötä nykyinen pääsykoodisi";
@@ -4887,7 +4887,7 @@
 "FrozenAccount.Understood" = "Ymmärrän";
 "FrozenAccount.Violation.Text" = "Tilisi on jäädytetty, koska olet rikkonut ⟦name⟧in käyttöehtoja.";
 "FrozenAccount.Violation.TextNew" = "Tilisi on jäädytetty, koska olet rikkonut ⟦name⟧in [käyttöehtoja]().";
-"FrozenAccount.Violation.TextNew_URL" = "⟦url⟧/tos";
+"FrozenAccount.Violation.TextNew_URL" = "⟦site⟧/tos";
 "FrozenAccount.Violation.Title" = "Käyttöehtorikkomus";
 "Gallery.Ad" = "Mainos";
 "Gallery.AirPlay" = "AirPlay";
@@ -6150,7 +6150,7 @@
 "InviteText.ContactsCountText#one" = "Hei, käytän ⟦name⟧ia keskusteluun. Liity mukaan! Lataa se täältä: {url}";
 "InviteText.ContactsCountText#other" = "Hei, käytän ⟦name⟧ia keskusteluun – kuten %@ yhteystietoamme. Liity mukaan! Lataa se täältä: {url}";
 "InviteText.SingleContact" = "Hei, käytän ⟦name⟧ia keskusteluun. Tule mukaan! Lataa se täältä: %@";
-"InviteText.URL" = "⟦url⟧/dl";
+"InviteText.URL" = "⟦site⟧/dl";
 "Items.NOfM" = "%1$@ / %2$@";
 "Join.ChannelsTooMuch" = "Valitettavasti olet liian monen ryhmän tai kanavan jäsen. Sinun tulee poistua jostain niistä ennen kuin voit liittyä sellaiseen.";
 "KeyCommand.ChatInfo" = "Tiedot";
@@ -6424,7 +6424,7 @@
 "Login.NewNumber" = "Uusi numero";
 "Login.OpenFragment" = "Avaa Fragment";
 "Login.Or" = "tai";
-"Login.PRIVACY_URL" = "⟦url⟧/privacy";
+"Login.PRIVACY_URL" = "⟦site⟧/privacy";
 "Login.PadPhoneHelp" = "Voit kirjautua ⟦name⟧iin kaikilla laitteilla ensisijaisella puhelinnumerollasi.\nÄlä käytä iPadiisi asetetun SIM-kortin puhelinnumeroa, sillä meidän täytyy lähettää sinulle tekstiviesti.\n\nOnko tämä oikea numero?\n{number}";
 "Login.PadPhoneHelpTitle" = "Puhelinnumerosi";
 "Login.Paste" = "Sijoita";
@@ -6958,9 +6958,9 @@
 "Monetization.Balance.ComingLaterInfo" = "Tulevien viikkojen aikana voit alkaa keräämään tuloja Fragmentin kautta. Se on kolmannen puolen alusta, jolla mainostajat voivat maksaa mainonnasta. [Lue lisää >]()";
 "Monetization.Balance.StarsInfo" = "Voit lunastaa tähtiä Fragmentilla tai mainostaa niillä kanavaasi. Tähtiä voi nostaa vain 1000 tai enemmän kerralla. [Lue lisää >]()";
 "Monetization.Balance.StarsInfoGroup" = "Voit lunastaa tähtiä Fragmentilla. Tähtiä voi nostaa vain 1000 tai enemmän kerralla. [Lue lisää >]()";
-"Monetization.Balance.StarsInfo_URL" = "⟦url⟧/tos/stars";
+"Monetization.Balance.StarsInfo_URL" = "⟦site⟧/tos/stars";
 "Monetization.Balance.ZeroInfo" = "Voit alkaa keräämään palkkiosi Fragmentin kautta. Se on kolmannen puolen alusta, jolla mainostajat voivat maksaa mainonnasta. [Käyttöehdot >]()";
-"Monetization.BalanceInfo_URL" = "⟦url⟧/tos/content-creator-rewards";
+"Monetization.BalanceInfo_URL" = "⟦site⟧/tos/content-creator-rewards";
 "Monetization.BalanceStarsBuyAds" = "Mainosta";
 "Monetization.BalanceStarsWithdraw" = "Nosta Fragmentilla";
 "Monetization.BalanceStarsWithdrawShort" = "Nosta";
@@ -6977,7 +6977,7 @@
 "Monetization.Intro.Bot.Ads.Text" = "⟦name⟧ voi näyttää mainoksia botillasi.";
 "Monetization.Intro.Bot.Title" = "Tienaa botillasi";
 "Monetization.Intro.Info.Text" = "Gram on TON-lohkoketjualustan kryptovaluutta, jota ⟦name⟧ käyttää, koska se on nopea ja sen siirtomaksut ovat alhaiset. [Lue lisää >]()";
-"Monetization.Intro.Info.Text_URL" = "⟦url⟧/blog/monetization-for-channels";
+"Monetization.Intro.Info.Text_URL" = "⟦site⟧/blog/monetization-for-channels";
 "Monetization.Intro.Info.Title" = "Mikä on #gram?";
 "Monetization.Intro.Split.Text" = "Saat 50% mainospalkkioista grameina.";
 "Monetization.Intro.Split.Title" = "50:50 tulojen jako";
@@ -8340,7 +8340,7 @@
 "Passport.Identity.TypePassportUploadScan" = "Lähetä skannaus passistasi";
 "Passport.Identity.TypePersonalDetails" = "Henkilötiedot";
 "Passport.Identity.UploadOneOfScan" = "Lähetä skannaus %@";
-"Passport.InfoFAQ_URL" = "⟦url⟧/faq#passport";
+"Passport.InfoFAQ_URL" = "⟦site⟧/faq#passport";
 "Passport.InfoLearnMore" = "Lue lisää";
 "Passport.InfoText" = "**⟦name⟧-passilla** voit helposti kirjautua sivustoille, jotka vaativat tunnistautumista.\n\nHenkilökohtaiset tietosi ja tiedostosi ovat salattu päästä päähän. Kukaan, edes ⟦name⟧, ei pääse niihin käsiksi ilman lupaasi.";
 "Passport.InfoTitle" = "Mikä on ⟦name⟧-passi?";
@@ -8448,10 +8448,10 @@
 "PeerInfo.AllowedReactions.OptionSomeReactions" = "Jotkin reaktiot";
 "PeerInfo.AllowedReactions.ReactionListHeader" = "SALLITUT REAKTIOT";
 "PeerInfo.AllowedReactions.StarReactions" = "Salli maksulliset reaktiot";
-"PeerInfo.AllowedReactions.StarReactionsFooter" = "Ota käyttöön, jos haluat tilaajasi voivan lisätä maksullisia reaktiota ⟦name⟧-tähdillään. Voit nostaa ne grameina. [Lue lisää >](⟦url⟧/tos/content-creator-rewards)";
+"PeerInfo.AllowedReactions.StarReactionsFooter" = "Ota käyttöön, jos haluat tilaajasi voivan lisätä maksullisia reaktiota ⟦name⟧-tähdillään. Voit nostaa ne grameina. [Lue lisää >](⟦site⟧/tos/content-creator-rewards)";
 "PeerInfo.AllowedReactions.Title" = "Reaktiot";
-"PeerInfo.AppFooter" = "Käynnistämällä pienoissovelluksen hyväksyt [⟦name⟧in pienoissovellusten käyttöehdot](⟦url⟧/tos/mini-apps).";
-"PeerInfo.AppFooterAdmin" = "Julkaisemalla pienoissovelluksen hyväksyt [⟦name⟧in käyttöehdot kehittäjille](⟦url⟧/tos/bot-developers).";
+"PeerInfo.AppFooter" = "Käynnistämällä pienoissovelluksen hyväksyt [⟦name⟧in pienoissovellusten käyttöehdot](⟦site⟧/tos/mini-apps).";
+"PeerInfo.AppFooterAdmin" = "Julkaisemalla pienoissovelluksen hyväksyt [⟦name⟧in käyttöehdot kehittäjille](⟦site⟧/tos/bot-developers).";
 "PeerInfo.AutoDeleteDisable" = "Poista käytöstä";
 "PeerInfo.AutoDeleteInfo" = "Poistaa automaattisesti keskustelun viestit, kun niiden lähettämisestä on kulunut jokin aika.";
 "PeerInfo.AutoDeleteSettingOther" = "Muu...";
@@ -9552,7 +9552,7 @@
 "Report.Title.Story" = "Ilmianna tarina";
 "Report.Title.User" = "Ilmianna käyttäjä";
 "ReportAd.Help" = "Lue lisää [⟦name⟧in mainoskäytännöistä ja -ehdoista]().";
-"ReportAd.Help_URL" = "⟦url⟧/guidelines";
+"ReportAd.Help_URL" = "⟦site:ads⟧/guidelines";
 "ReportAd.Hidden" = "Et enää näe ⟦name⟧in mainoksia.";
 "ReportAd.Reported" = "Tarkistamme, noudattaako kyseinen mainos [käytäntöjämme ja ehtojamme]().";
 "ReportAd.Title" = "Ilmianna mainos";
@@ -9801,7 +9801,7 @@
 "SendStarReactions.ShowMyselfInTop" = "Näytä minut eniten lähettäneissä";
 "SendStarReactions.SliderTop" = "ENITEN";
 "SendStarReactions.SubtitleFrom" = "käyttäjältä %@";
-"SendStarReactions.TermsOfServiceFooter" = "Lähettämällä tähtiä hyväksyt [käyttöehdot](⟦url⟧/tos/stars)";
+"SendStarReactions.TermsOfServiceFooter" = "Lähettämällä tähtiä hyväksyt [käyttöehdot](⟦site⟧/tos/stars)";
 "SendStarReactions.TextGeneric" = "Valitse, montako tähteä **%@** saa sinulta tukena tälle viestille.";
 "SendStarReactions.TextSentStars#one" = "Lähetit **1** tähden tämän viestin tueksi.";
 "SendStarReactions.TextSentStars#other" = "Lähetit **%d** tähteä tämän viestin tueksi.";
@@ -9903,7 +9903,7 @@
 "Settings.FAQ" = "Usein kysyttyä";
 "Settings.FAQ_Button" = "Usein kysyttyä";
 "Settings.FAQ_Intro" = "⟦name⟧in tuki toimii vapaaehtoisvoimin. Yritämme vastata niin ripeästi kuin mahdollista, mutta siinä voi kestää jonkin aikaa.\n\nTutustu usein kysyttyihin kysymyksiin: sieltä löytyy vastauksia moniin kysymyksiin ja vinkkejä vianetsintään.";
-"Settings.FAQ_URL" = "⟦url⟧/faq#general-questions";
+"Settings.FAQ_URL" = "⟦site⟧/faq#general-questions";
 "Settings.FrequentlyAskedQuestions" = "Usein kysytyt kysymykset";
 "Settings.KeepPassword" = "Ilman muuta";
 "Settings.KeepPhoneNumber" = "Pidä %@";
@@ -9943,7 +9943,7 @@
 "Settings.Privacy.ReadTimePremiumActive" = "⟦premium⟧ -tilaaja";
 "Settings.Privacy.ReadTimePremiumActiveFooter" = "Näet muiden viimeisen paikallaolo- ja lukuajan, jos he jakavat tiedon sinulle. Se näkyy, vaikka piiloisit oman aikasi, koska olet ⟦premium⟧ -tilaaja.";
 "Settings.Privacy.ReadTimePremiumFooter" = "⟦premium⟧ -tilauksella voit nähdä muiden käyttäjien paikallaolo- ja lukuajan näyttämättä heille omaasi (ellei käyttäjä rajoita sen näyttämistä sinulle).";
-"Settings.PrivacyPolicy_URL" = "⟦url⟧/privacy";
+"Settings.PrivacyPolicy_URL" = "⟦site⟧/privacy";
 "Settings.PrivacySettings" = "Yksityisyys ja tietoturva";
 "Settings.Proxy" = "Välityspalvelin";
 "Settings.ProxyConnected" = "Yhdistetty";
@@ -9982,7 +9982,7 @@
 "Settings.SuggestSetupPasswordText" = "Aseta salasana, joka vaaditaan tällä puhelinnumerolla kirjautumiseen.";
 "Settings.SuggestSetupPasswordTitle" = "Suojele tiliäsi";
 "Settings.Support" = "Kysy jotain";
-"Settings.Terms_URL" = "⟦url⟧/tos";
+"Settings.Terms_URL" = "⟦site⟧/tos";
 "Settings.Tips" = "⟦name⟧-vinkkejä";
 "Settings.TipsUsername" = "⟦username⟧Tips";
 "Settings.Title" = "Asetukset";
@@ -10250,10 +10250,10 @@
 "SocksProxySetup.Warning.Text" = "Tämä paljastaa IP-osoitteesi välityspalvelimen ylläpitäjälle.";
 "SocksProxySetup.Warning.Title" = "Varoitus";
 "SponsoredMessageInfo.Action" = "Lue lisää";
-"SponsoredMessageInfo.ActionUrl" = "⟦url⟧";
-"SponsoredMessageInfo.Text" = "ks. ⟦url⟧";
-"SponsoredMessageInfo.Url" = "⟦url⟧";
-"SponsoredMessageInfoScreen.MarkdownText" = "⟦name⟧ ei muiden sovellusten tavoin käytä yksityistä dataasi mainosten kohdentamiseen. [Lue lisää yksityisyyskäytännöstämme](⟦url⟧/privacy#5-6-no-ads-based-on-user-data). \nNäet tämän viestin, koska joku on päättänyt mainostaa sisältöään tällä kanavalla. Käyttäjätietoja ei louhita tai analysoida mainosten näyttämiseksi, ja kaikki kanavaa katsovat näkevät samat sponsoroidut viestit.\n\n⟦name⟧ ei myöskään muiden sovellusten tavoin tarkkaile, napautatko sponsoroitua viestiä, eikä luo sinusta mainostusprofiilia. Estämme myös ulkopuoliset linkit, jotta käyttäjiämme ei voitaisi seurata. Periaatteisimme kuuluu, että jokaisella on oikeus yksityisyyteen, ja että verkkoalustojen tulisi kunnioittaa tätä oikeutta.\n\n⟦name⟧ tarjoaa ilmaisen ja rajattoman palvelun sadoille miljoonille, minkä takia palvelin- ja kaistakustannukset ovat merkittävät. Kehitimme maksullisen työkalun viestien mainostamiseen, jotta rahatilanteemme antaisi meidän pysyä riippumattomina sekä pitää periaatteistamme kiinni. Vastuulliset mainostajat ovat tervetulleita ottamaan meihin yhteyttä:\n[url]\nMainosten ei välttämättä tarvitse tarkoittaa käyttäjien yksityisyydensuojan rikkomista. Voimme yhdessä muuttaa teknologiayritysten toimintasääntöjä.";
+"SponsoredMessageInfo.ActionUrl" = "⟦site:ads⟧";
+"SponsoredMessageInfo.Text" = "ks. ⟦site⟧";
+"SponsoredMessageInfo.Url" = "⟦site:ads⟧";
+"SponsoredMessageInfoScreen.MarkdownText" = "⟦name⟧ ei muiden sovellusten tavoin käytä yksityistä dataasi mainosten kohdentamiseen. [Lue lisää yksityisyyskäytännöstämme](⟦site⟧/privacy#5-6-no-ads-based-on-user-data). \nNäet tämän viestin, koska joku on päättänyt mainostaa sisältöään tällä kanavalla. Käyttäjätietoja ei louhita tai analysoida mainosten näyttämiseksi, ja kaikki kanavaa katsovat näkevät samat sponsoroidut viestit.\n\n⟦name⟧ ei myöskään muiden sovellusten tavoin tarkkaile, napautatko sponsoroitua viestiä, eikä luo sinusta mainostusprofiilia. Estämme myös ulkopuoliset linkit, jotta käyttäjiämme ei voitaisi seurata. Periaatteisimme kuuluu, että jokaisella on oikeus yksityisyyteen, ja että verkkoalustojen tulisi kunnioittaa tätä oikeutta.\n\n⟦name⟧ tarjoaa ilmaisen ja rajattoman palvelun sadoille miljoonille, minkä takia palvelin- ja kaistakustannukset ovat merkittävät. Kehitimme maksullisen työkalun viestien mainostamiseen, jotta rahatilanteemme antaisi meidän pysyä riippumattomina sekä pitää periaatteistamme kiinni. Vastuulliset mainostajat ovat tervetulleita ottamaan meihin yhteyttä:\n[url]\nMainosten ei välttämättä tarvitse tarkoittaa käyttäjien yksityisyydensuojan rikkomista. Voimme yhdessä muuttaa teknologiayritysten toimintasääntöjä.";
 "SponsoredMessageInfoScreen.Text" = "⟦name⟧ ei muiden sovellusten tavoin käytä yksityistä dataasi mainosten kohdentamiseen. Sponsoroitujen viestien näyttäminen perustuu julkisen kanavan aiheeseen. Käyttäjätietoja ei louhita tai analysoida mainosten näyttämiseksi, ja kaikki kanavaa katsovat näkevät samat sponsoroidut viestit.\n\n⟦name⟧ ei myöskään muiden sovellusten tavoin tarkkaile, napautatko sponsoroitua viestiä, eikä luo sinusta mainostusprofiilia. Estämme myös ulkopuoliset linkit, jotta käyttäjiämme ei voitaisi seurata. Periaatteisimme kuuluu, että jokaisella on oikeus yksityisyyteen, ja että verkkoalustojen tulisi kunnioittaa tätä oikeutta.\n\n⟦name⟧ tarjoaa ilmaisen ja rajattoman palvelun sadoille miljoonille, minkä takia palvelin- ja kaistakustannukset ovat merkittävät. Kehitimme maksullisen työkalun viestien mainostamiseen, jotta rahatilanteemme antaisi meidän pysyä riippumattomina sekä pitää periaatteistamme kiinni. Vastuulliset mainostajat ovat tervetulleita ottamaan meihin yhteyttä:\n[url]\nSponsoroidut viestit ovat tällä hetkellä koekäytössä. Kun ne on otettu täysin käyttöön ja ⟦name⟧ pystyy kattamaan kulunsa, alamme jakamaan mainostuloja sponsoroituja viestejä näyttävien julkisten kanavan omistajille.\n\nMainosten ei välttämättä tarvitse tarkoittaa käyttäjien yksityisyydensuojan rikkomista. Voimme yhdessä muuttaa teknologiayritysten toimintasääntöjä.";
 "SponsoredMessageInfoScreen.Title" = "Mitä on viestien sponsorointi?";
 "SponsoredMessageMenu.Hide" = "Piilota";
@@ -10271,7 +10271,7 @@
 "Stars.BotRevenue.Withdraw.Balance" = "Saldoa käytettävissä";
 "Stars.BotRevenue.Withdraw.BuyAds" = "Mainosta";
 "Stars.BotRevenue.Withdraw.Info" = "Voit lunastaa tähtiä Fragmentilla tai mainostaa niillä bottiasi. Tähtiä voi nostaa vain 1000 tai enemmän kerralla. [Lue lisää >]()";
-"Stars.BotRevenue.Withdraw.Info_URL" = "⟦url⟧/tos/bot-developers#6-2-2-tpa-balance";
+"Stars.BotRevenue.Withdraw.Info_URL" = "⟦site⟧/tos/bot-developers#6-2-2-tpa-balance";
 "Stars.BotRevenue.Withdraw.Withdraw" = "Nosta Fragmentilla";
 "Stars.BotRevenue.Withdraw.WithdrawShort" = "Nosta";
 "Stars.Gift.Received.Text" = "Tähdillä pääset ⟦name⟧issa lisäsisältöön ja -palveluihin. [Esimerkkejä >]()";
@@ -10359,7 +10359,7 @@
 "Stars.Intro.Withdraw" = "Nosto";
 "Stars.Intro.YourBalance" = "saldosi";
 "Stars.PaidContent.AmountInfo" = "Käyttäjien tulee siirtää valitsemasi määrä ⟦name⟧-tähtiä kanavallesi katsellaksesi mediaa.\n[Lisätietoa tähdistä >]()";
-"Stars.PaidContent.AmountInfo_URL" = "⟦url⟧/tos/stars";
+"Stars.PaidContent.AmountInfo_URL" = "⟦site⟧/tos/stars";
 "Stars.PaidContent.AmountPlaceholder" = "Hinta tähdissä";
 "Stars.PaidContent.AmountTitle" = "SYÖTÄ AVAUSMAKSU";
 "Stars.PaidContent.Create" = "Tee mediasta maksullinen";
@@ -10390,7 +10390,7 @@
 "Stars.Purchase.StarsReactionsNeededInfo" = "Ostamillasi **tähdillä** voit lähettää maksullisia reaktioilla kanavilla niin kuin **%@**.";
 "Stars.Purchase.SubscriptionInfo" = "Ostamillasi tähdillä voit tilata kanavia niin kuin **%@**.";
 "Stars.Purchase.SubscriptionRenewInfo" = "Ostamillasi tähdillä voit jatkaa tilaustasi kanavilla niin kuin **%@**.";
-"Stars.Purchase.Terms_URL" = "⟦url⟧/tos/stars";
+"Stars.Purchase.Terms_URL" = "⟦site⟧/tos/stars";
 "Stars.Purchase.TransferStarGiftInfo" = "Osta tähtiä siirtääksesi uniikin keräilyesineesi toiselle.";
 "Stars.Purchase.UpgradeStarGiftInfo" = "Osta tähtiä muuntaaksesi lahjan uniikiksi keräilyesineeksi.";
 "Stars.SellGift.AmountInfo" = "Saat **%@**.";
@@ -10420,7 +10420,7 @@
 "Stars.SendStars.SendStars" = "Vahvista ja lähetä";
 "Stars.SendStars.Title" = "Lähetä tähtiä";
 "Stars.Subscription.Terms" = "Tilaamalla hyväksyt [käyttöehdot]().";
-"Stars.Subscription.Terms_URL" = "⟦url⟧/tos/stars";
+"Stars.Subscription.Terms_URL" = "⟦site⟧/tos/stars";
 "Stars.Ton.Description" = "Grameilla voit ostaa lahjoja ja ehdottaa viestejäsi kanaville.";
 "Stars.Ton.Title" = "Gram-saldo";
 "Stars.Transaction.AppleTopUp.Subtitle" = "App Store";
@@ -10516,7 +10516,7 @@
 "Stars.Transaction.TelegramPremium#one" = "Premium %@ kuukaudeksi";
 "Stars.Transaction.TelegramPremium#other" = "Premium %@ kuukaudeksi";
 "Stars.Transaction.Terms" = "Tarkista tähtien [käyttöehdot]().";
-"Stars.Transaction.Terms_URL" = "⟦url⟧/tos/stars";
+"Stars.Transaction.Terms_URL" = "⟦site⟧/tos/stars";
 "Stars.Transaction.To" = "Saaja";
 "Stars.Transaction.Unsupported.Title" = "Ei tuettu";
 "Stars.Transaction.Via" = "Tapa";
@@ -10547,7 +10547,7 @@
 "Stars.Transfer.SubscribeInfo" = "Haluatko tilata kanavan **%1$@** hintaan **%2$@** kuussa?";
 "Stars.Transfer.SubscribePerMonth" = "/ kk";
 "Stars.Transfer.Terms" = "Ostamalla hyväksyt [käyttöehdot]().";
-"Stars.Transfer.Terms_URL" = "⟦url⟧/tos/stars";
+"Stars.Transfer.Terms_URL" = "⟦site⟧/tos/stars";
 "Stars.Transfer.Title" = "Vahvista ostos";
 "Stars.Transfer.Unavailable" = "Valitettavasti tähtejä ei voi ostaa maassasi.";
 "Stars.Transfer.UnlockBotInfo" = "Haluatko avata %1$@ keskustelussa **%2$@** hintaan **%3$@**?";
@@ -11494,7 +11494,7 @@
 "Ton.ProceedsOverview" = "YLEISKATSAUS TULOISTA";
 "Ton.WithdrawViaFragment" = "Nosta Fragmentilla";
 "Ton.WithdrawViaFragment.Info" = "Voit lunastaa gramisi Fragmentilla. [Lue lisää >]()";
-"Ton.WithdrawViaFragment.Info_URL" = "⟦url⟧/tos/bot-developers#6-2-2-tpa-balance";
+"Ton.WithdrawViaFragment.Info_URL" = "⟦site⟧/tos/bot-developers#6-2-2-tpa-balance";
 "TopApps.Info.Done" = "Ymmärrän";
 "TopApps.Info.Text" = "Tässä luettelossa on pienoissovelluksia, jotka on järjestetty päivittäisen liikevaihdon tähdissä mukaan. Sovellus näkyy täällä vain, jos kehittäjä on asettanut pääasiallisen pienoissovelluksen [@botfather]() -botilla (kuten [täällä](https://core.telegram.org/bots/webapps#launching-the-main-mini-app) opastetaan), jos sillä on yli **1000** päivittäistä käyttäjää, ja sen päivittäinen liikevaihto on vähintään **1000** tähteä viikon pituisella keskiarvolla mitattuna.";
 "TopApps.Info.Title" = "Suositut pienoissovellukset";
@@ -12416,7 +12416,7 @@
 "WebApp.DisclaimerContinue" = "Jatka";
 "WebApp.DisclaimerText" = "Olet ryhtymässä käyttämään pienoissovellusta. Sitä ylläpitää taho, jolla ei ole kytköksiä ⟦name⟧iin. Sinun tulee hyväksyä pienoissovellusten käyttöehdot jatkaaksesi.";
 "WebApp.DisclaimerTitle" = "Käyttöehdot";
-"WebApp.Disclaimer_URL" = "⟦url⟧/tos/mini-apps";
+"WebApp.Disclaimer_URL" = "⟦site⟧/tos/mini-apps";
 "WebApp.Download.Cancel" = "Peruuta";
 "WebApp.Download.Document" = "Lataa tiedosto";
 "WebApp.Download.Download" = "Lataa";
@@ -12446,7 +12446,7 @@
 "WebApp.LaunchMoreInfo" = "Lisätietoja botista";
 "WebApp.LaunchOpenApp" = "Käynnistä";
 "WebApp.LaunchTermsConfirmation" = "Käynnistämällä pienoissovelluksen hyväksyt [pienoissovellusten käyttöehdot]().";
-"WebApp.LaunchTermsConfirmation_URL" = "⟦url⟧/tos/mini-apps";
+"WebApp.LaunchTermsConfirmation_URL" = "⟦site⟧/tos/mini-apps";
 "WebApp.LocationPermission.Allow" = "Salli";
 "WebApp.LocationPermission.Decline" = "Kiellä";
 "WebApp.LocationPermission.Succeed" = "**%@** näkee nyt sijaintisi.";
@@ -12464,7 +12464,7 @@
 "WebApp.OpenWebViewAlertText" = "**%@** haluaa avata verkkosovelluksensa.\n\nSe saisi tietää **IP-osoitteesi** ja perustietoja laitteestasi.";
 "WebApp.OpenWebViewAlertTitle" = "Käynnistä sovellus";
 "WebApp.PrivacyPolicy" = "Yksityisyyskäytäntö";
-"WebApp.PrivacyPolicy_URL" = "⟦url⟧/privacy-tpa";
+"WebApp.PrivacyPolicy_URL" = "⟦site⟧/privacy-tpa";
 "WebApp.ReloadPage" = "Lataa uudelleen";
 "WebApp.RemoveAllConfirmationText" = "Botin **%@** pikakuvakkeet poistetaan kaikista valikoista.";
 "WebApp.RemoveBot" = "Poista valikosta";
@@ -12486,7 +12486,7 @@
 "WebApp.ShortcutsAdded" = "Pikakuvake **%@** lisättiin liitevalikkoon.";
 "WebApp.ShortcutsSettingsAdded" = "Botin **%@** pikakuvakkeet lisättiin liitevalikkoon ja asetuksiin.";
 "WebApp.TermsOfUse" = "Käyttöehdot";
-"WebApp.TermsOfUse_URL" = "⟦url⟧/tos/mini-apps";
+"WebApp.TermsOfUse_URL" = "⟦site⟧/tos/mini-apps";
 "WebBrowser.AddBookmark" = "Lisää kirjanmerkki";
 "WebBrowser.AddressBar.Bookmarks" = "KIRJANMERKIT";
 "WebBrowser.AddressBar.RecentlyVisited" = "SIVUHISTORIA";

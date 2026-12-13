@@ -1501,7 +1501,7 @@
 "GiftPeerUpgradeTransferableDescription" = "{user} ће моћи да пошаље поклон било коме на ⟦name⟧-у.";
 "GiftPeerUpgradeUniqueDescription" = "{user} ће добити јединствен број, модел, позадину и симбол за поклон.";
 "GiftPremiumDescription" = "{user} ће уз ⟦premium⟧ имати приступ ексклузивним функцијама.\n{link}";
-"GiftPremiumDescriptionLink" = "⟦url⟧/faq_premium";
+"GiftPremiumDescriptionLink" = "⟦site⟧/faq_premium";
 "GiftPremiumDescriptionLinkCaption" = "Погледај\u00a0функције\u00a0>";
 "GiftPremiumDescriptionYourBalance" = "На стању имате **{stars}**. {link}";
 "GiftPremiumHeader" = "Поклоните Premium";
@@ -2372,7 +2372,7 @@
 "ProfileBirthdayValueAge#one" = "{date} ({age} година)";
 "ProfileBirthdayValueAge#few" = "{date} ({age} године)";
 "ProfileBirthdayValueAge#other" = "{date} ({age} година)";
-"ProfileBotOpenAppInfoLink" = "⟦url⟧/tos/mini-apps";
+"ProfileBotOpenAppInfoLink" = "⟦site⟧/tos/mini-apps";
 "ProfileCopyPhone" = "Копирај број телефона";
 "ProfileItemSubscribers" = "Пратиоци";
 "ProfileJoinChannel" = "Придружи ме каналу";
@@ -2732,7 +2732,7 @@
 "SpeakingWithVolume" = "{volume}% говори";
 "SponsoredMessageAd" = "Оглас";
 "SponsoredMessageAdWhatIsThis" = "шта је ово?";
-"SponsoredMessageAlertLearnMoreUrl" = "⟦url⟧";
+"SponsoredMessageAlertLearnMoreUrl" = "⟦site:ads⟧";
 "SponsoredMessageInfo" = "Шта су спонзорисане поруке?";
 "SponsoredMessageInfoDescription1" = "За разлику од других апликација, ⟦name⟧ никада не користи ваше личне податке за циљање огласа. Спонзорисане поруке на ⟦name⟧-у засноване су искључиво на теми јавних канала на којима се приказују. То значи да се никакви кориснички подаци не прикупљају нити анализирају за приказивање огласа, а сваки корисник који гледа канал на ⟦name⟧-у види исте спонзорисане поруке.";
 "SponsoredMessageInfoDescription2" = "За разлику од других апликација, ⟦name⟧ не прати да ли сте додирнули спонзорисану поруку и не прави профил на основу ваших активности. Такође спречавамо спољне везе у спонзорисаним порукама како бисмо осигурали да трећа лица не могу шпијунирати наше кориснике. Верујемо да свако има право на приватност и технолошке платформе то треба да поштују.";
@@ -2774,7 +2774,7 @@
 "StarsNeededTextSendPaidMessages" = "Купите **звездице** да бисте слали поруке.";
 "StarsPay" = "Потврди и плати {amount}";
 "StarsPerMonth" = "⭐️{amount} месечно";
-"StarsReactionLink" = "⟦url⟧/tos/stars";
+"StarsReactionLink" = "⟦site⟧/tos/stars";
 "StarsReactionLinkText" = "Услове коришћења";
 "StarsReactionTerms" = "Слањем звездица прихватате {link}";
 "StarsSubscribeBotButtonMonth" = "Претплати ме за {amount} месечно";
@@ -2782,13 +2782,13 @@
 "StarsSubscribeBotText#few" = "Желите ли да се претплатите на **{name}** у **{bot}** за **{amount}** звездице месечно?";
 "StarsSubscribeBotText#other" = "Желите ли да се претплатите на **{name}** у **{bot}** за **{amount}** звездица месечно?";
 "StarsSubscribeInfo" = "Претплатом прихватате {link}";
-"StarsSubscribeInfoLink" = "⟦url⟧/tos/stars";
+"StarsSubscribeInfoLink" = "⟦site⟧/tos/stars";
 "StarsSubscribeInfoLinkText" = "Услове коришћења";
 "StarsSubscribeText#one" = "Желите ли да се претплатите на **{chat}** за **{amount} звездицу** месечно?";
 "StarsSubscribeText#few" = "Желите ли да се претплатите на **{chat}** за **{amount} звездице** месечно?";
 "StarsSubscribeText#other" = "Желите ли да се претплатите на **{chat}** за **{amount} звездица** месечно?";
 "StarsTransactionTOS" = "Прочитајте {link} звездица.";
-"StarsTransactionTOSLink" = "⟦url⟧/tos/stars";
+"StarsTransactionTOSLink" = "⟦site⟧/tos/stars";
 "StarsTransactionTOSLinkText" = "Услове коришћења";
 "StarsTransactionsAll" = "Све трансакције";
 "StarsTransactionsIncoming" = "Долазне";

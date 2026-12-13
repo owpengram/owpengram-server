@@ -919,7 +919,7 @@
 "GiftPeerUpgradeTransferableDescription" = "{user} bárkinek elküldheti az ajándékot a ⟦name⟧on.";
 "GiftPeerUpgradeUniqueDescription" = "{user} egyedi számot, modellt, hátteret és szimbólumot kap az ajándékhoz.";
 "GiftPremiumDescription" = "Adj {user} számára hozzáférést exkluzív funkciókhoz a ⟦name⟧ Prémiummal. {link}";
-"GiftPremiumDescriptionLink" = "⟦url⟧/faq_premium";
+"GiftPremiumDescriptionLink" = "⟦site⟧/faq_premium";
 "GiftPremiumDescriptionLinkCaption" = "Funkciók megtekintése >";
 "GiftPremiumDescriptionYourBalance" = "Az egyenleged **{stars}**. {link}";
 "GiftPremiumHeader" = "Prémium ajándékozása";
@@ -1460,7 +1460,7 @@
 "PrivateChatsSearchContext" = "Privát csevegések";
 "Profile" = "Profil";
 "ProfileBirthday" = "Születésnap";
-"ProfileBotOpenAppInfoLink" = "⟦url⟧/tos/mini-apps";
+"ProfileBotOpenAppInfoLink" = "⟦site⟧/tos/mini-apps";
 "ProfileCopyPhone" = "Telefonszám másolása";
 "ProfileJoinChannel" = "Csatlakozás a csatornához";
 "ProfileJoinGroup" = "Belépés a csoportba";
@@ -1716,7 +1716,7 @@
 "SpeakingWithVolume" = "{volume}% beszél";
 "SponsoredMessageAd" = "Reklám";
 "SponsoredMessageAdWhatIsThis" = "mi ez?";
-"SponsoredMessageAlertLearnMoreUrl" = "⟦url⟧";
+"SponsoredMessageAlertLearnMoreUrl" = "⟦site:ads⟧";
 "SponsoredMessageInfo" = "Mik azok a szponzorált\nüzenetek?";
 "SponsoredMessageInfoDescription1" = "Más alkalmazásokkal ellentétben a ⟦name⟧ soha nem használja a személyes adataidat hirdetések célzására. A ⟦name⟧ban a szponzorált üzenetek kizárólag azon nyilvános csatornák témáján alapulnak, amelyeken megjelennek. Ez azt jelenti, hogy a felhasználói adatokat nem gyűjtik vagy elemzik a hirdetések megjelenítéséhez, és minden felhasználó, aki megnéz egy csatornát a ⟦name⟧ban, ugyanazokat a szponzorált üzeneteket látja.";
 "SponsoredMessageInfoDescription2" = "Más alkalmazásokkal ellentétben a ⟦name⟧ nem követi nyomon, hogy rákattintottál-e egy szponzorált üzenetre, és nem készít profilokat az aktivitásod alapján. A szponzorált üzenetekben a külső linkeket is korlátozzuk, hogy harmadik felek ne kémkedhessenek a felhasználóink után. Hisszük, hogy mindenkinek joga van a magánélethez, és a technológiai platformoknak ezt tiszteletben kell tartaniuk.";
@@ -1751,17 +1751,17 @@
 "StarsNeededTextSendPaidMessages" = "Vásárolj **Csillagokat** üzenetek küldéséhez.";
 "StarsPay" = "Megerősítés és {amount} ⭐️ Csillag kifizetése";
 "StarsPerMonth" = "⭐️{amount}/hó";
-"StarsReactionLink" = "⟦url⟧/tos/stars";
+"StarsReactionLink" = "⟦site⟧/tos/stars";
 "StarsReactionLinkText" = "Szolgáltatási feltételek";
 "StarsReactionTerms" = "A Csillagok elküldésével elfogadod a **{link}**et.";
 "StarsSubscribeBotButtonMonth" = "Előfizetés {amount} / hónap";
 "StarsSubscribeInfo" = "A feliratkozással elfogadod a {link}et";
-"StarsSubscribeInfoLink" = "⟦url⟧/tos/stars";
+"StarsSubscribeInfoLink" = "⟦site⟧/tos/stars";
 "StarsSubscribeInfoLinkText" = "Szolgáltatási feltételek";
 "StarsSubscribeText#one" = "Szeretnél előfizetni erre: **{chat}** havi **{amount} Csillagért**?";
 "StarsSubscribeText#other" = "Szeretnél előfizetni erre: **{chat}** havi **{amount} Csillagért**?";
 "StarsTransactionTOS" = "Tekintsd át a Csillagok {link}t.";
-"StarsTransactionTOSLink" = "⟦url⟧/tos/stars";
+"StarsTransactionTOSLink" = "⟦site⟧/tos/stars";
 "StarsTransactionTOSLinkText" = "Szolgáltatási feltételei";
 "StarsTransactionsAll" = "Összes tranzakció";
 "StarsTransactionsIncoming" = "Bejövő";

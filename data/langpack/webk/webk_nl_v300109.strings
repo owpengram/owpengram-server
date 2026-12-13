@@ -306,7 +306,7 @@
 "AdminRights.Other" = "Anders";
 "AdminRights.PostStories" = "Verhalen plaatsen";
 "Administrators" = "Beheerders";
-"Ads.Reported" = "We zullen deze advertentie beoordelen om zeker te zijn dat het voldoet aan ons **[advertentiebeleid en de voorwaarden](⟦url⟧/guidelines)**.";
+"Ads.Reported" = "We zullen deze advertentie beoordelen om zeker te zijn dat het voldoet aan ons **[advertentiebeleid en de voorwaarden](⟦site:ads⟧/guidelines)**.";
 "AgeVerification.Action" = "Verifieer mijn leeftijd";
 "AgeVerification.Failed" = "Sorry, je kunt geen 18+ inhoud bekijken.";
 "AgeVerification.Text" = "Volgens de geldende wetgeving moet je verifiëren dat je tenminste 18 jaar oud bent om deze inhoud te kunnen bekijken.\n\nDit is een eenmalige procedure met de camera van je telefoon. Je beeldmateriaal wordt niet door ⟦name⟧ opgeslagen.";
@@ -1008,7 +1008,7 @@
 "Chat.Message.Ad.Text" = "In tegenstelling tot andere apps, gebruikt ⟦name⟧ je persoonlijke gegevens nooit om gerichte advertenties te tonen. Gesponsorde berichten op ⟦name⟧ zijn uitsluitend gebaseerd op de onderwerpen van de openbare kanalen waarin ze worden weergegeven. Dit betekent dat er geen gegevens van gebruikers worden verzameld of geanalyseerd voor advertentiedoeleinden, en dat elke bezoeker van een kanaal op ⟦name⟧ hetzelfde gesponsorde bericht ziet.\n\nIn tegenstelling tot andere apps, houdt ⟦name⟧ niet bij of je op een gesponsord bericht hebt geklikt en wordt er ook geen profiel van je aangemaakt op basis van je activiteit. Daarnaast verbieden we externe links in gesponsorde berichten, om zeker te zijn dat derde partijen onze gebruikers niet in de gaten kunnen houden. We geloven dat iedereen het recht heeft op privacy en we zijn van mening dat technologieplatforms dit moeten respecteren.\n\n⟦name⟧ biedt een gratis en onbeperkte dienst aan honderden miljoenen gebruikers, wat voor aanzienlijke onderhouds- en serverkosten zorgt. Om onafhankelijk te blijven en onze waarden hoog in het vaandel te houden, heeft ⟦name⟧ een betaalde tool ontwikkeld om berichten te promoten zonder de privacy van onze gebruikers te schaden. We heten verantwoordelijke adverteerders van harte welkom op: \n\n%@\n\nGesponsorde berichten zijn momenteel nog in de testfase. Zodra ze volledig zijn gelanceerd en zodra ⟦name⟧ zijn operationele kosten hieruit kan dekken, zullen we beginnen met het delen van de opbrengst met de eigenaren van de openbare kanalen waarin er gesponsorde berichten worden weergegeven.\n\nOnline adverteren zou geen synoniem meer moeten zijn voor het schenden van de privacy van gebruikers. Laten we samen opnieuw invullen hoe een technologiebedrijf zich zou moeten gedragen.";
 "Chat.Message.RequestToJoin" = "Vragen om lid te worden";
 "Chat.Message.SendMessage" = "Bericht verzenden";
-"Chat.Message.Sponsored.Link" = "⟦url⟧";
+"Chat.Message.Sponsored.Link" = "⟦site:ads⟧";
 "Chat.Message.Sponsored.What" = "Wat zijn gesponsorde berichten?";
 "Chat.Message.ViewApp" = "App openen";
 "Chat.Message.ViewBot" = "Bot bekijken";
@@ -1172,7 +1172,7 @@
 "ChatList.Filter.NonContacts" = "Niet-contacten";
 "ChatList.Filter.ReadChats" = "Gelezen";
 "ChatList.Main.EmptyPlaceholder.Subtitle" = "Je hebt %s op ⟦name⟧";
-"ChatList.Main.EmptyPlaceholder.SubtitleNoContacts" = "Gebruik de ⟦name⟧-app op je [Android](⟦url⟧/android) of [iOS](⟦url⟧/dl/ios)-apparaat om je contacten te synchroniseren";
+"ChatList.Main.EmptyPlaceholder.SubtitleNoContacts" = "Gebruik de ⟦name⟧-app op je [Android](⟦site⟧/android) of [iOS](⟦site⟧/dl/ios)-apparaat om je contacten te synchroniseren";
 "ChatList.Main.EmptyPlaceholder.Title" = "Je chats zullen hier verschijnen";
 "ChatList.Menu.SwitchTo.A" = "Overschakelen naar A-versie";
 "ChatList.Menu.SwitchTo.Webogram" = "Overschakelen naar oude versie";
@@ -1897,7 +1897,7 @@
 "InviteLink.Observe.Fee.Subtitle" = "Je krijgt ongeveer %s per maand";
 "InviteLink.Observe.Fee.Title" = "%s / maand x %d";
 "InviteLink.Sticker.TimeLeft" = "verloopt over %@";
-"InviteLink.Subscription.Caption" = "Breng abonnementskosten in rekening bij personen die zich via deze link bij je kanaal aanmelden. [Lees meer >](⟦url⟧/)";
+"InviteLink.Subscription.Caption" = "Breng abonnementskosten in rekening bij personen die zich via deze link bij je kanaal aanmelden. [Lees meer >](⟦site⟧/)";
 "InviteLink.Subscription.Edit" = "Om het abonnementstarief aan te passen, kun je een nieuwe uitnodigingslink met een andere prijs aanmaken.";
 "InviteLink.Subscription.Placeholder" = "Aantal sterren per maand";
 "InviteLink.Subscription.Price" = "~%s / maand";
@@ -2309,8 +2309,8 @@
 "Message.Context.Selection.SendNow" = "Selectie nu verzenden";
 "Message.Context.Unpin" = "Losmaken";
 "Message.ReplyActionButtonShowReceipt" = "Betalingsbewijs weergeven";
-"Message.Unsupported.Desktop" = "__Dit bericht wordt momenteel niet ondersteund op ⟦name⟧ Web. Probeer [⟦host⟧](⟦url⟧/)__";
-"Message.Unsupported.Mobile" = "__Dit bericht wordt momenteel niet ondersteund op ⟦name⟧ Web. Probeer [⟦host⟧/dl](⟦url⟧/dl/)__";
+"Message.Unsupported.Desktop" = "__Dit bericht wordt momenteel niet ondersteund op ⟦name⟧ Web. Probeer [⟦sitehost:getdesktop⟧](⟦site:getdesktop⟧/)__";
+"Message.Unsupported.Mobile" = "__Dit bericht wordt momenteel niet ondersteund op ⟦name⟧ Web. Probeer [⟦sitehost⟧/dl](⟦site⟧/dl/)__";
 "MessageContainsEmojiPack" = "Dit bericht bevat emoji uit de %s bundel.";
 "MessageContainsEmojiPacks#one" = "Dit bericht bevat emoji uit **%d bundel**.";
 "MessageContainsEmojiPacks#other" = "Dit bericht bevat emoji uit **%d bundels**.";
@@ -2714,8 +2714,8 @@
 "PeerInfo.Action.LiveStream" = "Livestream";
 "PeerInfo.Action.VoiceChat" = "Spraakchat";
 "PeerInfo.Administrators" = "Beheerders";
-"PeerInfo.AppFooter" = "Door deze mini-app op te starten, ga je akkoord met de [servicevoorwaarden voor mini-apps](⟦url⟧/privacy).";
-"PeerInfo.AppFooterAdmin" = "Door deze mini-app te publiceren, ga je akkoord met de [servicevoorwaarden van ⟦name⟧ voor ontwikkelaars](⟦url⟧/privacy).";
+"PeerInfo.AppFooter" = "Door deze mini-app op te starten, ga je akkoord met de [servicevoorwaarden voor mini-apps](⟦site⟧/privacy).";
+"PeerInfo.AppFooterAdmin" = "Door deze mini-app te publiceren, ga je akkoord met de [servicevoorwaarden van ⟦name⟧ voor ontwikkelaars](⟦site⟧/privacy).";
 "PeerInfo.DeleteChannel" = "Kanaal verwijderen";
 "PeerInfo.DeleteContact" = "Contact verwijderen";
 "PeerInfo.Discussion" = "Discussie";
@@ -3114,7 +3114,7 @@
 "Report2CommentOptional" = "Opmerking toevoegen (optioneel)";
 "Report2Send" = "Rapport indienen";
 "ReportAd" = "Advertentie rapporteren";
-"ReportAdLearnMore" = "Lees meer over ons [advertentiebeleid en onze richtlijnen](⟦url⟧/guidelines).";
+"ReportAdLearnMore" = "Lees meer over ons [advertentiebeleid en onze richtlijnen](⟦site:ads⟧/guidelines).";
 "ReportBug" = "Fout melden";
 "ReportChat" = "Rapporteren";
 "ReportChatChild" = "Kindermisbruik";
@@ -3178,7 +3178,7 @@
 "RevenueSharingAdsInfo3Subtitle" = "Je kunt je op **⟦premium⟧** abonneren om advertenties uit te zetten. Kanalen op niveau %1$s of hoger kunnen ze ook voor abonnees uitzetten.";
 "RevenueSharingAdsInfo3Title" = "Kunnen verborgen worden";
 "RevenueSharingAdsInfo4Subtitle2" = "Iedereen kan een advertentie opstellen om in dit kanaal weer te geven — ook met een klein budget. Bekijk het **advertentieplatform van ⟦name⟧** voor meer info. %1$s";
-"RevenueSharingAdsInfo4SubtitleLearnMore1" = "**[Lees meer >](⟦url⟧/)**";
+"RevenueSharingAdsInfo4SubtitleLearnMore1" = "**[Lees meer >](⟦site:ads⟧/)**";
 "RevenueSharingAdsInfo4Title" = "Kan ik een advertentie aanmaken?";
 "RevokeAlert" = "Weet je zeker dat je deze link wilt intrekken? Zodra het is ingetrokken, kan deze link niet meer worden gebruikt om lid te worden.";
 "RevokeButton" = "Intrekken";
@@ -3715,7 +3715,7 @@
 "Stars.Subscribe.Button" = "Abonneren";
 "Stars.Subscribe.Description" = "Wil je je op **%s** abonneren voor **%s** per maand?";
 "Stars.Subscribe.Need" = "Koop **sterren** om je op kanalen te abonneren.";
-"Stars.Subscribe.Terms" = "Door je te abonneren, ga je akkoord met de [servicevoorwaarden](⟦url⟧).";
+"Stars.Subscribe.Terms" = "Door je te abonneren, ga je akkoord met de [servicevoorwaarden](⟦site⟧).";
 "Stars.Subscribe.Title" = "Abonneren op kanaal";
 "Stars.Subscription" = "Abonnement";
 "Stars.Subscription.Active" = "Als je het nu annuleert, kun je tot %s nog gebruik maken van je abonnement.";
@@ -3735,13 +3735,13 @@
 "Stars.Subscriptions.Expires" = "verloopt op %s";
 "Stars.Subscriptions.PerMonth" = "per maand";
 "Stars.Subscriptions.Renews" = "wordt verlengd op %s";
-"Stars.TOS" = "Door verder te gaan en sterren te kopen, ga je akkoord met de [voorwaarden](⟦url⟧/tos).";
+"Stars.TOS" = "Door verder te gaan en sterren te kopen, ga je akkoord met de [voorwaarden](⟦site⟧/tos).";
 "Stars.TopUp" = "Sterren opwaarderen";
 "Stars.TopUp.Enough" = "Je hebt al genoeg sterren op dit moment. [Toch meer kopen]()";
 "Stars.TopUp.Label_default" = "Koop sterren om inhoud en diensten te ontgrendelen\nin mini-apps op ⟦name⟧.";
 "Stars.TopUp.Label_stargift" = "Koop **sterren** om cadeaus te sturen.";
 "Stars.TopUp.Reaction" = "Koop **sterren** om ze naar **%s** te sturen ter ondersteuning van hun berichten.";
-"Stars.TransactionTOS" = "Bekijk de **[servicevoorwaarden](⟦url⟧/tos)** voor sterren.";
+"Stars.TransactionTOS" = "Bekijk de **[servicevoorwaarden](⟦site⟧/tos)** voor sterren.";
 "Stars.Unlock" = "Wil je %s in **%s** voor **%s** ontgrendelen?";
 "Stars.Unlock.FromBot" = "Wil je %s van **%s** voor **%s** ontgrendelen?";
 "Stars.Unlock.Media" = "%s en %s";
@@ -4242,8 +4242,8 @@
 "Verified.Channel" = "Dit kanaal is geverifieerd door ⟦name⟧.";
 "Verified.Group" = "Deze groep is geverifieerd door ⟦name⟧.";
 "ViaBot" = "via";
-"Video.Unsupported.Desktop" = "__Deze video kan helaas niet op ⟦name⟧ Web worden afgespeeld. Probeer het via onze [desktopapplicatie](⟦url⟧/) te openen.__";
-"Video.Unsupported.Mobile" = "__Deze video kan helaas niet op ⟦name⟧ Web worden afgespeeld. Probeer het via onze [mobiele app](⟦url⟧/dl/) te openen.__";
+"Video.Unsupported.Desktop" = "__Deze video kan helaas niet op ⟦name⟧ Web worden afgespeeld. Probeer het via onze [desktopapplicatie](⟦site:getdesktop⟧/) te openen.__";
+"Video.Unsupported.Mobile" = "__Deze video kan helaas niet op ⟦name⟧ Web worden afgespeeld. Probeer het via onze [mobiele app](⟦site⟧/dl/) te openen.__";
 "VideoCall" = "Video-oproep";
 "Videos#one" = "%d video";
 "Videos#other" = "%d video's";
@@ -4312,7 +4312,7 @@
 "WebApp.InstallBot" = "Bot installeren";
 "WebApp.WriteAccess.Description" = "Mag %s berichten sturen?";
 "WebApp.WriteAccess.Title" = "Berichten toestaan";
-"WebAppDisclaimerUrl" = "⟦url⟧/tos/mini-apps";
+"WebAppDisclaimerUrl" = "⟦site⟧/tos/mini-apps";
 "WebPage.InstantView" = "Snelle weergave";
 "WebPage.OpenLink" = "Link openen";
 "WebPage.RemovePreview" = "Geen linkvoorbeeld";

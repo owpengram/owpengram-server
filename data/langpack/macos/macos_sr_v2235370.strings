@@ -134,7 +134,7 @@
 "AffiliateProgram.JoinSubtitleMonths_any" = "**{bot}** ће **%d мес.** делити **{commission}** прихода од сваког корисника којег му упутите.";
 "AffiliateProgram.JoinSubtitleYears_1" = "**{bot}** ће **1 годину** делити **{commission}** прихода од сваког корисника којег му упутите.";
 "AffiliateProgram.JoinSubtitleYears_any" = "**{bot}** ће **%d год.** делити **{commission}** прихода од сваког корисника којег му упутите.";
-"AffiliateProgram.JoinTerms" = "Придруживањем овом програму прихватате [Услове коришћења](⟦url⟧/tos/affiliate-program) сарадничких програма.";
+"AffiliateProgram.JoinTerms" = "Придруживањем овом програму прихватате [Услове коришћења](⟦site⟧/tos/affiliate-program) сарадничких програма.";
 "AffiliateProgram.JoinTitle" = "Сараднички програм";
 "AffiliateProgram.LinkSubtitle" = "Делите ову везу са корисницима да бисте **%3$@** зарађивали **%1$d** провизије на њихову потрошњу у **%2$@** након што искористе вашу везу.";
 "AffiliateProgram.LinkSubtitleLifetime" = "Делите ову везу са корисницима да бисте **трајно** зарађивали **{commission}** провизије на њихову потрошњу у **{bot}** након што искористе вашу везу.";
@@ -204,7 +204,7 @@
 "AffiliateSetup.StartTitle" = "Покрените сараднички програм";
 "AffiliateSetup.SuggestedSectionEmpty" = "Тренутно нема доступних програма.\nПроверите страницу касније.";
 "AffiliateSetup.SuggestedSectionTitle" = "ПРОГРАМИ";
-"AffiliateSetup.TermsFooter" = "Покретањем сарадничког програма прихватате [Услове коришћења](⟦url⟧/terms) сарадничких програма.";
+"AffiliateSetup.TermsFooter" = "Покретањем сарадничког програма прихватате [Услове коришћења](⟦site⟧/terms) сарадничких програма.";
 "AffiliateSetup.TextJoin" = "Зарадите провизију сваки пут када корисник који је први пут приступио мини-апликацији преко ваше сарадничке везе потроши **звездице** у њој.";
 "AffiliateSetup.TextNew" = "Наградите сараднике за повећање броја корисника.";
 "AffiliateSetup.TitleJoin" = "Сараднички програми";
@@ -500,8 +500,8 @@
 "Bot.TransferOwner.Error.Title" = "Безбедносна провера";
 "Bot.TransferOwnership.Password.Desc" = "Унесите лозинку за потврду у два корака да бисте довршили ову радњу.";
 "Bot.TransferOwnership.Password.Title" = "Потврда у два корака";
-"BotInfo.LaunchInfo" = "Објављивањем ове мини-апликације прихватате [⟦name⟧ Услове коришћења за програмере](⟦url⟧/tos/mini-appbot-developers).";
-"BotInfo.LaunchInfo.PrivacyUrl" = "⟦url⟧/privacy-tpa";
+"BotInfo.LaunchInfo" = "Објављивањем ове мини-апликације прихватате [⟦name⟧ Услове коришћења за програмере](⟦site⟧/tos/mini-appbot-developers).";
+"BotInfo.LaunchInfo.PrivacyUrl" = "⟦site⟧/privacy-tpa";
 "BotInfo.LaunchInfo.User" = "Покретањем ове мини-апликације прихватате [⟦name⟧ Услове коришћења мини-апликација](%@).";
 "BotInfo.OpenApp" = "Отвори апликацију";
 "BotUsername.Activate.Info" = "Желите ли да прикажете ову везу на профилу бота?";
@@ -683,7 +683,7 @@
 "Business.ScheduleStart" = "Време почетка";
 "Business.SelectPeers.Limit" = "Достигнуто ограничење";
 "Business.SwitchAd" = "Прикажи огласе";
-"Business.SwitchAd.Info" = "Као Premium претплатник не видите никакве огласе на ⟦name⟧-у, али можете их укључити да бисте, на пример, видели сопствене огласе које сте покренули на [⟦name⟧ платформи за оглашавање >](⟦url⟧)";
+"Business.SwitchAd.Info" = "Као Premium претплатник не видите никакве огласе на ⟦name⟧-у, али можете их укључити да бисте, на пример, видели сопствене огласе које сте покренули на [⟦name⟧ платформи за оглашавање >](⟦site:ads⟧)";
 "Business.SwitchAd.Title" = "ОГЛАСИ НА КАНАЛИМА";
 "Business.Updated" = "Ваш ⟦name⟧ Business је ажуриран";
 "CHAT_MESSAGE_INVOICE" = "%1$@ послао/ла фактуру на износ од %3$@ у групу %2$@";
@@ -1324,7 +1324,7 @@
 "ChannelReactions.EnableReactions" = "Омогући реакције";
 "ChannelReactions.EnableReactions.Info" = "Можете додати емоџије из било ког пакета емоџија као реакције.";
 "ChannelReactions.EnableStars" = "Омогући плаћене реакције";
-"ChannelReactions.EnableStars.Info" = "Укључите ово да бисте својим претплатницима омогућили да реагују на објаве помоћу ⟦name⟧ звездица, које ћете моћи да повучете као граме (Gram). [Сазнај више >](⟦url⟧/tos/content-creator-rewards#2-3-subscriber-donations)";
+"ChannelReactions.EnableStars.Info" = "Укључите ово да бисте својим претплатницима омогућили да реагују на објаве помоћу ⟦name⟧ звездица, које ћете моћи да повучете као граме (Gram). [Сазнај више >](⟦site⟧/tos/content-creator-rewards#2-3-subscriber-donations)";
 "ChannelReactions.LevelRequired" = "Потребан ниво %d";
 "ChannelReactions.MaxCount.Info" = "Ограничите број различитих реакција које се могу додати на објаву, укључујући и претходне објаве.";
 "ChannelReactions.MaxCount.Title" = "МАКСИМАЛНО РЕАКЦИЈА ПО ОБЈАВИ";
@@ -1853,7 +1853,7 @@
 "Chat.ManageMessages.What_countable" = "%d";
 "Chat.Message.Ad.ReadMore" = "Прочитај више";
 "Chat.Message.Ad.Text" = "За разлику од других апликација, ⟦name⟧ никада не користи ваше личне податке за циљање огласа. Спонзорисане поруке на ⟦name⟧-у засноване су искључиво на теми јавних канала на којима се приказују. То значи да се никакви кориснички подаци не прикупљају нити анализирају за приказивање огласа, а сваки корисник који гледа канал на ⟦name⟧-у види исте спонзорисане поруке.\n\nЗа разлику од других апликација, ⟦name⟧ не прати да ли сте додирнули спонзорисану поруку и не прави профил на основу ваших активности. Такође спречавамо спољне везе у спонзорисаним порукама како бисмо осигурали да трећа лица не могу шпијунирати наше кориснике. Верујемо да свако има право на приватност и технолошке платформе то треба да поштују.\n\n⟦name⟧ нуди бесплатну и неограничену услугу стотинама милиона корисника, што подразумева значајне трошкове за сервере и саобраћај. Да би остао независан и веран својим вредностима, ⟦name⟧ је развио плаћени алат за промоцију порука имајући на уму приватност корисника. Одговорним оглашавачима желимо добродошлицу на:\n\n%@\n\nСпонзорисане поруке су тренутно у режиму тестирања. Када буду у потпуности покренуте и омогуће ⟦name⟧-у да покрије своје основне трошкове, почећемо да делимо приход од огласа са власницима јавних канала на којима се приказују спонзорисане поруке.\n\nОгласи на мрежи више не би требало да буду синоним за злоупотребу приватности корисника. Хајде да заједно редефинишемо како технолошка компанија треба да функционише.";
-"Chat.Message.Ad.Url" = "⟦url⟧";
+"Chat.Message.Ad.Url" = "⟦site:ads⟧";
 "Chat.Message.Context.Quote" = "Цитирај";
 "Chat.Message.Context.Quote.LimitExceed" = "Предугачко.";
 "Chat.Message.DeleteForAll" = "Избриши за све";
@@ -1902,7 +1902,7 @@
 "Chat.Message.Socks5.Config" = "SOCKS5 конфигурација";
 "Chat.Message.Sponsored" = "оглас";
 "Chat.Message.Sponsored.Advertiser" = "Подаци о оглашавачу";
-"Chat.Message.Sponsored.Link" = "⟦url⟧";
+"Chat.Message.Sponsored.Link" = "⟦site:ads⟧";
 "Chat.Message.Sponsored.What" = "Шта су спонзорисане поруке?";
 "Chat.Message.Suggest.Markup.Approve" = "Одобри";
 "Chat.Message.Suggest.Markup.Decline" = "Одбиј";
@@ -1916,7 +1916,7 @@
 "Chat.Message.Todo.Total" = "Завршено %1$@ од %2$@";
 "Chat.Message.UnsendMessages" = "Опозови слање мојих порука";
 "Chat.Message.UnsendMessages_countable" = "%d";
-"Chat.Message.Unsupported" = "Ваша верзија ⟦name⟧-а не подржава ову поруку. Ажурирајте на најновију верзију из продавнице AppStore или инсталирајте са ⟦url⟧";
+"Chat.Message.Unsupported" = "Ваша верзија ⟦name⟧-а не подржава ову поруку. Ажурирајте на најновију верзију из продавнице AppStore или инсталирајте са ⟦site:macos⟧";
 "Chat.Message.UnsupportedNew" = "Ваша верзија апликације ⟦name⟧ не подржава ову поруку. Ажурирајте на најновију верзију.";
 "Chat.Message.Via" = "преко";
 "Chat.Message.ViewBot" = "ПОГЛЕДАЈ БОТА";
@@ -2666,8 +2666,8 @@
 "ChatList.FolderUpdates.Title#few" = "Доступна %d нова ћаскања";
 "ChatList.FolderUpdates.Title#other" = "Доступно %d нових ћаскања";
 "ChatList.FolderUpdates.Title_countable" = "%d";
-"ChatList.FreezeAccount" = "Ваш налог је замрзнут због озбиљног кршења ⟦name⟧-ових [Услова коришћења](⟦url⟧/tos). Тренутно имате приступ само за читање (од %1$@). Уколико сматрате да је дошло до грешке, можете уложити жалбу користећи [@SpamBot](%2$@). Уколико не примимо вашу жалбу до %3$@, ваш налог ће бити трајно деактивиран и избрисан.";
-"ChatList.FreezeAccount.Alert" = "Ваш налог је замрзнут због озбиљног кршења ⟦name⟧-ових [Услова коришћења](⟦url⟧/tos). Тренутно имате приступ само за читање (од %1$@). Уколико сматрате да је дошло до грешке, можете уложити жалбу користећи [@SpamBot](%2$@). Уколико не примимо вашу жалбу до %3$@, ваш налог ће бити трајно деактивиран и избрисан.";
+"ChatList.FreezeAccount" = "Ваш налог је замрзнут због озбиљног кршења ⟦name⟧-ових [Услова коришћења](⟦site⟧/tos). Тренутно имате приступ само за читање (од %1$@). Уколико сматрате да је дошло до грешке, можете уложити жалбу користећи [@SpamBot](%2$@). Уколико не примимо вашу жалбу до %3$@, ваш налог ће бити трајно деактивиран и избрисан.";
+"ChatList.FreezeAccount.Alert" = "Ваш налог је замрзнут због озбиљног кршења ⟦name⟧-ових [Услова коришћења](⟦site⟧/tos). Тренутно имате приступ само за читање (од %1$@). Уколико сматрате да је дошло до грешке, можете уложити жалбу користећи [@SpamBot](%2$@). Уколико не примимо вашу жалбу до %3$@, ваш налог ће бити трајно деактивиран и избрисан.";
 "ChatList.FreezeAccount.Alert.Appeal" = "Жалба";
 "ChatList.FreezeAccount.Alert.Title" = "Ваш налог је замрзнут";
 "ChatList.FreezeAccount.Title" = "Ваш налог је замрзнут";
@@ -2799,7 +2799,7 @@
 "ChatMessage.Sponsored.About" = "О овом огласу";
 "ChatMessage.Sponsored.Report" = "Пријави оглас";
 "ChatMessage.Sponsored.Report.Aready" = "Овај оглас је већ пријављен";
-"ChatMessage.Sponsored.Report.LearnMore" = "Сазнајте више о [⟦name⟧ смерницама за оглашавање](⟦url⟧/guidelines).";
+"ChatMessage.Sponsored.Report.LearnMore" = "Сазнајте више о [⟦name⟧ смерницама за оглашавање](⟦site:ads⟧/guidelines).";
 "ChatMessage.Sponsored.Report.OptionTitle" = "ШТА НИЈЕ У РЕДУ С ОВИМ ОГЛАСОМ?";
 "ChatMessage.Sponsored.Report.Success" = "⟦name⟧-ови модератори ће прегледати вашу пријаву. Хвала!";
 "ChatMessage.Sponsored.Title" = "Оглас";
@@ -3818,7 +3818,7 @@
 "ForwardModalAction.description#few" = "Изаберите корисника или ћаскање да проследите поруке од %@";
 "ForwardModalAction.description#other" = "Изаберите корисника или ћаскање да проследите поруке од %@";
 "ForwardModalAction.description_countable" = "%d %@";
-"Fragment.AdsInfo.Block.Text" = "Свако може направити оглас који ће се приказивати на овом каналу — уз минималан буџет. Погледајте детаље на ⟦name⟧ платформи за оглашавање. [Сазнај више >](⟦url⟧)";
+"Fragment.AdsInfo.Block.Text" = "Свако може направити оглас који ће се приказивати на овом каналу — уз минималан буџет. Погледајте детаље на ⟦name⟧ платформи за оглашавање. [Сазнај више >](⟦site:ads⟧)";
 "Fragment.AdsInfo.Block.Title" = "Могу ли и ја покренути оглас?";
 "Fragment.AdsInfo.OK" = "У реду";
 "Fragment.AdsInfo.Option1.Info" = "Огласи на ⟦name⟧-у не користе ваше личне податке и засновани су на каналу на којем их видите.";
@@ -4077,9 +4077,9 @@
 "Gift.Upgrade.Unique.Title" = "Јединствен";
 "Gift.Upgrade.Upgrade" = "Побољшај";
 "Gift.View.DisplayedInfoHide" = "Поклон је видљив на вашем профилу. [Сакриј >]()";
-"Gift.View.KeepOrConvertDescription.Channel" = "Ваш канал може додати овај поклон на свој профил или га претворити у %@. [Више о звездицама >](⟦url⟧)";
+"Gift.View.KeepOrConvertDescription.Channel" = "Ваш канал може додати овај поклон на свој профил или га претворити у %@. [Више о звездицама >](⟦site⟧)";
 "Gift.View.KeepUpgradeOrConvertDescription" = "Овај поклон можете задржати, побољшати или продати за %@. [Више о звездицама >]()";
-"Gift.View.KeepUpgradeOrConvertDescription.Channel" = "Ваш канал може задржати овај поклон, побољшати га или продати за %@. [Више о звездицама >](⟦url⟧)";
+"Gift.View.KeepUpgradeOrConvertDescription.Channel" = "Ваш канал може задржати овај поклон, побољшати га или продати за %@. [Више о звездицама >](⟦site⟧)";
 "Gift.View.Status" = "Статус";
 "Gift.View.Status.NonUnique" = "Није јединствен";
 "Gift.View.Status.Upgrade" = "побољшај";
@@ -4512,7 +4512,7 @@
 "InviteLink.Sticker.Revoked" = "• опозвано";
 "InviteLink.Sticker.TimeLeft" = "истиче за %@";
 "InviteLink.Sub.Amount.Placeholder" = "Месечни износ звездица";
-"InviteLink.Sub.Info" = "Наплатите претплату од корисника који се придруже вашем каналу путем ове везе. [Сазнај више >](⟦url⟧/tos/stars)";
+"InviteLink.Sub.Info" = "Наплатите претплату од корисника који се придруже вашем каналу путем ове везе. [Сазнај више >](⟦site⟧/tos/stars)";
 "InviteLink.Sub.Info.Editing" = "Да бисте променили износ претплате, направите нову позивницу са другом ценом.";
 "InviteLink.Sub.ReqApproval" = "Не можете омогућити одобрења администратора за везе које захтевају месечну накнаду.";
 "InviteLink.Sub.Text" = "Захтева месечну накнаду";
@@ -4879,9 +4879,9 @@
 "Modal.Share" = "Подели";
 "Modal.Yes" = "ДА";
 "Monetization.AdRevenueTitle" = "НАГРАДЕ ЗА ОГЛАСЕ";
-"Monetization.Balance.ComingLaterInfo" = "У наредним недељама моћи ћете повући своја средства користећи Fragment, платформу треће стране коју оглашавачи користе за плаћање огласа. [Услови коришћења >](⟦url⟧/tos/content-creator-rewards)";
-"Monetization.BalanceInfo" = "Своју награду можете повући користећи Fragment, платформу треће стране коју оглашавачи користе за плаћање огласа. [Услови коришћења >](⟦url⟧/tos/content-creator-rewards)";
-"Monetization.BalanceInfo_URL" = "⟦url⟧/tos/content-creator-rewards";
+"Monetization.Balance.ComingLaterInfo" = "У наредним недељама моћи ћете повући своја средства користећи Fragment, платформу треће стране коју оглашавачи користе за плаћање огласа. [Услови коришћења >](⟦site⟧/tos/content-creator-rewards)";
+"Monetization.BalanceInfo" = "Своју награду можете повући користећи Fragment, платформу треће стране коју оглашавачи користе за плаћање огласа. [Услови коришћења >](⟦site⟧/tos/content-creator-rewards)";
+"Monetization.BalanceInfo_URL" = "⟦site⟧/tos/content-creator-rewards";
 "Monetization.BalanceTitle" = "ДОСТУПНА НАГРАДА";
 "Monetization.BalanceWithdraw" = "Преузми преко Fragment-а";
 "Monetization.BalanceWithdraw.Stars" = "Повлачење преко Fragment-а";
@@ -4891,7 +4891,7 @@
 "Monetization.ImpressionsTitle" = "ПРИКАЗИ ОГЛАСА (ПО ЧАСОВИМА)";
 "Monetization.Intro.Ads.Text" = "⟦name⟧ може приказивати огласе на вашем каналу.";
 "Monetization.Intro.Ads.Title" = "⟦name⟧ огласи";
-"Monetization.Intro.Info.Text" = "Грам (Gram) је криптовалута TON блокчејн платформе коју ⟦name⟧ користи због велике брзине и ниских провизија на трансакције. [Сазнај више >](⟦url⟧/blog/monetization-for-channels)";
+"Monetization.Intro.Info.Text" = "Грам (Gram) је криптовалута TON блокчејн платформе коју ⟦name⟧ користи због велике брзине и ниских провизија на трансакције. [Сазнај више >](⟦site⟧/blog/monetization-for-channels)";
 "Monetization.Intro.Info.Title" = "Шта је %@ грам?";
 "Monetization.Intro.Split.Text" = "Можете добити 50%@ прихода од огласа као награду у грамима (Gram).";
 "Monetization.Intro.Split.Title" = "Подела прихода 50:50";
@@ -4905,7 +4905,7 @@
 "Monetization.Overview.Current" = "Награде од последњег преузимања";
 "Monetization.Overview.Total" = "Укупне награде";
 "Monetization.OverviewTitle" = "ПРЕГЛЕД НАГРАДА";
-"Monetization.Stars.WithdrawInfo" = "Звездице можете преузети користећи Fragment или их можете користити за рекламирање свог бота. [Сазнај више >](⟦url⟧/tos/bot-developers#6-2-2-tpa-balance)";
+"Monetization.Stars.WithdrawInfo" = "Звездице можете преузети користећи Fragment или их можете користити за рекламирање свог бота. [Сазнај више >](⟦site⟧/tos/bot-developers#6-2-2-tpa-balance)";
 "Monetization.Stars.WithdrawTitle" = "СТАЊЕ ЗВЕЗДИЦА";
 "Monetization.SwitchOffAds" = "Искључи огласе";
 "Monetization.SwitchOffAdsInfo" = "Ако искључите огласе, нећете испуњавати услове за награду.";
@@ -5195,7 +5195,7 @@
 "PHONE_NUMBER_INVALID" = "Неважећи број телефона";
 "PINNED_INVOICE" = "%1$@ закачио/ла фактуру";
 "PaidMedia.Header" = "УНЕСИТЕ ЦЕНУ ОТКЉУЧАВАЊА";
-"PaidMedia.Info" = "Корисници ће моћи да виде овај садржај тек након што пренесу овај износ звездица на ваш канал. [Више о звездицама >](⟦url⟧/blog/telegram-stars)";
+"PaidMedia.Info" = "Корисници ће моћи да виде овај садржај тек након што пренесу овај износ звездица на ваш канал. [Више о звездицама >](⟦site⟧/blog/telegram-stars)";
 "PaidMedia.Ok" = "Направи плаћени садржај";
 "PaidMedia.Placeholder" = "Звездице за откључавање";
 "PaidMedia.Status.Purchased" = "Купљено";
@@ -5640,7 +5640,7 @@
 "PeerInfo.VerificationInfo.Bot" = "⟦name⟧ је верификовао овог бота.";
 "PeerInfo.VerificationInfo.Channel" = "⟦name⟧ је верификовао овај канал.";
 "PeerInfo.VerificationInfo.Group" = "⟦name⟧ је верификовао ову групу.";
-"PeerInfo.VerificationInfo.URL" = "⟦url⟧/verify";
+"PeerInfo.VerificationInfo.URL" = "⟦site⟧/verify";
 "PeerInfo.Verified" = "%@ Представници ⟦name⟧-а су верификовали да је овај бот званичан.";
 "PeerInfo.Verified.Tooltip" = "Потврђен налог";
 "PeerInfo.VerifyAccounts" = "Верификација налога";
@@ -7252,7 +7252,7 @@
 "Star.List.StarsNeeded_countable" = "%d";
 "Star.List.TelegramStars" = "⟦name⟧ звездице";
 "Star.List.TopUp" = "Допуни";
-"Star.List.Tos" = "Наставком и куповином звездица прихватате [Услове коришћења](⟦url⟧/tos/stars).";
+"Star.List.Tos" = "Наставком и куповином звездица прихватате [Услове коришћења](⟦site⟧/tos/stars).";
 "Star.List.Transaction.Ads" = "Платформа за оглашавање";
 "Star.List.Transaction.AppStore" = "App Store";
 "Star.List.Transaction.Fragment" = "Fragment";
@@ -7338,7 +7338,7 @@
 "Star.Transaction.Availability.Of" = "%1$d од %2$@";
 "Star.Transaction.Availability.OfLeft" = "%1$@ од %2$@";
 "Star.Transaction.Availability.OfText" = "%1$@ од %2$@";
-"Star.Transaction.BotTos" = "Претплатом прихватате [Услове коришћења](⟦url⟧)";
+"Star.Transaction.BotTos" = "Претплатом прихватате [Услове коришћења](⟦site⟧)";
 "Star.Transaction.BroadcastMessages#one" = "%d порука";
 "Star.Transaction.BroadcastMessages#few" = "%d поруке";
 "Star.Transaction.BroadcastMessages#other" = "%d порука";
@@ -7394,7 +7394,7 @@
 "Star.Transaction.StarGift.ShownInProfile" = "Поклон је видљив на вашем профилу. [Сакриј >](hide)";
 "Star.Transaction.To" = "За";
 "Star.Transaction.Ton.Description" = "Користите граме (Gram) за куповину поклона и предлагање објава каналима.";
-"Star.Transaction.Tos" = "Прочитајте [Услове коришћења](⟦url⟧/tos/stars) звездица.";
+"Star.Transaction.Tos" = "Прочитајте [Услове коришћења](⟦site⟧/tos/stars) звездица.";
 "Star.Transaction.TransactionUrl" = "Веза трансакције";
 "Star.Transaction.UnknwonUser" = "[Непознат корисник](https://fragment.com/stars)";
 "Star.Transaction.Value" = "Вредност";
@@ -7503,7 +7503,7 @@
 "StarGift.ViewAllVariants" = "%1$@ Погледај све варијанте >";
 "StarGiftNft.ResaleMinPriceInfo" = "Ова опција је доступна само за поклоне чија је цена већа од %1$@.";
 "StarList.Ton" = "Грами";
-"StarList.Ton.Withdraw.Info" = "Повуците граме (Gram) преко платформе Fragment. [Сазнај више >](⟦host⟧)";
+"StarList.Ton.Withdraw.Info" = "Повуците граме (Gram) преко платформе Fragment. [Сазнај више >](⟦sitehost⟧)";
 "StarList.TonInfo" = "Користите граме (Gram) за куповину поклона и предлагање објава каналима.";
 "StarTransaction.GiftRefundedInfo" = "Побољшање поклона је отказано јер је поднет захтев за повраћај уплаћених средстава у вези са овим поклоном и средства су враћена.";
 "Stars.Balance.BuyAds" = "Купи огласе";
@@ -7559,7 +7559,7 @@
 "Stars.Purchase.Subscribe.Success" = "Успешно сте се претплатили на **%@**";
 "Stars.Purchase.UpgradeStarGiftInfo" = "Купите звездице да претворите поклон у јединствен колекционарски поклон.";
 "Stars.ReactScreen.Anonymous" = "Анонимно";
-"Stars.ReactScreen.Footer" = "Слањем звездица прихватате [Услове коришћења](⟦url⟧/tos/stars).";
+"Stars.ReactScreen.Footer" = "Слањем звездица прихватате [Услове коришћења](⟦site⟧/tos/stars).";
 "Stars.ReactScreen.Info" = "Изаберите колико звездица желите послати каналу **%@** да бисте подржали ову објаву.";
 "Stars.ReactScreen.Send#one" = "Пошаљи %@%d";
 "Stars.ReactScreen.Send#few" = "Пошаљи %@%d";
@@ -8892,7 +8892,7 @@
 "WebBot.Account.Desclaimer.Desc" = "Пречице за **%@** су додате у мени прилога и у подешавања.";
 "WebBot.Account.Disclaimer.OK" = "Настави";
 "WebBot.Account.Disclaimer.Text" = "Користићете мини-апликацију којом управља независна страна **која није повезана с ⟦name⟧-ом**. Да бисте наставили, морате прихватити Услове коришћења мини-апликација.";
-"WebBot.Account.Disclaimer.Third" = "Прихватам [Услове коришћења](⟦url⟧/tos/mini-apps)";
+"WebBot.Account.Disclaimer.Third" = "Прихватам [Услове коришћења](⟦site⟧/tos/mini-apps)";
 "WebBot.Account.Disclaimer.Title" = "Услови коришћења";
 "WebBrowser.Error" = "**Жао нам је, нешто није у реду.**\nПокушајте поново касније.";
 "WebBrowser.InstantView" = "Брзи преглед";
@@ -8981,14 +8981,14 @@
 "psa.chat.alert.learnmore" = "Сазнај више";
 "psa.chat.alert.learnmore.covid" = "Сазнај више";
 "psa.chat.alert.learnmore.psa" = "Сазнај више";
-"psa.chat.text.covid" = "Ово је порука од јавног значаја у вези са текућом пандемијом COVID-19. Сазнајте више о овој иницијативи на ⟦url⟧/blog/coronavirus";
+"psa.chat.text.covid" = "Ово је порука од јавног значаја у вези са текућом пандемијом COVID-19. Сазнајте више о овој иницијативи на ⟦site⟧/blog/coronavirus";
 "psa.chat.text.psa" = "Ово је званична порука генералног директора Telegram-а у вези са текућим сукобом.";
 "psa.chat.title" = "Саопштење за јавност";
 "psa.chatlist" = "PSA";
 "psa.chatlist.covid" = "COVID-19";
 "psa.chatlist.psa" = "Саопштење";
 "psa.text" = "Ово је порука од јавног значаја на вашем списку ћаскања";
-"psa.text.covid" = "Ово је порука од јавног значаја у вези са текућом пандемијом COVID-19. Сазнајте више о овој иницијативи на ⟦url⟧/blog/coronavirus";
+"psa.text.covid" = "Ово је порука од јавног значаја у вези са текућом пандемијом COVID-19. Сазнајте више о овој иницијативи на ⟦site⟧/blog/coronavirus";
 "psa.text.psa" = "Ово је званична порука генералног директора Telegram-а у вези са текућим сукобом.";
 "psa.title" = "PSA обавештење";
 "psa.title.bubbles" = "PSA обавештење\nод: [%@]()";

@@ -206,7 +206,7 @@
 "AsSeparateMessages" = "sebagai mesej berlainan";
 "AsXMessages#other" = "sebagai %1$s mesej";
 "AskAQuestion" = "Tanya Soalan";
-"AskAQuestionInfo" = "Sila ambil perhatian bahawa Sokongan ⟦name⟧ dilakukan oleh sukarelawan. Kami cuba respon secepat mungkin, namun mungkin memakan masa sedikit\n\nSila lihat di [Soalan Lazim ⟦name⟧](⟦url⟧/faq/ms#soalan-umum): di sini ada jawapan kepada kebanyakan soalan dan petua penting untuk [penyelesaian](⟦url⟧/faq/ms#penyelesaian-masalah).";
+"AskAQuestionInfo" = "Sila ambil perhatian bahawa Sokongan ⟦name⟧ dilakukan oleh sukarelawan. Kami cuba respon secepat mungkin, namun mungkin memakan masa sedikit\n\nSila lihat di [Soalan Lazim ⟦name⟧](⟦site⟧/faq/ms#soalan-umum): di sini ada jawapan kepada kebanyakan soalan dan petua penting untuk [penyelesaian](⟦site⟧/faq/ms#penyelesaian-masalah).";
 "AskButton" = "Tanya sukarelawan";
 "AttachAudio" = "Mesej Suara";
 "AttachContact" = "Kenalan";
@@ -229,7 +229,7 @@
 "AutoInstantViewAll" = "Semua link";
 "AutoInstantViewDesc" = "Bila anda buka link, ⟦name⟧ akan cuba menjana Paparan Segera untuknya.";
 "AutoInstantViewNone" = "Tiada link";
-"AutoInstantViewTelegram" = "⟦host⟧ + telegra.ph";
+"AutoInstantViewTelegram" = "⟦sitehost⟧ + telegra.ph";
 "AutoLock" = "Auto-Kunci";
 "AutoLockDisabled" = "Nyahdaya";
 "AutoLockInstant" = "Segera";
@@ -1807,7 +1807,7 @@
 "LaunchAppGuideDiskFull" = "⟦name⟧ X tak dapat dilancarkan sebelum ini kerana storan peranti yang penuh.\n\nPastikan ruang storan yang mencukupi dan tekan  **Lancar Aplikasi** untuk cuba semula. \n\nRuang yang masih ada: %1$s";
 "LaunchAppGuideExternalError" = "⟦name⟧ X tak dapat dilancar sebelum ini kerana keralatan peranti.\n\nTekan **Lancar Aplikasi** untuk cuba semula. Jika aplikasi masih lagi kandas, ikut cara berikut:\n\n• Tentukan anda mempunyai ruang disk yang cukup.  **%1$s**.\n• Patikan tiada isu storan yang lain seperti kad SD  ditendang keluar atau tidak dikenali.\n• Buka semula peranti anda.\n\nJika di atas tidak membantu, anda boleh lihat isu yang sama di [laman GitHub di TDLib](https://github.com/tdlib/td/issues) untuk mencari solusi sedia ada, atau karang yang baru, termasuk ralat pada mesej dan malumat peranti.";
 "LaunchAppGuideFatalError" = "⟦name⟧ X tutup secara tak sengaja kali terakhir anda menggunanya.\n\nTekan **Lancar Aplikasi** untuk cuba lagi.";
-"LaunchAppGuideTdlibIssue" = "⟦name⟧ X tak dapat dilancar sebelum ini kerana ralat maut TDLib.\n\nTekan **Lancar Aplikasi** untuk cuba semula. Jika aplikasi masih lagi gagal, ikut langkah di bawah:\n\n• [Pastikan](%2$s) versi Tekegram X anda yang terkini dipasang.\n• Buka semula peranti anda.\n\n**Jika langkah di atas tidak membantu**\n\n1. Kongsi maklumat ralat dengan pembanguncara  TDLib dengan menggunakan salah satu dari kaedah berikut: \n— Secara peribadi melalui [@tdlib_bot](https://t.me/tdlib_bot) dengan mengguna peranti yang lain atau [⟦name⟧ Web](⟦url⟧/).\n— Secara umum melalui [laman GitHub (https://github.com/tdlib/td/issues). **Jangan** kongsi **tdlib_log.txt** kepada umum.\n2. Sila tunggu respon.\n3. Tukar aturan log di bawah seperti diminta oleh pembanguncara TDLib.\n4. Tekan **Lancar Aplikasi** untuk hentikan aplikasi sekali lagi.\n5. Kongsi **tdlib_log.txt** dengan pembanguncara TDLib dan tunggu hingga isu diatasi.\n6. Apabila telah dikemaskini anda akan dapat lancarkan aplikasi seperti biasa.\n\n**Opsyen alternatif**\n\n• Cari isu yang sama di [GitHub](https://github.com/tdlib/td/issues) untuk meneliti kalau ada solusi yang sedia ada.\n• Pasang semula aplikasi. Bual Rahsia akan terhapus. Jika anda guna nombor fon yang sama dengan nombor untuk log masuk, semua bual dan data akan dimuat semula dari awan ⟦name⟧.";
+"LaunchAppGuideTdlibIssue" = "⟦name⟧ X tak dapat dilancar sebelum ini kerana ralat maut TDLib.\n\nTekan **Lancar Aplikasi** untuk cuba semula. Jika aplikasi masih lagi gagal, ikut langkah di bawah:\n\n• [Pastikan](%2$s) versi Tekegram X anda yang terkini dipasang.\n• Buka semula peranti anda.\n\n**Jika langkah di atas tidak membantu**\n\n1. Kongsi maklumat ralat dengan pembanguncara  TDLib dengan menggunakan salah satu dari kaedah berikut: \n— Secara peribadi melalui [@tdlib_bot](https://t.me/tdlib_bot) dengan mengguna peranti yang lain atau [⟦name⟧ Web](⟦site:web⟧/).\n— Secara umum melalui [laman GitHub (https://github.com/tdlib/td/issues). **Jangan** kongsi **tdlib_log.txt** kepada umum.\n2. Sila tunggu respon.\n3. Tukar aturan log di bawah seperti diminta oleh pembanguncara TDLib.\n4. Tekan **Lancar Aplikasi** untuk hentikan aplikasi sekali lagi.\n5. Kongsi **tdlib_log.txt** dengan pembanguncara TDLib dan tunggu hingga isu diatasi.\n6. Apabila telah dikemaskini anda akan dapat lancarkan aplikasi seperti biasa.\n\n**Opsyen alternatif**\n\n• Cari isu yang sama di [GitHub](https://github.com/tdlib/td/issues) untuk meneliti kalau ada solusi yang sedia ada.\n• Pasang semula aplikasi. Bual Rahsia akan terhapus. Jika anda guna nombor fon yang sama dengan nombor untuk log masuk, semua bual dan data akan dimuat semula dari awan ⟦name⟧.";
 "LaunchAppShareError" = "Kongsi ralat terperinci";
 "LaunchAppUserSubtitle" = "tak di talian";
 "LaunchAppViewError" = "Lihat perincian ralat";
@@ -2821,7 +2821,7 @@
 "ProxyTorNetwork" = "Jaringan Tor %1$s";
 "ProxyUsernameHint" = "Nama Samaran";
 "PsaChatInfo" = "Bual ini menyediakan anda dengan pengumuman perkhidmatan awam.";
-"PsaChatInfoCovid" = "Bual ini menyediakan anda pengumuman perkhidmatan awam berkaitan wabak **COVID-19** masa kini. Info lanjut mengenai inisiatif ini ada di\n⟦url⟧/blog/coronavirus";
+"PsaChatInfoCovid" = "Bual ini menyediakan anda pengumuman perkhidmatan awam berkaitan wabak **COVID-19** masa kini. Info lanjut mengenai inisiatif ini ada di\n⟦site⟧/blog/coronavirus";
 "PsaForward" = "Notifikasi PPA";
 "PsaForwardCovid" = "Notifikasi COVID-19 ";
 "PsaFromX" = "dari %1$s";
@@ -2831,7 +2831,7 @@
 "PsaHideConfirmCovid" = "Sembunyi notifikasi COVID-19 dari %1$s?";
 "PsaHideDone" = "Sembunyi dari senarai bual";
 "PsaInfo" = "Mesej ini menyediakan anda dengan pengumuman perkhidmatan awam.";
-"PsaInfoCovid" = "Mesej ini menyediakan anda dengan pengumuman perkhidmatan awam berkaitan dengan wabak COVID-19 masa kini. Info lanjut mengenai inisiatif ini ada di ⟦url⟧/blog/coronavirus";
+"PsaInfoCovid" = "Mesej ini menyediakan anda dengan pengumuman perkhidmatan awam berkaitan dengan wabak COVID-19 masa kini. Info lanjut mengenai inisiatif ini ada di ⟦site⟧/blog/coronavirus";
 "PsaType" = "PSA";
 "PsaTypeCovid" = "COVID-19";
 "PublicGroup" = "Grup awam";
@@ -3009,7 +3009,7 @@
 "ReportAdFail" = "Ada ralat ketika melapur iklan ini.";
 "ReportAdHidden" = "Anda tak akan nampak iklan lagi.";
 "ReportAdOk" = "Iklan akan disemak oleh moderator.";
-"ReportAdPolicy" = "Pelajari lagi tentang [Polisi dan Haris Panduan Iklan](⟦url⟧/guidelines) kami.";
+"ReportAdPolicy" = "Pelajari lagi tentang [Polisi dan Haris Panduan Iklan](⟦site:ads⟧/guidelines) kami.";
 "ReportAdPremiumRequired" = "Langganan **⟦premium⟧** diperlukan untuk sorok iklan.";
 "ReportAdSubtitle" = "Apa silapnya dengan iklan ini?";
 "ReportChat" = "Repot %1$s";
@@ -4173,10 +4173,10 @@
 "email_LoginDeadEnd_text" = "Pembekal servis internet saya: (sila masukkan nama)\n\nSaya cuba mengguna nombor fon mudah alih saya: %1$s\nNamun ⟦name⟧ tak dapat kirim saya SMS untuk kod pengesahan. Sila bantu.\n\nDi bawah adalah maklumat lanjut yang boleh membantu memahami isu.\nRalat: %3$s\n%2$s";
 "email_LoginError_subject" = "Ralat ⟦name⟧ X: %1$s";
 "email_LoginError_text" = "Saya cuba gunakan nombor mobil saya: %1$s\nTapi⟦name⟧ kata ada ralat. Tolong bantu.\nRalat: %2$s";
-"email_LoginHelp" = "recover@⟦host⟧";
+"email_LoginHelp" = "recover@⟦sitehost⟧";
 "email_LoginTooLong_subject" = "Isu hubungan ⟦name⟧ X ";
 "email_LoginTooLong_text" = "Pembekal internet saya ialah: (sila masukkan nama)\n\nSaya baru pasang aplikasi dan cuba mula bermesej, tetapi ⟦name⟧ X tak dapat disambung ke server. Sila bantu.\n\nVersi aplikasi: %1$s\nBahasa: %2$s\nMasa menunggu: %3$s\nBahasa Sistem: %4$s\nVersi Sistem: %5$s";
-"email_SmsHelp" = "sms@⟦host⟧";
+"email_SmsHelp" = "sms@⟦sitehost⟧";
 "email_metadata" = "Versi Aplikasi: %1$s\nBahasa: %2$s\nBahasa Sistem: %3$s\nVersi Sistem: %4$s";
 "errorChatInaccessible" = "Tak dapat akses bual";
 "errorPrivacyAddMember" = "Maaf, pengguna menghadkan siapa yang dapat tambah ke bual dalam aturan privasi mereka.";
@@ -4199,7 +4199,7 @@
 "error_LANG_CODE_NOT_SUPPORTED" = "Maaf, pek bahasa ini tidak wujud";
 "error_NotFound" = "Muka surat tak dapat dicari atau sudah tak wujud.";
 "error_PEER_ID_INVALID" = "Maaf, anda tiada akses kepada bual atau saluran ini.";
-"error_PHONE_NUMBER_BANNED" = "Maaf, nombor fon ini telah disekat. Hubungi kami di login@⟦host⟧ jika anda perlu bantuan.";
+"error_PHONE_NUMBER_BANNED" = "Maaf, nombor fon ini telah disekat. Hubungi kami di login@⟦sitehost⟧ jika anda perlu bantuan.";
 "error_PREMIUM_ACCOUNT_REQUIRED" = "Ciri ini perlukan langganan ⟦premium⟧";
 "error_STICKERSET_INVALID" = "Set stiker tak dijumpai atau sudah tak wujud.";
 "error_USER_NOT_MUTUAL_CONTACT" = "Jika seseorang pernah keluar grup, anda hendaklah disenaraikan di kenalan ⟦name⟧ mereka untuk tambah mereka balik\n\nMereka masih boleh sertai melalui link jemputan selagi mereka tiada dalam senarai Pengguna Dikeluarkan.";
@@ -4393,7 +4393,7 @@
 "login_Password" = "Kata laluan";
 "login_PhoneNumber" = "Nombor fon";
 "login_PremiumRequired" = "**⟦premium⟧** diperlu untuk teruskan.\n\nMalangnya, untuk masa sekarang ia tak dapat melakukan pembelian dalam apl melalui **⟦name⟧ X**.\n\nSila guna salah satu dari apl rasmi dan masukkan nombor fon yang sama untuk set langganan.";
-"login_PremiumRequiredBtn" = "Lawat ⟦host⟧";
+"login_PremiumRequiredBtn" = "Lawat ⟦sitehost⟧";
 "login_PremiumRequiredTitle" = "⟦premium⟧ diperlukan";
 "login_SmsHint" = "Kami akan kirim kod kepastian melalui SMS ke nombor fon anda.";
 "login_error" = "Ralat: %1$s. __Hubungi kami__, jika anda perlu bantuan.";
@@ -4542,10 +4542,10 @@
 "turnsTomorrow#other" = "Berumur %1$s besok";
 "unknownUser" = "pengguna tak diketahui";
 "url_betaSubscription" = "https://play.google.com/apps/testing/org.thunderdog.challegram";
-"url_faq" = "⟦url⟧/faq/ms#soalan-umum";
-"url_faqPhoneNumber" = "⟦url⟧/faq/ms#s-saya-mempunyai-nombor-telefon-baru,-apa-yang-harus-saya-lakukan?";
-"url_privacyPolicy" = "⟦url⟧/privacy";
-"url_promote" = "⟦url⟧";
+"url_faq" = "⟦site⟧/faq/ms#soalan-umum";
+"url_faqPhoneNumber" = "⟦site⟧/faq/ms#s-saya-mempunyai-nombor-telefon-baru,-apa-yang-harus-saya-lakukan?";
+"url_privacyPolicy" = "⟦site⟧/privacy";
+"url_promote" = "⟦site:ads⟧";
 "url_translationsPrefix" = "https://translations.telegram.org/en/android_x/unsorted/";
 "viewed_date" = "lihat pada %1$s jam %2$s";
 "viewed_hours#other" = "lihat %1$s jam lalu";

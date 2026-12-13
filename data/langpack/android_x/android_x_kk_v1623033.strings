@@ -223,7 +223,7 @@
 "AsXMessages#one" = "%1$s хат ретінде";
 "AsXMessages#other" = "%1$s хат ретінде";
 "AskAQuestion" = "Сұрақ қою";
-"AskAQuestionInfo" = "⟦name⟧ қолдау орталығын еріктілер жүргізетінін ескеріңіз. Барынша тез жауап беруге тырысамыз, бірақ ол біраз уақыт алуы мүмкін.\n\n[⟦name⟧ ЖҚС](⟦url⟧/faq#general-questions) шолу жасаңыз: онда көптеген сұрақтың жауабын және кей [ақаулардың](⟦url⟧/faq#troubleshooting) шешімін таба аласыз.";
+"AskAQuestionInfo" = "⟦name⟧ қолдау орталығын еріктілер жүргізетінін ескеріңіз. Барынша тез жауап беруге тырысамыз, бірақ ол біраз уақыт алуы мүмкін.\n\n[⟦name⟧ ЖҚС](⟦site⟧/faq#general-questions) шолу жасаңыз: онда көптеген сұрақтың жауабын және кей [ақаулардың](⟦site⟧/faq#troubleshooting) шешімін таба аласыз.";
 "AskButton" = "Еріктілерден сұрау";
 "AttachAudio" = "Дауысхат";
 "AttachContact" = "Контакт";
@@ -249,7 +249,7 @@
 "AutoInstantViewAll" = "Барлығы";
 "AutoInstantViewDesc" = "Қай сілтеменің Көз жүгірту режімінде ашылатынын таңдай аласыз.";
 "AutoInstantViewNone" = "Ешқайсы";
-"AutoInstantViewTelegram" = "⟦host⟧ + telegra.ph";
+"AutoInstantViewTelegram" = "⟦sitehost⟧ + telegra.ph";
 "AutoLock" = "Өздігінен құлыпталу";
 "AutoLockDisabled" = "Өшірулі";
 "AutoLockInstant" = "Бірден";
@@ -1251,7 +1251,7 @@
 "EncryptedDescription3" = "Өзін-өзі жою таймері";
 "EncryptedDescription4" = "Хат жөнелтуге болмайды";
 "EncryptionKey" = "Шифрлау кілті";
-"EncryptionKeyDescription" = "Бұл сурет пен мәтін %1$s екеуіңіздің чатыңыздың шифр кілтінен алынған.\n\n%1$s мен сіздегі бірдей болса, өтпелі шифрлау істеп тұр деген сөз.\n \nТолығырақ: ⟦host⟧.";
+"EncryptionKeyDescription" = "Бұл сурет пен мәтін %1$s екеуіңіздің чатыңыздың шифр кілтінен алынған.\n\n%1$s мен сіздегі бірдей болса, өтпелі шифрлау істеп тұр деген сөз.\n \nТолығырақ: ⟦sitehost⟧.";
 "EndsInDuration" = "%1$s кейін аяқталады";
 "Enhance" = "Жақсарту";
 "EnterANewEmail" = "Жаңа пошта енгізіңіз";
@@ -1936,7 +1936,7 @@
 "LaunchAppGuideDiskFull" = "Соңғы жолы ⟦name⟧ X ашылмады, себебі құрылғы жады толып қалған еді.\n\nЖеткілікті дәрежеде жад бар екеніне көз жеткізіп, **Қолданбаны ашу** батырмасын басыңыз.\n\nҚолжетімді жад: %1$s ";
 "LaunchAppGuideExternalError" = "Соңғы жолы ⟦name⟧ X құрылғы қатесінен ашылмады.\n\nЖалғастыру үшін **Қолданбаны ашу** басыңыз. Қолданба ашылмай, қайтадан қате көрсетіп жатса, келесідей істеңіз: \n\n• Жадтағы орын жеткілікті ме: **%1$s**. \n• Жадқа қатысты басқа мәселе жоқтығына көз жеткізіңіз (SD-карта алынған не анықталмаған).\n• Құрылғыны жауып, қайта ашыңыз. \n\nКөмектеспесе, ұқсас мәселені [TDLib GitHub парақшасынан](https://github.com/tdlib/td/issues) қараңыз: онда мәселе шешімдері болады, болмаса жаңа талқы ашып, мәселеңізді сипаттап, лог файлдарын салып, құрылғы атын жазыңыз.";
 "LaunchAppGuideFatalError" = "⟦name⟧ X-ті соңғы рет қолданып жатқаныңызда кенеттен жабылып қалды.\n\n**Қолданбаны ашу**-ды басыңыз.";
-"LaunchAppGuideTdlibIssue" = "Соңғы жолы ⟦name⟧ X TDLib қатесінен ашылмады.\n\nЖалғастыру үшін **Қолданбаны ашу** басыңыз. Қолданба ашылмай, қайтадан қате көрсетіп жатса, келесідей істеңіз: \n\n• Ең соңғы ⟦name⟧ X нұсқасы орнатылғанын [тексеріңіз](%2$s).\n• Құрылғыны сөндіріп, қайта қосыңыз.\n\n**Жоғарыдағы көмектеспесе**\n\n1. TDLib әзірлеушілеріне қате мәліметтерін келесі жолдың біреуімен жіберіңіз:\n— Жабық түрде [@tdlib_bot](https://t.me/tdlib_bot) жазыңыз (басқа құрылғыда не [⟦name⟧ Web](⟦url⟧/)).\n— Жария түрде [GitHub парақшасында(https://github.com/tdlib/td/issues). **tdlib_log.txt жария түрде жарияламаңыз**.\n2. Жауапты күтіңіз.\n3. TDLib әзірлеушілері ұсынғандай логты баптаңыз.\n4. **Қолданбаны ашу** басып, қолданба жұмысын тоқтатыңыз.\n5. **tdlib_log.txt** TDLib әзірлеушілеріне жіберіп, мәселе шешімін күтіңіз.\n6. Қолданба жаңартылған сәттен бастап қалыпты түрде қолдана бастайсыз.\n\n**Басқа жолдары**\n\n• [GitHub](https://github.com/tdlib/td/issues) ішінде ұқсас мәселені қарау.\n• Қолданбаны қайта орнату. Барлық құпия чат жойылады. Тіркелгіңіз үшін барлық басқа дерек ⟦name⟧ бұлты арқылы қалпына келеді.";
+"LaunchAppGuideTdlibIssue" = "Соңғы жолы ⟦name⟧ X TDLib қатесінен ашылмады.\n\nЖалғастыру үшін **Қолданбаны ашу** басыңыз. Қолданба ашылмай, қайтадан қате көрсетіп жатса, келесідей істеңіз: \n\n• Ең соңғы ⟦name⟧ X нұсқасы орнатылғанын [тексеріңіз](%2$s).\n• Құрылғыны сөндіріп, қайта қосыңыз.\n\n**Жоғарыдағы көмектеспесе**\n\n1. TDLib әзірлеушілеріне қате мәліметтерін келесі жолдың біреуімен жіберіңіз:\n— Жабық түрде [@tdlib_bot](https://t.me/tdlib_bot) жазыңыз (басқа құрылғыда не [⟦name⟧ Web](⟦site:web⟧/)).\n— Жария түрде [GitHub парақшасында(https://github.com/tdlib/td/issues). **tdlib_log.txt жария түрде жарияламаңыз**.\n2. Жауапты күтіңіз.\n3. TDLib әзірлеушілері ұсынғандай логты баптаңыз.\n4. **Қолданбаны ашу** басып, қолданба жұмысын тоқтатыңыз.\n5. **tdlib_log.txt** TDLib әзірлеушілеріне жіберіп, мәселе шешімін күтіңіз.\n6. Қолданба жаңартылған сәттен бастап қалыпты түрде қолдана бастайсыз.\n\n**Басқа жолдары**\n\n• [GitHub](https://github.com/tdlib/td/issues) ішінде ұқсас мәселені қарау.\n• Қолданбаны қайта орнату. Барлық құпия чат жойылады. Тіркелгіңіз үшін барлық басқа дерек ⟦name⟧ бұлты арқылы қалпына келеді.";
 "LaunchAppShareError" = "Қатені бөлісу";
 "LaunchAppUserSubtitle" = "желіден тыс";
 "LaunchAppViewError" = "Қатені көру";
@@ -2988,7 +2988,7 @@
 "ProxyTorNetwork" = "%1$s Tor желісі";
 "ProxyUsernameHint" = "Қолданушы аты";
 "PsaChatInfo" = "Бұл чат ресми қызметтік хабарландыруларды көрсетеді";
-"PsaChatInfoCovid" = "Бұл хатта **COVID-19** пандемиясына қатысты ресми ақпар бар. Осы бастама жайлы толығырақ білу үшін: ⟦url⟧/blog/coronavirus";
+"PsaChatInfoCovid" = "Бұл хатта **COVID-19** пандемиясына қатысты ресми ақпар бар. Осы бастама жайлы толығырақ білу үшін: ⟦site⟧/blog/coronavirus";
 "PsaForward" = "PSA мәлімдеме";
 "PsaForwardCovid" = "COVID-19 мәлімдемесі";
 "PsaFromX" = "қайдан: %1$s";
@@ -2998,7 +2998,7 @@
 "PsaHideConfirmCovid" = "COVID-19 мәлімдемесін %1$s жасыру керек пе?";
 "PsaHideDone" = "Чат тізімінен жасыру";
 "PsaInfo" = "Бұл хат ресми қызметтік хабарландыруларды көрсетеді";
-"PsaInfoCovid" = "Бұл хатта **COVID-19** пандемиясына қатысты ресми ақпар бар. Осы бастама жайлы толығырақ білу үшін: ⟦url⟧/blog/coronavirus";
+"PsaInfoCovid" = "Бұл хатта **COVID-19** пандемиясына қатысты ресми ақпар бар. Осы бастама жайлы толығырақ білу үшін: ⟦site⟧/blog/coronavirus";
 "PsaType" = "PSA";
 "PsaTypeCovid" = "COVID-19";
 "PublicGroup" = "Жария топ";
@@ -3196,7 +3196,7 @@
 "ReportAdFail" = "Шағымды жіберу барысында қате туындады.";
 "ReportAdHidden" = "Жарнама көрмейтін боласыз.";
 "ReportAdOk" = "Жарнаманы модераторлар қарастырады.";
-"ReportAdPolicy" = "Толығырақ [жарнама туралы ережелер](⟦url⟧/guidelines).";
+"ReportAdPolicy" = "Толығырақ [жарнама туралы ережелер](⟦site:ads⟧/guidelines).";
 "ReportAdPremiumRequired" = "**⟦premium⟧**-ге жазылып, жарнаманы өшіре аласыз.";
 "ReportAdSubtitle" = "Бұл жарнамаға не болды?";
 "ReportChat" = "%1$s шағыну";
@@ -4496,10 +4496,10 @@
 "email_LoginDeadEnd_text" = "Ғаламтор-провайдерім: (атын енгізіңіз)\n\nТелефон нөмірімді қолдануға тырысып жатырмын: %1$s\nАлайда ⟦name⟧ маған растау коды бар SMS жібере алмады. Көмек беріңізші.\n\nТөменде мәселені түсінуге көмектесетін барлық мәлімет берілген.\nҚате: %3$s\n%2$s";
 "email_LoginError_subject" = "⟦name⟧ X қатесі: %1$s";
 "email_LoginError_text" = "Қолданып отырған телефон нөмірім: %1$s\nБірақ ⟦name⟧ қате көрсетіп тұр. Көмек беріңіз.\nҚате: %2$s";
-"email_LoginHelp" = "recover@⟦host⟧";
+"email_LoginHelp" = "recover@⟦sitehost⟧";
 "email_LoginTooLong_subject" = "⟦name⟧ X байланысу мәселесі";
 "email_LoginTooLong_text" = "Ғаламтор-провайдерім: (атын жазыңызшы)\n\nМен жаңа ғана қолданбаны орнаттым, алайда ⟦name⟧ X сервермен байланыс орната алмады. Көмек беріңіз.\n\nҚолданба нұсқасы: %1$s\nТілі: %2$s\nКүткен уақыт: %3$s\nЖүйе тілі: %4$s\nЖүйе нұсқасы: %5$s";
-"email_SmsHelp" = "sms@⟦host⟧";
+"email_SmsHelp" = "sms@⟦sitehost⟧";
 "email_metadata" = "Қолданба нұсқасы: %1$s\nТіл: %2$s\nЖүйе тілі: %3$s\nЖүйе нұсқасы: %4$s";
 "errorChatInaccessible" = "Чатқа кіру мүмкін емес";
 "errorPrivacyAddMember" = "Құпиялық баптағанда бұл қолданушы чатқа қосу шектеулерін қолданған.";
@@ -4522,7 +4522,7 @@
 "error_LANG_CODE_NOT_SUPPORTED" = "Бұндай тіл пакет жоқ сияқты.";
 "error_NotFound" = "Парақша табылмады не болмаса жойылған.";
 "error_PEER_ID_INVALID" = "Бұл чатқа не арнаға кіруге рұқсатыңыз жоқ.";
-"error_PHONE_NUMBER_BANNED" = "Бұл нөмір бұғатталған. Көмек үшін бізбен login@⟦host⟧ арқылы байланысыңыз.";
+"error_PHONE_NUMBER_BANNED" = "Бұл нөмір бұғатталған. Көмек үшін бізбен login@⟦sitehost⟧ арқылы байланысыңыз.";
 "error_PREMIUM_ACCOUNT_REQUIRED" = "Бұл мүмкіндікті **⟦premium⟧**-ге жазылғандар ғана қолдана алады.";
 "error_STICKERSET_INVALID" = "Стикер жинағы табылмады не ондай жинақ жоқ.";
 "error_USER_NOT_MUTUAL_CONTACT" = "Осы топта болып, шығып кеткен қолданушыны қайта қосу үшін сіз оның контактілерінде болуыңыз керек.\n\nҚолданушы Жойылған тізімінде болмаса, топқа шақырту сілтемесі арқылы қосыла алады.";
@@ -4728,7 +4728,7 @@
 "login_Password" = "Құпиясөз";
 "login_PhoneNumber" = "Телефон нөмірі";
 "login_PremiumRequired" = "Жалғастыру үшін **⟦premium⟧** керек.\n\nҚазіргі уақытта **⟦name⟧ X** арқылы қолданба арқылы сатып алу мүмкіндігі жоқ.\n\nЖазылымды алу үшін басқа ресми қолданбаның бірін қолданыңыз және дәл сол телефон нөмірін енгізіңіз.";
-"login_PremiumRequiredBtn" = "⟦host⟧ өту";
+"login_PremiumRequiredBtn" = "⟦sitehost⟧ өту";
 "login_PremiumRequiredTitle" = "⟦premium⟧ қажет";
 "login_SmsHint" = "Телефон нөміріңізге растау коды бар SMS жібереміз.";
 "login_error" = "Қате: %1$s. Көмек керек болса, __бізге хабарласыңыз__.";
@@ -4916,10 +4916,10 @@
 "turnsTomorrow#other" = "ертең %1$s толады";
 "unknownUser" = "бейтаныс қолданушы";
 "url_betaSubscription" = "https://play.google.com/apps/testing/org.thunderdog.challegram";
-"url_faq" = "⟦url⟧/faq/kk#zhalpi-suraqtar";
-"url_faqPhoneNumber" = "⟦url⟧/faq/kk#zhana-telefon-nomirim-bar-ne-isteimin";
-"url_privacyPolicy" = "⟦url⟧/privacy";
-"url_promote" = "⟦url⟧";
+"url_faq" = "⟦site⟧/faq/kk#zhalpi-suraqtar";
+"url_faqPhoneNumber" = "⟦site⟧/faq/kk#zhana-telefon-nomirim-bar-ne-isteimin";
+"url_privacyPolicy" = "⟦site⟧/privacy";
+"url_promote" = "⟦site:ads⟧";
 "url_translationsPrefix" = "https://translations.telegram.org/kk/android_x/unsorted/";
 "viewed_date" = "%1$s %2$s көрді";
 "viewed_hours#one" = "%1$s сағат бұрын көрді";

@@ -312,7 +312,7 @@
 "AdminRights.Other" = "Další";
 "AdminRights.PostStories" = "Zveřejňovat příběhy";
 "Administrators" = "Správci";
-"Ads.Reported" = "Tuto reklamu zkontrolujeme, zda odpovídá našim ***[Zásadám a pokynům pro inzerci](⟦url⟧/guidelines)**.";
+"Ads.Reported" = "Tuto reklamu zkontrolujeme, zda odpovídá našim ***[Zásadám a pokynům pro inzerci](⟦site:ads⟧/guidelines)**.";
 "AgeVerification.Action" = "Ověřit můj věk";
 "AgeVerification.Failed" = "Je nám líto, ale nemůžete zobrazit obsah 18+.";
 "AgeVerification.Text" = "Pro přístup k takovému obsahu musíte potvrdit, že jste starší než 18 let, jak vyžadují místní zákony.\n\nJedná se o jednorázový proces pomocí fotoaparátu telefonu. Vaše selfie se do ⟦name⟧u neuloží.";
@@ -1150,7 +1150,7 @@
 "Chat.Message.Ad.Text" = "Na rozdíl od jiných aplikací, ⟦name⟧ nikdy nevyužívá vaše osobní data pro cílení reklamy. Sponzorované zprávy na ⟦name⟧u jsou zvolené čistě podle zaměření veřejných kanálů, kde se zobrazují. Toto znamená, že žádná vaše data nejsou shromažďována nebo analyzována k zobrazení reklam, a každý uživatel ⟦name⟧u, prohlížející kanál vidí stejné sponzorované zprávy.\n\nNa rozdíl od jiných aplikací, ⟦name⟧ nezjišťuje, zda jste klepli na sponzorovanou zprávu, a neprofiluje vás podle toho. Zajišťujeme také, že externí odkazy ve sponzorovaných zprávách nesledují uživatele. Věříme, že každý má právo na soukromí, a technologická platforma by to měla respektovat.\n\n⟦name⟧ nabízí zdarma neomezenou službu pro stovky milionů uživatelů, což generuje nemalé náklady na server a propustnost. Abychom byli schopni zůstat nezávislí a věrni svým hodnotám, vyvinuli jsme placený nástroj pro zvýraznění zpráv s ohledem na soukromí našich uživatelů. Vítáme případné inzerenty zde:\n\n%@\n\nSponzorované zprávy jsou momentálně v testovacím provozu. Jakmile budou plně spuštěny a budou pokrývat základní náklady ⟦name⟧u, budeme sdílet výnosy s vlastníky veřejných kanálů, ve kterých byly tyto zprávy zobrazeny\n\nOnline reklamy by už neměly být synonymem zneužití soukromí uživatelů. Snažíme se o to, aby se tento pohled změnil a jak by měly být vnímány technologickými společnostmi –\u2060 společně.";
 "Chat.Message.RequestToJoin" = "POŽÁDAT O PŘIPOJENÍ";
 "Chat.Message.SendMessage" = "POSLAT ZPRÁVU";
-"Chat.Message.Sponsored.Link" = "⟦url⟧";
+"Chat.Message.Sponsored.Link" = "⟦site:ads⟧";
 "Chat.Message.Sponsored.What" = "Co jsou sponzorované zprávy?";
 "Chat.Message.ViewApp" = "SPUSTIT APLIKACI";
 "Chat.Message.ViewBot" = "ZOBRAZIT BOTA";
@@ -1330,7 +1330,7 @@
 "ChatList.Filter.NonContacts" = "Nejsou kontakty";
 "ChatList.Filter.ReadChats" = "Přečtené";
 "ChatList.Main.EmptyPlaceholder.Subtitle" = "Máte %s v ⟦name⟧u";
-"ChatList.Main.EmptyPlaceholder.SubtitleNoContacts" = "K synchronizaci kontaktů použijte aplikaci ⟦name⟧ v zařízení [Android](⟦url⟧/android) nebo [iOS](⟦url⟧/dl/ios).";
+"ChatList.Main.EmptyPlaceholder.SubtitleNoContacts" = "K synchronizaci kontaktů použijte aplikaci ⟦name⟧ v zařízení [Android](⟦site⟧/android) nebo [iOS](⟦site⟧/dl/ios).";
 "ChatList.Main.EmptyPlaceholder.Title" = "Vaše konverzace se zobrazí zde";
 "ChatList.Menu.SwitchTo.A" = "Přejít na verzi A";
 "ChatList.Menu.SwitchTo.Webogram" = "Přejít na starou verzi";
@@ -2171,7 +2171,7 @@
 "InviteLink.Observe.Fee.Subtitle" = "Měsíčně získáte přibližně %s";
 "InviteLink.Observe.Fee.Title" = "%s / měsíc x %d";
 "InviteLink.Sticker.TimeLeft" = "vyprší v %@";
-"InviteLink.Subscription.Caption" = "Účtujte poplatek za předplatné od lidí, kteří se připojí k vašemu kanálu prostřednictvím tohoto odkazu. [Další informace >](⟦url⟧/)";
+"InviteLink.Subscription.Caption" = "Účtujte poplatek za předplatné od lidí, kteří se připojí k vašemu kanálu prostřednictvím tohoto odkazu. [Další informace >](⟦site⟧/)";
 "InviteLink.Subscription.Edit" = "Chcete-li změnit poplatek za předplatné, vytvořte nový odkaz s pozvánkou s jinou cenou.";
 "InviteLink.Subscription.Placeholder" = "Množství hvězd za měsíc";
 "InviteLink.Subscription.Price" = "~%s / měsíc";
@@ -2608,8 +2608,8 @@
 "Message.Context.Selection.SendNow" = "Odeslat vybrané";
 "Message.Context.Unpin" = "Odepnout";
 "Message.ReplyActionButtonShowReceipt" = "Zobrazit účet";
-"Message.Unsupported.Desktop" = "__Tato zpráva není v současné době na webu ⟦name⟧u podporována. Zkuste [⟦host⟧](⟦url⟧/)__";
-"Message.Unsupported.Mobile" = "__Tato zpráva není v současné době na webu ⟦name⟧u podporována. Zkuste [⟦host⟧/dl](⟦url⟧/dl/)__";
+"Message.Unsupported.Desktop" = "__Tato zpráva není v současné době na webu ⟦name⟧u podporována. Zkuste [⟦sitehost:getdesktop⟧](⟦site:getdesktop⟧/)__";
+"Message.Unsupported.Mobile" = "__Tato zpráva není v současné době na webu ⟦name⟧u podporována. Zkuste [⟦sitehost⟧/dl](⟦site⟧/dl/)__";
 "MessageContainsEmojiPack" = "Tato zpráva obsahuje emoji z balíčku %s.";
 "MessageContainsEmojiPacks#one" = "Tato zpráva obsahuje emoji z **%d balíčku.";
 "MessageContainsEmojiPacks#few" = "Tato zpráva obsahuje emoji ze **%d balíčků.";
@@ -3072,8 +3072,8 @@
 "PeerInfo.Action.LiveStream" = "Živý přenos";
 "PeerInfo.Action.VoiceChat" = "Videohovor";
 "PeerInfo.Administrators" = "Správci";
-"PeerInfo.AppFooter" = "Spuštěním této miniaplikace souhlasíte s [Podmínkami služeb miniaplikací](⟦url⟧/privacy).";
-"PeerInfo.AppFooterAdmin" = "Zveřejněním této miniaplikace souhlasíte s [Podmínkami ⟦name⟧u pro vývojáře](⟦url⟧/privacy).";
+"PeerInfo.AppFooter" = "Spuštěním této miniaplikace souhlasíte s [Podmínkami služeb miniaplikací](⟦site⟧/privacy).";
+"PeerInfo.AppFooterAdmin" = "Zveřejněním této miniaplikace souhlasíte s [Podmínkami ⟦name⟧u pro vývojáře](⟦site⟧/privacy).";
 "PeerInfo.DeleteChannel" = "Smazat kanál";
 "PeerInfo.DeleteContact" = "Smazat kontakt";
 "PeerInfo.Discussion" = "Diskuze";
@@ -3514,7 +3514,7 @@
 "Report2CommentOptional" = "Přidat komentář (volitelné)";
 "Report2Send" = "Odeslat hlášení";
 "ReportAd" = "Nahlásit reklamu";
-"ReportAdLearnMore" = "Další informace o [Zásadách a pokynech pro reklamu](⟦url⟧/guidelines).";
+"ReportAdLearnMore" = "Další informace o [Zásadách a pokynech pro reklamu](⟦site:ads⟧/guidelines).";
 "ReportBug" = "Nahlásit chybu";
 "ReportChat" = "Nahlásit";
 "ReportChatChild" = "Zneužívání dětí";
@@ -3586,7 +3586,7 @@
 "RevenueSharingAdsInfo3Subtitle" = "Reklamy můžete vypnout, pokud si předplatíte **⟦premium⟧** a kanály na úrovni %1$s je mohou svým odběratelům odstranit.";
 "RevenueSharingAdsInfo3Title" = "Můžou být odstraněny";
 "RevenueSharingAdsInfo4Subtitle2" = "Reklamy pro zobrazení v tomto kanálu může vytvářet kdokoli – s minimálním rozpočtem. Podrobnosti naleznete na stránce **⟦name⟧ Ad Platform** pro další informace. %1$s";
-"RevenueSharingAdsInfo4SubtitleLearnMore1" = "**[Další informace >](⟦url⟧/)**";
+"RevenueSharingAdsInfo4SubtitleLearnMore1" = "**[Další informace >](⟦site:ads⟧/)**";
 "RevenueSharingAdsInfo4Title" = "Mohu spustit reklamu?";
 "RevokeAlert" = "Opravdu chcete zrušit tento odkaz? Jakmile bude odkaz zrušen, nikdo se pomocí něj nebude moci připojit.";
 "RevokeButton" = "Odvolat";
@@ -4180,7 +4180,7 @@
 "Stars.Subscribe.Button" = "Předplatit";
 "Stars.Subscribe.Description" = "Chcete si předplatit **%s** za **%s** měsíčně?";
 "Stars.Subscribe.Need" = "Kupte si **hvězdy** a přihlaste se k odběru kanálů.";
-"Stars.Subscribe.Terms" = "Předplacením souhlasíte s [Podmínkami služby](⟦url⟧).";
+"Stars.Subscribe.Terms" = "Předplacením souhlasíte s [Podmínkami služby](⟦site⟧).";
 "Stars.Subscribe.Title" = "Přihlaste se k odběru kanálu";
 "Stars.Subscription" = "Předplatné";
 "Stars.Subscription.Active" = "Pokud nyní předplatné zrušíte, budete mít k němu přístup až do %s.";
@@ -4200,13 +4200,13 @@
 "Stars.Subscriptions.Expires" = "vyprší %s";
 "Stars.Subscriptions.PerMonth" = "za měsíc";
 "Stars.Subscriptions.Renews" = "obnoví se %s";
-"Stars.TOS" = "Pokračováním a nákupem hvězd souhlasíte se [Smluvními podmínkami](⟦url⟧/tos/stars).";
+"Stars.TOS" = "Pokračováním a nákupem hvězd souhlasíte se [Smluvními podmínkami](⟦site⟧/tos/stars).";
 "Stars.TopUp" = "Nákup hvězd";
 "Stars.TopUp.Enough" = "Hvězd máte v tuto chvíli dostatek. [Přesto zakoupit]()";
 "Stars.TopUp.Label_default" = "Koupí hvězd odemknete obsah a služby\nv miniaplikacích na ⟦name⟧u.";
 "Stars.TopUp.Label_stargift" = "Pro posílání dárků zakupte **hvězdy**.";
 "Stars.TopUp.Reaction" = "Kupte si **hvězdy** a pošlete je do %s, abyste podpořili jejich příspěvky.";
-"Stars.TransactionTOS" = "Přečtěte si [Podmínky služby](⟦url⟧/tos) pro hvězdy.";
+"Stars.TransactionTOS" = "Přečtěte si [Podmínky služby](⟦site⟧/tos) pro hvězdy.";
 "Stars.Unlock" = "Chcete odemknout %s v **%s** za **%s**?";
 "Stars.Unlock.FromBot" = "Chcete odemknout %s od **%ss** za **%s**?";
 "Stars.Unlock.Media" = "%s a %s";
@@ -4768,8 +4768,8 @@
 "Verified.Channel" = "Tento kanál byl ověřen ⟦name⟧em.";
 "Verified.Group" = "Tato skupina byla ověřena ⟦name⟧em.";
 "ViaBot" = "pomocí";
-"Video.Unsupported.Desktop" = "__Toto video nelze přehrát na webu ⟦name⟧u. Zkuste ho místo toho otevřít pomocí naší [desktopové aplikace](⟦url⟧/).__";
-"Video.Unsupported.Mobile" = "__Toto video nelze přehrát na webu ⟦name⟧u. Zkuste ho místo toho otevřít pomocí naší [mobilní aplikace](⟦url⟧/dl/).__";
+"Video.Unsupported.Desktop" = "__Toto video nelze přehrát na webu ⟦name⟧u. Zkuste ho místo toho otevřít pomocí naší [desktopové aplikace](⟦site:getdesktop⟧/).__";
+"Video.Unsupported.Mobile" = "__Toto video nelze přehrát na webu ⟦name⟧u. Zkuste ho místo toho otevřít pomocí naší [mobilní aplikace](⟦site⟧/dl/).__";
 "VideoCall" = "Videohovor";
 "Videos#one" = "%d video";
 "Videos#few" = "%d videa";
@@ -4848,7 +4848,7 @@
 "WebApp.InstallBot" = "Nainstalovat bota";
 "WebApp.WriteAccess.Description" = "Povolit %s odesílání zpráv?";
 "WebApp.WriteAccess.Title" = "Povolit odesílání zpráv";
-"WebAppDisclaimerUrl" = "⟦url⟧/tos/mini-apps";
+"WebAppDisclaimerUrl" = "⟦site⟧/tos/mini-apps";
 "WebPage.InstantView" = "OKAMŽITÝ NÁHLED";
 "WebPage.OpenLink" = "OTEVŘÍT ODKAZ";
 "WebPage.RemovePreview" = "Odstranit náhled odkazu";

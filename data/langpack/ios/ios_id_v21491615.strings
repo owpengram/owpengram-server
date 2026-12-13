@@ -60,7 +60,7 @@
 "AdsInfo.Bot.Split.Title" = "Mendukung Pengembang Bot";
 "AdsInfo.Info" = "Iklan ⟦name⟧ sangat berbeda dari iklan di platform lain. Iklan di sini:";
 "AdsInfo.Launch.Text" = "Siapa pun dapat membuat iklan untuk ditampilkan dalam channel ini dengan anggaran yang minim. Kunjungi Platform ⟦name⟧ Ad untuk lebih lengkapnya. [Pelajari >]()";
-"AdsInfo.Launch.Text_URL" = "⟦url⟧";
+"AdsInfo.Launch.Text_URL" = "⟦site:ads⟧";
 "AdsInfo.Launch.Title" = "Dapatkah Saya Buat Iklan?";
 "AdsInfo.Respect.Text" = "Iklan di ⟦name⟧ tidak menggunakan informasi pribadi Anda dan didasarkan pada channel tempat Anda melihatnya.";
 "AdsInfo.Respect.Title" = "Menghargai Privasi Anda";
@@ -79,7 +79,7 @@
 "AffiliateProgram.JoinSubtitleLifetime" = "**{bot}** akan membagikan **{commission}** dari pendapatan dari setiap pengguna yang Anda rujuk **selamanya**.";
 "AffiliateProgram.JoinSubtitleMonths#other" = "**{bot}** akan membagikan **{commission}** dari pendapatan dari pengguna yang Anda rujuk selama **%d bulan.**";
 "AffiliateProgram.JoinSubtitleYears#other" = "**{bot}** akan membagikan **{commission}** pendapatan dari setiap pengguna yang Anda rujuk selama **%d tahun**.";
-"AffiliateProgram.JoinTerms" = "Dengan bergabung dalam program, Anda menyetujui [syarat dan ketentuan](⟦url⟧/tos/affiliate-program) Program Afiliasi.";
+"AffiliateProgram.JoinTerms" = "Dengan bergabung dalam program, Anda menyetujui [syarat dan ketentuan](⟦site⟧/tos/affiliate-program) Program Afiliasi.";
 "AffiliateProgram.JoinTitle" = "Program Afiliasi";
 "AffiliateProgram.LinkSubtitleLifetime" = "Bagikan tautan ini dengan pengguna dan dapatkan komisi **{commission}** dari pembelanjaan mereka dalam **{bot}** **selamanya** setelah mengikuti tautan Anda.";
 "AffiliateProgram.LinkSubtitleMonths#other" = "Bagikan tautan ini dengan pengguna dan dapatkan komisi **{commission}** dari pembelanjaan mereka dalam **{bot}** selama **%d bulan** setelah mengikuti tautan Anda.";
@@ -138,7 +138,7 @@
 "AffiliateSetup.StartTitle" = "Mulai Program Afiliasi";
 "AffiliateSetup.SuggestedSectionEmpty" = "Belum ada program yang tersedia.\nSilakan periksa kembali nanti.";
 "AffiliateSetup.SuggestedSectionTitle" = "PROGRAM";
-"AffiliateSetup.TermsFooter" = "Dengan membuat program afiliasi, Anda menyetujui [syarat dan ketentuan](⟦url⟧/terms) Program Afiliasi.";
+"AffiliateSetup.TermsFooter" = "Dengan membuat program afiliasi, Anda menyetujui [syarat dan ketentuan](⟦site⟧/terms) Program Afiliasi.";
 "AffiliateSetup.TextJoin" = "Dapatkan komisi setiap kali pengguna yang pertama kali mengakses Mini App melalui tautan referral Anda menggunakan **Stars** di dalamnya.";
 "AffiliateSetup.TextNew" = "Beri hadiah kepada mereka yang membantu menumbuhkan basis pengguna Anda.";
 "AffiliateSetup.TitleJoin" = "Program Afiliasi";
@@ -439,11 +439,11 @@
 "AuthSessions.AddDevice" = "Pindai QR";
 "AuthSessions.AddDevice.InvalidQRCode" = "Kode QR Tidak Valid";
 "AuthSessions.AddDevice.ScanInfo" = "Pindai Kode QR untuk  \nmasuk ke akun ini dari perangkat lain.";
-"AuthSessions.AddDevice.ScanInstallInfo" = "Silakan ke [⟦host⟧](desktop) atau [⟦host⟧](web) untuk mendapatkan kode QR.";
+"AuthSessions.AddDevice.ScanInstallInfo" = "Silakan ke [⟦sitehost:getdesktop⟧](desktop) atau [⟦sitehost:web⟧](web) untuk mendapatkan kode QR.";
 "AuthSessions.AddDevice.ScanTitle" = "Pindai Kode QR";
 "AuthSessions.AddDevice.UrlLoginHint" = "Kode ini dapat digunakan untuk mengizinkan orang masuk ke akun ⟦name⟧ Anda.\n\nUntuk konfirmasi login, silakan buka Pengaturan > Perangkat > Tambah Perangkat, lalu pindai kode ini.";
 "AuthSessions.AddDeviceIntro.Action" = "Pindai kode QR";
-"AuthSessions.AddDeviceIntro.Text1" = "Unduh ⟦name⟧ ke komputer Anda dari *⟦host⟧*.";
+"AuthSessions.AddDeviceIntro.Text1" = "Unduh ⟦name⟧ ke komputer Anda dari *⟦sitehost:desktop⟧*.";
 "AuthSessions.AddDeviceIntro.Text2" = "Jalankan ⟦name⟧ di komputer untuk mendapatkan Kode QR ";
 "AuthSessions.AddDeviceIntro.Text3" = "Pindai kode QR untuk menghubungkan dengan akun Anda";
 "AuthSessions.AddDeviceIntro.Title" = "Masuk dengan Kode QR";
@@ -851,7 +851,7 @@
 "Business.AddPost" = "Tambah Postingan";
 "Business.AddPostInfo" = "Tayangkan foto dan video barang atau jasa di halaman Anda.";
 "Business.AdsInfo" = "Sebagai pelanggan Premium, Anda tidak melihat iklan apa pun di ⟦name⟧. Namun, Anda dapat mengaktifkannya, misalnya, untuk melihat iklan yang Anda luncurkan di [Platform Iklan ⟦name⟧ >]()";
-"Business.AdsInfo_URL" = "⟦url⟧";
+"Business.AdsInfo_URL" = "⟦site:ads⟧";
 "Business.AdsTitle" = "IKLAN DALAM CHANNEL";
 "Business.AwayMessages" = "Pesan di Luar Jam Kerja";
 "Business.AwayMessagesInfo" = "Tetapkan pesan yang akan secara otomatis dikirim saat Anda tidak aktif.";
@@ -2436,7 +2436,7 @@
 "Chat.PrivateMessageSentTimestamp.Date" = "dikirim %@";
 "Chat.PrivateMessageSentTimestamp.TodayAt" = "dikirim hari ini %@";
 "Chat.PrivateMessageSentTimestamp.YesterdayAt" = "dikirim kemarin %@";
-"Chat.PsaTooltip.covid" = "Pesan ini menyediakan pengumuman layanan publik mengenai COVID-19. Pelajari lebih lanjut di  ⟦url⟧/blog/coronavirus";
+"Chat.PsaTooltip.covid" = "Pesan ini menyediakan pengumuman layanan publik mengenai COVID-19. Pelajari lebih lanjut di  ⟦site⟧/blog/coronavirus";
 "Chat.PsaTooltip.psa" = "Ini adalah pesan resmi dari CEO Telegram terkait konflik yang sedang berlangsung.";
 "Chat.QuickReply.ServiceHeader1" = "Untuk mengedit atau menghapus balasan cepat, ketuk dan tahan.";
 "Chat.QuickReply.ServiceHeader2" = "Untuk menggunakan balasan cepat ini dalam obrolan, ketik / dan pilih pintasan dari daftar.";
@@ -2811,7 +2811,7 @@
 "ChatList.PremiumRestoreDiscountTitle" = "Dapatkan Premium kembali dengan diskon %@";
 "ChatList.PremiumXmasGiftText" = "Kirim koleksi edisi terbatas ke teman!";
 "ChatList.PremiumXmasGiftTitle" = "👑 Rilis Hadiah Snoop Dogg 🎁";
-"ChatList.PsaAlert.covid" = "Pesan ini menyediakan pengumuman layanan publik mengenai COVID-19. Pelajari lebih lanjut di  ⟦url⟧/blog/coronavirus";
+"ChatList.PsaAlert.covid" = "Pesan ini menyediakan pengumuman layanan publik mengenai COVID-19. Pelajari lebih lanjut di  ⟦site⟧/blog/coronavirus";
 "ChatList.PsaAlert.psa" = "Ini adalah pesan resmi dari CEO Telegram terkait konflik yang sedang berlangsung.";
 "ChatList.PsaLabel.covid" = "COVID-19";
 "ChatList.PsaLabel.psa" = "Pengumuman";
@@ -3072,7 +3072,7 @@
 "ChatbotSetup.SetupNotCompleted.Text" = "Anda belum menambahkan bot untuk mengelola akun. Tetap keluar?";
 "ChatbotSetup.SetupNotCompleted.Title" = "Bot Belum Ditambahkan";
 "ChatbotSetup.Text" = "Tambahkan bot untuk balas pesan sebagai Anda.";
-"ChatbotSetup.TextLink" = "⟦url⟧/blog/telegram-business/id#chatbot-untuk-bisnis";
+"ChatbotSetup.TextLink" = "⟦site⟧/blog/telegram-business/id#chatbot-untuk-bisnis";
 "ChatbotSetup.Title" = "Akan Datang";
 "ChatbotSetup.TitleItem" = "Percakapan Otomatis";
 "Checkout.Email" = "Surel";
@@ -3888,7 +3888,7 @@
 "Conversation.Unpin" = "Lepas sematan";
 "Conversation.UnpinMessageAlert" = "Apakah Anda ingin melepas sematan pesanan ini?";
 "Conversation.UnreadMessages" = "Pesan Belum Dibaca";
-"Conversation.UnsupportedMedia" = "Pesan ini tidak didukung pada versi ⟦name⟧ Anda. Perbarui aplikasi untuk melihat:\n⟦url⟧/update";
+"Conversation.UnsupportedMedia" = "Pesan ini tidak didukung pada versi ⟦name⟧ Anda. Perbarui aplikasi untuk melihat:\n⟦site⟧/update";
 "Conversation.UnsupportedMediaPlaceholder" = "Pesan ini tidak didukung oleh versi aplikasi ⟦name⟧ Anda. Mohon perbarui ke versi terkini.";
 "Conversation.UnvotePoll" = "Tarik Suara";
 "Conversation.UpdateTelegram" = "PERBARUI ⟦name⟧";
@@ -4087,7 +4087,7 @@
 "DeleteAccount.ConfirmationAlertText" = "Penghapusan akun akan menghapus data Anda secara permanen!\n\nTindakan ini tidak dapat dikembalikan!";
 "DeleteAccount.ConfirmationAlertTitle" = "Lanjutkan Penghapusan Akun Anda?";
 "DeleteAccount.Continue" = "Lanjut";
-"DeleteAccount.DeleteMessagesURL" = "⟦url⟧/faq#q-can-i-delete-my-messages";
+"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/faq#q-can-i-delete-my-messages";
 "DeleteAccount.DeleteMyAccount" = "Hapus Akun Saya";
 "DeleteAccount.DeleteMyAccountTitle" = "Hapus Akun Saya";
 "DeleteAccount.EnterPassword" = "Masukkan Kata Sandi Anda";
@@ -4327,7 +4327,7 @@
 "EnableSharing.SendRequest" = "Kirim Permintaan";
 "EnableSharing.Text" = "Anda perlu persetujuan **%@** untuk aktifkan berbagi. Buat permintaan?";
 "EnableSharing.Title" = "Aktifkan Berbagi";
-"EncryptionKey.Description" = "Gambar dan teks ini diolah dari kunci enkripsi Secret Chat dengan %1$@.\n\nJika gambar dan teks di perangkat %2$@ sama, enkripsi end-to-end terjamin.\n\nPelajari selengkapnya di ⟦host⟧";
+"EncryptionKey.Description" = "Gambar dan teks ini diolah dari kunci enkripsi Secret Chat dengan %1$@.\n\nJika gambar dan teks di perangkat %2$@ sama, enkripsi end-to-end terjamin.\n\nPelajari selengkapnya di ⟦sitehost⟧";
 "EncryptionKey.Title" = "Kunci Enkripsi";
 "EnterPasscode.ChangeTitle" = "Ubah Kunci Aplikasi";
 "EnterPasscode.EnterCurrentPasscode" = "Masukkan kode sandi Anda";
@@ -4499,7 +4499,7 @@
 "FrozenAccount.Understood" = "Mengerti";
 "FrozenAccount.Violation.Text" = "Akun Anda dibekukan karena melanggar Ketentuan Layanan ⟦name⟧.";
 "FrozenAccount.Violation.TextNew" = "Akun Anda dibekukan karena melanggar [Ketentuan Layanan]() ⟦name⟧.";
-"FrozenAccount.Violation.TextNew_URL" = "⟦url⟧/tos";
+"FrozenAccount.Violation.TextNew_URL" = "⟦site⟧/tos";
 "FrozenAccount.Violation.Title" = "Pelanggaran Ketentuan";
 "Gallery.Ad" = "Iklan";
 "Gallery.AirPlay" = "AirPlay";
@@ -5678,7 +5678,7 @@
 "InviteText.ContactsCount#other" = "Halo, saya pakai ⟦name⟧ untuk mengobrol. Begitu juga %@ kontak kita yang lain. Ayo ikutan! Unduh di sini: %@";
 "InviteText.ContactsCountText#other" = "Hai! Saya menggunakan ⟦name⟧ untuk mengobrol. Begitu juga dengan %@ dan teman lainnya. Ayo bergabung! Unduh di {url}. ";
 "InviteText.SingleContact" = "Halo, Saya pakai ⟦name⟧ untuk chat. Ayo ikutan, unduh di sini: %@";
-"InviteText.URL" = "⟦url⟧/dl";
+"InviteText.URL" = "⟦site⟧/dl";
 "Items.NOfM" = "%1$@ dari %2$@";
 "Join.ChannelsTooMuch" = "Maaf, Anda anggota di terlalu banyak grup dan channel. Mohon keluar dahulu sebelum bergabung dengan yang lain.";
 "KeyCommand.ChatInfo" = "Informasi Chat";
@@ -5940,7 +5940,7 @@
 "Login.NewNumber" = "Nomor Baru";
 "Login.OpenFragment" = "Buka Fragment";
 "Login.Or" = "atau";
-"Login.PRIVACY_URL" = "⟦url⟧/privacy";
+"Login.PRIVACY_URL" = "⟦site⟧/privacy";
 "Login.PadPhoneHelp" = "Anda dapat menggunakan nomor telepon utama Anda untuk masuk ke ⟦name⟧ di seluruh perangkat.\nJangan gunakan nomor SIM iPad Anda di sini — kami perlu mengirimkan Anda sebuah SMS.\n\nApakah nomor ini benar?\n{number}";
 "Login.PadPhoneHelpTitle" = "Nomor Ponsel Anda";
 "Login.Paste" = "Tempel";
@@ -6429,9 +6429,9 @@
 "Monetization.Balance.ComingLaterInfo" = "Dalam beberapa minggu, Anda akan dapat menerima hadiah Anda menggunakan Fragment, platform pihak ketiga yang digunakan pengiklan untuk membayar iklan. [Pelajari >]()";
 "Monetization.Balance.StarsInfo" = "Anda dapat menukar Stars dengan hadiah melalui Fragment, atau menggunakan Stars untuk mengiklankan channel Anda. Minimum penarikan 1000 Stars. [Lebih Lanjut >]()";
 "Monetization.Balance.StarsInfoGroup" = "Anda dapat kumpulkan hadiah dengan menukar Stars via Fragmen. Anda tidak dapat menarik kurang dari 1000 Stars. [Lebih Lanjut >]()";
-"Monetization.Balance.StarsInfo_URL" = "⟦url⟧/tos/stars";
+"Monetization.Balance.StarsInfo_URL" = "⟦site⟧/tos/stars";
 "Monetization.Balance.ZeroInfo" = "Anda akan dapat menerima hadiah menggunakan Fragment, platform pihak ketiga yang digunakan oleh pengiklan untuk membayar iklan. [Syarat & Ketentuan >]()";
-"Monetization.BalanceInfo_URL" = "⟦url⟧/tos/content-creator-rewards";
+"Monetization.BalanceInfo_URL" = "⟦site⟧/tos/content-creator-rewards";
 "Monetization.BalanceStarsBuyAds" = "Beli Iklan";
 "Monetization.BalanceStarsWithdraw" = "Tarik via Fragment";
 "Monetization.BalanceStarsWithdrawShort" = "Tarik";
@@ -6448,7 +6448,7 @@
 "Monetization.Intro.Bot.Ads.Text" = "⟦name⟧ dapat menampilkan iklan dalam bot Anda.";
 "Monetization.Intro.Bot.Title" = "Hasilkan Dari Bot Anda";
 "Monetization.Intro.Info.Text" = "Grams merupakan mata uang kripto platform blockchain TON, yang digunakan oleh ⟦name⟧ karena kecepatannya yang tinggi dan komisi transaksi yang rendah. [Selengkapnya >]()";
-"Monetization.Intro.Info.Text_URL" = "⟦url⟧/blog/monetization-for-channels";
+"Monetization.Intro.Info.Text_URL" = "⟦site⟧/blog/monetization-for-channels";
 "Monetization.Intro.Info.Title" = "Apa itu #Grams?";
 "Monetization.Intro.Split.Text" = "Anda menerima 50% pendapatan iklan sebagai imbalan dalam bentuk Grams.";
 "Monetization.Intro.Split.Title" = "Bagi Hasil 50:50";
@@ -7691,7 +7691,7 @@
 "Passport.Identity.TypePassportUploadScan" = "Unggah pindaian paspor Anda";
 "Passport.Identity.TypePersonalDetails" = "Data Diri";
 "Passport.Identity.UploadOneOfScan" = "Unggah pindaian %@";
-"Passport.InfoFAQ_URL" = "⟦url⟧/faq#passport";
+"Passport.InfoFAQ_URL" = "⟦site⟧/faq#passport";
 "Passport.InfoLearnMore" = "Lebih Lanjut";
 "Passport.InfoText" = "Dengan ⟦name⟧ Passport, Anda dapat dengan mudah mendaftar ke situs web dan layanan yang memerlukan verifikasi identitas.\n\nInformasi Anda, data pribadi, dan dokumen dilindungi oleh enkripsi end-to-end. Tidak seorang pun, termasuk ⟦name⟧, dapat mengakses tanpa izin Anda.\n\nAnda dapat mengunjungi FAQ kami untuk mempelajari lebih lanjut.";
 "Passport.InfoTitle" = "Apa itu ⟦name⟧ Passport?";
@@ -7798,10 +7798,10 @@
 "PeerInfo.AllowedReactions.OptionSomeReactions" = "Beberapa Reaksi";
 "PeerInfo.AllowedReactions.ReactionListHeader" = "REAKSI YANG TERSEDIA";
 "PeerInfo.AllowedReactions.StarReactions" = "Aktifkan Reaksi Berbayar";
-"PeerInfo.AllowedReactions.StarReactionsFooter" = "Aktifkan ini agar pelanggan Anda dapat bereaksi terhadap postingan dengan ⟦stars⟧, yang dapat Anda tarik sebagai Grams. [Pelajari >](⟦url⟧/tos/content-creator-rewards#2-3-subscriber-donations)";
+"PeerInfo.AllowedReactions.StarReactionsFooter" = "Aktifkan ini agar pelanggan Anda dapat bereaksi terhadap postingan dengan ⟦stars⟧, yang dapat Anda tarik sebagai Grams. [Pelajari >](⟦site⟧/tos/content-creator-rewards#2-3-subscriber-donations)";
 "PeerInfo.AllowedReactions.Title" = "Reaksi";
-"PeerInfo.AppFooter" = "Dengan meluncurkan Mini App ini, Anda menyetujui [Persyaratan Layanan untuk Mini App](⟦url⟧/tos/mini-apps).";
-"PeerInfo.AppFooterAdmin" = "Dengan menerbitkan Mini App ini, Anda menyetujui [Persyaratan Layanan ⟦name⟧ untuk Pengembang](⟦url⟧/tos/bot-developers).";
+"PeerInfo.AppFooter" = "Dengan meluncurkan Mini App ini, Anda menyetujui [Persyaratan Layanan untuk Mini App](⟦site⟧/tos/mini-apps).";
+"PeerInfo.AppFooterAdmin" = "Dengan menerbitkan Mini App ini, Anda menyetujui [Persyaratan Layanan ⟦name⟧ untuk Pengembang](⟦site⟧/tos/bot-developers).";
 "PeerInfo.AutoDeleteDisable" = "Non Aktif";
 "PeerInfo.AutoDeleteInfo" = "Secara otomatis menghapus pesan baru dalam obrolan ini setelah jangka waktu tertentu.";
 "PeerInfo.AutoDeleteSettingOther" = "Lainnya...";
@@ -8843,7 +8843,7 @@
 "Report.Title.Story" = "Laporkan Cerita";
 "Report.Title.User" = "Laporkan Pengguna";
 "ReportAd.Help" = "Pelajari lebih lanjut mengenai [Kebijakan dan Pedoman Iklan ⟦name⟧]().";
-"ReportAd.Help_URL" = "⟦url⟧/guidelines";
+"ReportAd.Help_URL" = "⟦site:ads⟧/guidelines";
 "ReportAd.Hidden" = "Anda tidak akan lagi melihat iklan dari ⟦name⟧.";
 "ReportAd.Reported" = "Kami akan meninjau iklan ini untuk memastikan kesesuaiannya dengan [Kebijakan dan Pedoman Iklan]() kami.";
 "ReportAd.Title" = "Laporkan Iklan";
@@ -9049,7 +9049,7 @@
 "SendStarReactions.ShowMyselfInTop" = "Tampilkan saya di Pendukung Teratas";
 "SendStarReactions.SliderTop" = "TERATAS";
 "SendStarReactions.SubtitleFrom" = "dari %@";
-"SendStarReactions.TermsOfServiceFooter" = "Dengan mengirim Stars, Anda menyetujui [Persyaratan Layanan](⟦url⟧/tos/stars).";
+"SendStarReactions.TermsOfServiceFooter" = "Dengan mengirim Stars, Anda menyetujui [Persyaratan Layanan](⟦site⟧/tos/stars).";
 "SendStarReactions.TextGeneric" = "Pilih berapa banyak Stars yang ingin Anda kirim ke **%@** untuk mendukung postingan ini.";
 "SendStarReactions.TextSentStars#other" = "Anda mengirim **%d** stars untuk mendukung postingan ini.";
 "SendStarReactions.Title" = "Reaksi dengan Stars";
@@ -9142,7 +9142,7 @@
 "Settings.FAQ" = "Pertanyaan Umum";
 "Settings.FAQ_Button" = "FAQ";
 "Settings.FAQ_Intro" = "Harap diingat bahwa layanan ⟦name⟧ Support dijalankan oleh sukarelawan. Kami berusaha untuk merespon Anda secepat mungkin meski butuh waktu.\n\nSilakan kunjungi ⟦name⟧ FAQ untuk mendapatkan solusi dan tips untuk berbagai permasalahan umum.";
-"Settings.FAQ_URL" = "⟦url⟧/faq#general";
+"Settings.FAQ_URL" = "⟦site⟧/faq#general";
 "Settings.FrequentlyAskedQuestions" = "Pertanyaan Umum";
 "Settings.KeepPassword" = "Ya, tentu saja";
 "Settings.KeepPhoneNumber" = "Simpan %@";
@@ -9182,7 +9182,7 @@
 "Settings.Privacy.ReadTimePremiumActive" = "Telah Berlangganan ⟦premium⟧";
 "Settings.Privacy.ReadTimePremiumActiveFooter" = "Karena Anda pelanggan ⟦premium⟧, Anda akan melihat waktu terakhir terlihat dan waktu baca seluruh pengguna yang membagikannya dengan Anda – bahkan jika Anda menyembunyikan milik Anda.";
 "Settings.Privacy.ReadTimePremiumFooter" = "Jika Anda berlangganan ⟦premium⟧, Anda akan melihat waktu terakhir terlihat dan waktu baca pengguna lain meskipun Anda menyembunyikan milik Anda dari mereka (kecuali jika mereka secara khusus membatasinya).";
-"Settings.PrivacyPolicy_URL" = "⟦url⟧/privacy";
+"Settings.PrivacyPolicy_URL" = "⟦site⟧/privacy";
 "Settings.PrivacySettings" = "Privasi dan Keamanan";
 "Settings.Proxy" = "Proxy";
 "Settings.ProxyConnected" = "Terhubung";
@@ -9220,7 +9220,7 @@
 "Settings.SuggestSetupPasswordText" = "Atur kata sandi yang akan diperlukan setiap kali Anda masuk dengan nomor telepon ini.";
 "Settings.SuggestSetupPasswordTitle" = "Lindungi Akun Anda";
 "Settings.Support" = "Kirim Pertanyaan";
-"Settings.Terms_URL" = "⟦url⟧/tos";
+"Settings.Terms_URL" = "⟦site⟧/tos";
 "Settings.Tips" = "Fitur ⟦name⟧";
 "Settings.TipsUsername" = "⟦username⟧TipsID";
 "Settings.Title" = "Pengaturan";
@@ -9466,10 +9466,10 @@
 "SocksProxySetup.Warning.Text" = "Tindakan ini akan mengungkap alamat IP Anda kepada admin proxy server.";
 "SocksProxySetup.Warning.Title" = "Peringatan";
 "SponsoredMessageInfo.Action" = "Lebih Lanjut";
-"SponsoredMessageInfo.ActionUrl" = "⟦url⟧";
-"SponsoredMessageInfo.Text" = "Lihat ⟦url⟧";
-"SponsoredMessageInfo.Url" = "⟦url⟧";
-"SponsoredMessageInfoScreen.MarkdownText" = "Tidak seperti aplikasi lain, ⟦name⟧ tidak pernah menggunakan data pribadi Anda untuk menargetkan iklan. [Pelajari lebih lanjut dalam Kebijakan Privasi](⟦url⟧/privacy#5-6-no-ads-based-on-user-data)\nAnda melihat pesan ini hanya karena seseorang memilih channel publik ini sebagai ruang untuk mempromosikan pesan mereka. Hal ini berarti tidak ada data pengguna yang ditambang atau dianalisis untuk menampilkan iklan, dan setiap pengguna yang melihat channel di ⟦name⟧ melihat pesan sponsor yang sama.\n\nTidak seperti aplikasi lain, ⟦name⟧ tidak melacak apakah Anda mengetuk pesan sponsor dan tidak memprofilkan Anda berdasarkan aktivitas Anda. Kami juga melarang tautan eksternal dalam pesan sponsor untuk memastikan bahwa pihak ketiga tidak dapat memata-matai pengguna kami. Kami percaya bahwa setiap orang berhak atas privasi, dan platform online harus menghormatinya.\n\n⟦name⟧ menawarkan layanan gratis dan tidak terbatas kepada ratusan juta pengguna, yang melibatkan biaya server dan lalu lintas jaringan yang signifikan. Agar tetap independen dan setia pada nilai-nilainya, ⟦name⟧ mengembangkan alat berbayar untuk mempromosikan pesan dengan mempertimbangkan privasi pengguna.  Kami menyambut pengiklan yang bertanggung jawab di:\n[url]\nIklan seharusnya tidak lagi identik dengan penyalahgunaan privasi pengguna. Mari kita definisikan ulang bagaimana seharusnya perusahaan teknologi beroperasi — bersama-sama.";
+"SponsoredMessageInfo.ActionUrl" = "⟦site:ads⟧";
+"SponsoredMessageInfo.Text" = "Lihat ⟦site⟧";
+"SponsoredMessageInfo.Url" = "⟦site:ads⟧";
+"SponsoredMessageInfoScreen.MarkdownText" = "Tidak seperti aplikasi lain, ⟦name⟧ tidak pernah menggunakan data pribadi Anda untuk menargetkan iklan. [Pelajari lebih lanjut dalam Kebijakan Privasi](⟦site⟧/privacy#5-6-no-ads-based-on-user-data)\nAnda melihat pesan ini hanya karena seseorang memilih channel publik ini sebagai ruang untuk mempromosikan pesan mereka. Hal ini berarti tidak ada data pengguna yang ditambang atau dianalisis untuk menampilkan iklan, dan setiap pengguna yang melihat channel di ⟦name⟧ melihat pesan sponsor yang sama.\n\nTidak seperti aplikasi lain, ⟦name⟧ tidak melacak apakah Anda mengetuk pesan sponsor dan tidak memprofilkan Anda berdasarkan aktivitas Anda. Kami juga melarang tautan eksternal dalam pesan sponsor untuk memastikan bahwa pihak ketiga tidak dapat memata-matai pengguna kami. Kami percaya bahwa setiap orang berhak atas privasi, dan platform online harus menghormatinya.\n\n⟦name⟧ menawarkan layanan gratis dan tidak terbatas kepada ratusan juta pengguna, yang melibatkan biaya server dan lalu lintas jaringan yang signifikan. Agar tetap independen dan setia pada nilai-nilainya, ⟦name⟧ mengembangkan alat berbayar untuk mempromosikan pesan dengan mempertimbangkan privasi pengguna.  Kami menyambut pengiklan yang bertanggung jawab di:\n[url]\nIklan seharusnya tidak lagi identik dengan penyalahgunaan privasi pengguna. Mari kita definisikan ulang bagaimana seharusnya perusahaan teknologi beroperasi — bersama-sama.";
 "SponsoredMessageInfoScreen.Text" = "Tidak seperti aplikasi lain, ⟦name⟧ tidak pernah menggunakan data pribadi Anda untuk menargetkan iklan. Pesan bersponsor di ⟦name⟧ hanya didasarkan pada topik channel publik tempat pesan tersebut ditampilkan. Ini berarti tidak ada data pengguna yang dikumpulkan atau dianalisis untuk menampilkan iklan, dan setiap pengguna yang melihat channel di ⟦name⟧ melihat pesan sponsor yang sama.\n\nTidak seperti aplikasi lain, ⟦name⟧ tidak melacak apakah Anda mengetuk pesan sponsor dan tidak membuat profil Anda berdasarkan aktivitas Anda. Kami juga mencegah tautan eksternal dalam pesan sponsor untuk memastikan bahwa pihak ketiga tidak dapat memata-matai pengguna kami. Kami percaya bahwa setiap orang memiliki hak atas privasi, dan platform teknologi harus menghormati itu.\n\n⟦name⟧ menawarkan layanan gratis dan tidak terbatas kepada ratusan juta pengguna, yang melibatkan biaya server dan lalu lintas yang signifikan. Agar tetap mandiri dan tetap setia pada nilai-nilainya, ⟦name⟧ mengembangkan alat berbayar untuk mempromosikan pesan dengan mempertimbangkan privasi pengguna. Kami menyambut pengiklan yang bertanggung jawab di:\n[url]\nPesan Bersponsor saat ini dalam mode uji. Setelah mereka sepenuhnya diluncurkan dan memungkinkan ⟦name⟧ untuk menutupi biaya dasarnya, kami akan mulai berbagi pendapatan iklan dengan pemilik channel publik tempat pesan sponsor ditampilkan.\n\nIklan online seharusnya tidak lagi identik dengan penyalahgunaan privasi pengguna. Mari kita definisikan kembali bagaimana perusahaan teknologi harus beroperasi – bersama-sama.";
 "SponsoredMessageInfoScreen.Title" = "Apa itu pesan bersponsor?";
 "SponsoredMessageMenu.Hide" = "Sembunyikan";
@@ -9487,7 +9487,7 @@
 "Stars.BotRevenue.Withdraw.Balance" = "Saldo Tersedia";
 "Stars.BotRevenue.Withdraw.BuyAds" = "Beli Iklan";
 "Stars.BotRevenue.Withdraw.Info" = "Anda dapat menukar Stars dengan hadiah melalui Fragment, atau menggunakan Stars untuk mengiklankan bot Anda. Minimum penarikan 1000 Stars. [Lebih lanjut >]()";
-"Stars.BotRevenue.Withdraw.Info_URL" = "⟦url⟧/tos/bot-developers#6-2-2-tpa-balance";
+"Stars.BotRevenue.Withdraw.Info_URL" = "⟦site⟧/tos/bot-developers#6-2-2-tpa-balance";
 "Stars.BotRevenue.Withdraw.Withdraw" = "Tarik via Fragment";
 "Stars.BotRevenue.Withdraw.WithdrawShort" = "Tarik";
 "Stars.Gift.Received.Text" = "Gunakan Stars untuk membuka konten dan layanan di ⟦name⟧. [Lihat Contoh >]()";
@@ -9569,7 +9569,7 @@
 "Stars.Intro.Withdraw" = "Tarik";
 "Stars.Intro.YourBalance" = "saldo Anda";
 "Stars.PaidContent.AmountInfo" = "Pengguna harus membayar sejumlah Stars ke channel Anda untuk melihat media ini.\n[Tentang Stars >]()";
-"Stars.PaidContent.AmountInfo_URL" = "⟦url⟧/tos/stars";
+"Stars.PaidContent.AmountInfo_URL" = "⟦site⟧/tos/stars";
 "Stars.PaidContent.AmountPlaceholder" = "Stars untuk Buka";
 "Stars.PaidContent.AmountTitle" = "MASUKKAN BIAYA BUKA";
 "Stars.PaidContent.Create" = "Jadikan Media Ini Berbayar";
@@ -9598,7 +9598,7 @@
 "Stars.Purchase.StarsReactionsNeededInfo" = "Beli Stars untuk mengirim reaksi berbayar ke **%@** dan channel lainnya.";
 "Stars.Purchase.SubscriptionInfo" = "Beli Stars untuk berlangganan ke **%@**.";
 "Stars.Purchase.SubscriptionRenewInfo" = "Beli Stars untuk melanjutkan langganan Anda sampai **%@**.";
-"Stars.Purchase.Terms_URL" = "⟦url⟧/tos/stars";
+"Stars.Purchase.Terms_URL" = "⟦site⟧/tos/stars";
 "Stars.Purchase.TransferStarGiftInfo" = "Beli Stars untuk transfer kepemilikan koleksi unik Anda.";
 "Stars.Purchase.UpgradeStarGiftInfo" = "Beli Stars untuk tingkatkan hadiah Anda menjadi koleksi unik.";
 "Stars.SellGift.AmountInfo" = "Anda akan menerima **%@**.";
@@ -9627,7 +9627,7 @@
 "Stars.SendStars.SendStars" = "Konfirmasi dan Kirim";
 "Stars.SendStars.Title" = "Kirim Stars";
 "Stars.Subscription.Terms" = "Dengan berlangganan, Anda menyetujui [Persyaratan Layanan]().";
-"Stars.Subscription.Terms_URL" = "⟦url⟧/tos/stars";
+"Stars.Subscription.Terms_URL" = "⟦site⟧/tos/stars";
 "Stars.Ton.Description" = "Gunakan Grams untuk beli hadiah dan sarankan postingan ke channel.";
 "Stars.Ton.Title" = "Grams";
 "Stars.Transaction.AppleTopUp.Subtitle" = "App Store";
@@ -9713,7 +9713,7 @@
 "Stars.Transaction.TelegramBotApi.Title" = "Siaran Berbayar";
 "Stars.Transaction.TelegramPremium#other" = "Premium selama %@ Bulan";
 "Stars.Transaction.Terms" = "Tinjau [Ketentuan Layanan]() untuk Stars.";
-"Stars.Transaction.Terms_URL" = "⟦url⟧/tos/stars";
+"Stars.Transaction.Terms_URL" = "⟦site⟧/tos/stars";
 "Stars.Transaction.To" = "Ke";
 "Stars.Transaction.Unsupported.Title" = "Tidak Didukung";
 "Stars.Transaction.Via" = "Via";
@@ -9739,7 +9739,7 @@
 "Stars.Transfer.SubscribeInfo" = "Apakah Anda ingin berlangganan ke **%1$@** dan membayar **%2$@** per bulan?";
 "Stars.Transfer.SubscribePerMonth" = "/ bulan";
 "Stars.Transfer.Terms" = "Dengan membeli, Anda menyetujui [Persyaratan Layanan]().";
-"Stars.Transfer.Terms_URL" = "⟦url⟧/tos/stars";
+"Stars.Transfer.Terms_URL" = "⟦site⟧/tos/stars";
 "Stars.Transfer.Title" = "Konfirmasi Pembelian Anda";
 "Stars.Transfer.Unavailable" = "Maaf, pembelian Stars tidak tersedia di negara Anda.";
 "Stars.Transfer.UnlockBotInfo" = "Apakah Anda ingin membuka %1$@ dari **%2$@** dengan **%3$@**?";
@@ -10591,7 +10591,7 @@
 "Ton.ProceedsOverview" = "RINGKASAN HASIL";
 "Ton.WithdrawViaFragment" = "Tarik via Fragment";
 "Ton.WithdrawViaFragment.Info" = "Tarik Grams Anda menggunakan Fragment. [Lebih Lanjut >]()";
-"Ton.WithdrawViaFragment.Info_URL" = "⟦url⟧/tos/bot-developers#6-2-2-tpa-balance";
+"Ton.WithdrawViaFragment.Info_URL" = "⟦site⟧/tos/bot-developers#6-2-2-tpa-balance";
 "TopApps.Info.Done" = "Mengerti";
 "TopApps.Info.Text" = "Katalog ini menyajikan peringkat Mini App berdasarkan pendapatan hariannya, yang diukur dalam Stars. Agar dapat dicantumkan, pengembang harus menyetel Mini App utama mereka melalui [@botfather]() (seperti dijelaskan [di sini](https://core.telegram.org/bots/webapps#launching-the-main-mini-app)), memiliki lebih dari **1.000** pengguna harian, dan memperoleh pendapatan harian di atas **1.000** Stars, berdasarkan rata-rata mingguan.";
 "TopApps.Info.Title" = "Mini App Teratas";
@@ -11492,7 +11492,7 @@
 "WebApp.DisclaimerContinue" = "Lanjutkan";
 "WebApp.DisclaimerText" = "Anda akan menggunakan aplikasi mini yang dioperasikan oleh pihak independen yang tidak terafiliasi dengan ⟦name⟧. Anda harus menyetujui Ketentuan Penggunaan aplikasi mini untuk lanjut.";
 "WebApp.DisclaimerTitle" = "Ketentuan Penggunaan";
-"WebApp.Disclaimer_URL" = "⟦url⟧/tos/mini-apps";
+"WebApp.Disclaimer_URL" = "⟦site⟧/tos/mini-apps";
 "WebApp.Download.Cancel" = "Batal";
 "WebApp.Download.Document" = "Unduh Dokumen";
 "WebApp.Download.Download" = "Unduh";
@@ -11522,7 +11522,7 @@
 "WebApp.LaunchMoreInfo" = "Selengkapnya tentang bot ini";
 "WebApp.LaunchOpenApp" = "Luncurkan";
 "WebApp.LaunchTermsConfirmation" = "Dengan meluncurkan Mini App ini, Anda menyetujui [Persyaratan Layanan untuk Mini App]().";
-"WebApp.LaunchTermsConfirmation_URL" = "⟦url⟧/tos/mini-apps";
+"WebApp.LaunchTermsConfirmation_URL" = "⟦site⟧/tos/mini-apps";
 "WebApp.LocationPermission.Allow" = "Izinkan";
 "WebApp.LocationPermission.Decline" = "Tolak";
 "WebApp.LocationPermission.Succeed" = "**%@** kini dapat mengakses lokasi Anda.";
@@ -11538,7 +11538,7 @@
 "WebApp.OpenWebViewAlertText" = "**%@** ingin membuka aplikasi webnya untuk melanjutkan.\n\nBot tersebut akan dapat mengakses **alamat IP** dan info dasar perangkat Anda.";
 "WebApp.OpenWebViewAlertTitle" = "Luncurkan Aplikasi";
 "WebApp.PrivacyPolicy" = "Kebijakan Privasi";
-"WebApp.PrivacyPolicy_URL" = "⟦url⟧/privacy-tpa";
+"WebApp.PrivacyPolicy_URL" = "⟦site⟧/privacy-tpa";
 "WebApp.ReloadPage" = "Muat Ulang ";
 "WebApp.RemoveAllConfirmationText" = "Tindakan ini akan menghapus pintasan **%@** dari semua menu.";
 "WebApp.RemoveBot" = "Buang Dari Menu";
@@ -11560,7 +11560,7 @@
 "WebApp.ShortcutsAdded" = "Pintasan **%@** ditambahkan di menu lampiran.";
 "WebApp.ShortcutsSettingsAdded" = "Pintasan **%@** ditambahkan di menu lampiran dan menu samping.";
 "WebApp.TermsOfUse" = "Syarat Penggunaan";
-"WebApp.TermsOfUse_URL" = "⟦url⟧/tos/mini-apps";
+"WebApp.TermsOfUse_URL" = "⟦site⟧/tos/mini-apps";
 "WebBrowser.AddBookmark" = "Tambah Bookmark";
 "WebBrowser.AddressBar.Bookmarks" = "BOOKMARK";
 "WebBrowser.AddressBar.RecentlyVisited" = "TERAKHIR DIKUNJUNGI";

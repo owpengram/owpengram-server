@@ -147,7 +147,7 @@
 "AsXMessages#one" = " %1$s mesaj olarak";
 "AsXMessages#other" = " %1$s mesaj olarak";
 "AskAQuestion" = "Bir Soru Sor";
-"AskAQuestionInfo" = "⟦name⟧ Destek hizmetinin gönüllüler tarafından verildiğini lütfen unutmayın. Olabildiğince hızlı cevap vermeye çalışıyoruz, ancak bu biraz zaman alabiliyor.\n\nBirçok sorunun cevabına ve [sorun giderme](⟦url⟧/faq/tr#sorun-giderme) ile ilgili önemli ipuçlarına ulaşabileceğiniz [⟦name⟧ SSS](⟦url⟧/faq/tr#genel-sorular)'e lütfen göz atın.";
+"AskAQuestionInfo" = "⟦name⟧ Destek hizmetinin gönüllüler tarafından verildiğini lütfen unutmayın. Olabildiğince hızlı cevap vermeye çalışıyoruz, ancak bu biraz zaman alabiliyor.\n\nBirçok sorunun cevabına ve [sorun giderme](⟦site⟧/faq/tr#sorun-giderme) ile ilgili önemli ipuçlarına ulaşabileceğiniz [⟦name⟧ SSS](⟦site⟧/faq/tr#genel-sorular)'e lütfen göz atın.";
 "AskButton" = "Bir gönüllüye soru sor";
 "AttachAudio" = "Sesli Mesaj";
 "AttachContact" = "Kişi";
@@ -171,7 +171,7 @@
 "AutoInstantViewAll" = "Tüm bağlantılar";
 "AutoInstantViewDesc" = "Bağlantıyı her açtığınızda, ⟦name⟧ bunun için bir Anlık Görünüm sayfası oluşturmaya çalışacaktır.";
 "AutoInstantViewNone" = "Bağlantı yok";
-"AutoInstantViewTelegram" = "⟦host⟧ + telegra.ph";
+"AutoInstantViewTelegram" = "⟦sitehost⟧ + telegra.ph";
 "AutoLock" = "Otomatik Kilit";
 "AutoLockDisabled" = "Devre dışı";
 "AutoLockInstant" = "Anlık";
@@ -1379,7 +1379,7 @@
 "LaunchAppGuideDatabaseBroken" = "⟦name⟧ X, TDLib verileri bozulmuş olduğundan daha önce başlatılamadı. Bu, cihazın depolama hatası nedeniyle olmuş olabilir.\n\nDevam etmek için **Uygulamayı Başlat** düğmesine basın. Uygulama devam ederse, aşağıdaki adımları izleyin:\n\n• Yeterli depolama alanı olup olmadığını kontrol edin: **%1$s**.\n• SD kartın çıkarılması ya da tanınmaması gibi başka depolama sorunları olmadığından emin olun.\n• Cihazınızı yeniden başlatın.\n\nBu işe yaramazsa, olası çözümler için benzer sorunları [TDLib'in GitHub sayfası](https://github.com/tdlib/td/issues) aramak isteyebilir veya hata mesajı ve cihaz detayları dahil olmak üzere yeni bir tane oluşturabilirsiniz.";
 "LaunchAppGuideDiskFull" = "⟦name⟧ X, cihazın depolama alanı tamamen dolu olduğu için daha önce başlatılamadı.\n\nYeterli depolama alanı olduğundan emin olun ve tekrar denemek için **Uygulamayı Başlat** düğmesine basın.\n \nŞu anda kullanılabilir: %1$s";
 "LaunchAppGuideExternalError" = "⟦name⟧ X, cihaz hatası nedeniyle daha önce başlatılamadı.\n\nTekrar denemek için **Uygulamayı Başlat** düğmesine basın. Uygulama devam ederse, aşağıdaki adımları izleyin:\n\n• Yeterli depolama alanı olup olmadığını kontrol edin: **%1$s**.\n• SD kartın çıkarılması ya da tanınmaması gibi başka depolama sorunları olmadığından emin olun.\n• Cihazınızı yeniden başlatın.\n\nBu işe yaramazsa, olası çözümler için benzer sorunları [TDLib'in GitHub sayfası](https://github.com/tdlib/td/issues) aramak isteyebilir veya hata mesajı ve cihaz detayları dahil olmak üzere yeni bir tane oluşturabilirsiniz.";
-"LaunchAppGuideTdlibIssue" = "⟦name⟧ X, daha önce TDLib ölümcül hatası nedeniyle başlatılamadı.\n\nTekrar denemek için **Uygulamayı Başlat** düğmesine basın. Uygulama başarısız olmaya devam ederse, şu adımları izleyin:\n\n• En son ⟦name⟧ X sürümünün yüklü olduğunu [doğrulayın](%2$s).\n• Cihazınızı yeniden başlatın.\n\n** Yukarıdaki adımlar yardımcı olmuyorsa**\n\n\n1. Aşağıdaki yollardan birini kullanarak TDLib geliştiricileri ile hata ayrıntılarını paylaşın:\n— Özel olarak başka bir cihaz veya [⟦name⟧ Web](⟦url⟧/) kullanarak [@tdlib_bot](https://t.me/tdlib_bot) aracılığıyla.\n— Herkese açık olarak [GitHub sayfası](https://github.com/tdlib/td/issues) aracılığıyla.\n2. Lütfen cevabı bekleyin.\n3. TDLib geliştiricileri tarafından talep edildiği şekilde aşağıdaki günlük ayarlarını değiştirin.\n4. Uygulamayı durdurmaya zorlamak için **Uygulamayı Başlat** düğmesine basın.\n5. **tdlib_log.txt** dosyasını TDLib geliştiricileri ile paylaşın ve sorunun çözülmesini bekleyin.\n6. Güncellendikten sonra uygulamayı normal şekilde başlatabilirsiniz.\n\n**Alternatif seçenekler**\n\n• Ortak çözümler olup olmadığını görmek için [GitHub](https://github.com/tdlib/td/issues) adresinden benzer sorunları arayın.\n• Uygulamayı tekrar yükleyin. Gizli sohbetler kaybolacaktır. Oturum açtığınız telefon numarasını kullanırsanız, diğer tüm sohbetler ve veriler ⟦name⟧ bulutundan geri yüklenir.";
+"LaunchAppGuideTdlibIssue" = "⟦name⟧ X, daha önce TDLib ölümcül hatası nedeniyle başlatılamadı.\n\nTekrar denemek için **Uygulamayı Başlat** düğmesine basın. Uygulama başarısız olmaya devam ederse, şu adımları izleyin:\n\n• En son ⟦name⟧ X sürümünün yüklü olduğunu [doğrulayın](%2$s).\n• Cihazınızı yeniden başlatın.\n\n** Yukarıdaki adımlar yardımcı olmuyorsa**\n\n\n1. Aşağıdaki yollardan birini kullanarak TDLib geliştiricileri ile hata ayrıntılarını paylaşın:\n— Özel olarak başka bir cihaz veya [⟦name⟧ Web](⟦site:web⟧/) kullanarak [@tdlib_bot](https://t.me/tdlib_bot) aracılığıyla.\n— Herkese açık olarak [GitHub sayfası](https://github.com/tdlib/td/issues) aracılığıyla.\n2. Lütfen cevabı bekleyin.\n3. TDLib geliştiricileri tarafından talep edildiği şekilde aşağıdaki günlük ayarlarını değiştirin.\n4. Uygulamayı durdurmaya zorlamak için **Uygulamayı Başlat** düğmesine basın.\n5. **tdlib_log.txt** dosyasını TDLib geliştiricileri ile paylaşın ve sorunun çözülmesini bekleyin.\n6. Güncellendikten sonra uygulamayı normal şekilde başlatabilirsiniz.\n\n**Alternatif seçenekler**\n\n• Ortak çözümler olup olmadığını görmek için [GitHub](https://github.com/tdlib/td/issues) adresinden benzer sorunları arayın.\n• Uygulamayı tekrar yükleyin. Gizli sohbetler kaybolacaktır. Oturum açtığınız telefon numarasını kullanırsanız, diğer tüm sohbetler ve veriler ⟦name⟧ bulutundan geri yüklenir.";
 "LaunchAppShareError" = "Hata ayrıntılarını paylaş";
 "LaunchAppUserSubtitle" = "çevrimdışı";
 "LaunchAppViewError" = "Hata ayrıntılarını görüntüle";
@@ -2224,7 +2224,7 @@
 "ProxyTorNetwork" = "Tor Bağlantısı %1$s";
 "ProxyUsernameHint" = "Kullanıcı adı";
 "PsaChatInfo" = "Bu sohbet size kamu hizmeti duyuruları sağlar.";
-"PsaChatInfoCovid" = "Bu sohbet, devam eden **COVID-19** salgını ile ilgili olarak size kamu hizmeti duyuruları sunar. Bu girişim hakkında daha fazla bilgi için ⟦url⟧/blog/coronavirus adresini ziyaret edin.";
+"PsaChatInfoCovid" = "Bu sohbet, devam eden **COVID-19** salgını ile ilgili olarak size kamu hizmeti duyuruları sunar. Bu girişim hakkında daha fazla bilgi için ⟦site⟧/blog/coronavirus adresini ziyaret edin.";
 "PsaForward" = "KHD Bildirimi";
 "PsaForwardCovid" = "COVID-19 Bildirimi";
 "PsaFromX" = "%1$s tarafından";
@@ -2234,7 +2234,7 @@
 "PsaHideConfirmCovid" = "%1$s üzerinden COVID-19 bildirimleri gizlensin mi?";
 "PsaHideDone" = "Sohbet listesinden gizle";
 "PsaInfo" = "Bu mesaj, size bir kamu hizmeti duyurusu sağlar.";
-"PsaInfoCovid" = "Bu mesaj, size devam eden **COVID-19** salgını ile ilgili olarak bir kamu hizmeti duyurusu sağlar. Bu girişim hakkında daha fazla bilgi için: ⟦url⟧/blog/coronavirus";
+"PsaInfoCovid" = "Bu mesaj, size devam eden **COVID-19** salgını ile ilgili olarak bir kamu hizmeti duyurusu sağlar. Bu girişim hakkında daha fazla bilgi için: ⟦site⟧/blog/coronavirus";
 "PsaType" = "KHD";
 "PsaTypeCovid" = "COVID-19";
 "PublicGroup" = "Genel grup";
@@ -3480,10 +3480,10 @@
 "email_InvalidNumber_text" = "Cep telefonu operatörüm: (lütfen adını girin)\nCep telefonu numaramı kullanmaya çalışıyorum: %1$s\nAncak ⟦name⟧ geçersiz olduğunu söylüyor. Lütfen yardım edin.";
 "email_LoginError_subject" = "⟦name⟧ X hatası: %1$s";
 "email_LoginError_text" = "Cep telefonu numaramı kullanmaya çalışıyorum: %1$s\nAncak ⟦name⟧ bir hata gösteriyor. Lütfen yardım edin.\nHata: %2$s";
-"email_LoginHelp" = "recover@⟦host⟧";
+"email_LoginHelp" = "recover@⟦sitehost⟧";
 "email_LoginTooLong_subject" = "⟦name⟧ X bağlantı sorunu";
 "email_LoginTooLong_text" = "İnternet servis sağlayıcım: (lütfen adını giriniz)\n\nSadece uygulamayı yükledim ve mesajlaşmaya başladım. Ancak ⟦name⟧ X sunucuya bağlanamıyor. Lütfen yardım edin.\n\nUygulama sürümü: %1$s\nDil: %2$s\nBekleme süresi: %3$s\nSistem dili: %4$s\nSisrem sürümü: %5$s";
-"email_SmsHelp" = "sms@⟦host⟧";
+"email_SmsHelp" = "sms@⟦sitehost⟧";
 "email_metadata" = "Uygulama sürümü: %1$s\nDil: %2$s\nSistem dili: %3$s\nSistem sürümü: %4$s";
 "errorPrivacyAddMember" = "Üzgünüz, kullanıcı gizlilik ayarlarından sohbete kimlerin eklenebileceğini kısıtladı.";
 "error_ADMINS_TOO_MUCH" = "Üzgünüz, bu grubun çok fazla yöneticisi var. Lütfen ilk önce mevcut yöneticilerden birini kaldırın.";
@@ -3835,10 +3835,10 @@
 "timestamp_yesterday" = "dün %1$s";
 "unknownUser" = "bilinmeyen kullanıcı";
 "url_betaSubscription" = "https://play.google.com/apps/testing/org.thunderdog.challegram";
-"url_faq" = "⟦url⟧/faq/tr#genel-sorular";
-"url_faqPhoneNumber" = "⟦url⟧/faq?setln=tr#s-yeni-bir-telefon-numaram-var-ne-yapmaliyim";
-"url_privacyPolicy" = "⟦url⟧/privacy";
-"url_promote" = "⟦url⟧/";
+"url_faq" = "⟦site⟧/faq/tr#genel-sorular";
+"url_faqPhoneNumber" = "⟦site⟧/faq?setln=tr#s-yeni-bir-telefon-numaram-var-ne-yapmaliyim";
+"url_privacyPolicy" = "⟦site⟧/privacy";
+"url_promote" = "⟦site:promote⟧/";
 "url_translationsPrefix" = "https://translations.telegram.org/tr/android_x/unsorted/";
 "viewed_date" = "%1$s %2$s tarihinde görüntülendi";
 "viewed_hours#one" = "%1$s saat önce görüntülendi";

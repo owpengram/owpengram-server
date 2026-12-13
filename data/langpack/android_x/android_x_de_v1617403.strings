@@ -152,7 +152,7 @@
 "AsXMessages#one" = "in %1$s Nachricht";
 "AsXMessages#other" = "in %1$s Nachrichten";
 "AskAQuestion" = "Eine Frage stellen";
-"AskAQuestionInfo" = "Bedenke bitte, dass der ⟦name⟧ Support von Freiwilligen betreut wird. Alle versuchen so schnell wie möglich zu antworten, dies kann jedoch manchmal ein bisschen dauern.\n\nBitte schau auch in den [⟦name⟧ FAQ](⟦url⟧/faq/de#allgemeine-fragen) nach. Dort findest du Antworten auf die meisten Fragen und wichtige Tipps zur [Problembehebung](⟦url⟧/faq/de#problembehandlung).";
+"AskAQuestionInfo" = "Bedenke bitte, dass der ⟦name⟧ Support von Freiwilligen betreut wird. Alle versuchen so schnell wie möglich zu antworten, dies kann jedoch manchmal ein bisschen dauern.\n\nBitte schau auch in den [⟦name⟧ FAQ](⟦site⟧/faq/de#allgemeine-fragen) nach. Dort findest du Antworten auf die meisten Fragen und wichtige Tipps zur [Problembehebung](⟦site⟧/faq/de#problembehandlung).";
 "AskButton" = "Eine Frage stellen";
 "AttachAudio" = "Sprachnachricht";
 "AttachContact" = "Kontakt";
@@ -176,7 +176,7 @@
 "AutoInstantViewAll" = "Alle Links";
 "AutoInstantViewDesc" = "Sobald du einen Link öffnest, versucht ⟦name⟧ eine Schnellansicht von unterstützen Seiten zu erzeugen.";
 "AutoInstantViewNone" = "Keine Links";
-"AutoInstantViewTelegram" = "⟦host⟧ + telegra.ph";
+"AutoInstantViewTelegram" = "⟦sitehost⟧ + telegra.ph";
 "AutoLock" = "Auto-Sperre";
 "AutoLockDisabled" = "Deaktiviert";
 "AutoLockInstant" = "Sofort";
@@ -1399,7 +1399,7 @@
 "LaunchAppGuideDiskFull" = "⟦name⟧ X konnte zuletzt nicht gestartet werden, da du keinen Speicher mehr auf dem Gerät frei hattest. Bitte stelle sicher, dass immer ausreichend Speicherplatz auf deinem Gerät zur Verfügung steht und drücke auf **App starten**, um es erneut zu versuchen.\n\nDerzeit verfügbar: %1$s";
 "LaunchAppGuideExternalError" = "Aufgrund eines Fehlers konnte ⟦name⟧ X zuvor nicht gestartet werden.\n\nTippe auf **App starten**, um es erneut zu versuchen. Wenn es weiterhin Probleme gibt, prüfe folgende Schritte:\n\n• Ist ausreichend Gerätespeicher vorhanden? **%1$s**.\n• Gibt es allgemeine Speicherprobleme (z.B. Fehler der SD-Karte)?\n• Hast du dein Gerät testweise neu gestartet?\n\nWenn das nicht helfen sollte, besuche die [TDLibs GitHub Seite](https://github.com/tdlib/td/issues), um mögliche Lösungen zu finden oder reiche auf der Seite ein neues Problem ein. Fehlermeldung und Geräte-Details nicht vergessen.";
 "LaunchAppGuideFatalError" = "⟦name⟧ X wurde unerwartet geschlossen, als du es das letzte Mal benutzt hast.\n\nDrücke **App starten**, um es erneut zu versuchen.";
-"LaunchAppGuideTdlibIssue" = "⟦name⟧ X konnte zuvor aufgrund eines TDLib-Fehlers nicht gestartet werden.\n\nTippe auf **App starten**, um es erneut zu versuchen. Wenn es weiterhin nicht klappt, probiere folgende Schritte:\n\n• [Prüfe](%2$s), ob du die aktuellste Version von ⟦name⟧ X installiert hast.\n• Starte dein Gerät neu.\n\n**Wenn das nicht hilft…**\n\n1. Teile die Fehlerinfo mit den Entwicklern von TDLib:\n— Per Bot [@tdlib_bot](https://t.me/tdlib_bot) von der Webversion [⟦name⟧ Web](⟦url⟧/).\n— Öffentlich via [GitHub](https://github.com/tdlib/td/issues). **Auf keinen Fall** die Datei **tdlib_log.txt** öffentlich teilen..\n2. Warte auf eine Rückmeldung.\n3. Ändere die Protokollierungseinstellungen, sofern du von den TDLib-Entwicklern gebeten wirst.\n4. Tippe auf **App starten**, damit die App erneut startet und abstürzt .\n5. Teile **tdlib_log.txt** mit den TDLib Entwicklern und warte darauf, dass diese das Problem beheben.\n6. Sobald es aktualisiert wurde, starte die App erneut. \n\n**Alternativen**\n\n• Suche nach ähnlichen Problemen bei [GitHub](https://github.com/tdlib/td/issues).\n• Installiere die App neu. Geheime Chat werden dadurch verloren gehen, wenn du dich mit der gleichen Nummer wieder bei ⟦name⟧ anmeldest, erhältst du deine Cloud Chats wieder. ";
+"LaunchAppGuideTdlibIssue" = "⟦name⟧ X konnte zuvor aufgrund eines TDLib-Fehlers nicht gestartet werden.\n\nTippe auf **App starten**, um es erneut zu versuchen. Wenn es weiterhin nicht klappt, probiere folgende Schritte:\n\n• [Prüfe](%2$s), ob du die aktuellste Version von ⟦name⟧ X installiert hast.\n• Starte dein Gerät neu.\n\n**Wenn das nicht hilft…**\n\n1. Teile die Fehlerinfo mit den Entwicklern von TDLib:\n— Per Bot [@tdlib_bot](https://t.me/tdlib_bot) von der Webversion [⟦name⟧ Web](⟦site:web⟧/).\n— Öffentlich via [GitHub](https://github.com/tdlib/td/issues). **Auf keinen Fall** die Datei **tdlib_log.txt** öffentlich teilen..\n2. Warte auf eine Rückmeldung.\n3. Ändere die Protokollierungseinstellungen, sofern du von den TDLib-Entwicklern gebeten wirst.\n4. Tippe auf **App starten**, damit die App erneut startet und abstürzt .\n5. Teile **tdlib_log.txt** mit den TDLib Entwicklern und warte darauf, dass diese das Problem beheben.\n6. Sobald es aktualisiert wurde, starte die App erneut. \n\n**Alternativen**\n\n• Suche nach ähnlichen Problemen bei [GitHub](https://github.com/tdlib/td/issues).\n• Installiere die App neu. Geheime Chat werden dadurch verloren gehen, wenn du dich mit der gleichen Nummer wieder bei ⟦name⟧ anmeldest, erhältst du deine Cloud Chats wieder. ";
 "LaunchAppShareError" = "Fehlerdetails teilen";
 "LaunchAppUserSubtitle" = "Offline";
 "LaunchAppViewError" = "Fehlerdetails anzeigen";
@@ -2198,7 +2198,7 @@
 "ProxyTorNetwork" = "Tor-Netzwerk %1$s";
 "ProxyUsernameHint" = "Benutzername";
 "PsaChatInfo" = "Dieser Chat enthält eine öffentliche Bekanntmachung.";
-"PsaChatInfoCovid" = "Diese Nachricht enthält eine öffentliche Bekanntmachung hinsichtlich der aktuellen **COVID-19 Pandemie**. Erfahre mehr über diese Initiative unter ⟦url⟧/blog/coronavirus";
+"PsaChatInfoCovid" = "Diese Nachricht enthält eine öffentliche Bekanntmachung hinsichtlich der aktuellen **COVID-19 Pandemie**. Erfahre mehr über diese Initiative unter ⟦site⟧/blog/coronavirus";
 "PsaForward" = "PSA Benachrichtigung";
 "PsaForwardCovid" = "COVID-19 Benachrichtigung";
 "PsaFromX" = "von %1$s";
@@ -2208,7 +2208,7 @@
 "PsaHideConfirmCovid" = "COVID-19 Benachrichtigungen von %1$s verstecken?";
 "PsaHideDone" = "Aus Chatliste verstecken";
 "PsaInfo" = "Diese Nachricht enthält eine öffentliche Bekanntmachung.";
-"PsaInfoCovid" = "Diese Nachricht enthält eine öffentliche Bekanntmachung hinsichtlich der aktuellen COVID-19 Pandemie. Erfahre mehr über diese Initiative unter ⟦url⟧/blog/coronavirus";
+"PsaInfoCovid" = "Diese Nachricht enthält eine öffentliche Bekanntmachung hinsichtlich der aktuellen COVID-19 Pandemie. Erfahre mehr über diese Initiative unter ⟦site⟧/blog/coronavirus";
 "PsaType" = "PSA";
 "PsaTypeCovid" = "COVID-19";
 "PublicGroup" = "Öffentliche Gruppe";
@@ -3413,7 +3413,7 @@
 "email_InvalidNumber_text" = "Mein Mobilfunkanbieter: (bitte den Namen eingeben)\nIch versuche meine Telefonnummer zu benutzen: %1$s\n⟦name⟧ zeigt sie als ungültig an. Bitte um Hilfe.";
 "email_LoginError_subject" = "⟦name⟧ X Fehler: %1$s";
 "email_LoginError_text" = "Ich möchte meine Handynummer %1$s benutzen.\n⟦name⟧ zeigt einen Fehler an. Bitte um Hilfe.\nFehler: %2$s";
-"email_LoginHelp" = "recover@⟦host⟧";
+"email_LoginHelp" = "recover@⟦sitehost⟧";
 "email_LoginTooLong_subject" = "⟦name⟧ X Verbindungsproblem";
 "email_LoginTooLong_text" = "Mein Internetzugangsbetreiber: (bitte Namen eingeben)\n\nIch habe die App gerade installiert, aber ⟦name⟧ X kann sich nicht mit dem Server verbinden. Bitte helft mir.\n\nApp-Version: %1$s\nSprache: %2$s\nWartezeit: %3$s\nSystemsprache: %4$s\nSystemversion: %5$s";
 "email_SmsHelp" = "sms@stel.com";
@@ -3723,10 +3723,10 @@
 "timestamp_yesterday" = "gestern um %1$s";
 "unknownUser" = "unbekannter Nutzer";
 "url_betaSubscription" = "https://play.google.com/apps/testing/org.thunderdog.challegram";
-"url_faq" = "⟦url⟧/faq/de#allgemeine-fragen";
-"url_faqPhoneNumber" = "⟦url⟧/faq/de#f-ich-habe-eine-neue-nummer-was-soll-ich-tun";
-"url_privacyPolicy" = "⟦url⟧/privacy";
-"url_promote" = "⟦url⟧";
+"url_faq" = "⟦site⟧/faq/de#allgemeine-fragen";
+"url_faqPhoneNumber" = "⟦site⟧/faq/de#f-ich-habe-eine-neue-nummer-was-soll-ich-tun";
+"url_privacyPolicy" = "⟦site⟧/privacy";
+"url_promote" = "⟦site:ads⟧";
 "url_translationsPrefix" = "https://translations.telegram.org/de/android_x/unsorted/";
 "xActiveLinks#one" = "%1$s aktiver Link";
 "xActiveLinks#other" = "%1$s aktive Links";

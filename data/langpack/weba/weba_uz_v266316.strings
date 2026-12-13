@@ -1279,7 +1279,7 @@
 "ProfileBirthdayTodayValueAge#other" = "🎂 {date} ({age} yosh)";
 "ProfileBirthdayValueAge#one" = "{date} ({age} yosh)";
 "ProfileBirthdayValueAge#other" = "{date} ({age} yosh)";
-"ProfileBotOpenAppInfoLink" = "⟦url⟧/tos/mini-apps";
+"ProfileBotOpenAppInfoLink" = "⟦site⟧/tos/mini-apps";
 "ProfileCopyPhone" = "Telefon raqamini nusxalash";
 "ProfileJoinChannel" = "Kanalga qoʻshilish";
 "ProfileJoinGroup" = "Guruhga qoʻshilish";
@@ -1474,7 +1474,7 @@
 "SomethingWentWrong" = "Qandaydir xatolik yuz berdi";
 "Speaking" = "gapirmoqda";
 "SpeakingWithVolume" = "{volume}% gapirmoqda";
-"SponsoredMessageAlertLearnMoreUrl" = "⟦url⟧";
+"SponsoredMessageAlertLearnMoreUrl" = "⟦site:ads⟧";
 "SponsoredMessageInfo" = "Reklama xabarlari nima?";
 "SponsoredMessageInfoDescription1" = "Boshqa ilovalardan farqli ravishda, ⟦name⟧ hech qachon shaxsiy maʼlumotlaringizni reklamalarni target qilish uchun ishlatmaydi. ⟦name⟧dagi reklama xabarlari faqat ular namoyish qilinadigan ommaviy guruh mavzusiga asoslanadi. Bu shuni anglatadiki, reklamalarni namoyish qilish uchun hech qanday foydalanuvchi maʼlumotlari olinmaydi yoki tahlil qilinmaydi va ⟦name⟧da kanalni koʻrayotgan har bir foydalanuvchi bir xil reklama xabarlarini koʻradi.";
 "SponsoredMessageInfoDescription3" = "⟦name⟧ yuz millionlab foydalanuvchilarga server va trafik uchun katta xarajatlarni oʻz ichiga olgan bepul va cheksiz xizmatni taklif qiladi. Mustaqil boʻlish va oʻz qadriyatlariga sodiq qolish uchun ⟦name⟧ foydalanuvchilar maxfiyligini hisobga olgan holda xabarlarni targʻib qilish uchun pulli vositani ishlab chiqdi. Biz masʼuliyatli reklama beruvchilarni quyidagi manzil orqali qabul qilamiz:";
@@ -1490,15 +1490,15 @@
 "StarGiftSaleTransaction" = "Hadya xaridi";
 "StarsAmount" = "⭐️{amount}";
 "StarsGiftHeaderSelf" = "Hadya sotib olish";
-"StarsReactionLink" = "⟦url⟧/tos/stars";
+"StarsReactionLink" = "⟦site⟧/tos/stars";
 "StarsReactionTerms" = "Yulduzlar yuborish orqali siz {link}ga rozilik bildirasiz";
 "StarsSubscribeBotText#one" = "*{bot}**'da **{name}**ga oyiga **{amount}** yulduz evaziga obuna boʻlmoqchimisiz?";
 "StarsSubscribeBotText#other" = "*{bot}**'da **{name}**ga oyiga **{amount}** yulduz evaziga obuna boʻlmoqchimisiz?";
 "StarsSubscribeInfo" = "Siz obuna boʻlish orqali {link}ga rozilik berasiz.";
-"StarsSubscribeInfoLink" = "⟦url⟧/tos/stars";
+"StarsSubscribeInfoLink" = "⟦site⟧/tos/stars";
 "StarsSubscribeText#one" = "Oyiga **{amount} yulduz** evaziga **{chat}**ga obuna boʻlasizmi?";
 "StarsSubscribeText#other" = "Oyiga **{amount} yulduz** evaziga **{chat}**ga obuna boʻlasizmi?";
-"StarsTransactionTOSLink" = "⟦url⟧/tos/stars";
+"StarsTransactionTOSLink" = "⟦site⟧/tos/stars";
 "StartText" = "Mamlakatingiz kodini tasdiqlang\nva telefon raqamingizni kiriting.";
 "StartVoipChat" = "Videochatni boshlash";
 "StartVoipChatPermission" = "Videochatlarni boshqarish";

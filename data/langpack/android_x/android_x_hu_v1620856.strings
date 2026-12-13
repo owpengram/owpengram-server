@@ -223,7 +223,7 @@
 "AsXMessages#one" = "min %1$s üzenet";
 "AsXMessages#other" = "mint %1$s üzenet";
 "AskAQuestion" = "Kérdezz tőlünk";
-"AskAQuestionInfo" = "Kérjük, vedd figyelembe, hogy a ⟦name⟧ technikai támogatását önkéntesek végzik. Bár olyan gyorsan próbálunk válaszolni, amilyen gyorsan lehetséges, néhány esetben eltarthat egy darabig.\n\nKeresd fel a [⟦name⟧ GYIK-et](⟦url⟧/faq#general-questions), rengeteg kérdésre választ kaphatsz, és segíthet a [hibaelhárításban](⟦url⟧/faq#troubleshooting).";
+"AskAQuestionInfo" = "Kérjük, vedd figyelembe, hogy a ⟦name⟧ technikai támogatását önkéntesek végzik. Bár olyan gyorsan próbálunk válaszolni, amilyen gyorsan lehetséges, néhány esetben eltarthat egy darabig.\n\nKeresd fel a [⟦name⟧ GYIK-et](⟦site⟧/faq#general-questions), rengeteg kérdésre választ kaphatsz, és segíthet a [hibaelhárításban](⟦site⟧/faq#troubleshooting).";
 "AskButton" = "Kérdezz egy önkéntestől";
 "AttachAudio" = "Hangüzenet";
 "AttachContact" = "Névjegy";
@@ -249,7 +249,7 @@
 "AutoInstantViewAll" = "Minden hivatkozás";
 "AutoInstantViewDesc" = "Ha megnyitsz egy hivatkozást, a Telegam megpróbál gyorsnézetet generálni hozzá.";
 "AutoInstantViewNone" = "Semmilyen hivatkozás";
-"AutoInstantViewTelegram" = "⟦host⟧ + telegra.ph";
+"AutoInstantViewTelegram" = "⟦sitehost⟧ + telegra.ph";
 "AutoLock" = "Automatikus zárolás";
 "AutoLockDisabled" = "Letiltva";
 "AutoLockInstant" = "Azonnali";
@@ -1243,7 +1243,7 @@
 "EncryptedDescription3" = "Önmegsemmisülő üzenetek";
 "EncryptedDescription4" = "Nem engedélyezi a továbbítást";
 "EncryptionKey" = "Titkos kulcs";
-"EncryptionKeyDescription" = "Ez a kép és szöveg a titkosítási kulcs alapján készült, amely a(z) %1$s felhasználóval indított titkos beszélgetésből származik.\n\nHa megegyezik  %1$s eszközén láthatóval, a végpont-titkosítás garantált.\n\nTovábbi információ: ⟦host⟧";
+"EncryptionKeyDescription" = "Ez a kép és szöveg a titkosítási kulcs alapján készült, amely a(z) %1$s felhasználóval indított titkos beszélgetésből származik.\n\nHa megegyezik  %1$s eszközén láthatóval, a végpont-titkosítás garantált.\n\nTovábbi információ: ⟦sitehost⟧";
 "Enhance" = "Javítás";
 "EnterANewEmail" = "Adj meg egy új e-mail címet";
 "EnterANewPassword" = "Adj meg egy új jelszót";
@@ -1925,7 +1925,7 @@
 "LaunchAppGuideDiskFull" = "A ⟦name⟧ X előzőleg nem tudott elindulni, mert a háttértár tele volt.\n\nGyőződj meg róla, hogy elegendő tárhely áll rendelkezésre, és nyomd meg az **Alkalmazás Indítása** gombot az újrapróbálkozáshoz.\n\nJelenleg szabad: %1$s";
 "LaunchAppGuideExternalError" = "A ⟦name⟧ X előzőleg eszközhiba miatt nem indult el.\n\nAz újraindításhoz nyomd meg az **Alkalmazás indítása** gombot. Ha az alkalmazás továbbra sem működik, végezd el az alábbi lépéseket:\n\n• Ellenőrizd, hogy van-e elég szabad lemezterület: %1$s.\n• Győződj meg róla, hogy nincsenek más tárolási problémák, például az SD-kártya illesztése vagy felismerése.\n• Indítsd újra a készüléket.\n\nHa ez nem segít, érdemes hasonló problémákat keresni a [TDLib GitHub oldalán](https://github.com/tdlib/td/issues) a lehetséges megoldásokért, vagy hozz létre ott egy újat, beleírva a hibaüzenetet és a készülék adatait.";
 "LaunchAppGuideFatalError" = "A ⟦name⟧ X váratlanul bezárult, amikor legutóbb használtad.\n\nNyomd meg a **Az alkalmazás indítása** gombot az újbóli próbálkozáshoz.";
-"LaunchAppGuideTdlibIssue" = "A ⟦name⟧ X előzőleg nem indult el a TDLib végzetes hibája miatt.\n\nAz újraindításhoz nyomd meg az **Alkalmazás indítása** gombot. Ha az indítás továbbra is sikertelen, kövesd az alábbi lépéseket:\n\n• [Ellenőrizd](%2$s), hogy a legújabb ⟦name⟧ X verzió van telepítve.\n• Indítsd újra a készüléket.\n\n**Ha a fenti lépések nem segítenek**\n\n1. Oszd meg a hiba részleteit a TDLib fejlesztőkkel az alábbi módok egyikével:\n- Privát módon a [@tdlib_bot](https://t.me/tdlib_bot) segítségével egy másik eszközről vagy a [⟦name⟧ Web](⟦url⟧/) használatával.\n- Nyilvánosan a [GitHub oldalon](https://github.com/tdlib/td/issues). De **ne** oszd meg a **tdlib_log.txt** fájlt nyilvánosan!\n2. Kérjük, várj a válaszra.\n3. Módosítsd a naplóbeállításokat a TDLib fejlesztők által kért módon.\n4. Nyomd meg az **Alkalmazás indítása** gombot, hogy az alkalmazás ismét leálljon.\n5. A **tdlib_log.txt** megosztása a TDLib fejlesztőkkel privát módon és várj, amíg a probléma megoldódik.\n6. A frissítés után rendesen elindíthatod az alkalmazást.\n\n**Alternatív lehetőségek**\n\n• Keress hasonló problémákat a [GitHub](https://github.com/tdlib/td/issues) címen, hogy kiderüljön van-e rá megoldás.\n• Telepítsd újra az alkalmazást. A titkos csevegések elvesznek. Ha ugyanazt a telefonszámot használod, akkor az összes többi csevegést és adatot visszaállítja a ⟦name⟧ a felhőből.";
+"LaunchAppGuideTdlibIssue" = "A ⟦name⟧ X előzőleg nem indult el a TDLib végzetes hibája miatt.\n\nAz újraindításhoz nyomd meg az **Alkalmazás indítása** gombot. Ha az indítás továbbra is sikertelen, kövesd az alábbi lépéseket:\n\n• [Ellenőrizd](%2$s), hogy a legújabb ⟦name⟧ X verzió van telepítve.\n• Indítsd újra a készüléket.\n\n**Ha a fenti lépések nem segítenek**\n\n1. Oszd meg a hiba részleteit a TDLib fejlesztőkkel az alábbi módok egyikével:\n- Privát módon a [@tdlib_bot](https://t.me/tdlib_bot) segítségével egy másik eszközről vagy a [⟦name⟧ Web](⟦site:web⟧/) használatával.\n- Nyilvánosan a [GitHub oldalon](https://github.com/tdlib/td/issues). De **ne** oszd meg a **tdlib_log.txt** fájlt nyilvánosan!\n2. Kérjük, várj a válaszra.\n3. Módosítsd a naplóbeállításokat a TDLib fejlesztők által kért módon.\n4. Nyomd meg az **Alkalmazás indítása** gombot, hogy az alkalmazás ismét leálljon.\n5. A **tdlib_log.txt** megosztása a TDLib fejlesztőkkel privát módon és várj, amíg a probléma megoldódik.\n6. A frissítés után rendesen elindíthatod az alkalmazást.\n\n**Alternatív lehetőségek**\n\n• Keress hasonló problémákat a [GitHub](https://github.com/tdlib/td/issues) címen, hogy kiderüljön van-e rá megoldás.\n• Telepítsd újra az alkalmazást. A titkos csevegések elvesznek. Ha ugyanazt a telefonszámot használod, akkor az összes többi csevegést és adatot visszaállítja a ⟦name⟧ a felhőből.";
 "LaunchAppShareError" = "Hiba részleteinek megosztása";
 "LaunchAppUserSubtitle" = "nem elérhető";
 "LaunchAppViewError" = "Hiba részleteinek megtekintése";
@@ -2947,7 +2947,7 @@
 "ProxyTorNetwork" = "Tor Hálózat %1$s";
 "ProxyUsernameHint" = "Felhasználónév";
 "PsaChatInfo" = "Ez a csevegés nyilvános közérdekű közleményeket tartalmaz.";
-"PsaChatInfoCovid" = "Ez az csevegés közérdekű közleményeket jelenít meg a folyamatban lévő COVID-19 járványról. Erről a kezdeményezésről a ⟦url⟧/blog/coronavirus oldalon tudhatsz meg többet.";
+"PsaChatInfoCovid" = "Ez az csevegés közérdekű közleményeket jelenít meg a folyamatban lévő COVID-19 járványról. Erről a kezdeményezésről a ⟦site⟧/blog/coronavirus oldalon tudhatsz meg többet.";
 "PsaForward" = "PSA értesítés";
 "PsaForwardCovid" = "COVID-19 értesítés";
 "PsaFromX" = "tőle: %1$s";
@@ -2957,7 +2957,7 @@
 "PsaHideConfirmCovid" = "COVID-19 értesítések elrejtése innen: %1$s?";
 "PsaHideDone" = "Elrejtés a csevegéslistából";
 "PsaInfo" = "Ez az üzenet közérdekű közleményeket jelenít meg.";
-"PsaInfoCovid" = "Ez az üzenet egy nyilvános szolgálati közlemény a COVID-19 járványhelyzettel kapcsolatban: További információk erről a kezdeményezésről: ⟦url⟧/blog/coronavirus";
+"PsaInfoCovid" = "Ez az üzenet egy nyilvános szolgálati közlemény a COVID-19 járványhelyzettel kapcsolatban: További információk erről a kezdeményezésről: ⟦site⟧/blog/coronavirus";
 "PsaType" = "PSA";
 "PsaTypeCovid" = "COVID-19";
 "PublicGroup" = "Nyilvános csoport";
@@ -3154,7 +3154,7 @@
 "ReportAdFail" = "Hiba történt a reklám jelentése közben.";
 "ReportAdHidden" = "Többé nem fogsz reklámokat látni.";
 "ReportAdOk" = "A reklámot a moderátorok ellenőrizni fogják.";
-"ReportAdPolicy" = "Tudj meg többet: [Hirdetési irányelvek és útmutatók](⟦url⟧/guidelines).";
+"ReportAdPolicy" = "Tudj meg többet: [Hirdetési irányelvek és útmutatók](⟦site:ads⟧/guidelines).";
 "ReportAdPremiumRequired" = "A reklámok elrejtéséhez **⟦name⟧ Prémium** előfizetés szükséges.";
 "ReportAdSubtitle" = "Mi a probléma ezzel a reklámmal?";
 "ReportChat" = "%1$s jelentése";
@@ -4448,10 +4448,10 @@
 "email_LoginDeadEnd_text" = "Az internet szolgáltatóm: (Kérjük, add meg a nevét)\n\nA telefonszámom szeretném használni: %1$s\nAzonban a ⟦name⟧ nem tud nekem SMS-t küldeni a megerősítő kóddal.\n\nAlább találhatók a részletek, amelyek segíthetnek a hiba részleteinek megértésében.\nHiba: %3$s\n%2$s";
 "email_LoginError_subject" = "⟦name⟧ X hiba: %1$s";
 "email_LoginError_text" = "Próbálom használni a mobiltelefonom számát: %1$s\nA ⟦name⟧ azonban hibát mutat. Kérem, segítsenek.\nHiba: %2$s";
-"email_LoginHelp" = "recover@⟦host⟧";
+"email_LoginHelp" = "recover@⟦sitehost⟧";
 "email_LoginTooLong_subject" = "⟦name⟧ X kapcsolódási hiba";
 "email_LoginTooLong_text" = "Az internetszolgáltatóm: (kérjük, írd be ide)\n\nÉppen most telepítettem az alkalmazást és próbáltam kezdeni csevegni, de a ⟦name⟧ X nem tud kapcsolódni a szerverhez. Segítséget kérnék.\n\nAlkalmazás verziója: %1$s\nNyelv: %2$s\nVárakozási idő: %3$s\nRendszer nyelve: %4$s\nRendszer verziója: %5$s";
-"email_SmsHelp" = "sms@⟦host⟧";
+"email_SmsHelp" = "sms@⟦sitehost⟧";
 "email_metadata" = "Alkalmazás verziója: %1$s\nNyelv: %2$s\nRendszer nyelve: %3$s\nRendszer verzió: %4$s";
 "errorChatInaccessible" = "Nem férhetsz hozzá a csevegéshez";
 "errorPrivacyAddMember" = "Sajnáljuk, a felhasználó korlátozta, ki adhatja hozzá a csevegésekhez.";
@@ -4474,7 +4474,7 @@
 "error_LANG_CODE_NOT_SUPPORTED" = "Sajnáljuk, ez a nyelvi csomag nem létezik.";
 "error_NotFound" = "Az oldal nem található vagy nem létezik.";
 "error_PEER_ID_INVALID" = "Sajnos nincs hozzáférésed ehhez a csevegéshez vagy csatornához.";
-"error_PHONE_NUMBER_BANNED" = "Sajnáljuk, ez a telefonszám tiltott. Ha segítségre van szükséged, lépj kapcsolatba velünk a login@⟦host⟧ címen.";
+"error_PHONE_NUMBER_BANNED" = "Sajnáljuk, ez a telefonszám tiltott. Ha segítségre van szükséged, lépj kapcsolatba velünk a login@⟦sitehost⟧ címen.";
 "error_PREMIUM_ACCOUNT_REQUIRED" = "Ez a funkció ⟦name⟧ Prémium előfizetést igényel.";
 "error_STICKERSET_INVALID" = "A matricakészlet nem található vagy már nem létezik.";
 "error_USER_NOT_MUTUAL_CONTACT" = "Amennyiben egy felhasználó már nem tagja a csoportnak, szerepelned kell a ⟦name⟧ névjegyzékében, hogy visszahívhasd.\n\nMeghívó linkkel bármikor visszacsatlakozhat, amennyiben nem szerepel a tiltólistán.";
@@ -4680,7 +4680,7 @@
 "login_Password" = "Jelszó";
 "login_PhoneNumber" = "Telefonszám";
 "login_PremiumRequired" = "A folytatáshoz **⟦name⟧ Prémium** szükséges.\n\nSajnos jelenleg nem lehetséges alkalmazáson belüli vásárlások végzése a **⟦name⟧ X**-en keresztül.\n\nKérjük, használd az egyik másik hivatalos alkalmazást, és add meg ugyanazt a telefonszámot az előfizetés beállításához.";
-"login_PremiumRequiredBtn" = "⟦host⟧ meglátogatása";
+"login_PremiumRequiredBtn" = "⟦sitehost⟧ meglátogatása";
 "login_PremiumRequiredTitle" = "⟦name⟧ Prémium szükséges";
 "login_SmsHint" = "Kódot küldünk SMS-ben a telefonszámodra.";
 "login_error" = "Hiba: %1$s. __Lépj kapcsolatba velünk__, ha segítségre van szükséged.";
@@ -4868,10 +4868,10 @@
 "turnsTomorrow#other" = "holnap lesz %1$s éves";
 "unknownUser" = "ismeretlen felhasználó";
 "url_betaSubscription" = "https://play.google.com/apps/testing/org.thunderdog.challegram";
-"url_faq" = "⟦url⟧/faq/hu#general-questions";
-"url_faqPhoneNumber" = "⟦url⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
-"url_privacyPolicy" = "⟦url⟧/privacy";
-"url_promote" = "⟦url⟧";
+"url_faq" = "⟦site⟧/faq/hu#general-questions";
+"url_faqPhoneNumber" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"url_privacyPolicy" = "⟦site⟧/privacy";
+"url_promote" = "⟦site:ads⟧";
 "url_translationsPrefix" = "https://translations.telegram.org/en/android_x/unsorted/";
 "viewed_date" = "megnézte ekkor: %1$s, %2$s";
 "viewed_hours#one" = "megnézte %1$s órával ezelőtt";

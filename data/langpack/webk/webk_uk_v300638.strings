@@ -312,7 +312,7 @@
 "AdminRights.Other" = "Інше";
 "AdminRights.PostStories" = "Публікувати історії";
 "Administrators" = "Адміністратори";
-"Ads.Reported" = "Ми переглянемо це оголошення, щоб переконатися, що воно відповідає нашим **[Правилам розміщення реклами](⟦url⟧/guidelines)**.";
+"Ads.Reported" = "Ми переглянемо це оголошення, щоб переконатися, що воно відповідає нашим **[Правилам розміщення реклами](⟦site:ads⟧/guidelines)**.";
 "AgeVerification.Action" = "Підтвердити вік";
 "AgeVerification.Failed" = "На жаль, вам недоступний контент 18+.";
 "AgeVerification.Text" = "Для доступу до цього контенту необхідно підтвердити, що вам виповнилося 18 років.\n\nЦе одноразовий процес, для якого потрібна камера вашого телефона. ⟦name⟧ не зберігатиме ваше фото.";
@@ -1149,7 +1149,7 @@
 "Chat.Message.Ad.Text" = "На відміну від інших застосунків, ⟦name⟧ не використовує особистих даних користувачів для показу цільової реклами. Спонсоровані повідомлення в ⟦name⟧ відповідають виключно темам каналів, у яких вони розміщуються. Це означає, що жодних даних не збирається та не аналізується для показу оголошень, і рекламні оголошення є спільними для всіх користувачів.\n\nНа відміну від інших застосунків, ⟦name⟧ не відстежує натискання користувачів на спонсоровані повідомлення і не формує профілі користувачів на основі їхньої активності. Ми також попереджаємо перед відкриттям зовнішніх посилань у спонсорованих повідомленнях, щоб сторонні особи не могли стежити за нашими користувачами. Ми віримо, що кожен має право на приватність, і технологічні платформи повинні його поважати.\n\n⟦name⟧ витрачає чимало коштів на сервери та трафік для надання безплатного та необмеженого сервісу сотням мільйонам користувачів. Щоб залишатися незалежним і вірним своїм цінностям, ⟦name⟧ створив платний інструмент для просування повідомлень, що цінує конфіденційність користувачів. Розміщення реклами:\n\n%@\n\nНаразі рекламна платформа працює в тестовому режимі. Щойно відбудеться повноцінний запуск і ⟦name⟧ почне покривати базові витрати, ми почнемо ділитися прибутком від реклами з власниками каналів, у яких вона розміщена.\n\nРеклама більше не повинна асоціюватися зі зловживанням конфіденційністю користувачів. Разом ми можемо дати приклад іншим технологічним компаніям.";
 "Chat.Message.RequestToJoin" = "НАДІСЛАТИ ЗАПИТ";
 "Chat.Message.SendMessage" = "НАДІСЛАТИ ПОВІДОМЛЕННЯ";
-"Chat.Message.Sponsored.Link" = "⟦url⟧";
+"Chat.Message.Sponsored.Link" = "⟦site:ads⟧";
 "Chat.Message.Sponsored.What" = "Як працює реклама?";
 "Chat.Message.ViewApp" = "ЗАПУСТИТИ ЗАСТОСУНОК";
 "Chat.Message.ViewBot" = "ПЕРЕГЛЯНУТИ БОТА";
@@ -1329,7 +1329,7 @@
 "ChatList.Filter.NonContacts" = "Неконтакти";
 "ChatList.Filter.ReadChats" = "Прочитані";
 "ChatList.Main.EmptyPlaceholder.Subtitle" = "Ви маєте %s в ⟦name⟧";
-"ChatList.Main.EmptyPlaceholder.SubtitleNoContacts" = "Скористайтеся застосунком ⟦name⟧ для [Android](⟦url⟧/android) або [iOS](⟦url⟧/dl/ios), щоб синхронізувати ваші контакти";
+"ChatList.Main.EmptyPlaceholder.SubtitleNoContacts" = "Скористайтеся застосунком ⟦name⟧ для [Android](⟦site⟧/android) або [iOS](⟦site⟧/dl/ios), щоб синхронізувати ваші контакти";
 "ChatList.Main.EmptyPlaceholder.Title" = "Тут зʼявляться ваші чати";
 "ChatList.Menu.SwitchTo.A" = "Перемкнутися на версію А";
 "ChatList.Menu.SwitchTo.Webogram" = "Перемкнутися на стару версію";
@@ -2170,7 +2170,7 @@
 "InviteLink.Observe.Fee.Subtitle" = "Ви отримуєте приблизно %s на місяць";
 "InviteLink.Observe.Fee.Title" = "%s на місяць x %d";
 "InviteLink.Sticker.TimeLeft" = "спиливає за %@";
-"InviteLink.Subscription.Caption" = "Стягуйте плату за підписку з людей, які підписуються на ваш канал за цим посиланням. [Докладніше >](⟦url⟧/)";
+"InviteLink.Subscription.Caption" = "Стягуйте плату за підписку з людей, які підписуються на ваш канал за цим посиланням. [Докладніше >](⟦site⟧/)";
 "InviteLink.Subscription.Edit" = "Щоб змінити вартість підписки, створіть нове посилання з іншою ціною.";
 "InviteLink.Subscription.Placeholder" = "Кількість зірок на місяць";
 "InviteLink.Subscription.Price" = "~%s на місяць";
@@ -2607,8 +2607,8 @@
 "Message.Context.Selection.SendNow" = "Надіслати вибране зараз";
 "Message.Context.Unpin" = "Відкріпити";
 "Message.ReplyActionButtonShowReceipt" = "Показати чек";
-"Message.Unsupported.Desktop" = "__Наразі це повідомлення не підтримується в ⟦name⟧ Web. Спробуйте [⟦host⟧](⟦url⟧/)__";
-"Message.Unsupported.Mobile" = "__Наразі це повідомлення не підтримується в ⟦name⟧ Web. Спробуйте [⟦host⟧/dl](⟦url⟧/dl/)__";
+"Message.Unsupported.Desktop" = "__Наразі це повідомлення не підтримується в ⟦name⟧ Web. Спробуйте [⟦sitehost:getdesktop⟧](⟦site:getdesktop⟧/)__";
+"Message.Unsupported.Mobile" = "__Наразі це повідомлення не підтримується в ⟦name⟧ Web. Спробуйте [⟦sitehost⟧/dl](⟦site⟧/dl/)__";
 "MessageContainsEmojiPack" = "Це повідомлення містить емоджі з набору %s.";
 "MessageContainsEmojiPacks#one" = "Це повідомлення містить емоджі з **%d набору**.";
 "MessageContainsEmojiPacks#few" = "Це повідомлення містить емоджі з **%d наборів**.";
@@ -3071,8 +3071,8 @@
 "PeerInfo.Action.LiveStream" = "Трансляція";
 "PeerInfo.Action.VoiceChat" = "Відеочат";
 "PeerInfo.Administrators" = "Адміністратори";
-"PeerInfo.AppFooter" = "Відкриваючи цей мінізастосунок, ви погоджуєтеся з [Умовами використання мінізастосунків](⟦url⟧/privacy).";
-"PeerInfo.AppFooterAdmin" = "Розміщуючи цей мінізастосунок, ви погоджуєтеся з [Умовами використання для розробників](⟦url⟧/privacy).";
+"PeerInfo.AppFooter" = "Відкриваючи цей мінізастосунок, ви погоджуєтеся з [Умовами використання мінізастосунків](⟦site⟧/privacy).";
+"PeerInfo.AppFooterAdmin" = "Розміщуючи цей мінізастосунок, ви погоджуєтеся з [Умовами використання для розробників](⟦site⟧/privacy).";
 "PeerInfo.DeleteChannel" = "Видалити канал";
 "PeerInfo.DeleteContact" = "Видалити контакт";
 "PeerInfo.Discussion" = "Обговорення";
@@ -3510,7 +3510,7 @@
 "Report2CommentOptional" = "Додати коментар (необовʼязково)";
 "Report2Send" = "Надіслати скаргу";
 "ReportAd" = "Поскаржитися";
-"ReportAdLearnMore" = "Докладніше про [Правила розміщення реклами в ⟦name⟧](⟦url⟧/guidelines).";
+"ReportAdLearnMore" = "Докладніше про [Правила розміщення реклами в ⟦name⟧](⟦site:ads⟧/guidelines).";
 "ReportBug" = "Повідомити про помилку";
 "ReportChat" = "Поскаржитися";
 "ReportChatChild" = "Жорстоке поводження з дітьми";
@@ -3582,7 +3582,7 @@
 "RevenueSharingAdsInfo3Subtitle" = "Ви можете вимкнути рекламу, підписавшись на **⟦premium⟧**, а канали можуть вимкнути її для своїх підписників, досягши %1$s рівня.";
 "RevenueSharingAdsInfo3Title" = "Можливість приховати";
 "RevenueSharingAdsInfo4Subtitle2" = "Будь-хто може створити рекламне оголошення для показу в цьому каналі — з мінімальним бюджетом. Дізнайтеся більше на **Рекламній платформі ⟦name⟧**. %1$s";
-"RevenueSharingAdsInfo4SubtitleLearnMore1" = "**[Докладніше >](⟦url⟧/)**";
+"RevenueSharingAdsInfo4SubtitleLearnMore1" = "**[Докладніше >](⟦site:ads⟧/)**";
 "RevenueSharingAdsInfo4Title" = "Чи можу я розмістити рекламу?";
 "RevokeAlert" = "Ви впевнені? Щойно ви відкличете посилання, ніхто не зможе за ним приєднатися.";
 "RevokeButton" = "Відкликати";
@@ -4176,7 +4176,7 @@
 "Stars.Subscribe.Button" = "Підписатися";
 "Stars.Subscribe.Description" = "Ви хочете підписатися на **%s** за **%s зірок** на місяць? ";
 "Stars.Subscribe.Need" = "Купуйте **зірки** й використовуйте їх, щоб підписуватися на канали.";
-"Stars.Subscribe.Terms" = "Підписуючись, ви погоджуєтеся з [Умовами використання](⟦url⟧).";
+"Stars.Subscribe.Terms" = "Підписуючись, ви погоджуєтеся з [Умовами використання](⟦site⟧).";
 "Stars.Subscribe.Title" = "Підписатися на канал";
 "Stars.Subscription" = "Підписка";
 "Stars.Subscription.Active" = "Скасувавши зараз, ви все одно зможете користуватися підпискою до %s.";
@@ -4196,13 +4196,13 @@
 "Stars.Subscriptions.Expires" = "закінчується %s";
 "Stars.Subscriptions.PerMonth" = "на місяць";
 "Stars.Subscriptions.Renews" = "поновлюється %s";
-"Stars.TOS" = "Продовжуючи та купуючи зірки, ви погоджуєтеся з [Умовами використання](⟦url⟧/tos/stars/ua).";
+"Stars.TOS" = "Продовжуючи та купуючи зірки, ви погоджуєтеся з [Умовами використання](⟦site⟧/tos/stars/ua).";
 "Stars.TopUp" = "Поповнення балансу";
 "Stars.TopUp.Enough" = "Наразі ви маєте достатньо зірок. [Все одно купити]()";
 "Stars.TopUp.Label_default" = "Купуйте зірки й отримуйте контент та послуги в мінізастосунках ⟦name⟧.";
 "Stars.TopUp.Label_stargift" = "Купуйте **зірки**, щоб надсилати подарунки.";
 "Stars.TopUp.Reaction" = "Придбайте **зірки** та надішліть їх до **%s**, щоб підтримати їхні дописи.";
-"Stars.TransactionTOS" = "Ознайомтеся з **[Умовами використання](⟦url⟧/tos)** зірок.";
+"Stars.TransactionTOS" = "Ознайомтеся з **[Умовами використання](⟦site⟧/tos)** зірок.";
 "Stars.Unlock" = "Ви хочете розблокувати %s в **%s** за **%s**?";
 "Stars.Unlock.FromBot" = "Ви хочете розблокувати %s від **%s** за **%s**?";
 "Stars.Unlock.Media" = "%s та %s";
@@ -4764,8 +4764,8 @@
 "Verified.Channel" = "Цей канал верифіковано ⟦name⟧.";
 "Verified.Group" = "Цю групу верифіковано ⟦name⟧.";
 "ViaBot" = "через";
-"Video.Unsupported.Desktop" = "__На жаль, це відео не можна відтворити в ⟦name⟧ Web. Спробуйте відкрити його в [⟦name⟧ Desktop](⟦url⟧/).__";
-"Video.Unsupported.Mobile" = "__На жаль, це відео не можна відтворити в ⟦name⟧ Web. Спробуйте відкрити його в [мобільному застосунку](⟦url⟧/dl/).__";
+"Video.Unsupported.Desktop" = "__На жаль, це відео не можна відтворити в ⟦name⟧ Web. Спробуйте відкрити його в [⟦name⟧ Desktop](⟦site:getdesktop⟧/).__";
+"Video.Unsupported.Mobile" = "__На жаль, це відео не можна відтворити в ⟦name⟧ Web. Спробуйте відкрити його в [мобільному застосунку](⟦site⟧/dl/).__";
 "VideoCall" = "Відеовиклик";
 "Videos#one" = "%d відео";
 "Videos#few" = "%d відео";
@@ -4844,7 +4844,7 @@
 "WebApp.InstallBot" = "Встановити бота";
 "WebApp.WriteAccess.Description" = "Дозволити %s надсилати повідомлення?";
 "WebApp.WriteAccess.Title" = "Дозволити надсилати повідомлення";
-"WebAppDisclaimerUrl" = "⟦url⟧/tos/mini-apps";
+"WebAppDisclaimerUrl" = "⟦site⟧/tos/mini-apps";
 "WebPage.InstantView" = "МИТТЄВИЙ ПЕРЕГЛЯД";
 "WebPage.OpenLink" = "ВІДКРИТИ ПОСИЛАННЯ";
 "WebPage.RemovePreview" = "Прибрати передогляд";

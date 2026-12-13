@@ -223,7 +223,7 @@
 "AsXMessages#one" = "som %1$s melding";
 "AsXMessages#other" = "som %1$s meldinger";
 "AskAQuestion" = "Still et spørsmål";
-"AskAQuestionInfo" = "Husk at støtte for ⟦name⟧ utføres av frivillige. Vi prøver å svare så fort som mulig, men det kan ta en stund.\n\nVennligst ta en titt på [⟦name⟧'s ofte stilte spørsmål](⟦url⟧/faq#general-questions): der finner du svaret på de fleste spørsmål og viktige tips til [feilsøking](⟦url⟧/faq#troubleshooting).";
+"AskAQuestionInfo" = "Husk at støtte for ⟦name⟧ utføres av frivillige. Vi prøver å svare så fort som mulig, men det kan ta en stund.\n\nVennligst ta en titt på [⟦name⟧'s ofte stilte spørsmål](⟦site⟧/faq#general-questions): der finner du svaret på de fleste spørsmål og viktige tips til [feilsøking](⟦site⟧/faq#troubleshooting).";
 "AskButton" = "Spør en frivillig";
 "AttachAudio" = "Talemelding";
 "AttachContact" = "Kontakt";
@@ -249,7 +249,7 @@
 "AutoInstantViewAll" = "Alle lenker";
 "AutoInstantViewDesc" = "Når du åpner en lenke, vil ⟦name⟧ prøve å generere en Umiddelbar visningsside for den.";
 "AutoInstantViewNone" = "Ingen lenker";
-"AutoInstantViewTelegram" = "⟦host⟧ + telegra.ph";
+"AutoInstantViewTelegram" = "⟦sitehost⟧ + telegra.ph";
 "AutoLock" = "Autolås";
 "AutoLockDisabled" = "Deaktivert";
 "AutoLockInstant" = "Umiddelbart";
@@ -1936,7 +1936,7 @@
 "LaunchAppGuideDiskFull" = "⟦name⟧ X har tidligere hatt problemer med oppstart fordi lagringsplassen på enheten var full. \n\nForsikre deg om at det er nok plass tilgjengelig og trykk på **Start app** for å prøve igjen.\n\nTilgjengelig for øyeblikket: %1$s";
 "LaunchAppGuideExternalError" = "⟦name⟧ X har tidligere ikke klart å starte på grunn av en enhetsfeil.\n\nTrykk **Start app** for å prøve igjen. Hvis appen fortsetter å feile, prøv disse stegene:\n\n• Sjekk at du har nok lagringsplass tilgjengelig: **%1$s**.\n• Forsikre deg om at du ikke har problemer med lagringsplassen din, som for eksempel SD-kort som blir løst ut eller ikke gjenkjennes.\n• Start enheten på nytt.\n\nHvis dette ikke hjelper, kan du se etter liknende feilmeldinger på [ GitHub siden til TDLib](https://github.com/tdlib/td/issues) for mulige løsninger, eller opprette en ny feilmelding og inkludere detaljene rundt feilen.";
 "LaunchAppGuideFatalError" = "⟦name⟧ X ble lukket uventet den siste gangen du brukte den.\n\nTrykk **Start app** for å prøve igjen.";
-"LaunchAppGuideTdlibIssue" = "⟦name⟧ X kunne ikke starte opp på grunn av et kritisk problem i TDLib.\n\nTrykk på **Start app** for å prøve igjen. Hvis appen feiler igjen kan du prøve følgende skritt:\n\n• [Forsikre deg om](%2$s) at du har den nyeste versjonen av ⟦name⟧ X installert.\n• Start enheten din på nytt.\n\n**Hvis skrittene ovenfor ikke fungerer**\n\n1. Del feildetaljer med TDLib-utviklerne på en av følgende måter:\n— Privat via [@tdlib_bot](https://t.me/tdlib_bot) ved å bruke en annen enhet eller [⟦name⟧ Web](⟦url⟧/).\n— Offentlig via [GitHub page](https://github.com/tdlib/td/issues). **IKKE** del **tdlib_log.txt** offentlig.\n2. Vennligst vent på tilbakemelding.\n3. Endre logginnstillinger nedenfor som forespurt av TDLib-utviklerne.\n4. Trykk på **Start app** for tvinge appen til å stoppe igjen.\n5. Del **tdlib_log.txt** med TDLib-utviklerne og vent på at problemet skal bli løst.\n6. Så snart appen er oppdatert, kan du starte appen på vanlig måte.\n\n**Alternativt kan du:**\n\n• Søke etter liknende problemer på [GitHub](https://github.com/tdlib/td/issues) for å se om det kan finnes felles løsninger.\n• Installer appen på nytt. Hemmelige samtaler vil gå tapt. Hvis du bruker det samme telefonnummeret når du logger inn, vil alle andre samtaler og data bli gjenopprettet fra ⟦name⟧-skyen.";
+"LaunchAppGuideTdlibIssue" = "⟦name⟧ X kunne ikke starte opp på grunn av et kritisk problem i TDLib.\n\nTrykk på **Start app** for å prøve igjen. Hvis appen feiler igjen kan du prøve følgende skritt:\n\n• [Forsikre deg om](%2$s) at du har den nyeste versjonen av ⟦name⟧ X installert.\n• Start enheten din på nytt.\n\n**Hvis skrittene ovenfor ikke fungerer**\n\n1. Del feildetaljer med TDLib-utviklerne på en av følgende måter:\n— Privat via [@tdlib_bot](https://t.me/tdlib_bot) ved å bruke en annen enhet eller [⟦name⟧ Web](⟦site:web⟧/).\n— Offentlig via [GitHub page](https://github.com/tdlib/td/issues). **IKKE** del **tdlib_log.txt** offentlig.\n2. Vennligst vent på tilbakemelding.\n3. Endre logginnstillinger nedenfor som forespurt av TDLib-utviklerne.\n4. Trykk på **Start app** for tvinge appen til å stoppe igjen.\n5. Del **tdlib_log.txt** med TDLib-utviklerne og vent på at problemet skal bli løst.\n6. Så snart appen er oppdatert, kan du starte appen på vanlig måte.\n\n**Alternativt kan du:**\n\n• Søke etter liknende problemer på [GitHub](https://github.com/tdlib/td/issues) for å se om det kan finnes felles løsninger.\n• Installer appen på nytt. Hemmelige samtaler vil gå tapt. Hvis du bruker det samme telefonnummeret når du logger inn, vil alle andre samtaler og data bli gjenopprettet fra ⟦name⟧-skyen.";
 "LaunchAppShareError" = "Del feildetaljer";
 "LaunchAppUserSubtitle" = "ikke på nett";
 "LaunchAppViewError" = "Se feilmeldingsdetaljer";
@@ -2988,7 +2988,7 @@
 "ProxyTorNetwork" = "Tor Nettverk %1$s";
 "ProxyUsernameHint" = "Brukernavn";
 "PsaChatInfo" = "Denne samtalen gir deg offentlige tjenestekunngjøringer.";
-"PsaChatInfoCovid" = "Denne meldingen er en offentlig tjenestekunngjøring vedrørende den pågående COVID-19 pandemien. Lær mer om dette tiltaket på ⟦url⟧/blog/coronavirus";
+"PsaChatInfoCovid" = "Denne meldingen er en offentlig tjenestekunngjøring vedrørende den pågående COVID-19 pandemien. Lær mer om dette tiltaket på ⟦site⟧/blog/coronavirus";
 "PsaForward" = "Varsel om offentlig tjenestekunngjøring";
 "PsaForwardCovid" = "COVID-19 varsel";
 "PsaFromX" = "fra %1$s";
@@ -2998,7 +2998,7 @@
 "PsaHideConfirmCovid" = "Skjul COVID-19 varsler fra %1$s?";
 "PsaHideDone" = "Skjul fra samtalelisten";
 "PsaInfo" = "Denne meldingen gir deg en offentlig tjenestekunngjøring.";
-"PsaInfoCovid" = "Denne meldingen er en offentlig tjenestekunngjøring vedrørende den pågående **COVID-19** pandemien. Lær mer om dette tiltaket på ⟦url⟧/blog/coronavirus";
+"PsaInfoCovid" = "Denne meldingen er en offentlig tjenestekunngjøring vedrørende den pågående **COVID-19** pandemien. Lær mer om dette tiltaket på ⟦site⟧/blog/coronavirus";
 "PsaType" = "Offentlig tjenestekunngjøring";
 "PsaTypeCovid" = "COVID-19";
 "PublicGroup" = "Offentlig gruppe";
@@ -3196,7 +3196,7 @@
 "ReportAdFail" = "Det skjedde en feil under rapporteringen av denne annonsen.";
 "ReportAdHidden" = "Du vil ikke lenger se noen annonser.";
 "ReportAdOk" = "Annonsen vil bli gjennomgått av moderatorene.";
-"ReportAdPolicy" = "Les mer om våre [retningslinjer for annonser](⟦url⟧/guidelines).";
+"ReportAdPolicy" = "Les mer om våre [retningslinjer for annonser](⟦site:ads⟧/guidelines).";
 "ReportAdPremiumRequired" = "**⟦premium⟧** abonnement er nødvendig for å skjule annonser.";
 "ReportAdSubtitle" = "Hva er galt med denne annonsen?";
 "ReportChat" = "Rapportér %1$s";
@@ -4496,10 +4496,10 @@
 "email_LoginDeadEnd_text" = "Min internettleverandør er: (vennligst skriv inn navnet)\n\nJeg prøver å bruke mobilnummeret mitt: %1$s\nMen ⟦name⟧ kunne ikke sende meg SMS med bekreftelseskoden. Vennligst hjelp.\n\nNedenfor er alle detaljer som kan hjelpe med å forstå problemet.\nFeil: %3$s\n%2$s";
 "email_LoginError_subject" = "⟦name⟧ X feilmelding: %1$s";
 "email_LoginError_text" = "Jeg prøver å bruke mobilnummeret mitt: %1$s\nMen ⟦name⟧ viser en feilmelding. Vennligst hjelp meg med dette.\nFeilmelding: %2$s";
-"email_LoginHelp" = "recover@⟦host⟧";
+"email_LoginHelp" = "recover@⟦sitehost⟧";
 "email_LoginTooLong_subject" = "⟦name⟧ X tilkoblingsproblem";
 "email_LoginTooLong_text" = "Min internettleverandør er: (vennligst oppgi navnet)\n\nJeg har akkurat installert appen og prøver å sende meldinger, men ⟦name⟧ X klarer ikke å koble til serveren. Vennligst hjelp.\n\nApp versjon: %1$s\nSpråk: %2$s\nVentetid: %3$s\nSystemspråk: %4$s\nSystemversjon: %5$s";
-"email_SmsHelp" = "sms@⟦host⟧";
+"email_SmsHelp" = "sms@⟦sitehost⟧";
 "email_metadata" = "Appversjon: %1$s\nSpråk: %2$s\nSystemspråk: %3$s\nSystemversjon: %4$s";
 "errorChatInaccessible" = "Kan ikke få tilgang til samtalen";
 "errorPrivacyAddMember" = "Beklager, brukeren har i sine personverninnstillinger begrenset hvem som kan legge dem til i samtaler.";
@@ -4522,7 +4522,7 @@
 "error_LANG_CODE_NOT_SUPPORTED" = "Beklager, denne språkpakken finnes ikke";
 "error_NotFound" = "Side ble ikke funnet eller eksisterer ikke lenger.";
 "error_PEER_ID_INVALID" = "Beklager, du har ikke tilgang til denne samtalen eller kanalen.";
-"error_PHONE_NUMBER_BANNED" = "Beklager, dette telefonnummeret er blokkert. Kontakt oss på login@⟦host⟧ hvis du trenger hjelp.";
+"error_PHONE_NUMBER_BANNED" = "Beklager, dette telefonnummeret er blokkert. Kontakt oss på login@⟦sitehost⟧ hvis du trenger hjelp.";
 "error_PREMIUM_ACCOUNT_REQUIRED" = "Denne funksjonen krever et ⟦premium⟧ abonnement.";
 "error_STICKERSET_INVALID" = "Klistremerkepakke ikke funnet eller eksisterer ikke lenger.";
 "error_USER_NOT_MUTUAL_CONTACT" = "Hvis en person tidligere har forlatt gruppen, må vedkommende ha lagt deg til som ⟦name⟧ kontakt for at du skal kunne legge de til i gruppen igjen.\n\nVedkommende kan fortsatt bli med via invitasjonslenke så lenge de ikke er lagt til i listen over utestengte brukere.";
@@ -4728,7 +4728,7 @@
 "login_Password" = "Passord";
 "login_PhoneNumber" = "Telefonnummer";
 "login_PremiumRequired" = "**⟦premium⟧** er nødvendig for å fortsette.\n\nDessverre er det for tiden ikke mulig å foreta kjøp i appen gjennom **⟦name⟧ X**.\n\nVennligst benytt en av de andre offisielle appene og oppgi det samme telefonnummeret for å tegne et abonnement.";
-"login_PremiumRequiredBtn" = "Besøk ⟦host⟧";
+"login_PremiumRequiredBtn" = "Besøk ⟦sitehost⟧";
 "login_PremiumRequiredTitle" = "⟦premium⟧ nødvendig";
 "login_SmsHint" = "Vi sender en SMS med en bekreftelseskode til telefonnummeret ditt.";
 "login_error" = "Feil: %1$s. _Kontakt oss_ hvis du trenger hjelp.";
@@ -4916,10 +4916,10 @@
 "turnsTomorrow#other" = "blir %1$s i morgen";
 "unknownUser" = "ukjent bruker";
 "url_betaSubscription" = "https://play.google.com/apps/testing/org.thunderdog.challegram";
-"url_faq" = "⟦url⟧/faq#general-questions";
-"url_faqPhoneNumber" = "⟦url⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
-"url_privacyPolicy" = "⟦url⟧/privacy";
-"url_promote" = "⟦url⟧";
+"url_faq" = "⟦site⟧/faq#general-questions";
+"url_faqPhoneNumber" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"url_privacyPolicy" = "⟦site⟧/privacy";
+"url_promote" = "⟦site:ads⟧";
 "url_translationsPrefix" = "https://translations.telegram.org/nb/android_x/unsorted/";
 "viewed_date" = "så på den %1$s kl. %2$s";
 "viewed_hours#one" = "så på for %1$s time siden";

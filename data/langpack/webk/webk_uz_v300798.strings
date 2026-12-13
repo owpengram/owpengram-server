@@ -582,7 +582,7 @@
 "Chat.Message.Ad.Text" = "Boshqa ilovalardan farqli ravishda, ⟦name⟧ hech qachon shaxsiy maʼlumotlaringizni reklamalarni target qilish uchun ishlatmaydi. ⟦name⟧dagi reklama xabarlari faqat ular namoyish qilinadigan ommaviy guruh mavzusiga asoslanadi. Bu shuni anglatadiki, reklamalarni namoyish qilish uchun hech qanday foydalanuvchi maʼlumotlari olinmaydi yoki tahlil qilinmaydi va ⟦name⟧da kanalni koʻrayotgan har bir foydalanuvchi bir xil reklama xabarlarini koʻradi.\n\nBoshqa ilovalardan farqli ravishda, ⟦name⟧ reklama xabarini bosgan yoki bosmaganingizni kuzatmaydi va harakatingizga asosan sizni profillashtirmaydi. Uchinchi tomonlar foydalanuvchilarimizni kuzatmasligini taʼminlash uchun reklama xabarlarida tashqi havolalarni ham taqiqladik. Biz har kim shaxsiy hayoti daxlsizligi huquqiga ega deb hisoblaymiz va texnologik platformalar buni hurmat qilishi kerak.\n\n⟦name⟧ yuz millionlab foydalanuvchilarga server va trafik uchun katta xarajatlarni oʻz ichiga olgan bepul va cheksiz xizmatni taklif qiladi. Mustaqil boʻlish va oʻz qadriyatlariga sodiq qolish uchun ⟦name⟧ foydalanuvchilar maxfiyligini hisobga olgan holda xabarlarni targʻib qilish uchun pulli vositani ishlab chiqdi. Biz masʼuliyatli reklama beruvchilarni quyidagi manzil orqali qabul qilamiz:\n\n%@\n\nReklama xabarlari ayni paytda sinov rejimida. Ular toʻliq ishga tushganidan va ⟦name⟧ning asosiy xarajatlarini qoplash imkonini berganidan keyin biz reklamadan tushgan foydani reklama xabarlari namoyish qilingan ommaviy kanallar egalariga ulashishni boshlaymiz.\n\nInternetdagi reklamalar endi foydalanuvchi maxfiyligi buzilishi bilan sinonim boʻlmasligi kerak. Keling, texnologik kompaniyalar qanday ishlashini birgalikda oʻzgartiramiz.";
 "Chat.Message.RequestToJoin" = "QOʻSHILISHNI SOʻRASH";
 "Chat.Message.SendMessage" = "XABAR YUBORISH";
-"Chat.Message.Sponsored.Link" = "⟦url⟧";
+"Chat.Message.Sponsored.Link" = "⟦site:ads⟧";
 "Chat.Message.Sponsored.What" = "Reklama xabarlari nima?";
 "Chat.Message.ViewApp" = "ILOVANI ISHGA TUSHIRISH";
 "Chat.Message.ViewBot" = "BOTNI KOʻRISH";
@@ -1983,7 +1983,7 @@
 "Report2CommentOptional" = "Fikr bildirish (ixtiyoriy)";
 "Report2Send" = "Shikoyat yuborish";
 "ReportAd" = "Reklama haqida shikoyat";
-"ReportAdLearnMore" = "[⟦name⟧ Reklama siyosati va qoidalari](⟦url⟧/guidelines) haqida batafsil.";
+"ReportAdLearnMore" = "[⟦name⟧ Reklama siyosati va qoidalari](⟦site:ads⟧/guidelines) haqida batafsil.";
 "ReportBug" = "Xatolik haqida xabar";
 "ReportChat" = "Shikoyat qilish";
 "ReportChatChild" = "Bolalar pornografiyasi";
@@ -2321,9 +2321,9 @@
 "Stars.Subscription.Renews" = "Uzaytiriladi";
 "Stars.Subscription.Title" = "Oylik obuna toʻlovi";
 "Stars.Subscriptions.Renews" = "%sda uzaytiriladi";
-"Stars.TOS" = "Davom etish va yulduzlarni xarid qilish orqali siz [Shartlar va qoidalarga](⟦url⟧/tos) rozilik berasiz.";
+"Stars.TOS" = "Davom etish va yulduzlarni xarid qilish orqali siz [Shartlar va qoidalarga](⟦site⟧/tos) rozilik berasiz.";
 "Stars.TopUp" = "Yulduzlar toʻldirish";
-"Stars.TransactionTOS" = "Yulduzlar uchun **[Xizmat shartlari](⟦url⟧/tos)** bilan tanishing.";
+"Stars.TransactionTOS" = "Yulduzlar uchun **[Xizmat shartlari](⟦site⟧/tos)** bilan tanishing.";
 "Stars.Unlock.Media" = "%s va %s";
 "Stars.Unlock.Photo" = "**rasm**";
 "Stars.Unlock.Photos#one" = "**%d ta rasm**";
@@ -2701,7 +2701,7 @@
 "WebApp.InstallBot" = "Botni oʻrnatish";
 "WebApp.WriteAccess.Description" = "%sga xabarlar yuborishga ruxsat berasizmi?";
 "WebApp.WriteAccess.Title" = "Xabarlar yuborishga ruxsat";
-"WebAppDisclaimerUrl" = "⟦url⟧/tos/mini-apps";
+"WebAppDisclaimerUrl" = "⟦site⟧/tos/mini-apps";
 "WebPage.InstantView" = "TEZKOR KOʻRISH";
 "WebSessionsTitle" = "⟦name⟧ orqali kirilgan";
 "Weeks#one" = "%1$d hafta";

@@ -206,7 +206,7 @@
 "AsSeparateMessages" = "thành tin nhắn rời nhau";
 "AsXMessages#other" = "thành %1$s tin nhắn";
 "AskAQuestion" = "Hỏi một câu hỏi";
-"AskAQuestionInfo" = "Vui lòng chú ý rằng ⟦name⟧ Support được thực hiện bởi tình nguyện viên. Chúng tôi sẽ cố gắng trả lời sớm nhất có thể, nhưng sẽ mất một thời gian.\n\nVui lòng xem <![CDATA[<a href=\"⟦url⟧/faq#general-questions\">⟦name⟧ FAQ</a>]]>: để xem các câu hỏi thường gặp và mẹo quan trọng cho <![CDATA[<a href=\"⟦url⟧/faq#troubleshooting\">các lỗi</a>]]>.";
+"AskAQuestionInfo" = "Vui lòng chú ý rằng ⟦name⟧ Support được thực hiện bởi tình nguyện viên. Chúng tôi sẽ cố gắng trả lời sớm nhất có thể, nhưng sẽ mất một thời gian.\n\nVui lòng xem <![CDATA[<a href=\"⟦site⟧/faq#general-questions\">⟦name⟧ FAQ</a>]]>: để xem các câu hỏi thường gặp và mẹo quan trọng cho <![CDATA[<a href=\"⟦site⟧/faq#troubleshooting\">các lỗi</a>]]>.";
 "AskButton" = "Hỏi tình nguyện viên";
 "AttachAudio" = "Tin nhắn thoại";
 "AttachContact" = "Danh bạ";
@@ -229,7 +229,7 @@
 "AutoInstantViewAll" = "Tất cả link";
 "AutoInstantViewDesc" = "Khi bạn mở link, ⟦name⟧ sẽ tạo trang Xem nhanh cho link đó.";
 "AutoInstantViewNone" = "Không";
-"AutoInstantViewTelegram" = "⟦host⟧ + telegra.ph";
+"AutoInstantViewTelegram" = "⟦sitehost⟧ + telegra.ph";
 "AutoLock" = "Tự động khóa";
 "AutoLockDisabled" = "Tắt";
 "AutoLockInstant" = "Luôn luôn";
@@ -1795,7 +1795,7 @@
 "LaunchAppGuideDiskFull" = "⟦name⟧ X không khởi động được do bộ nhớ thiết bị đã đầy.\n\nChắc chắn rằng có đủ dung lượng trống và nhấn **Khởi động ứng dụng** để thử lại.\n\nBộ nhớ hiện còn: %1$s";
 "LaunchAppGuideExternalError" = "⟦name⟧ X không khởi động được do lỗi thiết bị.\n\nNhấn **Khởi động ứng dụng ** để thử lại. Nếu ứng dụng không khởi động được, làm theo các bước dưới đây:\n\n• Kiểm tra xem bạn còn đủ dung lượng trống hay không: **%1$s**.\n• Chắc chắn rằng không có vấn đề gì về bộ nhớ, ví dụ như thẻ SD bị tháo hoặc không nhận.\n• Khởi động lại thiết bị.\n\nNếu các bước trên không giải quyết được vấn đề, bạn có thể tìm các vấn đề tương tự trên [GitHub của TDLib](https://github.com/tdlib/td/issues) để xem cách giải quyết, hoặc tạo một vấn đề mới có bao gồm tin nhắn lỗi và thông tin thiết bị.";
 "LaunchAppGuideFatalError" = "⟦name⟧ X đã dừng đột ngột vào lần cuối bạn sử dụng.\n\nNhấn **Chạy ứng dụng** để thử lại.";
-"LaunchAppGuideTdlibIssue" = "⟦name⟧ X không khởi động được do lỗi nghiêm trọng TDLib.\n\nNhấn **Khởi động ứng dụng** để thử lại. Nếu ứng dụng không khởi động được, làm theo các bước dưới đây:\n\n• [Xác minh](%2$s) bạn đã cài đặt phiên bản ⟦name⟧ X mới nhất.\n• Khởi động lại thiết bị.\n\n**Nếu các bước trên không giải quyết được vấn đề**\n\n1. Chia sẻ chỉ tiết lỗi với nhà phát triển TDLib bằng một trong các cách sau:\n— Chia sẻ riêng qua [@tdlib_bot](https://t.me/tdlib_bot) bằng một thiết bị khác hoặc [⟦name⟧ Web](⟦url⟧/).\n— Chia sẻ công khai qua [GitHub](https://github.com/tdlib/td/issues). **Không** chia sẻ **tdlib_log.txt** công khai.\n2. Vui lòng chờ phản hồi.\n3. Thay đổi cài đặt log dưới đây theo yêu cầu của nhà phát triển TDLib.\n4. Nhấn **Khởi động ứng dụng** để dừng ứng dụng.\n5. Chia sẻ **tdlib_log.txt** với nhà phát triển TDLib và chờ vấn đề được giải quyết.\n6. Sau khi cập nhật, bạn sẽ có thể chạy ứng dụng bình thường.\n\n**Các tuỳ chọn khác**\n\n• Tìm vấn đề tương tự trên [GitHub](https://github.com/tdlib/td/issues) để xem có cách giải quyết nào không.\n• Cài đặt lại ứng dụng. Chat bí mật sẽ mất. Nếu bạn sử dụng cùng số điện thoại đã đăng nhập, các cuộc chat và dữ liệu sẽ được khôi phục từ đám mây ⟦name⟧.";
+"LaunchAppGuideTdlibIssue" = "⟦name⟧ X không khởi động được do lỗi nghiêm trọng TDLib.\n\nNhấn **Khởi động ứng dụng** để thử lại. Nếu ứng dụng không khởi động được, làm theo các bước dưới đây:\n\n• [Xác minh](%2$s) bạn đã cài đặt phiên bản ⟦name⟧ X mới nhất.\n• Khởi động lại thiết bị.\n\n**Nếu các bước trên không giải quyết được vấn đề**\n\n1. Chia sẻ chỉ tiết lỗi với nhà phát triển TDLib bằng một trong các cách sau:\n— Chia sẻ riêng qua [@tdlib_bot](https://t.me/tdlib_bot) bằng một thiết bị khác hoặc [⟦name⟧ Web](⟦site:web⟧/).\n— Chia sẻ công khai qua [GitHub](https://github.com/tdlib/td/issues). **Không** chia sẻ **tdlib_log.txt** công khai.\n2. Vui lòng chờ phản hồi.\n3. Thay đổi cài đặt log dưới đây theo yêu cầu của nhà phát triển TDLib.\n4. Nhấn **Khởi động ứng dụng** để dừng ứng dụng.\n5. Chia sẻ **tdlib_log.txt** với nhà phát triển TDLib và chờ vấn đề được giải quyết.\n6. Sau khi cập nhật, bạn sẽ có thể chạy ứng dụng bình thường.\n\n**Các tuỳ chọn khác**\n\n• Tìm vấn đề tương tự trên [GitHub](https://github.com/tdlib/td/issues) để xem có cách giải quyết nào không.\n• Cài đặt lại ứng dụng. Chat bí mật sẽ mất. Nếu bạn sử dụng cùng số điện thoại đã đăng nhập, các cuộc chat và dữ liệu sẽ được khôi phục từ đám mây ⟦name⟧.";
 "LaunchAppShareError" = "Chia sẻ chi tiết lỗi";
 "LaunchAppUserSubtitle" = "ngoại tuyến";
 "LaunchAppViewError" = "Xem chi tiết lỗi";
@@ -2777,7 +2777,7 @@
 "ProxyTorNetwork" = "Tor Network %1$s";
 "ProxyUsernameHint" = "Tên";
 "PsaChatInfo" = "Chat này gửi đến bạn các thông báo dịch vụ công.";
-"PsaChatInfoCovid" = "Chat này gửi các thông báo công cộng liên quan tới dịch **COVID-19** đang diễn ra. Tìm hiểu thêm tại ⟦url⟧/blog/coronavirus";
+"PsaChatInfoCovid" = "Chat này gửi các thông báo công cộng liên quan tới dịch **COVID-19** đang diễn ra. Tìm hiểu thêm tại ⟦site⟧/blog/coronavirus";
 "PsaForward" = "Thông báo PSA";
 "PsaForwardCovid" = "Thông báo COVID-19";
 "PsaFromX" = "từ %1$s";
@@ -2787,7 +2787,7 @@
 "PsaHideConfirmCovid" = "Ẩn thông báo COVID-19 từ %1$s?";
 "PsaHideDone" = "Ẩn từ danh sách chat";
 "PsaInfo" = "Tin nhắn này cung cấp tới bạn thông báo dịch vụ công cộng.";
-"PsaInfoCovid" = "Tin nhắn này cung cấp các thông báo cộng đồng liên quan tới dịch **COVID-19**. Tìm hiểu thêm tại ⟦url⟧/blog/coronavirus";
+"PsaInfoCovid" = "Tin nhắn này cung cấp các thông báo cộng đồng liên quan tới dịch **COVID-19**. Tìm hiểu thêm tại ⟦site⟧/blog/coronavirus";
 "PsaType" = "PSA";
 "PsaTypeCovid" = "COVID-19";
 "PublicGroup" = "Nhóm công khai";
@@ -2963,7 +2963,7 @@
 "ReportAdFail" = "Đã xảy ra lỗi khi báo cáo quảng cáo này.";
 "ReportAdHidden" = "Bạn sẽ không thấy quảng cáo nữa.";
 "ReportAdOk" = "Điều hành viên sẽ xem xét quảng cáo.";
-"ReportAdPolicy" = "Tìm hiểu [Chính sách và Quy định Quảng cáo](⟦url⟧/guidelines).";
+"ReportAdPolicy" = "Tìm hiểu [Chính sách và Quy định Quảng cáo](⟦site:ads⟧/guidelines).";
 "ReportAdPremiumRequired" = "Đăng ký **⟦premium⟧** để ẩn quảng cáo.";
 "ReportAdSubtitle" = "Có gì sai với quảng cáo này?";
 "ReportChat" = "Báo cáo %1$s";
@@ -4119,10 +4119,10 @@
 "email_LoginDeadEnd_text" = "Nhà cung cấp dịch vụ Internet của tôi: (hãy nhập tên)\n\nTôi đang muốn dùng số điện thoại của mình: %1$s\nNhưng ⟦name⟧ không thể gửi SMS có chứa mã xác nhận cho tôi. Hãy trợ giúp.\n\nBên dưới là mọi chi tiết có thể giúp để biết thêm về lỗi này.\nLỗi: %3$s\n%2$s";
 "email_LoginError_subject" = "Lỗi ⟦name⟧ X: %1$s";
 "email_LoginError_text" = "Tôi đang cố sử dụng số điện thoại: %1$s\nNhưng ⟦name⟧ bị lỗi. Vui lòng trợ giúp.\nLỗi: %2$s";
-"email_LoginHelp" = "recover@⟦host⟧";
+"email_LoginHelp" = "recover@⟦sitehost⟧";
 "email_LoginTooLong_subject" = "⟦name⟧ X có vấn đề kết nối";
 "email_LoginTooLong_text" = "Nhà cung cấp mạng của tôi là: (vui lòng nhập tên)\n\nTôi vừa cài đặt ứng dụng và thử bắt đầu nhắn tin, nhưng ⟦name⟧ X không thể kết nối được máy chủ. Vui lòng trợ giúp.\n\nPhiên bản ứng dụng: %1$s\nNgôn ngữ: %2$s\nThời gian chờ: %3$s\nNgôn ngữ hệ thống: %4$s\nPhiên bản hệ thống: %5$s";
-"email_SmsHelp" = "sms@⟦host⟧";
+"email_SmsHelp" = "sms@⟦sitehost⟧";
 "email_metadata" = "Phiên bản: %1$s\nNgôn ngữ: %2$s\nNgôn ngữ hệ thống: %3$s\nPhiên bản hệ thống: %4$s";
 "errorChatInaccessible" = "Không thể truy cập chat";
 "errorPrivacyAddMember" = "Rất tiếc, người này giới hạn ai có thể thêm họ vào chat trong cài đặt riêng tư.";
@@ -4145,7 +4145,7 @@
 "error_LANG_CODE_NOT_SUPPORTED" = "Rất tiếc, gói ngôn ngữ này không tồn tại";
 "error_NotFound" = "Không tìm thấy trang hoặc nó không còn tồn tại.";
 "error_PEER_ID_INVALID" = "Rất tiếc, bạn không có quyền truy cập chat hoặc kênh.";
-"error_PHONE_NUMBER_BANNED" = "Rất tiếc, số điện thoại này bị cấm. Hãy liên hệ login@⟦host⟧ nếu cần trợ giúp.";
+"error_PHONE_NUMBER_BANNED" = "Rất tiếc, số điện thoại này bị cấm. Hãy liên hệ login@⟦sitehost⟧ nếu cần trợ giúp.";
 "error_PREMIUM_ACCOUNT_REQUIRED" = "Cần đăng ký ⟦premium⟧ để dùng tính năng này.";
 "error_STICKERSET_INVALID" = "Không tìm thấy bộ nhãn dán hoặc bộ đó không còn.";
 "error_USER_NOT_MUTUAL_CONTACT" = "Nếu một người từng rời nhóm trong quá khứ, bạn cần ở trong danh bạ ⟦name⟧ của họ để thêm họ vào lại.\n\nHọ vẫn có thể tham gia bằng link mời miễn sao họ không nằm trong danh sách Người bị xóa.";
@@ -4339,7 +4339,7 @@
 "login_Password" = "Mật khẩu";
 "login_PhoneNumber" = "Số điện thoại";
 "login_PremiumRequired" = "Cần có **⟦premium⟧** để tiếp tục.\n\nRất tiếc, hiện tại chưa thể thanh toán bên trong ứng dụng **⟦name⟧ X**.\n\nHãy sử dụng các ứng dụng chính thức khác và đăng nhập cùng một số điện thoại để thực hiện đăng ký gói.";
-"login_PremiumRequiredBtn" = "Truy cập ⟦host⟧";
+"login_PremiumRequiredBtn" = "Truy cập ⟦sitehost⟧";
 "login_PremiumRequiredTitle" = "Cần có ⟦premium⟧";
 "login_SmsHint" = "Chúng tôi sẽ gửi một SMS với mã xác nhận tới số điện thoại của bạn.";
 "login_error" = "Lỗi: %1$s. __Liên hệ chúng tôi__, nếu bạn cần giúp đỡ.";
@@ -4488,10 +4488,10 @@
 "turnsTomorrow#other" = "%1$s tuổi vào ngày mai";
 "unknownUser" = "người ẩn danh";
 "url_betaSubscription" = "https://play.google.com/apps/testing/org.thunderdog.challegram";
-"url_faq" = "⟦url⟧/faq#general-questions";
-"url_faqPhoneNumber" = "⟦url⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
-"url_privacyPolicy" = "⟦url⟧/privacy";
-"url_promote" = "⟦url⟧";
+"url_faq" = "⟦site⟧/faq#general-questions";
+"url_faqPhoneNumber" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"url_privacyPolicy" = "⟦site⟧/privacy";
+"url_promote" = "⟦site:ads⟧";
 "url_translationsPrefix" = "https://translations.telegram.org/vietnam-vi/android_x/unsorted/";
 "viewed_date" = "đã xem vào %1$s lúc %2$s";
 "viewed_hours#other" = "đã xem %1$s giờ trước";

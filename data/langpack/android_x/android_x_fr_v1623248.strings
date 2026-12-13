@@ -223,7 +223,7 @@
 "AsXMessages#one" = "dans %1$s message";
 "AsXMessages#other" = "dans %1$s messages";
 "AskAQuestion" = "Poser une question";
-"AskAQuestionInfo" = "L'assistance ⟦name⟧ est gérée par des bénévoles. Nous essayons de répondre aussi vite que possible, mais cela peut prendre du temps.\n\nLa [FAQ ⟦name⟧](⟦url⟧/faq/fr#questions-generales) répond à la plupart des questions et contient des conseils pour [régler vos problèmes](⟦url⟧/faq/fr#resolution-des-problemes).";
+"AskAQuestionInfo" = "L'assistance ⟦name⟧ est gérée par des bénévoles. Nous essayons de répondre aussi vite que possible, mais cela peut prendre du temps.\n\nLa [FAQ ⟦name⟧](⟦site⟧/faq/fr#questions-generales) répond à la plupart des questions et contient des conseils pour [régler vos problèmes](⟦site⟧/faq/fr#resolution-des-problemes).";
 "AskButton" = "Contacter un bénévole";
 "AttachAudio" = "Message vocal";
 "AttachContact" = "Contact";
@@ -249,7 +249,7 @@
 "AutoInstantViewAll" = "Pour tous les liens";
 "AutoInstantViewDesc" = "À chaque fois que vous ouvrez un lien, ⟦name⟧ essaiera d'en générer un aperçu éclair.";
 "AutoInstantViewNone" = "Pour aucun lien";
-"AutoInstantViewTelegram" = "Pour ⟦host⟧ et telegra.ph";
+"AutoInstantViewTelegram" = "Pour ⟦sitehost⟧ et telegra.ph";
 "AutoLock" = "Verrouillage automatique";
 "AutoLockDisabled" = "Désactivé";
 "AutoLockInstant" = "Instantané";
@@ -1936,7 +1936,7 @@
 "LaunchAppGuideDiskFull" = "⟦name⟧ X n'a pas réussi à se lancer car le stockage de l'appareil était plein.\n\nAssurez-vous qu'il y a assez d'espace de stockage disponible, et appuyez sur **Lancer l'application** pour réessayer.\n\nActuellement disponible : %1$s";
 "LaunchAppGuideExternalError" = "⟦name⟧ X n'a pas réussi à se lancer à cause d'une erreur de l'appareil.\n\nAppuyez sur **Lancer l'application** pour réessayer. Si l'application échoue toujours, suivez ces étapes :\n\n• Assurez-vous d'avoir assez d'espace disque disponible : **%1$s**\n• Vérifiez qu'il n'y pas d'autres problèmes de stockage, comme un carte SD éjectée ou non reconnue.\n• Redémarrez votre appareil.\n\nSi cela n'aide pas, vous pouvez essayer de chercher des problèmes similaires sur [la page GitHub de TDLib](https://github.com/tdlib/td/issues) pour d’éventuelles solutions, ou renseigner un nouveau problème avec le message d'erreur et les détails de l'appareil.";
 "LaunchAppGuideFatalError" = "⟦name⟧ X s'est fermé de manière inattendue la dernière fois que vous l'avez utilisé.\n\nAppuyez sur **Lancer l'application** pour réessayer.";
-"LaunchAppGuideTdlibIssue" = "⟦name⟧ X n'a pas réussi à se lancer à cause d'une erreur fatale de TDLib.\n\nAppuyez sur **Lancer l'application** pour réessayer. Si l'application échoue toujours, suivez ces étapes :\n\n• [Assurez-vous](%2$s) d'avoir la dernière version de ⟦name⟧ X.\n• Redémarrez votre appareil.\n\n**Si les étapes précédentes n'aident pas**\n\n1. Partagez les détails d'erreur avec les développeurs de TDLib :\n— En privé, avec [@tdlib_bot](https://t.me/tdlib_bot) sur un autre appareil ou sur [⟦name⟧ Web](⟦url⟧/).\n— Publiquement, sur [la page GitHub](https://github.com/tdlib/td/issues). **Ne partagez pas** le fichier **tdlib_log.txt** publiquement.\n2. Attendez une réponse.\n3. Changez les paramètres des journaux ci-dessous comme demandé par les développeurs de TDLib.\n4. Appuyez sur **Lancer l'application** pour forcer l'application à s'arrêter à nouveau.\n5. Partagez le **tdlib_log.txt** avec les développeurs de TDLib et attendez que le problème soit résolu.\n6. Une fois l'application mise à jour, vous pourrez la relancer normalement.\n\n**Options alternatives**\n\n• Essayez de chercher des problèmes similaires sur [GitHub](https://github.com/tdlib/td/issues) pour d’éventuelles solutions.\n• Réinstallez l'application. Les échanges secrets seront perdus. Si vous utilisez le même numéro de téléphone pour vous connecter, tous les autres échanges seront restaurés depuis le nuage ⟦name⟧.";
+"LaunchAppGuideTdlibIssue" = "⟦name⟧ X n'a pas réussi à se lancer à cause d'une erreur fatale de TDLib.\n\nAppuyez sur **Lancer l'application** pour réessayer. Si l'application échoue toujours, suivez ces étapes :\n\n• [Assurez-vous](%2$s) d'avoir la dernière version de ⟦name⟧ X.\n• Redémarrez votre appareil.\n\n**Si les étapes précédentes n'aident pas**\n\n1. Partagez les détails d'erreur avec les développeurs de TDLib :\n— En privé, avec [@tdlib_bot](https://t.me/tdlib_bot) sur un autre appareil ou sur [⟦name⟧ Web](⟦site:web⟧/).\n— Publiquement, sur [la page GitHub](https://github.com/tdlib/td/issues). **Ne partagez pas** le fichier **tdlib_log.txt** publiquement.\n2. Attendez une réponse.\n3. Changez les paramètres des journaux ci-dessous comme demandé par les développeurs de TDLib.\n4. Appuyez sur **Lancer l'application** pour forcer l'application à s'arrêter à nouveau.\n5. Partagez le **tdlib_log.txt** avec les développeurs de TDLib et attendez que le problème soit résolu.\n6. Une fois l'application mise à jour, vous pourrez la relancer normalement.\n\n**Options alternatives**\n\n• Essayez de chercher des problèmes similaires sur [GitHub](https://github.com/tdlib/td/issues) pour d’éventuelles solutions.\n• Réinstallez l'application. Les échanges secrets seront perdus. Si vous utilisez le même numéro de téléphone pour vous connecter, tous les autres échanges seront restaurés depuis le nuage ⟦name⟧.";
 "LaunchAppShareError" = "Partager les détails d'erreur";
 "LaunchAppUserSubtitle" = "hors ligne";
 "LaunchAppViewError" = "Voir les détails d'erreur";
@@ -2988,7 +2988,7 @@
 "ProxyTorNetwork" = "Réseau Tor %1$s";
 "ProxyUsernameHint" = "Nom d'utilisateur";
 "PsaChatInfo" = "Cet échange vous fait part d'annonces de service public.";
-"PsaChatInfoCovid" = "Ce message vous fait part d'une annonce de service public au sujet de la pandémie actuelle de **COVID-19**. Pour plus de détails sur cette initiative, rendez-vous sur ⟦url⟧/blog/coronavirus";
+"PsaChatInfoCovid" = "Ce message vous fait part d'une annonce de service public au sujet de la pandémie actuelle de **COVID-19**. Pour plus de détails sur cette initiative, rendez-vous sur ⟦site⟧/blog/coronavirus";
 "PsaForward" = "Notification ASP";
 "PsaForwardCovid" = "Notification COVID-19";
 "PsaFromX" = "de %1$s";
@@ -2998,7 +2998,7 @@
 "PsaHideConfirmCovid" = "Masquer les notifications COVID-19 de %1$s ?";
 "PsaHideDone" = "Masquer de la liste d'échanges";
 "PsaInfo" = "Ce message vous fait part d'une annonce de service public.";
-"PsaInfoCovid" = "Ce message vous fait part d'une annonce de service public au sujet de la pandémie actuelle de COVID-19. Pour plus de détails sur cette initiative, rendez-vous sur ⟦url⟧/blog/coronavirus";
+"PsaInfoCovid" = "Ce message vous fait part d'une annonce de service public au sujet de la pandémie actuelle de COVID-19. Pour plus de détails sur cette initiative, rendez-vous sur ⟦site⟧/blog/coronavirus";
 "PsaType" = "ASP";
 "PsaTypeCovid" = "COVID-19";
 "PublicGroup" = "Groupe public";
@@ -3196,7 +3196,7 @@
 "ReportAdFail" = "Une erreur est survenue lors du signalement de cette annonce.";
 "ReportAdHidden" = "Vous ne verrez plus de publicités.";
 "ReportAdOk" = "La publicité sera examinée par les modérateurs.";
-"ReportAdPolicy" = "Learn more about our [Ad Policies and Guidelines](⟦url⟧/guidelines).";
+"ReportAdPolicy" = "Learn more about our [Ad Policies and Guidelines](⟦site:ads⟧/guidelines).";
 "ReportAdPremiumRequired" = "L'abonnement **⟦premium⟧** est requis pour masquer les publicités.";
 "ReportAdSubtitle" = "Quel est le problème avec cette publicité ?";
 "ReportChat" = "Signaler %1$s";
@@ -4496,10 +4496,10 @@
 "email_LoginDeadEnd_text" = "Mon fournisseur d'accès à Internet est : (veuillez saisir le nom)\n\nJ'essaie d'utiliser mon numéro de téléphone mobile : %1$s\nMais ⟦name⟧ n'a pas pu m'envoyer le SMS contenant le code de confirmation. Merci de m'aider.\n\nVous trouverez ci-dessous tous les détails susceptibles de vous aider à comprendre le problème.\n\nErreur : %3$s\n%2$s";
 "email_LoginError_subject" = "Erreur ⟦name⟧ X : %1$s";
 "email_LoginError_text" = "J'essaie d'utiliser mon numéro de téléphone : %1$s\nMais ⟦name⟧ affiche une erreur. Aidez-moi s'il-vous-plaît.\nErreur : %2$s";
-"email_LoginHelp" = "recover@⟦host⟧";
+"email_LoginHelp" = "recover@⟦sitehost⟧";
 "email_LoginTooLong_subject" = "Problème de connexion avec ⟦name⟧ X";
 "email_LoginTooLong_text" = "Mon fournisseur d'accès à Internet est : (entrez le nom ici)\n\nJe viens d'installer l'application, mais ⟦name⟧ X n'a pas réussi à se connecter au serveur. Pouvez-vous m'aider ?\n\nVersion : %1$s\nLangue : %2$s\nTemps d'attente : %3$s\nLangue système : %4$s\nVersion système : %5$s";
-"email_SmsHelp" = "sms@⟦host⟧";
+"email_SmsHelp" = "sms@⟦sitehost⟧";
 "email_metadata" = "Version de l'application : %1$s\nLangue : %2$s\nLangue système : %3$s\nVersion système : %4$s";
 "errorChatInaccessible" = "Impossible d'accéder à l'échange";
 "errorPrivacyAddMember" = "Désolé, l'utilisateur a restreint qui peut les ajouter aux échanges dans leurs paramètres de confidentialité.";
@@ -4522,7 +4522,7 @@
 "error_LANG_CODE_NOT_SUPPORTED" = "Désolé, ce pack de langue n’existe pas";
 "error_NotFound" = "La page est introuvable ou n'existe plus.";
 "error_PEER_ID_INVALID" = "Désolé, vous n'avez pas accès à cet échange ou à ce canal.";
-"error_PHONE_NUMBER_BANNED" = "Désolé, ce numéro de téléphone est banni. Contactez-nous à login@⟦host⟧ si vous avez besoin d'aide.";
+"error_PHONE_NUMBER_BANNED" = "Désolé, ce numéro de téléphone est banni. Contactez-nous à login@⟦sitehost⟧ si vous avez besoin d'aide.";
 "error_PREMIUM_ACCOUNT_REQUIRED" = "Cette fonctionnalité nécessite un abonnement ⟦premium⟧.";
 "error_STICKERSET_INVALID" = "Le lot d'autocollants est introuvable ou n'existe plus.";
 "error_USER_NOT_MUTUAL_CONTACT" = "Si quelqu'un a quitté le groupe dans le passé, vous devez être dans ses contacts ⟦name⟧ pour l'ajouter à nouveau.\n\nIls peuvent toujours rejoindre via un lien d'invitation tant qu'ils ne figurent pas sur la liste des utilisateurs bannis.";
@@ -4728,7 +4728,7 @@
 "login_Password" = "Mot de passe";
 "login_PhoneNumber" = "Numéro de téléphone";
 "login_PremiumRequired" = "**⟦premium⟧** est requis pour continuer. \n\nMalheureusement, il n'est actuellement pas possible d'effectuer des achats intégrés via **⟦name⟧ X**. \n\nVeuillez utiliser l'une des autres applications officielles et saisir le même numéro de téléphone pour définit.a l'abonnement.";
-"login_PremiumRequiredBtn" = "Visitez ⟦host⟧";
+"login_PremiumRequiredBtn" = "Visitez ⟦sitehost⟧";
 "login_PremiumRequiredTitle" = "⟦premium⟧ requis";
 "login_SmsHint" = "Nous enverrons un SMS avec un code de confirmation à votre numéro de téléphone.";
 "login_error" = "Erreur : %1$s. __Contactez-nous__ si vous avez besoin d'aide.";
@@ -4916,10 +4916,10 @@
 "turnsTomorrow#other" = "fête ses %1$s ans demain";
 "unknownUser" = "utilisateur inconnu";
 "url_betaSubscription" = "https://play.google.com/apps/testing/org.thunderdog.challegram";
-"url_faq" = "⟦url⟧/faq/fr#questions-generales";
-"url_faqPhoneNumber" = "⟦url⟧/faq/fr#q-j-39ai-un-nouveau-numero-de-telephone-que-dois-je-faire";
-"url_privacyPolicy" = "⟦url⟧/privacy";
-"url_promote" = "⟦url⟧";
+"url_faq" = "⟦site⟧/faq/fr#questions-generales";
+"url_faqPhoneNumber" = "⟦site⟧/faq/fr#q-j-39ai-un-nouveau-numero-de-telephone-que-dois-je-faire";
+"url_privacyPolicy" = "⟦site⟧/privacy";
+"url_promote" = "⟦site:ads⟧";
 "url_translationsPrefix" = "https://translations.telegram.org/fr/android_x/unsorted/";
 "viewed_date" = "a vu le %1$s à %2$s";
 "viewed_hours#one" = "a vu il y a %1$s heure";

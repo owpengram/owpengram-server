@@ -138,7 +138,7 @@
 "AsXMessages#one" = "kiel %1$s mesaĝon";
 "AsXMessages#other" = "kiel %1$s mesaĝojn";
 "AskAQuestion" = "Fari demandon";
-"AskAQuestionInfo" = "Komprenu, ke ⟦name⟧ Support estas farata de volontuloj. Ni provas respondi plej rapide, sed tio povas esti longdaŭra.\n\nRigardu la liston de [oftaj demandoj pri ⟦name⟧](⟦url⟧/faq#general-questions): ĝi havas respondojn al la plimulto de demandoj kaj gravajn konsilojn por [problemsolvado](⟦url⟧/faq#troubleshooting).";
+"AskAQuestionInfo" = "Komprenu, ke ⟦name⟧ Support estas farata de volontuloj. Ni provas respondi plej rapide, sed tio povas esti longdaŭra.\n\nRigardu la liston de [oftaj demandoj pri ⟦name⟧](⟦site⟧/faq#general-questions): ĝi havas respondojn al la plimulto de demandoj kaj gravajn konsilojn por [problemsolvado](⟦site⟧/faq#troubleshooting).";
 "AskButton" = "Demandi volontulon";
 "AttachAudio" = "Voĉmesaĝo";
 "AttachContact" = "Kontakto";
@@ -162,7 +162,7 @@
 "AutoInstantViewAll" = "Ĉiuj ligiloj";
 "AutoInstantViewDesc" = "Kiam ajn vi malfermas ligilon, ⟦name⟧ provos krei tujvidan paĝon por ĝi.";
 "AutoInstantViewNone" = "Neniu ligilo";
-"AutoInstantViewTelegram" = "⟦host⟧ kaj telegra.ph";
+"AutoInstantViewTelegram" = "⟦sitehost⟧ kaj telegra.ph";
 "AutoLock" = "Aŭtomate ŝlosi";
 "AutoLockDisabled" = "Malŝaltita";
 "AutoLockInstant" = "Tuja";
@@ -1243,7 +1243,7 @@
 "LaunchAppGuideDatabaseBroken" = "⟦name⟧ X antaŭe ne sukcesis lanĉiĝi ĉar la TDLib-datumoj difektiĝis. Tio eble okazis pro eraro pri la konservejoj de la aparato.\n\nPremu **Lanĉi la aplikaĵon** por reprovi. Se la aplikaĵo daŭre malsukcesos, sekvu la subajn paŝojn:\n\n• Kontrolu, ke vi havas sufiĉe da disponebla diskospaco: **%1$s**.\n• Certigu, ke ne estas aliaj problemoj pri konservejoj, ekzemple elĵetita aŭ nerekonata SD-karto.\n• Restartigu vian aparaton.\n\nSe tio ne helpus, vi eble volus serĉi similajn problemojn en [la GitHub-paĝo de TDLib](https://github.com/tdlib/td/issues) por eble trovi solvojn, aŭ krei novan raporton, kiu inkludas erarmesaĝon kaj informojn pri la aparato.";
 "LaunchAppGuideDiskFull" = "⟦name⟧ X antaŭe ne sukcesis lanĉiĝi, ĉar ne plu estis diskospaco.\n\nCertigu, ke estas sufiĉe da disponebla diskospaco kaj premu **Lanĉi la aplikaĵon** por reprovi.\n\nNun disponebla: %1$s";
 "LaunchAppGuideExternalError" = "⟦name⟧ X antaŭe ne sukcesis lanĉiĝi pro aparata eraro.\n\nPremu **Lanĉi la aplikaĵon** por reprovi. Se la aplikaĵo daŭre malsukcesos, sekvu la subajn paŝojn:\n\n• Kontrolu, ke vi havas sufiĉe da disponebla diskospaco: **%1$s**.\n• Certigu, ke ne estas aliaj problemoj pri konservejoj, ekzemple elĵetita aŭ nerekonata SD-karto.\n• Restartigu vian aparaton.\n\nSe tio ne helpus, vi eble volus serĉi similajn problemojn en [la GitHub-paĝo de TDLib](https://github.com/tdlib/td/issues) por eble trovi solvojn, aŭ krei novan raporton, kiu inkludas erarmesaĝon kaj informojn pri la aparato.";
-"LaunchAppGuideTdlibIssue" = "⟦name⟧ X antaŭe ne sukcesis lanĉiĝi pro fatala eraro de TDLib.\n\nPremu **Lanĉi la aplikaĵon** por reprovi. Se la aplikaĵo daŭre malsukcesos, sekvu la subajn paŝojn:\n\n• [Certigu](%2$s), ke vi instalis la plej novan version de ⟦name⟧ X.\n• Restartigu vian aparaton.\n\n**Se la ĉi-supraj paŝoj ne helpis**\n\n1. Donu erarinformojn al la programistoj de TDLib per unu el jenaj ebloj:\n— Private ĉe [@tdlib_bot](https://t.me/tdlib_bot) per alia aparato aŭ per [⟦name⟧ Web](⟦url⟧/), la retumila kliento de ⟦name⟧.\n— Publike en [la GitHub-paĝo](https://github.com/tdlib/td/issues). Atentu **ne** publike doni **tdlib_log.txt**.\n2. Afable atendu respondon.\n3. Ŝanĝu protokolajn agordojn sube kiel petite de programistoj de TDLib.\n4. Premu **Lanĉi la aplikaĵon** por perforte haltigi la aplikaĵon denove.\n5. Donu **tdlib_log.txt** al programistoj de TDLib kaj atendu la solvadon de la problemo.\n6. Post la ĝisdatigo, vi povos normale lanĉi la aplikaĵon.\n\n**Alternativaj ebloj**\n\n• Serĉu similajn problemojn ĉe [GitHub](https://github.com/tdlib/td/issues) por vidi, ĉu estas ofte funkciantaj solvoj.\n• Reinstalu la aplikaĵon. Vi perdos sekretajn babilejojn. Se vi uzos la saman telefonnumeron, per kiu via konto estis ensalutita, ĉiuj aliaj babilejoj kaj datumoj restariĝios per la nubaj servoj de ⟦name⟧.";
+"LaunchAppGuideTdlibIssue" = "⟦name⟧ X antaŭe ne sukcesis lanĉiĝi pro fatala eraro de TDLib.\n\nPremu **Lanĉi la aplikaĵon** por reprovi. Se la aplikaĵo daŭre malsukcesos, sekvu la subajn paŝojn:\n\n• [Certigu](%2$s), ke vi instalis la plej novan version de ⟦name⟧ X.\n• Restartigu vian aparaton.\n\n**Se la ĉi-supraj paŝoj ne helpis**\n\n1. Donu erarinformojn al la programistoj de TDLib per unu el jenaj ebloj:\n— Private ĉe [@tdlib_bot](https://t.me/tdlib_bot) per alia aparato aŭ per [⟦name⟧ Web](⟦site:web⟧/), la retumila kliento de ⟦name⟧.\n— Publike en [la GitHub-paĝo](https://github.com/tdlib/td/issues). Atentu **ne** publike doni **tdlib_log.txt**.\n2. Afable atendu respondon.\n3. Ŝanĝu protokolajn agordojn sube kiel petite de programistoj de TDLib.\n4. Premu **Lanĉi la aplikaĵon** por perforte haltigi la aplikaĵon denove.\n5. Donu **tdlib_log.txt** al programistoj de TDLib kaj atendu la solvadon de la problemo.\n6. Post la ĝisdatigo, vi povos normale lanĉi la aplikaĵon.\n\n**Alternativaj ebloj**\n\n• Serĉu similajn problemojn ĉe [GitHub](https://github.com/tdlib/td/issues) por vidi, ĉu estas ofte funkciantaj solvoj.\n• Reinstalu la aplikaĵon. Vi perdos sekretajn babilejojn. Se vi uzos la saman telefonnumeron, per kiu via konto estis ensalutita, ĉiuj aliaj babilejoj kaj datumoj restariĝios per la nubaj servoj de ⟦name⟧.";
 "LaunchAppShareError" = "Konigi la erarinformojn";
 "LaunchAppUserSubtitle" = "ne enrete";
 "LaunchAppViewError" = "Vidi la erarinformojn";
@@ -2015,7 +2015,7 @@
 "ProxyTorNetwork" = "Tor-reto %1$s";
 "ProxyUsernameHint" = "Uzantnomo";
 "PsaChatInfo" = "Ĉi tiu babilejo provizas vin per publikservaj anoncoj.";
-"PsaChatInfoCovid" = "Ĉi tiu babilejo provizas vin per publikservaj anoncoj rilataj al la nuntempa pandemio de **COVID-19**. Eksciu pli pri ĉi tiu iniciato ĉe ⟦url⟧/blog/coronavirus";
+"PsaChatInfoCovid" = "Ĉi tiu babilejo provizas vin per publikservaj anoncoj rilataj al la nuntempa pandemio de **COVID-19**. Eksciu pli pri ĉi tiu iniciato ĉe ⟦site⟧/blog/coronavirus";
 "PsaForward" = "PSA-sciigo";
 "PsaForwardCovid" = "Sciigo pri COVID-19";
 "PsaFromX" = "de %1$s";
@@ -2025,7 +2025,7 @@
 "PsaHideConfirmCovid" = "Ĉu kaŝi sciigojn pri COVID-19 de %1$s?";
 "PsaHideDone" = "Kaŝi de la listo de babilejoj";
 "PsaInfo" = "Ĉi tiu mesaĝo provizas vin per publikserva anonco.";
-"PsaInfoCovid" = "Ĉi tiu mesaĝo provizas vin per publikserva anonco rilata al la nuntempa pandemio de **COVID-19**. Eksciu pli pri ĉi tiu iniciato ĉe ⟦url⟧/blog/coronavirus";
+"PsaInfoCovid" = "Ĉi tiu mesaĝo provizas vin per publikserva anonco rilata al la nuntempa pandemio de **COVID-19**. Eksciu pli pri ĉi tiu iniciato ĉe ⟦site⟧/blog/coronavirus";
 "PsaType" = "PSA";
 "PsaTypeCovid" = "COVID-19";
 "PublicGroup" = "Publika grupo";
@@ -3113,10 +3113,10 @@
 "email_InvalidNumber_text" = "Mia provizanto de telefona reto: (entajpu la nomon)\nMi provas uzi mian telefonnumeron: %1$s\nSed ⟦name⟧ diras, ke ĝi estas nevalida. Helpu min.";
 "email_LoginError_subject" = "Eraro de ⟦name⟧ X: %1$s";
 "email_LoginError_text" = "Mi provas uzi mian telefonnumeron: %1$s\nSed ⟦name⟧ montras eraron. Helpu min.\nEraro: %2$s";
-"email_LoginHelp" = "recover@⟦host⟧";
+"email_LoginHelp" = "recover@⟦sitehost⟧";
 "email_LoginTooLong_subject" = "Konekta problemo de ⟦name⟧ X";
 "email_LoginTooLong_text" = "Mia retprovizanto estas: (entajpu la nomon)\n\nMi ĵus instalis la aplikaĵon kaj provis ekmesaĝi, sed ⟦name⟧ X ne kapablas konekti al la servilo. Mi petas, ke vi helpu min.\n\nVersio de la aplikaĵo: %1$s\nLingvo: %2$s\nAtendotempo: %3$s\nOperaciuma lingvo: %4$s\nOperaciuma versio: %5$s";
-"email_SmsHelp" = "sms@⟦host⟧";
+"email_SmsHelp" = "sms@⟦sitehost⟧";
 "email_metadata" = "Versio de la aplikaĵo: %1$s\nLingvo: %2$s\nLingvo de la operaciumo: %3$s\nVersio de la operaciumo: %4$s";
 "errorPrivacyAddMember" = "La uzanto limigis kiu rajtas aldoni tiun al babilejoj en siaj privatecaj agordoj.";
 "error_APP_UPGRADE_NEEDED" = "Ĉi tiu funkcio ne estas disponebla. Certigu, ke la aplikaĵo estas ĝisdata, aŭ atendu novan ĝisdatigon.";
@@ -3431,10 +3431,10 @@
 "timestamp_yesterday" = "hieraŭ je %1$s";
 "unknownUser" = "nekonata uzanto";
 "url_betaSubscription" = "https://play.google.com/apps/testing/org.thunderdog.challegram";
-"url_faq" = "⟦url⟧/faq#general-questions";
-"url_faqPhoneNumber" = "⟦url⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
-"url_privacyPolicy" = "⟦url⟧/privacy";
-"url_promote" = "⟦url⟧/";
+"url_faq" = "⟦site⟧/faq#general-questions";
+"url_faqPhoneNumber" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"url_privacyPolicy" = "⟦site⟧/privacy";
+"url_promote" = "⟦site:promote⟧/";
 "url_translationsPrefix" = "https://translations.telegram.org/eo/android_x/unsorted/";
 "xActiveLinks#one" = "%1$s aktiva ligilo";
 "xActiveLinks#other" = "%1$s aktivaj ligiloj";

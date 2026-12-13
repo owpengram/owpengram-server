@@ -586,7 +586,7 @@
 "AffiliateProgramStartAlertButton" = "Spustiť";
 "AffiliateProgramStartAlertText" = "Po spustení partnerského programu nebudete môcť znížiť jeho províziu alebo trvanie. Tieto parametre môžete iba zvýšiť alebo program ukončiť, čím sa deaktivujú všetky predtým distribuované odporúčacie odkazy.";
 "AffiliateProgramStartInfo" = "Vytvorením partnerského programu súhlasíte s **Podmienkami** partnerských programov.";
-"AffiliateProgramStartInfoLink" = "⟦url⟧/tos/affiliate-program";
+"AffiliateProgramStartInfoLink" = "⟦site⟧/tos/affiliate-program";
 "AffiliateProgramStartedText" = "Do vášho programu sa teraz môže zapojiť každý používateľ ⟦name⟧u, majiteľ kanála alebo vývojár miniaplikácií.";
 "AffiliateProgramStartedTitle" = "Spustený partnerský program";
 "AffiliateProgramStop" = "Ukončiť partnerský program";
@@ -599,7 +599,7 @@
 "AffiliateProgramUpdateAlertButton" = "Aktualizovať";
 "AffiliateProgramUpdateAlertText" = "Táto zmena je nezvratná. Nebudete môcť znížiť províziu ani dĺžku trvania. Tieto parametre môžete iba zvýšiť alebo program ukončiť, čím sa znefunkčnia všetky predtým zdieľané odporúčacie odkazy.";
 "AffiliateProgramUpdateInfo" = "Aktualizáciou partnerského programu súhlasíte s **Podmienkami a pravidlami** partnerských programov.";
-"AffiliateProgramUpdateInfoLink" = "⟦url⟧/tos/affiliate-program";
+"AffiliateProgramUpdateInfoLink" = "⟦site⟧/tos/affiliate-program";
 "AgeVerificationButton" = "Overiť môj vek";
 "AgeVerificationTextGB" = "Ak chcete získať prístup k takémuto obsahu, musíte potvrdiť, že máte aspoň **18** rokov, ako to vyžadujú zákony Spojeného kráľovstva.\n\nIde o jednorazový proces pomocou fotoaparátu telefónu. Vaša selfie sa na ⟦name⟧ neuloží.";
 "AgeVerificationTitle" = "Overenie veku";
@@ -854,7 +854,7 @@
 "ArticleByAuthor" = "autor: %1$s";
 "ArticleDateByAuthor" = "%1$s autor: %2$s";
 "AskAQuestion" = "Položiť otázku";
-"AskAQuestionInfo" = "Majte na pamäti, že podpora ⟦name⟧u je vykonávaná dobrovoľníkmi. Snažíme sa odpovedať čo najrýchlejšie, no môže to chvíľu trvať.\n\nProsím navštívte <![CDATA[<a href=\"⟦url⟧/faq#general\">⟦name⟧ FAQ</a>]]>: nájdete tam odpovede na väčšinu otázok a dôležité tipy a rady na <![CDATA[<a href=\"⟦url⟧/faq#troubleshooting\">riešenie problémov</a>]]>.";
+"AskAQuestionInfo" = "Majte na pamäti, že podpora ⟦name⟧u je vykonávaná dobrovoľníkmi. Snažíme sa odpovedať čo najrýchlejšie, no môže to chvíľu trvať.\n\nProsím navštívte <![CDATA[<a href=\"⟦site⟧/faq#general\">⟦name⟧ FAQ</a>]]>: nájdete tam odpovede na väčšinu otázok a dôležité tipy a rady na <![CDATA[<a href=\"⟦site⟧/faq#troubleshooting\">riešenie problémov</a>]]>.";
 "AskButton" = "Opýtať sa dobrovoľníka";
 "AttachAudio" = "Hlasová správa";
 "AttachBotsHelp" = "Prejdite nižšie pre zobrazenie botov";
@@ -923,18 +923,18 @@
 "AudiosSavedHint#other" = "%1$d súborov uložených do hudby.";
 "August" = "August";
 "AuthAnotherClient" = "Skenovať QR kód";
-"AuthAnotherClientDownloadClientUrl" = "⟦url⟧/";
-"AuthAnotherClientInfo1" = "Stiahnuť ⟦name⟧ do vášho počítača z *⟦host⟧*.";
+"AuthAnotherClientDownloadClientUrl" = "⟦site:desktop⟧/";
+"AuthAnotherClientInfo1" = "Stiahnuť ⟦name⟧ do vášho počítača z *⟦sitehost:desktop⟧*.";
 "AuthAnotherClientInfo2" = "Spustite ⟦name⟧ Desktop pre získanie QR kód.";
 "AuthAnotherClientInfo3" = "Naskenujte QR kód pre pripojenie svojho účtu.";
 "AuthAnotherClientInfo4" = "Prihláste sa do *⟦name⟧ Desktop* alebo v *prehliadači* naskenovaním QR kódu.";
-"AuthAnotherClientInfo5" = "Prejsť na *⟦host⟧* alebo *⟦host⟧* a získať QR kód";
+"AuthAnotherClientInfo5" = "Prejsť na *⟦sitehost:getdesktop⟧* alebo *⟦sitehost:web⟧* a získať QR kód";
 "AuthAnotherClientNotFound" = "Nenašiel sa žiadny autorizačný token";
 "AuthAnotherClientOk" = "Autorizácia bola úspešná";
 "AuthAnotherClientScan" = "Skenovať QR kód";
 "AuthAnotherClientTokenError" = "Token je neplatný alebo už vypršala jeho platnosť.";
 "AuthAnotherClientUrl" = "Tento kód môže byť použitý na to, aby sa niekto mohol prihlásiť do vášho ⟦name⟧ účtu.\n\nAk chcete potvrdiť prihlásenie do ⟦name⟧u, prejdite do časti Nastavenia> Zariadenia > Skenovať QR kód a naskenujte kód.";
-"AuthAnotherWebClientUrl" = "⟦url⟧/";
+"AuthAnotherWebClientUrl" = "⟦site:web⟧/";
 "AuthorHiddenDescription" = "Odosielatelia týchto správ obmedzili prístup k odkazu na ich meno pri preposielaní.";
 "AutoDelete1Day" = "1 deň";
 "AutoDelete1Hour" = "1 hodinu";
@@ -1633,7 +1633,7 @@
 "BotCantReadChatTooltip" = "Tento bot nedokáže čítať celú konverzáciu – len správu, v ktorej bol spomenutý.";
 "BotChangeSettings" = "Zmeniť nastavenie bota";
 "BotCloseAllTabs" = "Zavrieť všetky karty";
-"BotDefaultPrivacyPolicy" = "⟦url⟧/privacy-tpa";
+"BotDefaultPrivacyPolicy" = "⟦site⟧/privacy-tpa";
 "BotDownloadFileDownload" = "Stiahnuť";
 "BotDownloadFileText" = "**%s** ponúka na stiahnutie nasledujúci súbor:";
 "BotDownloadFileTitle" = "Stiahnuť dokument";
@@ -1721,7 +1721,7 @@
 "BotStarsOverviewInfo" = "Hviezdičky z celkového zostatku môžu byť použité na reklamy alebo vybrať ako odmeny 21 dní po ich získaní.";
 "BotStarsOverviewTotalBalance" = "Celkový zostatok";
 "BotStarsOverviewTotalProceeds" = "Celkové príjmy";
-"BotStarsWithdrawInfoLink" = "⟦url⟧/privacy";
+"BotStarsWithdrawInfoLink" = "⟦site⟧/privacy";
 "BotStarsWithdrawPlaceholder" = "Zadajte množstvo na výber";
 "BotStarsWithdrawalToast" = "Ďalší výber bude k dispozícii o **%s**.";
 "BotStart" = "ŠTART";
@@ -1756,7 +1756,7 @@
 "BotWebViewStartPermission" = "Ak chcete spustiť túto webovú aplikáciu, pripojte sa k jej webovej stránke.";
 "BotWebViewStartPermission2" = "Spustením tejto miniaplikácie súhlasíte s **Podmienkami poskytovania služby pre miniaplikácie**.";
 "BotWebViewToS" = "Podmienky používania";
-"BotWebViewToSLink" = "⟦url⟧/tos/mini-apps";
+"BotWebViewToSLink" = "⟦site⟧/tos/mini-apps";
 "Bots#one" = "%1$d bot";
 "Bots#few" = "%1$d boti";
 "Bots#other" = "%1$d botov";
@@ -1874,7 +1874,7 @@
 "BusinessBots2" = "Automatizácia konverzácie";
 "BusinessBots2Info" = "Pridajte robota, ktorý bude odpovedať na správy vo vašom mene.";
 "BusinessBotsInfo" = "Pridajte robota, ktorý bude odpovedať na správy vo vašom mene.";
-"BusinessBotsInfoLink" = "⟦url⟧/blog/telegram-business#chatbots-for-business";
+"BusinessBotsInfoLink" = "⟦site⟧/blog/telegram-business#chatbots-for-business";
 "BusinessChatsAllPrivateExcept" = "Všetky súkromné konverzácie okrem…";
 "BusinessChatsAllPrivateExcept2" = "Všetky súkromné konverzácie okrem…";
 "BusinessChatsExcluded" = "Vylúčené konverzácie";
@@ -2153,7 +2153,7 @@
 "ChannelAffiliateProgramFeature3Title" = "Jednoduché";
 "ChannelAffiliateProgramJoinButton" = "Pripojiť sa k programu";
 "ChannelAffiliateProgramJoinButtonInfo" = "Vstupom do tohto programu súhlasíte s **Podmienkami a pravidlami** partnerských programov.";
-"ChannelAffiliateProgramJoinButtonInfoLink" = "⟦url⟧/tos/affiliate-program";
+"ChannelAffiliateProgramJoinButtonInfoLink" = "⟦site⟧/tos/affiliate-program";
 "ChannelAffiliateProgramJoinRevenue" = "Denný príjem apky na používateľa: ⭐️ %s";
 "ChannelAffiliateProgramJoinText" = "**%1$s** sa podelí o **%2$s** z príjmov od každého používateľa, ktorého k nemu odporučíte na **%3$s**.";
 "ChannelAffiliateProgramJoinText_Lifetime" = "neurčito";
@@ -2247,7 +2247,7 @@
 "ChannelEmojiStatusInfo" = "Vyberte status, ktorý sa zobrazí vedľa názvu kanála.";
 "ChannelEnablePaidReactions" = "Zapnúť platené reakcie";
 "ChannelEnablePaidReactionsInfo" = "Zapnite túto funkciu, aby vaši predplatitelia mohli reagovať na príspevky pomocou ⟦name⟧ových hviezdičiek, ktoré budete môcť neskôr vybrať ako GRAM.";
-"ChannelEnablePaidReactionsInfoLink" = "⟦url⟧/tos/stars/";
+"ChannelEnablePaidReactionsInfoLink" = "⟦site⟧/tos/stars/";
 "ChannelHiddenMembersForbidden#one" = "Skryť členov môžu len skupiny s viac ako **%1$d členom**.";
 "ChannelHiddenMembersForbidden#few" = "Skryť členov môžu len skupiny s viac ako **%1$d členmi**.";
 "ChannelHiddenMembersForbidden#other" = "Skryť členov môžu len skupiny s viac ako **%1$d členmi**.";
@@ -2498,7 +2498,7 @@
 "CheckPasswordWrong" = "Zadali ste nesprané heslo.";
 "CheckPhoneNumber" = "Je %1$s stále vaše číslo?";
 "CheckPhoneNumberInfo" = "Udržujte vaše telefónne číslo aktuálne, aby ste sa vždy mohli prihlásiť do ⟦name⟧u. **Dozvedieť sa viac**";
-"CheckPhoneNumberLearnMoreUrl" = "⟦url⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
 "CheckPhoneNumberNo" = "Nie";
 "CheckPhoneNumberYes" = "Áno";
 "CheckPhoneNumberYes2" = "👍 Áno";
@@ -3360,8 +3360,8 @@
 "EncryptedPlaceholderTitleIncoming" = "%s vás pozýva do tajnej konverzácie.";
 "EncryptedPlaceholderTitleOutgoing" = "Pozvali ste %s, aby sa pripojil k tajnej konverzácii.";
 "EncryptionKey" = "Šifrovací kľúč";
-"EncryptionKeyDescription" = "Tento obrázok a text boli odvodené od šifrovacieho kľúča pre túto tajnú konverzáciu s používateľom **%1$s**.\n\nPokiaľ vyzerajú rovnako aj v zariadení používateľa **%2$s**, šifrovanie end-to-end je zaručené.\n\nViac informácií na ⟦host⟧";
-"EncryptionKeyLink" = "⟦url⟧/faq#secret-chats";
+"EncryptionKeyDescription" = "Tento obrázok a text boli odvodené od šifrovacieho kľúča pre túto tajnú konverzáciu s používateľom **%1$s**.\n\nPokiaľ vyzerajú rovnako aj v zariadení používateľa **%2$s**, šifrovanie end-to-end je zaručené.\n\nViac informácií na ⟦sitehost⟧";
+"EncryptionKeyLink" = "⟦site⟧/faq#secret-chats";
 "EncryptionProcessing" = "Výmena šifrovacích kľúčov…";
 "EncryptionRejected" = "Tajná konverzácia bola zrušená";
 "English" = "Angličtina";
@@ -5791,7 +5791,7 @@
 "MonetizationInfoFeature2Text" = "Môžete získať 50 % príjmov z reklamy ako odmenu v GRAM.";
 "MonetizationInfoFeature3Name" = "Flexibilné výbery";
 "MonetizationInfoFeature3Text" = "Svoj GRAM si môžete kedykoľvek vybrať.";
-"MonetizationInfoTONLink" = "⟦url⟧/blog/monetization-for-channels";
+"MonetizationInfoTONLink" = "⟦site⟧/blog/monetization-for-channels";
 "MonetizationInfoTONText" = "**GRAM** je kryptomena blockchainovej platformy TON, ktorú využíva ⟦name⟧. Jej výhodami sú vysoká rýchlosť spracovania transakcií a nízke poplatky.";
 "MonetizationInfoTONTitle" = "Čo je 💎 GRAM?";
 "MonetizationInfoTitle" = "Zarábajte na svojom kanáli";
@@ -5806,7 +5806,7 @@
 "MonetizationStarsBalance" = "Dostupné hviezdičky";
 "MonetizationStarsInfo" = "Hviezdičky môžete vybrať cez Fragment, alebo ich použiť na reklamu pre váš kanál. Minimálny výber je 1000 hviezdičiek. **Viac informácií >**";
 "MonetizationStarsInfoGroup" = "Výberom hviezdičiek cez Fragment súhlasíte s **Podmienkami poskytovania služby**.";
-"MonetizationStarsInfoLink" = "⟦url⟧/tos/stars";
+"MonetizationStarsInfoLink" = "⟦site⟧/tos/stars";
 "MonetizationStarsWithdraw#one" = "Vybrať⭐️%d";
 "MonetizationStarsWithdraw#few" = "Vybrať⭐️%d";
 "MonetizationStarsWithdraw#other" = "Vybrať⭐️%d";
@@ -6418,7 +6418,7 @@
 "PaidContentButton" = "Zobrazovať za hviezdy";
 "PaidContentClearButton" = "Zobrazovať bezplatne";
 "PaidContentInfo" = "Používatelia budú môcť tento obsah zobraziť po odoslaní tohto počtu hviezdičiek na váš kanál. **Viac informácií >**";
-"PaidContentInfoLink" = "⟦url⟧/tos/stars";
+"PaidContentInfoLink" = "⟦site⟧/tos/stars";
 "PaidContentPriceTitle" = "Zadajte cenu odomknutia";
 "PaidContentTitle" = "Platený obsah";
 "PaidContentUpdateButton" = "Uložiť cenu";
@@ -6597,7 +6597,7 @@
 "PassportInfo" = "S ⟦name⟧ pasom sa môžete jednoducho zaregistrovať na webové stránky a služby, ktoré vyžadujú overenie totožnosti.\n\nVaše informácie, osobné údaje a dokumenty sú chránené end-to-end šifrovaním. Nikto, vrátane ⟦name⟧u, k nim nemá prístup bez vášho dovolenia.\n\nPre viac informácií navštívte sekciu FAQ.";
 "PassportInfo2" = "S ⟦name⟧ pasom sa môžete jednoducho zaregistrovať na webové stránky a služby, ktoré vyžadujú overenie totožnosti.\n\nVaše informácie, osobné údaje a dokumenty sú chránené end-to-end šifrovaním. Nikto, vrátane ⟦name⟧u, k nim nemá prístup bez vášho dovolenia.\n\nNavštívte naše *FAQ* pre viac informácií.";
 "PassportInfoTitle" = "Čo je ⟦name⟧ový pas?";
-"PassportInfoUrl" = "⟦url⟧/faq#passport";
+"PassportInfoUrl" = "⟦site⟧/faq#passport";
 "PassportLanguage_AR" = "Arabsky";
 "PassportLanguage_AZ" = "Azerbajdžansky";
 "PassportLanguage_BG" = "Bulharsky";
@@ -7383,7 +7383,7 @@
 "PrivacyPhoneTitle2" = "Kto ma môže nájsť podľa môjho čísla?";
 "PrivacyPolicy" = "Zásady súkromia";
 "PrivacyPolicyAndTerms" = "Zásady ochrany osobných údajov a podmienky poskytovania služby";
-"PrivacyPolicyUrl" = "⟦url⟧/privacy";
+"PrivacyPolicyUrl" = "⟦site⟧/privacy";
 "PrivacyPremium" = "Prémioví používatelia";
 "PrivacyPremiumAnd" = "Prémium a %s";
 "PrivacyPremiumText" = "všetci predplatitelia ⟦name⟧ Prémium";
@@ -7455,7 +7455,7 @@
 "ProfileBotManagedBy" = "Vytvoril a spravuje **@%s**";
 "ProfileBotOpenApp" = "Otvoriť aplikáciu";
 "ProfileBotOpenAppInfo" = "Spustením tejto miniaplikácie súhlasíte s **Podmienkami služby pre miniaplikácie**.";
-"ProfileBotOpenAppInfoLink" = "⟦url⟧/tos/mini-apps";
+"ProfileBotOpenAppInfoLink" = "⟦site⟧/tos/mini-apps";
 "ProfileBotOpenAppInfoOwner" = "Publikovaním tejto miniaplikácie súhlasíte s **Podmienkami ⟦name⟧u pre vývojárov**.";
 "ProfileBotOr" = "alebo";
 "ProfileBotPreviewEmptyButton" = "Pridať náhľad";
@@ -7560,11 +7560,11 @@
 "PsaHideChatAlertText" = "Naozaj chcete skryť túto konverzáciu?";
 "PsaHideChatAlertTitle" = "Skryť konverzáciu";
 "PsaInfoDefault" = "Táto správa vám poskytuje oznámenie o verejnej službe.";
-"PsaInfo_covid" = "Táto správa vám poskytuje oznámenie o verejnej službe týkajúcej sa prebiehajúcej pandémie COVID-19. Viac informácií o tejto iniciatíve nájdete na stránke:\n⟦url⟧/blog/coronavirus";
+"PsaInfo_covid" = "Táto správa vám poskytuje oznámenie o verejnej službe týkajúcej sa prebiehajúcej pandémie COVID-19. Viac informácií o tejto iniciatíve nájdete na stránke:\n⟦site⟧/blog/coronavirus";
 "PsaInfo_psa" = "Toto je oficiálna správa od generálneho riaditeľa Telegramu týkajúca sa prebiehajúceho konfliktu.";
 "PsaMessageDefault" = "Dôležité upozornenie";
 "PsaMessageInfoDefault" = "Toto je dôležité upozornenie.";
-"PsaMessageInfo_covid" = "Táto správa vám poskytuje oznámenie o verejnej službe týkajúcej sa prebiehajúcej pandémie COVID-19. Viac informácií o tejto iniciatíve nájdete na stránke:\n⟦url⟧/blog/coronavirus";
+"PsaMessageInfo_covid" = "Táto správa vám poskytuje oznámenie o verejnej službe týkajúcej sa prebiehajúcej pandémie COVID-19. Viac informácií o tejto iniciatíve nájdete na stránke:\n⟦site⟧/blog/coronavirus";
 "PsaMessageInfo_psa" = "Toto je oficiálna správa od generálneho riaditeľa Telegramu týkajúca sa prebiehajúceho konfliktu.";
 "PsaMessage_covid" = "Upozornenie COVID-19";
 "PsaMessage_psa" = "Oznámenie";
@@ -7851,7 +7851,7 @@
 "Report2CommentOptional" = "Pridať komentár (Nepovinné)";
 "Report2Send" = "Odoslať hlásenie";
 "ReportAd" = "Nahlásiť reklamu";
-"ReportAdLearnMore" = "Viac informácií o našich [Pravidlách a usmerneniach pre reklamu](⟦url⟧/guidelines).";
+"ReportAdLearnMore" = "Viac informácií o našich [Pravidlách a usmerneniach pre reklamu](⟦site:ads⟧/guidelines).";
 "ReportAlertReaction" = "Naozaj chcete nahlásiť reakcie od tohto používateľa?";
 "ReportBot" = "Nahlásiť";
 "ReportChat" = "Nahlásiť";
@@ -7920,7 +7920,7 @@
 "RequireMonthlyFee" = "Vyžadovať mesačný poplatok";
 "RequireMonthlyFeeInfo" = "Vyberajte predplatné od ľudí, ktorí sa k vášmu kanálu pripoja cez tento odkaz.";
 "RequireMonthlyFeeInfoFrozen" = "Ak chcete zmeniť poplatok za predplatné, vytvorte nové pozvánky s inou cenou.";
-"RequireMonthlyFeeInfoLink" = "⟦url⟧/tos/stars";
+"RequireMonthlyFeeInfoLink" = "⟦site⟧/tos/stars";
 "RequireMonthlyFeePrice" = "~%s/mesiac";
 "RequireMonthlyFeePriceHint" = "Počet hviezdičiek za mesiac";
 "RequireMonthlyFeePriceHintTest5Minutes" = "Počet hviezdičiek za 5 minút";
@@ -8804,7 +8804,7 @@
 "SponsoredMessageAd" = "Reklama";
 "SponsoredMessageAdWhatIsThis" = "čo je to?";
 "SponsoredMessageAlertLearnMore" = "ZISTIŤ VIAC";
-"SponsoredMessageAlertLearnMoreUrl" = "⟦url⟧";
+"SponsoredMessageAlertLearnMoreUrl" = "⟦site:ads⟧";
 "SponsoredMessageAlertText" = "Na rozdiel od iných aplikácií, ⟦name⟧ nikdy nepoužíva vaše súkromné údaje na zacielenie reklám. Na zobrazovanie reklám nie sú ťažené ani analyzované žiadne údaje o používateľoch a každý používateľ, ktorý si prezerá kanál na ⟦name⟧e, vidí rovnakú sponzorovanú správu. Sme presvedčení, že každý má právo na súkromie, a technologické platformy by to mali rešpektovať.";
 "SponsoredMessageAlertTitle" = "Sponzorované správy";
 "SponsoredMessageInfo" = "Čo sú sponzorované\nsprávy?";
@@ -8970,7 +8970,7 @@
 "StarsReactionSend" = "Odoslať ⭐%s";
 "StarsReactionShowMeInTopSenders" = "Zobraziť ma v Naj odosielateľoch";
 "StarsReactionTerms" = "Odoslaním hviezdičiek súhlasíte s **Podmienkami služby**.";
-"StarsReactionTermsLink" = "⟦url⟧/tos/stars";
+"StarsReactionTermsLink" = "⟦site⟧/tos/stars";
 "StarsReactionText" = "Vyberte koľko hviezdičiek chcete odoslať adresátovi **%s**, aby ste podporili tento príspevok.";
 "StarsReactionTextSent#one" = "Na podporu tohto príspevku ste poslali **%1$d** hviezdičku.";
 "StarsReactionTextSent#few" = "Na podporu tohto príspevku ste poslali **%1$d** hviezdičky.";
@@ -8994,7 +8994,7 @@
 "StarsStats" = "Štatistika";
 "StarsSubscribeButton" = "Predplatiť";
 "StarsSubscribeInfo" = "Predplatením súhlasíte s **Podmienkami služby**.";
-"StarsSubscribeInfoLink" = "⟦url⟧/tos/stars";
+"StarsSubscribeInfoLink" = "⟦site⟧/tos/stars";
 "StarsSubscribeText#one" = "Chcete si predplatiť **%2$s** za **%1$d** hviezdičku za mesiac?";
 "StarsSubscribeText#few" = "Chcete si predplatiť **%2$s** za **%1$d** hviezdičky za mesiac?";
 "StarsSubscribeText#other" = "Chcete si predplatiť **%2$s** za **%1$d** hviezdičiek za mesiac?";
@@ -9021,9 +9021,9 @@
 "StarsSubscriptionUntilExpires" = "Exspiruje";
 "StarsSubscriptionUntilRenews" = "Obnoví sa";
 "StarsSuggestionTerms" = "Odoslaním hviezdičiek súhlasíte s **Podmienkami služby**.";
-"StarsSuggestionTermsLink" = "⟦url⟧/tos/stars";
+"StarsSuggestionTermsLink" = "⟦site⟧/tos/stars";
 "StarsTOS" = "Pokračovaním a nákupom hviezdičiek súhlasíte s **Podmienkami a pravidlami**.";
-"StarsTOSLink" = "⟦url⟧/tos/stars";
+"StarsTOSLink" = "⟦site⟧/tos/stars";
 "StarsTopUp" = "Dobiť";
 "StarsTransactionBot" = "Bot na nákup hviezdičiek";
 "StarsTransactionDate" = "Dátum";
@@ -9680,7 +9680,7 @@
 "TelegramContacts#other" = "%1$d kontaktov na ⟦name⟧e";
 "TelegramFAQ" = "Najčastejšie otázky";
 "TelegramFaq" = "Najčastejšie otázky o ⟦name⟧e";
-"TelegramFaqUrl" = "⟦url⟧/faq";
+"TelegramFaqUrl" = "⟦site⟧/faq";
 "TelegramFeatures" = "Funkcie ⟦name⟧u";
 "TelegramFeaturesUrl" = "⟦url⟧/⟦username⟧Tips";
 "TelegramPassport" = "⟦name⟧ pas";
@@ -9727,7 +9727,7 @@
 "TerminateWebSessionsTitle" = "Odpojiť webstránky";
 "TermsOfService" = "Podmienky poskytovania služby";
 "TermsOfServiceLogin" = "Zaregistrovaním sa súhlasíte s\n*podmienkami poskytovania služby*.";
-"TermsOfServiceUrl" = "⟦url⟧/tos";
+"TermsOfServiceUrl" = "⟦site⟧/tos";
 "TermsOfUse" = "Podmienky používania";
 "TextCopied" = "Text bol skopírovaný do schránky.";
 "TextSelectionHint" = "Podržte **slovo**, potom pohybom kurzora vyberte ďalší text na citovanie alebo kopírovanie.";
@@ -10104,7 +10104,7 @@
 "UnsavedChanges" = "Neuložené zmeny";
 "UnsavedChangesMessage" = "Zmenili ste nastavenia tejto pozvánky. Použiť zmeny?";
 "UnsupportedAttachment" = "Nepodporovaná príloha";
-"UnsupportedMedia" = "Táto správa nie je podporovaná vašou verziou ⟦name⟧u. Pre zobrazenie správy aktualizujte aplikáciu: ⟦url⟧/update";
+"UnsupportedMedia" = "Táto správa nie je podporovaná vašou verziou ⟦name⟧u. Pre zobrazenie správy aktualizujte aplikáciu: ⟦site⟧/update";
 "UnsupportedMedia2" = "Táto správa nie je podporovaná vašou verziou ⟦name⟧u. Prosím, aktualizujte na najnovšiu verziu.";
 "Unvote" = "Odvolať hlas";
 "UpToFileSize" = "Až do %s";
@@ -10765,7 +10765,7 @@
 "WearOpenOnPhone" = "Otvoriť v telefóne";
 "WearVoiceReleaseToStop" = "Uvoľnením zastavíte.";
 "WearVoiceTapAgainToStop" = "Ďalším klepnutím zastavíte.";
-"WebAppDisclaimerUrl" = "⟦url⟧/tos/mini-apps";
+"WebAppDisclaimerUrl" = "⟦site⟧/tos/mini-apps";
 "WebBookmark" = "Pridať záložku";
 "WebBookmarkAdd" = "Pridať do záložiek";
 "WebBookmarkedToast" = "Odkaz bol pridaný do záložiek v **Uložených správach**.";

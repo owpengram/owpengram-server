@@ -223,7 +223,7 @@
 "AsXMessages#one" = "%1$s viestinä";
 "AsXMessages#other" = "%1$s viestinä";
 "AskAQuestion" = "Kysy jotain";
-"AskAQuestionInfo" = "⟦name⟧in tuki toimii vapaaehtoisvoimin. Yritämme vastata niin ripeästi kuin mahdollista, mutta siinä voi kestää jonkin aikaa.\n\nTutustu [usein kysyttyihin kysymyksiin](⟦url⟧/faq#general-questions): sieltä löytyy vastaukset moniin kysymyksiin sekä tärkeitä [vinkkejä vianetsintään](⟦url⟧/faq#troubleshooting).";
+"AskAQuestionInfo" = "⟦name⟧in tuki toimii vapaaehtoisvoimin. Yritämme vastata niin ripeästi kuin mahdollista, mutta siinä voi kestää jonkin aikaa.\n\nTutustu [usein kysyttyihin kysymyksiin](⟦site⟧/faq#general-questions): sieltä löytyy vastaukset moniin kysymyksiin sekä tärkeitä [vinkkejä vianetsintään](⟦site⟧/faq#troubleshooting).";
 "AskButton" = "Kysy vapaaehtoiselta";
 "AttachAudio" = "Ääniviesti";
 "AttachContact" = "Yhteystieto";
@@ -249,7 +249,7 @@
 "AutoInstantViewAll" = "Kaikki linkit";
 "AutoInstantViewDesc" = "Kun avaat linkin, ⟦name⟧ yrittää luoda pikakatselusivun sille.";
 "AutoInstantViewNone" = "Ei mikään linkki";
-"AutoInstantViewTelegram" = "⟦host⟧ + telegra.ph";
+"AutoInstantViewTelegram" = "⟦sitehost⟧ + telegra.ph";
 "AutoLock" = "Lukitse automaattisesti";
 "AutoLockDisabled" = "Ei käytössä";
 "AutoLockInstant" = "Välitön";
@@ -1936,7 +1936,7 @@
 "LaunchAppGuideDiskFull" = "⟦name⟧ X ei onnistunut käynnistymään, koska laitteen tallennustila on täynnä.\n\nVarmista, että tallennustilaa on riittävästi saatavilla ja napauta **Käynnistä** yrittääksesi uudelleen.\n\nTilaa saatavilla: %1$s";
 "LaunchAppGuideExternalError" = "⟦name⟧ X ei onnistunut käynnistymään laitevirheen johdosta.\n\nNapauta **Käynnistä** yrittääksesi uudelleen. Jos sovellus ei toimi, kokeile seuraavia:\n\n• Varmista, että laitteesi on tarpeeksi tallennustilaa saatavilla: **%1$s**.\n• Varmista, ettei tallennustilan kanssa ole muita ongelmia, kuten SD-kortin kanssa.\n• Käynnistä laitteesi uudelleen.\n\nJos mikään näistä ei auta, voit katsoa, onko muilla sama ongelma [TDLib:n GitHub-sivuilla](https://github.com/tdlib/td/issues) etsiäksesi ratkaisua, tai voit luoda uuden, johon kannattaa sisällyttää virheviesti ja laitteen tiedot.";
 "LaunchAppGuideFatalError" = "⟦name⟧ X sulkeutui viime kerralla odottamattoman virheen takia.\n\nNapauta **Käynnistä**-painiketta yrittääksesi uudelleen.";
-"LaunchAppGuideTdlibIssue" = "⟦name⟧ X ei onnistunut käynnistymään TDLib-virheen johdosta.\n\nNapauta **Käynnistä** yrittääksesi uudelleen. Jos sovellus ei toimi, kokeile seuraavia:\n\n• [Varmista](%2$s) että käytössäsi on uusin versio ⟦name⟧ X :stä.\n• Käynnistä laitteesi uudelleen.\n\n**Jos yllä olevat vaiheet eivät auttaneet**\n\n1. Jaa virheen tiedot TDLib-kehittäjien kanssa yhdellä seuraavista tavoista:\n— Yksityisesti [@tdlib_bot](https://t.me/tdlib_bot)-botilla käyttäen toista laitetta tai [⟦name⟧in verkkoversiota](⟦url⟧/).\n— Julkisesti [GitHub-sivuilla](https://github.com/tdlib/td/issues). **Älä** jaa **tdlib_log.txt**-tiedostoa julkisesti.\n2. Odota kärsivällisesti vastausta.\n3. Vaihda lokiasetuksia TDLib:n kehittäjien pyynnön mukaisesti.\n4. Paina **Käynnistä** kaataaksesi sovelluksen.\n5. Jaa **tdlib_log.txt** TDLib:n kehittäjien kanssa ja odota, että ongelma korjataan.\n6. Kun sovellus on päivitetty, voit taas käynnistää sen normaalisti.\n\n**Vaihtoehdot**\n\n• Katso, onko muilla samanlaisia ongelmia [GitHub-suvilla](https://github.com/tdlib/td/issues); siellä saattaa olla ratkaisu.\n• Asenna sovellus uudelleen. Salaiset keskustelut menetetään. Jos käytät samaa puhelinnumeroa, kaikki muut keskustelut ja tiedot palautetaan ⟦name⟧-pilvestä.";
+"LaunchAppGuideTdlibIssue" = "⟦name⟧ X ei onnistunut käynnistymään TDLib-virheen johdosta.\n\nNapauta **Käynnistä** yrittääksesi uudelleen. Jos sovellus ei toimi, kokeile seuraavia:\n\n• [Varmista](%2$s) että käytössäsi on uusin versio ⟦name⟧ X :stä.\n• Käynnistä laitteesi uudelleen.\n\n**Jos yllä olevat vaiheet eivät auttaneet**\n\n1. Jaa virheen tiedot TDLib-kehittäjien kanssa yhdellä seuraavista tavoista:\n— Yksityisesti [@tdlib_bot](https://t.me/tdlib_bot)-botilla käyttäen toista laitetta tai [⟦name⟧in verkkoversiota](⟦site:web⟧/).\n— Julkisesti [GitHub-sivuilla](https://github.com/tdlib/td/issues). **Älä** jaa **tdlib_log.txt**-tiedostoa julkisesti.\n2. Odota kärsivällisesti vastausta.\n3. Vaihda lokiasetuksia TDLib:n kehittäjien pyynnön mukaisesti.\n4. Paina **Käynnistä** kaataaksesi sovelluksen.\n5. Jaa **tdlib_log.txt** TDLib:n kehittäjien kanssa ja odota, että ongelma korjataan.\n6. Kun sovellus on päivitetty, voit taas käynnistää sen normaalisti.\n\n**Vaihtoehdot**\n\n• Katso, onko muilla samanlaisia ongelmia [GitHub-suvilla](https://github.com/tdlib/td/issues); siellä saattaa olla ratkaisu.\n• Asenna sovellus uudelleen. Salaiset keskustelut menetetään. Jos käytät samaa puhelinnumeroa, kaikki muut keskustelut ja tiedot palautetaan ⟦name⟧-pilvestä.";
 "LaunchAppShareError" = "Jaa virheen tiedot";
 "LaunchAppUserSubtitle" = "ei paikalla";
 "LaunchAppViewError" = "Katso virheen tiedot";
@@ -2988,7 +2988,7 @@
 "ProxyTorNetwork" = "Tor-verkko %1$s";
 "ProxyUsernameHint" = "Käyttäjänimi";
 "PsaChatInfo" = "Tämä keskustelu sisältää julkisia tiedotuksia.";
-"PsaChatInfoCovid" = "Tämä keskustelu tarjoaa sinulle julkisia tiedotuksia tämänhetkisen **COVID-19**-pandemian suhteen. Lue lisää aloitteesta täältä: ⟦url⟧/blog/coronavirus";
+"PsaChatInfoCovid" = "Tämä keskustelu tarjoaa sinulle julkisia tiedotuksia tämänhetkisen **COVID-19**-pandemian suhteen. Lue lisää aloitteesta täältä: ⟦site⟧/blog/coronavirus";
 "PsaForward" = "Tiedotus";
 "PsaForwardCovid" = "COVID-19-tiedotus";
 "PsaFromX" = "lähde: %1$s";
@@ -2998,7 +2998,7 @@
 "PsaHideConfirmCovid" = "Piilotetaanko COVID-19-tiedotukset lähteestä %1$s?";
 "PsaHideDone" = "Piilota keskustelulistasta";
 "PsaInfo" = "Tämä viesti sisältää julkisen tiedotuksen.";
-"PsaInfoCovid" = "Tämä viesti tarjoaa sinulle julkisen tiedotuksen tämänhetkisen **COVID-19**-pandemian suhteen. Lue lisää aloitteesta täältä: ⟦url⟧/blog/coronavirus";
+"PsaInfoCovid" = "Tämä viesti tarjoaa sinulle julkisen tiedotuksen tämänhetkisen **COVID-19**-pandemian suhteen. Lue lisää aloitteesta täältä: ⟦site⟧/blog/coronavirus";
 "PsaType" = "Tiedotus";
 "PsaTypeCovid" = "COVID-19";
 "PublicGroup" = "Julkinen ryhmä";
@@ -3196,7 +3196,7 @@
 "ReportAdFail" = "Tätä mainosta ilmiannettaessa tapahtui virhe.";
 "ReportAdHidden" = "Et näe enää mainoksia.";
 "ReportAdOk" = "Valvojat tarkistavat mainoksen.";
-"ReportAdPolicy" = "Lue lisää [mainoskäytännöistämme ja -ehdoistamme](⟦url⟧/guidelines).";
+"ReportAdPolicy" = "Lue lisää [mainoskäytännöistämme ja -ehdoistamme](⟦site:ads⟧/guidelines).";
 "ReportAdPremiumRequired" = "**⟦premium⟧** -tilaus vaaditaan mainosten piilottamiseen.";
 "ReportAdSubtitle" = "Mitä tässä mainoksessa on vialla?";
 "ReportChat" = "Ilmianna %1$s";
@@ -4496,10 +4496,10 @@
 "email_LoginDeadEnd_text" = "Operaattorini on: (syötä nimi tähän)\n\nYritän käyttää puhelinnumeroani: %1$s\n⟦name⟧ ei pysty lähettämään siihen tekstiviestiä, ja tarvitsen apua.\n\nAlla on lisätietoja virheestä.\nVirhe: %3$s\n%2$s";
 "email_LoginError_subject" = "⟦name⟧ X -virhe: %1$s";
 "email_LoginError_text" = "Yritän käyttää matkapuhelinnumeroani: %1$s\nMutta ⟦name⟧ näyttää virheen. Apua!\nVirhe: %2$s";
-"email_LoginHelp" = "recover@⟦host⟧";
+"email_LoginHelp" = "recover@⟦sitehost⟧";
 "email_LoginTooLong_subject" = "⟦name⟧ X -yhteysongelma";
 "email_LoginTooLong_text" = "Operaattorini on: (syötä nimi)\n\nAsensin juuri sovelluksen ja yritin viestitellä, mutta ⟦name⟧ X ei saa yhteyttä palvelimelle. Tarvitsen apua.\n\nSovelluksen versio: %1$s\nKieli: %2$s\nOdotusaika: %3$s\nJärjestelmän kieli: %4$s\nJärjestelmän versio: %5$s";
-"email_SmsHelp" = "sms@⟦host⟧";
+"email_SmsHelp" = "sms@⟦sitehost⟧";
 "email_metadata" = "Sovellusversio: %1$s\nKieli: %2$s\nJärjestelmän kieli: %3$s\nJärjestelmäversio: %4$s";
 "errorChatInaccessible" = "Keskustelu ei ole saatavilla";
 "errorPrivacyAddMember" = "Valitettavasti tämä käyttäjä on rajoittanut ketkä voivat lisätä hänet keskusteluihin.";
@@ -4522,7 +4522,7 @@
 "error_LANG_CODE_NOT_SUPPORTED" = "Valitettavasti tätä kielipakettia ei ole olemassa";
 "error_NotFound" = "Sivua ei löytynyt tai ole enää olemassa.";
 "error_PEER_ID_INVALID" = "Valitettavasti sinulla ei ole pääsyä tähän keskusteluun tai tälle kanavalle.";
-"error_PHONE_NUMBER_BANNED" = "Valitettavasti tämä puhelinnumero on estetty palvelustamme. Ota yhteyttä osoitteeseen login@⟦host⟧, jos tarvitset apua.";
+"error_PHONE_NUMBER_BANNED" = "Valitettavasti tämä puhelinnumero on estetty palvelustamme. Ota yhteyttä osoitteeseen login@⟦sitehost⟧, jos tarvitset apua.";
 "error_PREMIUM_ACCOUNT_REQUIRED" = "Tämä toiminnallisuus vaatii ⟦premium⟧ -tilauksen.";
 "error_STICKERSET_INVALID" = "Tarrakokoelmaa ei löytynyt, tai sitä ei ole enää olemassa.";
 "error_USER_NOT_MUTUAL_CONTACT" = "Jos käyttäjä on poistunut ryhmästä, et voi lisätä häntä takaisin olematta hänen ⟦name⟧-yhteystiedoissaan.\n\nHän voi kuitenkin liittyä takaisin linkillä, jos häntä ei ole estetty ryhmästä.";
@@ -4728,7 +4728,7 @@
 "login_Password" = "Salasana";
 "login_PhoneNumber" = "Puhelinnumero";
 "login_PremiumRequired" = "**⟦premium⟧** vaaditaan.\n\nValitettavasti **⟦name⟧ X**:n kautta ei voi tällä hetkellä suorittaa ostoksia.\n\nKäytä jotain virallisista sovelluksista ja syötä sama puhelinnumero saattaaksesi tilauksen loppuun.";
-"login_PremiumRequiredBtn" = "Siirry: ⟦host⟧";
+"login_PremiumRequiredBtn" = "Siirry: ⟦sitehost⟧";
 "login_PremiumRequiredTitle" = "⟦premium⟧ vaaditaan";
 "login_SmsHint" = "Lähetämme vahvistuskoodin tekstiviestillä puhelinnumeroosi.";
 "login_error" = "Virhe: %1$s. __Ota meihin yhteyttä__ jos tarvitset apua.";
@@ -4916,10 +4916,10 @@
 "turnsTomorrow#other" = "täyttää huomenna %1$s";
 "unknownUser" = "tuntematon käyttäjä";
 "url_betaSubscription" = "https://play.google.com/apps/testing/org.thunderdog.challegram?hl=fi";
-"url_faq" = "⟦url⟧/faq#general-questions";
-"url_faqPhoneNumber" = "⟦url⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
-"url_privacyPolicy" = "⟦url⟧/privacy";
-"url_promote" = "⟦url⟧";
+"url_faq" = "⟦site⟧/faq#general-questions";
+"url_faqPhoneNumber" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"url_privacyPolicy" = "⟦site⟧/privacy";
+"url_promote" = "⟦site:ads⟧";
 "url_translationsPrefix" = "https://translations.telegram.org/fi/android_x/unsorted/";
 "viewed_date" = "nähty %1$s klo %2$s";
 "viewed_hours#one" = "nähty %1$s tunti sitten";

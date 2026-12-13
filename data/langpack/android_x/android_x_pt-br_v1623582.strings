@@ -223,7 +223,7 @@
 "AsXMessages#one" = "como %1$s mensagem";
 "AsXMessages#other" = "como %1$s mensagens";
 "AskAQuestion" = "Fazer uma Pergunta";
-"AskAQuestionInfo" = "Por favor, note que o Suporte do ⟦name⟧ é feito por voluntários. Tentaremos responder o mais rápido possível, mas pode levar um tempo.\n\nDê uma olhada na página de [Perguntas Frequentes](⟦url⟧/faq/pt-br#questoes-gerais): há dicas e soluções para a maioria dos [problemas](⟦url⟧/faq/pt-br#solucao-de-problemas).";
+"AskAQuestionInfo" = "Por favor, note que o Suporte do ⟦name⟧ é feito por voluntários. Tentaremos responder o mais rápido possível, mas pode levar um tempo.\n\nDê uma olhada na página de [Perguntas Frequentes](⟦site⟧/faq/pt-br#questoes-gerais): há dicas e soluções para a maioria dos [problemas](⟦site⟧/faq/pt-br#solucao-de-problemas).";
 "AskButton" = "Pergunte a um voluntário";
 "AttachAudio" = "Mensagem de Voz";
 "AttachContact" = "Contato";
@@ -249,7 +249,7 @@
 "AutoInstantViewAll" = "Todos os links";
 "AutoInstantViewDesc" = "Sempre que você tocar em um link, o ⟦name⟧ tentará gerar uma página para Leitura Rápida.";
 "AutoInstantViewNone" = "Nenhum link";
-"AutoInstantViewTelegram" = "⟦host⟧ e telegra.ph";
+"AutoInstantViewTelegram" = "⟦sitehost⟧ e telegra.ph";
 "AutoLock" = "Bloqueio Automático";
 "AutoLockDisabled" = "Desativado";
 "AutoLockInstant" = "Imediato";
@@ -1936,7 +1936,7 @@
 "LaunchAppGuideDiskFull" = "O ⟦name⟧ X falhou ao abrir anteriormente porque o armazenamento do dispositivo estava cheio.\n\nVerifique se há espaço de armazenamento suficiente disponível e pressione **Abrir App** para tentar novamente.\n\nDisponível agora: %1$s";
 "LaunchAppGuideExternalError" = "O ⟦name⟧ X falhou ao abrir anteriormente por causa de um erro no dispositivo.\n\nPressione **Abrir App** para tentar novamente. Se o aplicativo continuar a falhar, siga estes passos:\n\n• Verifique se há espaço em disco suficiente disponível: **%1$s**.\n• Verifique se não há outros problemas de armazenamento, como cartões SD sendo ejetados ou não reconhecidos.\n• Reinicie seu dispositivo.\n\nSe isso não ajudar, você pode procurar por problemas semelhantes na [página do GitHub do TDLib](https://github.com/tdlib/td/issues) para possíveis resoluções ou criar um novo, incluindo detalhes da mensagem de erro e dispositivo.";
 "LaunchAppGuideFatalError" = "O ⟦name⟧ X fechou inesperadamente na última vez que você o usou.\n\nToque em **Iniciar Aplicativo** para tentar novamente.";
-"LaunchAppGuideTdlibIssue" = "O ⟦name⟧ X falhou ao abrir anteriormente por causa de um erro fatal da TDLib.\n\nPressione **Abrir App** para tentar novamente. Se o aplicativo continuar a falhar, siga estes passos:\n\n• [Verifique](%2$s) se você tem a versão mais recente do ⟦name⟧ X instalada.\n• Reinicie seu dispositivo.\n\n**Se as etapas acima não ajudarem**:\n\n1. Compartilhe detalhes do erro com os desenvolvedores da TDLib usando uma das seguintes maneiras:\n- De modo particular via [@tdlib_bot](https://t.me/tdlib_bot) usando outro dispositivo ou o [⟦name⟧ Web](⟦url⟧/).\n- Publicamente via [página do GitHub](https://github.com/tdlib/td/issues). **Não** compartilhe o **tdlib_log.txt** publicamente.\n2. Por favor, aguarde a resposta.\n3. Altere as configurações de log abaixo conforme solicitado pelos desenvolvedores da TDLib.\n4. Pressione **Abrir App** para fazer com que o aplicativo feche forçadamente de novo.\n5. Compartilhe **tdlib_log.txt** com os desenvolvedores da TDLib e espere que o problema seja resolvido.\n6. Depois de atualizado, você poderá iniciar o aplicativo normalmente.\n\n**Opções alternativas**:\n\n• Procure por problemas semelhantes no [GitHub](https://github.com/tdlib/td/issues) para ver se há soluções comuns.\n• Reinstale o aplicativo. Os chats secretos serão perdidos. Se você usar o mesmo número de telefone em que estava conectado, todos os outros chats e dados serão restaurados a partir da nuvem do ⟦name⟧.";
+"LaunchAppGuideTdlibIssue" = "O ⟦name⟧ X falhou ao abrir anteriormente por causa de um erro fatal da TDLib.\n\nPressione **Abrir App** para tentar novamente. Se o aplicativo continuar a falhar, siga estes passos:\n\n• [Verifique](%2$s) se você tem a versão mais recente do ⟦name⟧ X instalada.\n• Reinicie seu dispositivo.\n\n**Se as etapas acima não ajudarem**:\n\n1. Compartilhe detalhes do erro com os desenvolvedores da TDLib usando uma das seguintes maneiras:\n- De modo particular via [@tdlib_bot](https://t.me/tdlib_bot) usando outro dispositivo ou o [⟦name⟧ Web](⟦site:web⟧/).\n- Publicamente via [página do GitHub](https://github.com/tdlib/td/issues). **Não** compartilhe o **tdlib_log.txt** publicamente.\n2. Por favor, aguarde a resposta.\n3. Altere as configurações de log abaixo conforme solicitado pelos desenvolvedores da TDLib.\n4. Pressione **Abrir App** para fazer com que o aplicativo feche forçadamente de novo.\n5. Compartilhe **tdlib_log.txt** com os desenvolvedores da TDLib e espere que o problema seja resolvido.\n6. Depois de atualizado, você poderá iniciar o aplicativo normalmente.\n\n**Opções alternativas**:\n\n• Procure por problemas semelhantes no [GitHub](https://github.com/tdlib/td/issues) para ver se há soluções comuns.\n• Reinstale o aplicativo. Os chats secretos serão perdidos. Se você usar o mesmo número de telefone em que estava conectado, todos os outros chats e dados serão restaurados a partir da nuvem do ⟦name⟧.";
 "LaunchAppShareError" = "Compartilhar detalhes do erro";
 "LaunchAppUserSubtitle" = "offline";
 "LaunchAppViewError" = "Ver detalhes do erro";
@@ -2988,7 +2988,7 @@
 "ProxyTorNetwork" = "Rede Tor %1$s";
 "ProxyUsernameHint" = "Nome de usuário";
 "PsaChatInfo" = "Este chat fornece avisos de utilidade pública.";
-"PsaChatInfoCovid" = "Este chat fornece avisos de utilidade pública em relação à pandemia atual de **COVID-19**. Saiba mais sobre esta iniciativa em ⟦url⟧/blog/coronavirus.";
+"PsaChatInfoCovid" = "Este chat fornece avisos de utilidade pública em relação à pandemia atual de **COVID-19**. Saiba mais sobre esta iniciativa em ⟦site⟧/blog/coronavirus.";
 "PsaForward" = "Notificação A.U.P.";
 "PsaForwardCovid" = "Notificação – COVID-19";
 "PsaFromX" = "de %1$s";
@@ -2998,7 +2998,7 @@
 "PsaHideConfirmCovid" = "Ocultar notificações sobre COVID-19 de %1$s?";
 "PsaHideDone" = "Ocultar da lista de chats";
 "PsaInfo" = "Esta mensagem fornece um aviso de utilidade pública.";
-"PsaInfoCovid" = "Esta mensagem fornece um aviso de utilidade pública em relação à pandemia atual de **COVID-19**. Saiba mais sobre esta iniciativa em ⟦url⟧/blog/coronavirus.";
+"PsaInfoCovid" = "Esta mensagem fornece um aviso de utilidade pública em relação à pandemia atual de **COVID-19**. Saiba mais sobre esta iniciativa em ⟦site⟧/blog/coronavirus.";
 "PsaType" = "A.U.P.";
 "PsaTypeCovid" = "COVID-19";
 "PublicGroup" = "Grupo público";
@@ -3196,7 +3196,7 @@
 "ReportAdFail" = "Ocorreu um erro ao denunciar este anúncio.";
 "ReportAdHidden" = "Você não verá mais anúncios.";
 "ReportAdOk" = "O anúncio será analisado pelos moderadores.";
-"ReportAdPolicy" = "Saiba mais sobre nossas [Políticas e Diretrizes de Anúncios](⟦url⟧/guidelines).";
+"ReportAdPolicy" = "Saiba mais sobre nossas [Políticas e Diretrizes de Anúncios](⟦site:ads⟧/guidelines).";
 "ReportAdPremiumRequired" = "É preciso assinar o **⟦premium⟧** para ocultar anúncios.";
 "ReportAdSubtitle" = "O que há de errado com este anúncio?";
 "ReportChat" = "Denunciar %1$s";
@@ -4496,10 +4496,10 @@
 "email_LoginDeadEnd_text" = "Meu provedor de Internet é: (por favor, insira o nome aqui)\n\nEstou tentando usar meu número de telefone: %1$s,\nmas o ⟦name⟧ não consegue enviar o SMS com o código de confirmação. Me ajude, por favor.\n\nAbaixo estão todos os detalhes que podem ajudar a entender o problema.\nErro: %3$s\n%2$s";
 "email_LoginError_subject" = "Erro no ⟦name⟧ X: %1$s";
 "email_LoginError_text" = "Estou tentando usar meu número de celular: %1$s\nMas o ⟦name⟧ exibe um erro. Por favor, ajude.\nErro: %2$s";
-"email_LoginHelp" = "recover@⟦host⟧";
+"email_LoginHelp" = "recover@⟦sitehost⟧";
 "email_LoginTooLong_subject" = "Problema de conexão do ⟦name⟧ X";
 "email_LoginTooLong_text" = "Meu provedor de Internet é: (por favor, insira o nome)\n\nAcabei de instalar o aplicativo e tentei começar a conversar, mas o ⟦name⟧ X não consegue se conectar ao servidor. Por favor ajude.\n\nVersão do aplicativo: %1$s\nIdioma: %2$s\nTempo de espera: %3$s\nIdioma do sistema: %4$s\nVersão do sistema: %5$s";
-"email_SmsHelp" = "sms@⟦host⟧";
+"email_SmsHelp" = "sms@⟦sitehost⟧";
 "email_metadata" = "Versão do app: %1$s\nIdioma: %2$s\nIdioma do Sistema: %3$s\nVersão do Sistema: %4$s";
 "errorChatInaccessible" = "Não é possível acessar o chat";
 "errorPrivacyAddMember" = "Desculpe, o usuário restringiu quem pode adicioná-lo em chats nas configurações de privacidade dele.";
@@ -4522,7 +4522,7 @@
 "error_LANG_CODE_NOT_SUPPORTED" = "Desculpe, esse pacote de idioma não existe.";
 "error_NotFound" = "Página não encontrada ou não existe mais.";
 "error_PEER_ID_INVALID" = "Desculpe, você não tem acesso a este chat ou canal.";
-"error_PHONE_NUMBER_BANNED" = "Desculpe, o número de telefone está banido. Entre em contato via login@⟦host⟧ se precisar de ajuda.";
+"error_PHONE_NUMBER_BANNED" = "Desculpe, o número de telefone está banido. Entre em contato via login@⟦sitehost⟧ se precisar de ajuda.";
 "error_PREMIUM_ACCOUNT_REQUIRED" = "Este recurso requer uma assinatura do ⟦premium⟧.";
 "error_STICKERSET_INVALID" = "Pacote de stickers não encontrado ou não existe mais.";
 "error_USER_NOT_MUTUAL_CONTACT" = "Se uma pessoa saiu do grupo no passado, você precisa estar nos contatos do ⟦name⟧ dela para adicionar novamente.\n\nEla ainda pode participar por meio de um link de convite, desde que não esteja na lista de Usuários Removidos.";
@@ -4728,7 +4728,7 @@
 "login_Password" = "Senha";
 "login_PhoneNumber" = "Número de telefone";
 "login_PremiumRequired" = "Para continuar, é preciso do **⟦premium⟧**.\n\nInfelizmente, no momento não é possível fazer compras dentro do app **⟦name⟧ X**.\n\nPor favor, use um dos outros apps oficiais e digite o mesmo número de telefone para fazer a assinatura.";
-"login_PremiumRequiredBtn" = "Visite ⟦host⟧";
+"login_PremiumRequiredBtn" = "Visite ⟦sitehost⟧";
 "login_PremiumRequiredTitle" = "Precisa do ⟦premium⟧";
 "login_SmsHint" = "Enviaremos um SMS com o código de confirmação para esse número.";
 "login_error" = "Erro: %1$s. __Contate-nos__ se você precisa de suporte.";
@@ -4916,10 +4916,10 @@
 "turnsTomorrow#other" = "faz %1$s anos amanhã";
 "unknownUser" = "usuário desconhecido";
 "url_betaSubscription" = "https://play.google.com/apps/testing/org.thunderdog.challegram";
-"url_faq" = "⟦url⟧/faq/pt-br#questoes-gerais";
-"url_faqPhoneNumber" = "⟦url⟧/faq?setln=pt-br#p-tenho-um-numero-novo-o-que-devo-fazer";
-"url_privacyPolicy" = "⟦url⟧/privacy";
-"url_promote" = "⟦url⟧";
+"url_faq" = "⟦site⟧/faq/pt-br#questoes-gerais";
+"url_faqPhoneNumber" = "⟦site⟧/faq?setln=pt-br#p-tenho-um-numero-novo-o-que-devo-fazer";
+"url_privacyPolicy" = "⟦site⟧/privacy";
+"url_promote" = "⟦site:ads⟧";
 "url_translationsPrefix" = "https://translations.telegram.org/pt-br/android_x/unsorted/";
 "viewed_date" = "vista em %1$s  às %2$s";
 "viewed_hours#one" = "vista há %1$s hora";
