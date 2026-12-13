@@ -1415,7 +1415,7 @@ export type PublicBranding = {
 
 // --- Crypto payments: admin wallet (internal/app/cryptopay) ---------------
 
-export type CryptoSettingValue = { value: string; source: "panel" | "env" | "default"; env_value: string };
+export type CryptoSettingValue = { value: string; source: "panel" | "env" | "default" | "wallet"; env_value: string };
 
 export type CryptoAssetView = { symbol: string; contract?: string; decimals: number };
 
@@ -1440,6 +1440,15 @@ export type CryptoPaySettingsView = {
   chains: CryptoSettingValue;
   rpc_url: CryptoSettingValue;
   confirmations: CryptoSettingValue;
+  packages: CryptoSettingValue;
+  rates: CryptoSettingValue;
+  auto_sweep_to: CryptoSettingValue;
+  auto_sweep_min: CryptoSettingValue;
+  placeholder_packages: boolean;
+  placeholder_rates: boolean;
+  server_wallet: boolean;
+  watch_only_xpub?: string;
+  enable_problems: string[] | null;
   wallet_ready: boolean;
   wallet_error?: string;
   key_id?: string;
@@ -1507,27 +1516,33 @@ export type CryptoWalletView = {
   chains: CryptoChainWallet[];
   pending: CryptoPendingView[];
   fetched_at: string;
+  server_wallet?: CryptoServerWalletInfo;
+  sweeps: CryptoSweepView[] | null;
+  auto_sweep_to?: string;
+  auto_sweep_min?: string;
 };
 
-export type CryptoSweepPlan = {
-  chain: string;
-  chain_name: string;
-  network_id: number;
-  testnet: boolean;
-  native_symbol: string;
-  native_decimals: number;
-  to: string;
-  gas_price: string;
-  gas_price_gwei: string;
-  key_id: string;
+export type CryptoServerWalletInfo = {
+  exists: boolean;
+  key_id?: string;
   account: number;
-  xpub_depth: number;
-  tokens: CryptoAssetBalance[] | null;
-  transactions: import("./lib/wallet/evm").PlanTx[];
-  totals: CryptoAssetBalance[];
-  fee_total_raw: string;
-  fee_total: string;
-  addresses: number;
-  notes: string[];
+  created_by?: string;
+  created_at?: string;
+  key_ready: boolean;
+  key_problem?: string;
+  env_file?: string;
+};
+
+export type CryptoSweepView = {
+  id: number;
+  kind: "manual" | "auto" | string;
+  actor: string;
+  chain: string;
+  destination: string;
+  amounts: string;
+  fee: string;
+  tx_hashes: string[] | null;
+  sent: number;
+  failed: number;
   created_at: string;
 };

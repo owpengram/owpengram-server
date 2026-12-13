@@ -2106,11 +2106,7 @@
   border-radius: 6px;
 }
 
-/* --- Crypto payments: admin wallet (CryptoWallet.tsx) --------------------- */
-
-.wallet-modal {
-  width: min(720px, calc(100vw - 32px));
-}
+/* --- Crypto payments: wallet page (CryptoWallet.tsx) ----------------------- */
 
 .wallet-warning {
   display: flex;
@@ -2160,25 +2156,6 @@
   font-weight: 600;
 }
 
-.confirm-words {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.confirm-words input.invalid {
-  border-color: var(--danger);
-}
-
-.secret-input {
-  width: 100%;
-  font-family: var(--mono, ui-monospace, monospace);
-}
-
-.secret-input.secret-hidden {
-  -webkit-text-security: disc;
-}
-
 .wallet-summary {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -2192,6 +2169,15 @@
 
 .wallet-settings td {
   vertical-align: top;
+  white-space: normal;
+}
+
+.wallet-settings td .cell-sub {
+  max-width: 360px;
+}
+
+.wallet-settings td .mono {
+  overflow-wrap: anywhere;
 }
 
 .wallet-change {
@@ -2241,51 +2227,30 @@
   flex: 1;
 }
 
-.wallet-plan,
-.wallet-sign {
-  display: grid;
-  gap: 10px;
-  margin-top: 12px;
-}
-
-.wallet-network {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  font-weight: 600;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--line);
-}
-
-.wallet-network.testnet {
-  color: var(--warn);
-  background: var(--warn-tint);
-  border-color: var(--warn-border);
-}
-
-.wallet-network.mainnet {
-  color: var(--danger);
-  border-color: var(--danger);
-}
-
-.wallet-notes {
-  margin: 0;
-  padding-left: 18px;
-  color: var(--muted);
-}
-
 .danger-text {
   color: var(--danger);
+}
+
+.wallet-advanced {
+  min-width: 0;
+  margin-top: 22px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.wallet-advanced > summary {
+  cursor: pointer;
+  list-style-position: inside;
+}
+
+.wallet-advanced[open] > summary {
+  margin-bottom: 10px;
 }
 
 @media (max-width: 720px) {
   .mnemonic-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .confirm-words {
-    grid-template-columns: 1fr;
   }
 
   .wallet-dest {

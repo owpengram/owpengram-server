@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { api, errorMessage } from "../api";
 import { copyToClipboard } from "../clipboard";
+import { recoveryWords } from "../lib/cryptoWallet";
 import type { CommandResult } from "../types";
 import { Alert, JsonBlock } from "./ui";
 
@@ -20,6 +21,7 @@ export function ActionButton({
   onDone,
   onError,
   secretField,
+  secretWords = false,
   renderTrigger
 }: {
   label: string;
@@ -48,6 +50,10 @@ export function ActionButton({
   // dump and rendered instead as its own copy-to-clipboard callout, so it
   // doesn't get lost among the other fields.
   secretField?: string;
+  // secretWords shows the secret as numbered words to write down (a wallet
+  // recovery phrase) instead of masking it. It still lives only in this
+  // dialog's state and is dropped when the dialog closes.
+  secretWords?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
@@ -111,6 +117,13 @@ export function ActionButton({
     setOpen(true);
   };
 
+  // Closing drops the result too, so a one-time secret does not linger in
+  // memory after the dialog is gone.
+  const closeFlow = () => {
+    setOpen(false);
+    reset();
+  };
+
   return (
     <>
       {renderTrigger ? renderTrigger(openFlow, disabled) : (
@@ -127,7 +140,7 @@ export function ActionButton({
                 <div className="eyebrow">{"Action Flow"}</div>
                 <h2>{label}</h2>
               </div>
-              <button className="icon-btn" type="button" onClick={() => setOpen(false)} aria-label={"Close"}><X size={15} /></button>
+              <button className="icon-btn" type="button" onClick={closeFlow} aria-label={"Close"}><X size={15} /></button>
             </div>
             <div className="command-body">
               <div className="command-steps">
@@ -160,7 +173,17 @@ export function ActionButton({
                 <div className="result-line"><span>{"Status"}</span><strong>{result.status}</strong></div>
                 <div className="result-line"><span>{"Dry-run"}</span><strong>{result.dry_run ? "Yes" : "No"}</strong></div>
                   <div className="result-message">{result.message || result.error}</div>
-                  {secretValue && (
+                  {secretValue && secretWords && (
+                    <div className="secret-reveal">
+                      <div className="secret-reveal-label">{"Write these words down on paper, in order, and keep them offline. Anyone who sees them can take the funds."}</div>
+                      <ol className="mnemonic-grid">
+                        {recoveryWords(secretValue).map((word, i) => (
+                          <li key={i}><span>{i + 1}</span><strong>{word}</strong></li>
+                        ))}
+                      </ol>
+                    </div>
+                  )}
+                  {secretValue && !secretWords && (
                     <div className="secret-reveal">
                       <div className="secret-reveal-label">{"One-time secret — copy it now, it won't be shown again"}</div>
                       <div className="secret-reveal-row">
@@ -177,7 +200,7 @@ export function ActionButton({
               )}
             </div>
             <div className="modal-actions">
-              <button className="btn" type="button" onClick={() => setOpen(false)}>{"Close"}</button>
+              <button className="btn" type="button" onClick={closeFlow}>{"Close"}</button>
               <button className="btn icon-text" type="button" onClick={() => run(false)} disabled={busy}>
                 {busy ? <Loader2 size={15} className="spin" /> : <Play size={15} />}
                 {result ? "Run dry-run again" : "Run dry-run first"}
