@@ -198,6 +198,43 @@ func TestGalleryAddReorderDeleteReset(t *testing.T) {
 	}
 }
 
+// TestGalleryRestyledChatThemeKeepsSlug: a chat theme keeps its slug but
+// gets a new wallpaper. The slug alias resolves to the new wallpaper (also
+// on a server whose archive already gave the old wallpaper that alias, and
+// on a customized gallery); the old wallpaper keeps resolving by id and slug.
+func TestGalleryRestyledChatThemeKeepsSlug(t *testing.T) {
+	ctx := context.Background()
+	oldSet := testCatalog(5000, 2, "theme-same")
+	newSet := testCatalog(6000, 2, "theme-same")
+
+	for _, upgraded := range []bool{false, true} {
+		st := memory.NewGalleryWallpaperStore()
+		if upgraded {
+			newTestGallery(t, st, oldSet) // the old build archived the alias on 5090
+		}
+		g := newTestGallery(t, st, newSet, oldSet)
+		check := func(stage string) {
+			t.Helper()
+			got, found, _, err := g.Resolve(ctx, domain.UserWallpaperRef{Slug: "theme-same"})
+			if err != nil || !found || got.ID != 6090 {
+				t.Fatalf("upgraded=%v %s: theme alias = %d %v %v, want the new theme wallpaper 6090", upgraded, stage, got.ID, found, err)
+			}
+			old, found, _, _ := g.Resolve(ctx, domain.UserWallpaperRef{ID: 5090, AccessHash: 5090 * 7})
+			if !found || old.ID != 5090 {
+				t.Fatalf("upgraded=%v %s: old theme wallpaper by id = %+v %v", upgraded, stage, old, found)
+			}
+			if bySlug, found, _, _ := g.Resolve(ctx, domain.UserWallpaperRef{Slug: "theme-wp-5"}); !found || bySlug.ID != 5090 {
+				t.Fatalf("upgraded=%v %s: old theme wallpaper by slug = %+v %v", upgraded, stage, bySlug, found)
+			}
+		}
+		check("defaults")
+		if err := g.SetHidden(ctx, 6001, true); err != nil {
+			t.Fatalf("SetHidden: %v", err)
+		}
+		check("customized")
+	}
+}
+
 // TestGallerySwappedDefaultSet: the embedded default set is replaced
 // wholesale. Untouched servers show the new set; wallpapers and theme slugs
 // of the old set keep resolving; a customized gallery keeps its list and

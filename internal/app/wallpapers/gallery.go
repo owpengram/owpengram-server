@@ -51,6 +51,9 @@ type Gallery struct {
 	initOnce sync.Once
 	defaults []domain.GalleryWallpaper
 	archive  []domain.GalleryWallpaper
+	// aliasOwner maps a chat-theme slug alias to the wallpaper of the newest
+	// catalog that defines it.
+	aliasOwner map[string]int64
 
 	mu       sync.Mutex
 	snap     domain.GalleryWallpaperSnapshot
@@ -137,10 +140,20 @@ func (g *Gallery) init() {
 				}
 			}
 		}
+		// A chat theme keeps its slug when its look changes, so the same
+		// alias can name the current theme wallpaper and an archived one.
+		// The newest catalog that defines an alias owns it (catalogs are in
+		// that order); Resolve prefers the owner for rows that still carry
+		// the alias from an earlier archive.
+		g.aliasOwner = make(map[string]int64)
 		for _, catalog := range catalogs {
 			for alias, wp := range catalog.ThemeWallpaperAliases() {
+				if _, claimed := g.aliasOwner[alias]; claimed {
+					continue
+				}
 				if i, ok := byID[wp.ID]; ok && g.archive[i].AccessHash == wp.AccessHash {
 					g.archive[i].Aliases = append(g.archive[i].Aliases, alias)
+					g.aliasOwner[alias] = wp.ID
 				}
 			}
 		}
@@ -303,14 +316,32 @@ func (g *Gallery) Resolve(ctx context.Context, ref domain.UserWallpaperRef) (wp 
 			return 0
 		}
 	}
+	g.init()
+	owner := g.aliasOwner[ref.Slug]
+	// Within a rank: an exact slug beats an alias, and among aliases the
+	// newest catalog's owner beats rows that kept the alias from an earlier
+	// catalog.
+	tier := func(row domain.GalleryWallpaper) int {
+		switch {
+		case row.Slug == ref.Slug:
+			return 0
+		case owner != 0 && row.ID == owner:
+			return 1
+		default:
+			return 2
+		}
+	}
 	best := -1
 	for i, row := range snap.Wallpapers {
 		if !row.MatchesSlug(ref.Slug) {
 			continue
 		}
-		// An exact slug beats an alias within the same rank.
-		if best < 0 || rank(row) < rank(snap.Wallpapers[best]) ||
-			(rank(row) == rank(snap.Wallpapers[best]) && row.Slug == ref.Slug && snap.Wallpapers[best].Slug != ref.Slug) {
+		if best < 0 {
+			best = i
+			continue
+		}
+		cur := snap.Wallpapers[best]
+		if rank(row) < rank(cur) || (rank(row) == rank(cur) && tier(row) < tier(cur)) {
 			best = i
 		}
 	}

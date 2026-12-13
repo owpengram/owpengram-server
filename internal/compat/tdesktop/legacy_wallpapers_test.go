@@ -38,3 +38,50 @@ func TestLegacyWallPapersResolve(t *testing.T) {
 		t.Fatalf("WallPapers(0) hash = %v, want %d", got, hash)
 	}
 }
+
+// TestRestyledChatThemesKeepOldWallpapersResolvable: the chat themes kept
+// their identities but got new wallpapers. The wallpapers they used before
+// (the legacy catalogs' chat themes) still resolve by id and slug, with their
+// old documents, while a theme slug used as a wallpaper alias resolves to the
+// theme's current wallpaper.
+func TestRestyledChatThemesKeepOldWallpapersResolvable(t *testing.T) {
+	current := make(map[string]appearance.ChatTheme)
+	for _, ct := range appearance.Default().ChatThemes {
+		current[ct.Slug] = ct
+	}
+	checked := 0
+	for _, catalog := range appearance.Legacy() {
+		for _, ct := range catalog.ChatThemes {
+			for _, s := range ct.Settings {
+				wp := s.Wallpaper
+				if wp.ID == 0 || wp.Slug == "" {
+					continue
+				}
+				byID, ok := LookupWallPaper(&tg.InputWallPaper{ID: wp.ID, AccessHash: wp.AccessHash})
+				if !ok {
+					t.Fatalf("old chat theme wallpaper %d (%s) does not resolve by id", wp.ID, ct.Emoticon)
+				}
+				paper, ok := byID.(*tg.WallPaper)
+				if !ok || paper.Document.GetID() != wp.Document.ID {
+					t.Fatalf("old chat theme wallpaper %d = %#v, want its old document %d", wp.ID, byID, wp.Document.ID)
+				}
+				if got, ok := LookupWallPaper(&tg.InputWallPaperSlug{Slug: wp.Slug}); !ok || got.GetID() != wp.ID {
+					t.Fatalf("old chat theme wallpaper slug %q does not resolve to %d", wp.Slug, wp.ID)
+				}
+				checked++
+			}
+			now, ok := current[ct.Slug]
+			if !ok || len(now.Settings) == 0 {
+				continue
+			}
+			want := now.Settings[0].Wallpaper
+			got, ok := LookupWallPaper(&tg.InputWallPaperSlug{Slug: ct.Slug})
+			if !ok || got.GetID() != want.ID {
+				t.Fatalf("theme slug alias %q = %v, want the current wallpaper %d", ct.Slug, got, want.ID)
+			}
+		}
+	}
+	if checked == 0 {
+		t.Fatal("no legacy chat theme wallpapers checked")
+	}
+}

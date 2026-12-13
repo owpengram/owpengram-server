@@ -283,6 +283,108 @@ func TestDefaultThemeSettingsFollowDrKLOPickerIndices(t *testing.T) {
 	}
 }
 
+// TestChatThemesPerChatSettingsOrder: DrKLO reads an account.getChatThemes
+// theme as settings[0] = light, settings[1] = dark (EmojiThemes; isDark ? 1 : 0).
+func TestChatThemesPerChatSettingsOrder(t *testing.T) {
+	got := ChatThemes(0).(*tg.AccountThemes)
+	for _, theme := range got.Themes {
+		settings, ok := theme.GetSettings()
+		if !ok || len(settings) < 4 {
+			t.Fatalf("theme %d settings len=%d, want >= 4", theme.ID, len(settings))
+		}
+		if _, ok := settings[0].BaseTheme.(*tg.BaseThemeClassic); !ok {
+			t.Fatalf("theme %d getChatThemes settings[0] base = %T, want classic", theme.ID, settings[0].BaseTheme)
+		}
+		if _, ok := settings[1].BaseTheme.(*tg.BaseThemeTinted); !ok {
+			t.Fatalf("theme %d getChatThemes settings[1] base = %T, want tinted (dark)", theme.ID, settings[1].BaseTheme)
+		}
+		light, _ := settings[0].GetWallpaper()
+		dark, _ := settings[1].GetWallpaper()
+		if lp, ok := light.(*tg.WallPaper); !ok || lp.GetDark() {
+			t.Fatalf("theme %d settings[0] wallpaper = %#v, want light file wallpaper", theme.ID, light)
+		}
+		if dp, ok := dark.(*tg.WallPaper); !ok || !dp.GetDark() {
+			t.Fatalf("theme %d settings[1] wallpaper = %#v, want dark file wallpaper", theme.ID, dark)
+		}
+	}
+}
+
+// TestChatThemeSettingsUseSeedPerBase: a base theme the seed has its own
+// settings for is served with exactly those (night differs from tinted in the
+// OwpenGram set); every emitted theme carries the seed's identity.
+func TestChatThemeSettingsUseSeedPerBase(t *testing.T) {
+	seed := appearance.Default().ChatThemes
+	for _, list := range [][]tg.Theme{ChatThemes(0).(*tg.AccountThemes).Themes, DefaultThemeList()} {
+		if len(list) != len(seed) {
+			t.Fatalf("themes = %d, want the seed's %d", len(list), len(seed))
+		}
+		for i, theme := range list {
+			ct := seed[i]
+			if theme.ID != ct.ID || theme.AccessHash != ct.AccessHash || theme.Slug != ct.Slug {
+				t.Fatalf("theme %d identity = %d/%d/%q, want seed %d/%d/%q", i, theme.ID, theme.AccessHash, theme.Slug, ct.ID, ct.AccessHash, ct.Slug)
+			}
+			settings, _ := theme.GetSettings()
+			for _, s := range settings {
+				name := map[uint32]string{
+					tg.BaseThemeClassicTypeID: "classic", tg.BaseThemeDayTypeID: "day", tg.BaseThemeNightTypeID: "night",
+					tg.BaseThemeTintedTypeID: "tinted", tg.BaseThemeArcticTypeID: "arctic",
+				}[s.BaseTheme.TypeID()]
+				for _, want := range ct.Settings {
+					if want.BaseTheme != name {
+						continue
+					}
+					colors, _ := s.GetMessageColors()
+					if s.AccentColor != want.AccentColor || len(colors) != len(want.MessageColors) ||
+						(len(colors) > 0 && colors[0] != want.MessageColors[0]) {
+						t.Fatalf("theme %s base %s = accent %#x colors %x, want seed accent %#x colors %x",
+							ct.Emoticon, name, s.AccentColor, colors, want.AccentColor, want.MessageColors)
+					}
+					wp, _ := s.GetWallpaper()
+					paper, ok := wp.(*tg.WallPaper)
+					if !ok || paper.ID != want.Wallpaper.ID || paper.GetDark() != want.Wallpaper.Dark {
+						t.Fatalf("theme %s base %s wallpaper = %#v, want seed wallpaper %d", ct.Emoticon, name, wp, want.Wallpaper.ID)
+					}
+					if ws, ok := paper.GetSettings(); !ok || ws.Intensity != want.Wallpaper.Settings.Intensity {
+						t.Fatalf("theme %s base %s intensity = %d, want %d", ct.Emoticon, name, ws.Intensity, want.Wallpaper.Settings.Intensity)
+					}
+					break
+				}
+			}
+		}
+	}
+}
+
+// TestChatThemeHashesFollowTheList: the hashes are derived from the lists, so
+// a changed seed changes them; the constant earlier builds served no longer
+// matches.
+func TestChatThemeHashesFollowTheList(t *testing.T) {
+	chat := ChatThemes(0).(*tg.AccountThemes)
+	if chat.Hash <= 0 || chat.Hash != ChatThemesHash() {
+		t.Fatalf("ChatThemes hash = %d, want ChatThemesHash %d", chat.Hash, ChatThemesHash())
+	}
+	if got := themeListHash("owpg-chat-themes/1", chat.Themes); got != chat.Hash {
+		t.Fatalf("hash of the served list = %d, want %d", got, chat.Hash)
+	}
+	defaults := DefaultThemes(0).(*tg.AccountThemes)
+	if defaults.Hash <= 0 || defaults.Hash == chat.Hash {
+		t.Fatalf("DefaultThemes hash = %d (chat %d), want its own positive hash", defaults.Hash, chat.Hash)
+	}
+	for _, old := range []int64{2026080101, 2026062501} {
+		if _, ok := ChatThemes(old).(*tg.AccountThemesNotModified); ok {
+			t.Fatalf("ChatThemes(%d) = notModified, want the earlier constant invalidated", old)
+		}
+		if _, ok := DefaultThemes(old).(*tg.AccountThemesNotModified); ok {
+			t.Fatalf("DefaultThemes(%d) = notModified, want the earlier constant invalidated", old)
+		}
+	}
+	// A changed theme changes the hash.
+	changed := append([]tg.Theme(nil), chat.Themes...)
+	changed[0].Title += " (changed)"
+	if themeListHash("owpg-chat-themes/1", changed) == chat.Hash {
+		t.Fatal("hash ignores a changed theme")
+	}
+}
+
 func TestLookupDefaultThemeValidatesIdentity(t *testing.T) {
 	themes := DefaultThemeList()
 	if len(themes) == 0 {

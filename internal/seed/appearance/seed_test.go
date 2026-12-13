@@ -70,3 +70,50 @@ func assertEmbeddedSHA(t *testing.T, path, want string) {
 		t.Fatalf("%s sha256 = %s, want %s", path, got, want)
 	}
 }
+
+// TestChatThemesSeed: every chat theme ships settings for the five base
+// themes the server emits, one pattern wallpaper shared by all of them (so
+// the theme slug works as a wallpaper alias), and its document and thumb are
+// embedded with matching sha256. The theme identities served before the
+// OwpenGram restyle are still there.
+func TestChatThemesSeed(t *testing.T) {
+	catalog := Default()
+	ids := make(map[int64]bool)
+	for _, ct := range catalog.ChatThemes {
+		if ct.ID == 0 || ct.AccessHash == 0 || ct.Slug == "" || ct.Emoticon == "" {
+			t.Fatalf("chat theme %+v: missing identity", ct.Emoticon)
+		}
+		ids[ct.ID] = true
+		bases := make(map[string]bool)
+		for _, s := range ct.Settings {
+			bases[s.BaseTheme] = true
+			if !sameIdentity(s.Wallpaper, ct.Settings[0].Wallpaper) {
+				t.Fatalf("chat theme %s: settings use different wallpapers", ct.Emoticon)
+			}
+			if s.Wallpaper.Dark != (s.BaseTheme == "night" || s.BaseTheme == "tinted") {
+				t.Fatalf("chat theme %s base %s: wallpaper dark = %v", ct.Emoticon, s.BaseTheme, s.Wallpaper.Dark)
+			}
+			if len(s.MessageColors) == 0 || s.AccentColor == 0 {
+				t.Fatalf("chat theme %s base %s: no accent / message colours", ct.Emoticon, s.BaseTheme)
+			}
+		}
+		for _, b := range []string{"classic", "day", "night", "tinted", "arctic"} {
+			if !bases[b] {
+				t.Fatalf("chat theme %s: no %s settings", ct.Emoticon, b)
+			}
+		}
+		doc := ct.Settings[0].Wallpaper.Document
+		if doc.ID == 0 || doc.Path == "" || len(doc.Thumbs) == 0 {
+			t.Fatalf("chat theme %s: wallpaper without an embedded document", ct.Emoticon)
+		}
+		assertEmbeddedSHA(t, doc.Path, doc.SHA256)
+		assertEmbeddedSHA(t, doc.Thumbs[0].Path, doc.Thumbs[0].SHA256)
+	}
+	for _, legacy := range Legacy() {
+		for _, ct := range legacy.ChatThemes {
+			if !ids[ct.ID] {
+				t.Fatalf("chat theme %s (%d) of an earlier set is gone; keep theme identities", ct.Emoticon, ct.ID)
+			}
+		}
+	}
+}

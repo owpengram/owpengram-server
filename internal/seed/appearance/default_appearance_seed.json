@@ -4,8 +4,8 @@
   "notes": {
     "server": "official",
     "themes_total": 0,
-    "chat_themes_total": 8,
-    "chat_theme_seed": "",
+    "chat_themes_total": 11,
+    "chat_theme_seed": "brand/wallpapers/src/generate_chat_themes.py",
     "wallpaper_documents_bucket": "documents",
     "wallpaper_thumbs_bucket": "thumbs"
   },
@@ -14,46 +14,46 @@
       "id": 5431620009950445886,
       "access_hash": -5518302383155679890,
       "slug": "xNY3PO2sJMrmvTQO",
-      "title": "🐥 Chat Theme",
+      "title": "🐥 Sunny",
       "emoticon": "🐥",
       "default": false,
       "settings": [
         {
           "base_theme": "classic",
-          "accent_color": 2732145,
-          "outbox_accent_color": 5025892,
+          "accent_color": 14716942,
+          "outbox_accent_color": 13208084,
           "message_colors": [
-            15136213,
-            15791825
+            16774086,
+            16770979
           ],
           "wallpaper": {
-            "id": 5784882925472317444,
-            "access_hash": 6373237550699652717,
+            "id": 8976693154652470934,
+            "access_hash": -4587973849793125956,
             "type": 0,
             "default": false,
             "pattern": true,
             "dark": false,
-            "slug": "lp0prF8ISFAEAAAA_p385_CvG0w",
+            "slug": "owpg-chat-sunny",
             "settings": {
               "id": 0,
               "blur": false,
               "motion": false,
-              "background_color": 7977128,
-              "second_background_color": 12834723,
-              "third_background_color": 14013845,
-              "fourth_background_color": 10866066,
-              "intensity": 42,
+              "background_color": 16764764,
+              "second_background_color": 16771750,
+              "third_background_color": 16775390,
+              "fourth_background_color": 16760647,
+              "intensity": 48,
               "rotation": 0
             },
             "document": {
-              "id": 5924650004621823334,
-              "access_hash": -6085381500874222887,
-              "date": 1623675210,
+              "id": 146767130947021712,
+              "access_hash": 2236848792614588372,
+              "date": 1797120000,
               "mime_type": "application/x-tgwallpattern",
-              "size": 51194,
-              "dc_id": 4,
-              "path": "default_wallpapers/documents/5924650004621823334.dat",
-              "sha256": "d4f22426a343881c41b6c2121ca8ce580c6fcb5a9a2d6a5a8447a3627b6a63e4",
+              "size": 15271,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/146767130947021712.dat",
+              "sha256": "b98671fc8549377ea1ed5b1726a8c6d433b35a15ce2d8d0d3f0d27e6907f961b",
               "attributes": [
                 {
                   "kind": "image_size",
@@ -71,9 +71,131 @@
                   "type": "m",
                   "w": 155,
                   "h": 320,
-                  "size": 20067,
-                  "path": "default_wallpapers/thumbs/m/5924650004621823334.dat",
-                  "sha256": "ba7dc8d04fe5d76d185c34933544304891a7da9ee0f83cbbe5bcddda3a526586"
+                  "size": 22995,
+                  "path": "default_wallpapers/thumbs/m/146767130947021712.dat",
+                  "sha256": "f513bd0cbc3ba0f01f7178cf6c4ee52a8231663eca9582838a6a3f301a3baa7d"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "base_theme": "day",
+          "accent_color": 14716942,
+          "outbox_accent_color": 13208084,
+          "message_colors": [
+            16774086,
+            16770979
+          ],
+          "wallpaper": {
+            "id": 8976693154652470934,
+            "access_hash": -4587973849793125956,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": false,
+            "slug": "owpg-chat-sunny",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 16764764,
+              "second_background_color": 16771750,
+              "third_background_color": 16775390,
+              "fourth_background_color": 16760647,
+              "intensity": 48,
+              "rotation": 0
+            },
+            "document": {
+              "id": 146767130947021712,
+              "access_hash": 2236848792614588372,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 15271,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/146767130947021712.dat",
+              "sha256": "b98671fc8549377ea1ed5b1726a8c6d433b35a15ce2d8d0d3f0d27e6907f961b",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 22995,
+                  "path": "default_wallpapers/thumbs/m/146767130947021712.dat",
+                  "sha256": "f513bd0cbc3ba0f01f7178cf6c4ee52a8231663eca9582838a6a3f301a3baa7d"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "base_theme": "night",
+          "accent_color": 16103485,
+          "outbox_accent_color": 0,
+          "message_colors": [
+            8674319,
+            7162126
+          ],
+          "wallpaper": {
+            "id": 8976693154652470934,
+            "access_hash": -4587973849793125956,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": true,
+            "slug": "owpg-chat-sunny",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 15906354,
+              "second_background_color": 10250764,
+              "third_background_color": 16765803,
+              "fourth_background_color": 13206806,
+              "intensity": -58,
+              "rotation": 0
+            },
+            "document": {
+              "id": 146767130947021712,
+              "access_hash": 2236848792614588372,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 15271,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/146767130947021712.dat",
+              "sha256": "b98671fc8549377ea1ed5b1726a8c6d433b35a15ce2d8d0d3f0d27e6907f961b",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 22995,
+                  "path": "default_wallpapers/thumbs/m/146767130947021712.dat",
+                  "sha256": "f513bd0cbc3ba0f01f7178cf6c4ee52a8231663eca9582838a6a3f301a3baa7d"
                 }
               ]
             }
@@ -81,40 +203,40 @@
         },
         {
           "base_theme": "tinted",
-          "accent_color": 5674079,
+          "accent_color": 16103485,
           "outbox_accent_color": 0,
           "message_colors": [
-            6192443,
-            2128220
+            10119954,
+            8344848
           ],
           "wallpaper": {
-            "id": 5784882925472317444,
-            "access_hash": 6373237550699652717,
+            "id": 8976693154652470934,
+            "access_hash": -4587973849793125956,
             "type": 0,
             "default": false,
             "pattern": true,
             "dark": true,
-            "slug": "lp0prF8ISFAEAAAA_p385_CvG0w",
+            "slug": "owpg-chat-sunny",
             "settings": {
               "id": 0,
               "blur": false,
               "motion": false,
-              "background_color": 2310725,
-              "second_background_color": 7174476,
-              "third_background_color": 2047025,
-              "fourth_background_color": 5541474,
-              "intensity": -58,
+              "background_color": 15906354,
+              "second_background_color": 10250764,
+              "third_background_color": 16765803,
+              "fourth_background_color": 13206806,
+              "intensity": -50,
               "rotation": 0
             },
             "document": {
-              "id": 5924650004621823334,
-              "access_hash": -6085381500874222887,
-              "date": 1623675210,
+              "id": 146767130947021712,
+              "access_hash": 2236848792614588372,
+              "date": 1797120000,
               "mime_type": "application/x-tgwallpattern",
-              "size": 51194,
-              "dc_id": 4,
-              "path": "default_wallpapers/documents/5924650004621823334.dat",
-              "sha256": "d4f22426a343881c41b6c2121ca8ce580c6fcb5a9a2d6a5a8447a3627b6a63e4",
+              "size": 15271,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/146767130947021712.dat",
+              "sha256": "b98671fc8549377ea1ed5b1726a8c6d433b35a15ce2d8d0d3f0d27e6907f961b",
               "attributes": [
                 {
                   "kind": "image_size",
@@ -132,9 +254,70 @@
                   "type": "m",
                   "w": 155,
                   "h": 320,
-                  "size": 20067,
-                  "path": "default_wallpapers/thumbs/m/5924650004621823334.dat",
-                  "sha256": "ba7dc8d04fe5d76d185c34933544304891a7da9ee0f83cbbe5bcddda3a526586"
+                  "size": 22995,
+                  "path": "default_wallpapers/thumbs/m/146767130947021712.dat",
+                  "sha256": "f513bd0cbc3ba0f01f7178cf6c4ee52a8231663eca9582838a6a3f301a3baa7d"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "base_theme": "arctic",
+          "accent_color": 14716942,
+          "outbox_accent_color": 13208084,
+          "message_colors": [
+            16774086,
+            16770979
+          ],
+          "wallpaper": {
+            "id": 8976693154652470934,
+            "access_hash": -4587973849793125956,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": false,
+            "slug": "owpg-chat-sunny",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 16764764,
+              "second_background_color": 16771750,
+              "third_background_color": 16775390,
+              "fourth_background_color": 16760647,
+              "intensity": 48,
+              "rotation": 0
+            },
+            "document": {
+              "id": 146767130947021712,
+              "access_hash": 2236848792614588372,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 15271,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/146767130947021712.dat",
+              "sha256": "b98671fc8549377ea1ed5b1726a8c6d433b35a15ce2d8d0d3f0d27e6907f961b",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 22995,
+                  "path": "default_wallpapers/thumbs/m/146767130947021712.dat",
+                  "sha256": "f513bd0cbc3ba0f01f7178cf6c4ee52a8231663eca9582838a6a3f301a3baa7d"
                 }
               ]
             }
@@ -146,51 +329,51 @@
       "id": 5431729175134208256,
       "access_hash": 7029015570293832486,
       "slug": "A4lfIVsZKoXA8B2Q",
-      "title": "⛄️ Chat Theme",
+      "title": "⛄ Frost",
       "emoticon": "⛄",
       "default": false,
       "settings": [
         {
           "base_theme": "classic",
-          "accent_color": 3317463,
-          "outbox_accent_color": 4367839,
+          "accent_color": 2856660,
+          "outbox_accent_color": 3512527,
           "message_colors": [
-            15727612,
-            15333371
+            14939647,
+            13495291
           ],
           "wallpaper": {
-            "id": 5785021373743104005,
-            "access_hash": -1374597781576365315,
+            "id": 810858615243997144,
+            "access_hash": 1133809349034697190,
             "type": 0,
             "default": false,
             "pattern": true,
             "dark": false,
-            "slug": "MIo6r0qGSFAFAAAAtL8TsDzNX60",
+            "slug": "owpg-chat-frost",
             "settings": {
               "id": 0,
               "blur": false,
               "motion": false,
-              "background_color": 8497648,
-              "second_background_color": 10343668,
-              "third_background_color": 11460562,
-              "fourth_background_color": 12304367,
-              "intensity": 41,
+              "background_color": 9358836,
+              "second_background_color": 13823740,
+              "third_background_color": 15989759,
+              "fourth_background_color": 11459832,
+              "intensity": 50,
               "rotation": 0
             },
             "document": {
-              "id": 5782630687571969871,
-              "access_hash": 5918281820082603968,
-              "date": 1577635137,
+              "id": 3918986669679963953,
+              "access_hash": 5447916887600530404,
+              "date": 1797120000,
               "mime_type": "application/x-tgwallpattern",
-              "size": 100992,
-              "dc_id": 4,
-              "path": "default_wallpapers/documents/5782630687571969871.dat",
-              "sha256": "14ca7c554f48041b0b2a9f7f39034f9b255e5fcac966f07b4d5b80292f806836",
+              "size": 21087,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/3918986669679963953.dat",
+              "sha256": "99652f1c365a6fc25a2648a7751f6500e1f26b78764f654e75bc84c4e4f1556d",
               "attributes": [
                 {
                   "kind": "image_size",
-                  "w": 1125,
-                  "h": 2436
+                  "w": 1440,
+                  "h": 2960
                 },
                 {
                   "kind": "filename",
@@ -201,11 +384,133 @@
                 {
                   "kind": "size",
                   "type": "m",
-                  "w": 148,
+                  "w": 155,
                   "h": 320,
-                  "size": 27697,
-                  "path": "default_wallpapers/thumbs/m/5782630687571969871.dat",
-                  "sha256": "f1cd490a3d14ea50c80a3a7a279e350f1337b5a49eef4cd7fa612a9285fe0b92"
+                  "size": 23059,
+                  "path": "default_wallpapers/thumbs/m/3918986669679963953.dat",
+                  "sha256": "83d55c4614c16c26da897fc93d01e35c27c4175706b10b3e0c4b2bb9742c846d"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "base_theme": "day",
+          "accent_color": 2856660,
+          "outbox_accent_color": 3512527,
+          "message_colors": [
+            14939647,
+            13495291
+          ],
+          "wallpaper": {
+            "id": 810858615243997144,
+            "access_hash": 1133809349034697190,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": false,
+            "slug": "owpg-chat-frost",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 9358836,
+              "second_background_color": 13823740,
+              "third_background_color": 15989759,
+              "fourth_background_color": 11459832,
+              "intensity": 50,
+              "rotation": 0
+            },
+            "document": {
+              "id": 3918986669679963953,
+              "access_hash": 5447916887600530404,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 21087,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/3918986669679963953.dat",
+              "sha256": "99652f1c365a6fc25a2648a7751f6500e1f26b78764f654e75bc84c4e4f1556d",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 23059,
+                  "path": "default_wallpapers/thumbs/m/3918986669679963953.dat",
+                  "sha256": "83d55c4614c16c26da897fc93d01e35c27c4175706b10b3e0c4b2bb9742c846d"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "base_theme": "night",
+          "accent_color": 5945584,
+          "outbox_accent_color": 0,
+          "message_colors": [
+            1987704,
+            1524324
+          ],
+          "wallpaper": {
+            "id": 810858615243997144,
+            "access_hash": 1133809349034697190,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": true,
+            "slug": "owpg-chat-frost",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 7127792,
+              "second_background_color": 1925002,
+              "third_background_color": 10935546,
+              "fourth_background_color": 3112886,
+              "intensity": -60,
+              "rotation": 0
+            },
+            "document": {
+              "id": 3918986669679963953,
+              "access_hash": 5447916887600530404,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 21087,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/3918986669679963953.dat",
+              "sha256": "99652f1c365a6fc25a2648a7751f6500e1f26b78764f654e75bc84c4e4f1556d",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 23059,
+                  "path": "default_wallpapers/thumbs/m/3918986669679963953.dat",
+                  "sha256": "83d55c4614c16c26da897fc93d01e35c27c4175706b10b3e0c4b2bb9742c846d"
                 }
               ]
             }
@@ -213,45 +518,45 @@
         },
         {
           "base_theme": "tinted",
-          "accent_color": 5019631,
+          "accent_color": 5945584,
           "outbox_accent_color": 0,
           "message_colors": [
-            2261394,
-            3305130
+            2318988,
+            1789300
           ],
           "wallpaper": {
-            "id": 5785021373743104005,
-            "access_hash": -1374597781576365315,
+            "id": 810858615243997144,
+            "access_hash": 1133809349034697190,
             "type": 0,
             "default": false,
             "pattern": true,
             "dark": true,
-            "slug": "MIo6r0qGSFAFAAAAtL8TsDzNX60",
+            "slug": "owpg-chat-frost",
             "settings": {
               "id": 0,
               "blur": false,
               "motion": false,
-              "background_color": 5274253,
-              "second_background_color": 2109771,
-              "third_background_color": 2122357,
-              "fourth_background_color": 1582382,
-              "intensity": -57,
+              "background_color": 7127792,
+              "second_background_color": 1925002,
+              "third_background_color": 10935546,
+              "fourth_background_color": 3112886,
+              "intensity": -52,
               "rotation": 0
             },
             "document": {
-              "id": 5782630687571969871,
-              "access_hash": 5918281820082603968,
-              "date": 1577635137,
+              "id": 3918986669679963953,
+              "access_hash": 5447916887600530404,
+              "date": 1797120000,
               "mime_type": "application/x-tgwallpattern",
-              "size": 100992,
-              "dc_id": 4,
-              "path": "default_wallpapers/documents/5782630687571969871.dat",
-              "sha256": "14ca7c554f48041b0b2a9f7f39034f9b255e5fcac966f07b4d5b80292f806836",
+              "size": 21087,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/3918986669679963953.dat",
+              "sha256": "99652f1c365a6fc25a2648a7751f6500e1f26b78764f654e75bc84c4e4f1556d",
               "attributes": [
                 {
                   "kind": "image_size",
-                  "w": 1125,
-                  "h": 2436
+                  "w": 1440,
+                  "h": 2960
                 },
                 {
                   "kind": "filename",
@@ -262,11 +567,72 @@
                 {
                   "kind": "size",
                   "type": "m",
-                  "w": 148,
+                  "w": 155,
                   "h": 320,
-                  "size": 27697,
-                  "path": "default_wallpapers/thumbs/m/5782630687571969871.dat",
-                  "sha256": "f1cd490a3d14ea50c80a3a7a279e350f1337b5a49eef4cd7fa612a9285fe0b92"
+                  "size": 23059,
+                  "path": "default_wallpapers/thumbs/m/3918986669679963953.dat",
+                  "sha256": "83d55c4614c16c26da897fc93d01e35c27c4175706b10b3e0c4b2bb9742c846d"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "base_theme": "arctic",
+          "accent_color": 2856660,
+          "outbox_accent_color": 3512527,
+          "message_colors": [
+            14939647,
+            13495291
+          ],
+          "wallpaper": {
+            "id": 810858615243997144,
+            "access_hash": 1133809349034697190,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": false,
+            "slug": "owpg-chat-frost",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 9358836,
+              "second_background_color": 13823740,
+              "third_background_color": 15989759,
+              "fourth_background_color": 11459832,
+              "intensity": 50,
+              "rotation": 0
+            },
+            "document": {
+              "id": 3918986669679963953,
+              "access_hash": 5447916887600530404,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 21087,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/3918986669679963953.dat",
+              "sha256": "99652f1c365a6fc25a2648a7751f6500e1f26b78764f654e75bc84c4e4f1556d",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 23059,
+                  "path": "default_wallpapers/thumbs/m/3918986669679963953.dat",
+                  "sha256": "83d55c4614c16c26da897fc93d01e35c27c4175706b10b3e0c4b2bb9742c846d"
                 }
               ]
             }
@@ -278,45 +644,46 @@
       "id": 5431859523096674543,
       "access_hash": 3246772735563347235,
       "slug": "gTeHBidjxfjMZI6q",
-      "title": "💎 Chat Theme",
+      "title": "💎 Crystal",
       "emoticon": "💎",
       "default": false,
       "settings": [
         {
           "base_theme": "classic",
-          "accent_color": 10776791,
-          "outbox_accent_color": 5550056,
+          "accent_color": 7559132,
+          "outbox_accent_color": 2072510,
           "message_colors": [
-            15136767
+            14481403,
+            15195901
           ],
           "wallpaper": {
-            "id": 5951625624761139201,
-            "access_hash": 9167834799975181299,
+            "id": 7567010449629280572,
+            "access_hash": 6324285448872496756,
             "type": 0,
             "default": false,
             "pattern": true,
             "dark": false,
-            "slug": "p-pXcflrmFIBAAAAvXYQk-mCwZU",
+            "slug": "owpg-chat-crystal",
             "settings": {
               "id": 0,
               "blur": false,
               "motion": false,
-              "background_color": 9944811,
-              "second_background_color": 11659754,
-              "third_background_color": 13021679,
-              "fourth_background_color": 15710172,
-              "intensity": 50,
+              "background_color": 8839150,
+              "second_background_color": 12826101,
+              "third_background_color": 15333629,
+              "fourth_background_color": 11114222,
+              "intensity": 56,
               "rotation": 0
             },
             "document": {
-              "id": 5926965009174236185,
-              "access_hash": 7051802135375127993,
-              "date": 1623675237,
+              "id": 6875616060684976410,
+              "access_hash": 1669013818208192894,
+              "date": 1797120000,
               "mime_type": "application/x-tgwallpattern",
-              "size": 93075,
-              "dc_id": 4,
-              "path": "default_wallpapers/documents/5926965009174236185.dat",
-              "sha256": "46a09e7c981b59cc7cfb2e6af49eff13c8766547f7fddebf92c95c6614dadd03",
+              "size": 6953,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/6875616060684976410.dat",
+              "sha256": "debc41be1ef3310a664acd7a635162f60c9b49114209bf1803ec25ed734542a6",
               "attributes": [
                 {
                   "kind": "image_size",
@@ -334,9 +701,131 @@
                   "type": "m",
                   "w": 155,
                   "h": 320,
-                  "size": 21763,
-                  "path": "default_wallpapers/thumbs/m/5926965009174236185.dat",
-                  "sha256": "3b5452b3686bac30db7fcfe6b7ac1d497d4a6a0c083b1a362a41836412bd55f3"
+                  "size": 16145,
+                  "path": "default_wallpapers/thumbs/m/6875616060684976410.dat",
+                  "sha256": "e7f00ee78fdd9a5aa6e26093de447f1ee71050e0605c30e5d14287e5e4778544"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "base_theme": "day",
+          "accent_color": 7559132,
+          "outbox_accent_color": 2072510,
+          "message_colors": [
+            14481403,
+            15195901
+          ],
+          "wallpaper": {
+            "id": 7567010449629280572,
+            "access_hash": 6324285448872496756,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": false,
+            "slug": "owpg-chat-crystal",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 8839150,
+              "second_background_color": 12826101,
+              "third_background_color": 15333629,
+              "fourth_background_color": 11114222,
+              "intensity": 56,
+              "rotation": 0
+            },
+            "document": {
+              "id": 6875616060684976410,
+              "access_hash": 1669013818208192894,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 6953,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/6875616060684976410.dat",
+              "sha256": "debc41be1ef3310a664acd7a635162f60c9b49114209bf1803ec25ed734542a6",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 16145,
+                  "path": "default_wallpapers/thumbs/m/6875616060684976410.dat",
+                  "sha256": "e7f00ee78fdd9a5aa6e26093de447f1ee71050e0605c30e5d14287e5e4778544"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "base_theme": "night",
+          "accent_color": 9141494,
+          "outbox_accent_color": 0,
+          "message_colors": [
+            878461,
+            4862103
+          ],
+          "wallpaper": {
+            "id": 7567010449629280572,
+            "access_hash": 6324285448872496756,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": true,
+            "slug": "owpg-chat-crystal",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 2282478,
+              "second_background_color": 7162840,
+              "third_background_color": 6809849,
+              "fourth_background_color": 9133302,
+              "intensity": -63,
+              "rotation": 0
+            },
+            "document": {
+              "id": 6875616060684976410,
+              "access_hash": 1669013818208192894,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 6953,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/6875616060684976410.dat",
+              "sha256": "debc41be1ef3310a664acd7a635162f60c9b49114209bf1803ec25ed734542a6",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 16145,
+                  "path": "default_wallpapers/thumbs/m/6875616060684976410.dat",
+                  "sha256": "e7f00ee78fdd9a5aa6e26093de447f1ee71050e0605c30e5d14287e5e4778544"
                 }
               ]
             }
@@ -344,40 +833,40 @@
         },
         {
           "base_theme": "tinted",
-          "accent_color": 8806573,
+          "accent_color": 9141494,
           "outbox_accent_color": 0,
           "message_colors": [
-            2456746,
-            4869798
+            1013905,
+            5650608
           ],
           "wallpaper": {
-            "id": 5951625624761139201,
-            "access_hash": 9167834799975181299,
+            "id": 7567010449629280572,
+            "access_hash": 6324285448872496756,
             "type": 0,
             "default": false,
             "pattern": true,
             "dark": true,
-            "slug": "p-pXcflrmFIBAAAAvXYQk-mCwZU",
+            "slug": "owpg-chat-crystal",
             "settings": {
               "id": 0,
               "blur": false,
               "motion": false,
-              "background_color": 2499660,
-              "second_background_color": 4286356,
-              "third_background_color": 1713474,
-              "fourth_background_color": 7295121,
-              "intensity": -58,
+              "background_color": 2282478,
+              "second_background_color": 7162840,
+              "third_background_color": 6809849,
+              "fourth_background_color": 9133302,
+              "intensity": -55,
               "rotation": 0
             },
             "document": {
-              "id": 5926965009174236185,
-              "access_hash": 7051802135375127993,
-              "date": 1623675237,
+              "id": 6875616060684976410,
+              "access_hash": 1669013818208192894,
+              "date": 1797120000,
               "mime_type": "application/x-tgwallpattern",
-              "size": 93075,
-              "dc_id": 4,
-              "path": "default_wallpapers/documents/5926965009174236185.dat",
-              "sha256": "46a09e7c981b59cc7cfb2e6af49eff13c8766547f7fddebf92c95c6614dadd03",
+              "size": 6953,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/6875616060684976410.dat",
+              "sha256": "debc41be1ef3310a664acd7a635162f60c9b49114209bf1803ec25ed734542a6",
               "attributes": [
                 {
                   "kind": "image_size",
@@ -395,9 +884,70 @@
                   "type": "m",
                   "w": 155,
                   "h": 320,
-                  "size": 21763,
-                  "path": "default_wallpapers/thumbs/m/5926965009174236185.dat",
-                  "sha256": "3b5452b3686bac30db7fcfe6b7ac1d497d4a6a0c083b1a362a41836412bd55f3"
+                  "size": 16145,
+                  "path": "default_wallpapers/thumbs/m/6875616060684976410.dat",
+                  "sha256": "e7f00ee78fdd9a5aa6e26093de447f1ee71050e0605c30e5d14287e5e4778544"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "base_theme": "arctic",
+          "accent_color": 7559132,
+          "outbox_accent_color": 2072510,
+          "message_colors": [
+            14481403,
+            15195901
+          ],
+          "wallpaper": {
+            "id": 7567010449629280572,
+            "access_hash": 6324285448872496756,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": false,
+            "slug": "owpg-chat-crystal",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 8839150,
+              "second_background_color": 12826101,
+              "third_background_color": 15333629,
+              "fourth_background_color": 11114222,
+              "intensity": 56,
+              "rotation": 0
+            },
+            "document": {
+              "id": 6875616060684976410,
+              "access_hash": 1669013818208192894,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 6953,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/6875616060684976410.dat",
+              "sha256": "debc41be1ef3310a664acd7a635162f60c9b49114209bf1803ec25ed734542a6",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 16145,
+                  "path": "default_wallpapers/thumbs/m/6875616060684976410.dat",
+                  "sha256": "e7f00ee78fdd9a5aa6e26093de447f1ee71050e0605c30e5d14287e5e4778544"
                 }
               ]
             }
@@ -409,50 +959,51 @@
       "id": 5431737687759388684,
       "access_hash": -4556517254481605588,
       "slug": "Bv3x7OfgnH5vHB5s",
-      "title": "👨‍🏫 Chat Theme",
+      "title": "👨‍🏫 Chalkboard",
       "emoticon": "👨‍🏫",
       "default": false,
       "settings": [
         {
           "base_theme": "classic",
-          "accent_color": 2143654,
-          "outbox_accent_color": 3452533,
+          "accent_color": 2853461,
+          "outbox_accent_color": 3642715,
           "message_colors": [
-            16055267
+            15004892,
+            13823176
           ],
           "wallpaper": {
-            "id": 5785191424383254532,
-            "access_hash": 6428855567842967483,
+            "id": 5471863229251856353,
+            "access_hash": -5316097196852309863,
             "type": 0,
             "default": false,
             "pattern": true,
             "dark": false,
-            "slug": "CJNyxPMgSVAEAAAAvW9sMwc51cw",
+            "slug": "owpg-chat-chalkboard",
             "settings": {
               "id": 0,
               "blur": false,
               "motion": false,
-              "background_color": 13755285,
-              "second_background_color": 9556684,
-              "third_background_color": 7780582,
-              "fourth_background_color": 9557658,
-              "intensity": 50,
+              "background_color": 7975049,
+              "second_background_color": 10735529,
+              "third_background_color": 13231555,
+              "fourth_background_color": 6989436,
+              "intensity": 44,
               "rotation": 0
             },
             "document": {
-              "id": 5785343895722264360,
-              "access_hash": -1349142750469150145,
-              "date": 1577635126,
+              "id": 1897169579832397760,
+              "access_hash": -6510706775328377352,
+              "date": 1797120000,
               "mime_type": "application/x-tgwallpattern",
-              "size": 312605,
-              "dc_id": 4,
-              "path": "default_wallpapers/documents/5785343895722264360.dat",
-              "sha256": "aac3993d60e148cf79cd5eba29ed4e83cf1d25c08e9d704f729de60398fb77cf",
+              "size": 9951,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/1897169579832397760.dat",
+              "sha256": "fb5c1f31d5ae9baf065d7ca930d9d5bebaa2e0f37b977b46f9b01262e522a13c",
               "attributes": [
                 {
                   "kind": "image_size",
-                  "w": 1125,
-                  "h": 2436
+                  "w": 1440,
+                  "h": 2960
                 },
                 {
                   "kind": "filename",
@@ -463,11 +1014,133 @@
                 {
                   "kind": "size",
                   "type": "m",
-                  "w": 148,
+                  "w": 155,
                   "h": 320,
-                  "size": 22921,
-                  "path": "default_wallpapers/thumbs/m/5785343895722264360.dat",
-                  "sha256": "5c474207324d26b5b42a31aee61f251f775b1bae89df6087db6255fe2c050adb"
+                  "size": 20585,
+                  "path": "default_wallpapers/thumbs/m/1897169579832397760.dat",
+                  "sha256": "15fcc536f633405ef03960034e27d0807722c48c8d588f6ac96c8f9c7a6f4a4f"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "base_theme": "day",
+          "accent_color": 2853461,
+          "outbox_accent_color": 3642715,
+          "message_colors": [
+            15004892,
+            13823176
+          ],
+          "wallpaper": {
+            "id": 5471863229251856353,
+            "access_hash": -5316097196852309863,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": false,
+            "slug": "owpg-chat-chalkboard",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 7975049,
+              "second_background_color": 10735529,
+              "third_background_color": 13231555,
+              "fourth_background_color": 6989436,
+              "intensity": 44,
+              "rotation": 0
+            },
+            "document": {
+              "id": 1897169579832397760,
+              "access_hash": -6510706775328377352,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 9951,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/1897169579832397760.dat",
+              "sha256": "fb5c1f31d5ae9baf065d7ca930d9d5bebaa2e0f37b977b46f9b01262e522a13c",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 20585,
+                  "path": "default_wallpapers/thumbs/m/1897169579832397760.dat",
+                  "sha256": "15fcc536f633405ef03960034e27d0807722c48c8d588f6ac96c8f9c7a6f4a4f"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "base_theme": "night",
+          "accent_color": 6080906,
+          "outbox_accent_color": 0,
+          "message_colors": [
+            2645056,
+            2051380
+          ],
+          "wallpaper": {
+            "id": 5471863229251856353,
+            "access_hash": -5316097196852309863,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": true,
+            "slug": "owpg-chat-chalkboard",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 10409646,
+              "second_background_color": 5214056,
+              "third_background_color": 12905420,
+              "fourth_background_color": 7320711,
+              "intensity": -54,
+              "rotation": 0
+            },
+            "document": {
+              "id": 1897169579832397760,
+              "access_hash": -6510706775328377352,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 9951,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/1897169579832397760.dat",
+              "sha256": "fb5c1f31d5ae9baf065d7ca930d9d5bebaa2e0f37b977b46f9b01262e522a13c",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 20585,
+                  "path": "default_wallpapers/thumbs/m/1897169579832397760.dat",
+                  "sha256": "15fcc536f633405ef03960034e27d0807722c48c8d588f6ac96c8f9c7a6f4a4f"
                 }
               ]
             }
@@ -475,45 +1148,45 @@
         },
         {
           "base_theme": "tinted",
-          "accent_color": 5083299,
+          "accent_color": 6080906,
           "outbox_accent_color": 0,
           "message_colors": [
-            5732947,
-            3697773
+            3107658,
+            2382397
           ],
           "wallpaper": {
-            "id": 5785191424383254532,
-            "access_hash": 6428855567842967483,
+            "id": 5471863229251856353,
+            "access_hash": -5316097196852309863,
             "type": 0,
             "default": false,
             "pattern": true,
             "dark": true,
-            "slug": "CJNyxPMgSVAEAAAAvW9sMwc51cw",
+            "slug": "owpg-chat-chalkboard",
             "settings": {
               "id": 0,
               "blur": false,
               "motion": false,
-              "background_color": 4223869,
-              "second_background_color": 1916771,
-              "third_background_color": 5797203,
-              "fourth_background_color": 1656130,
-              "intensity": -61,
+              "background_color": 10409646,
+              "second_background_color": 5214056,
+              "third_background_color": 12905420,
+              "fourth_background_color": 7320711,
+              "intensity": -46,
               "rotation": 0
             },
             "document": {
-              "id": 5785343895722264360,
-              "access_hash": -1349142750469150145,
-              "date": 1577635126,
+              "id": 1897169579832397760,
+              "access_hash": -6510706775328377352,
+              "date": 1797120000,
               "mime_type": "application/x-tgwallpattern",
-              "size": 312605,
-              "dc_id": 4,
-              "path": "default_wallpapers/documents/5785343895722264360.dat",
-              "sha256": "aac3993d60e148cf79cd5eba29ed4e83cf1d25c08e9d704f729de60398fb77cf",
+              "size": 9951,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/1897169579832397760.dat",
+              "sha256": "fb5c1f31d5ae9baf065d7ca930d9d5bebaa2e0f37b977b46f9b01262e522a13c",
               "attributes": [
                 {
                   "kind": "image_size",
-                  "w": 1125,
-                  "h": 2436
+                  "w": 1440,
+                  "h": 2960
                 },
                 {
                   "kind": "filename",
@@ -524,11 +1197,72 @@
                 {
                   "kind": "size",
                   "type": "m",
-                  "w": 148,
+                  "w": 155,
                   "h": 320,
-                  "size": 22921,
-                  "path": "default_wallpapers/thumbs/m/5785343895722264360.dat",
-                  "sha256": "5c474207324d26b5b42a31aee61f251f775b1bae89df6087db6255fe2c050adb"
+                  "size": 20585,
+                  "path": "default_wallpapers/thumbs/m/1897169579832397760.dat",
+                  "sha256": "15fcc536f633405ef03960034e27d0807722c48c8d588f6ac96c8f9c7a6f4a4f"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "base_theme": "arctic",
+          "accent_color": 2853461,
+          "outbox_accent_color": 3642715,
+          "message_colors": [
+            15004892,
+            13823176
+          ],
+          "wallpaper": {
+            "id": 5471863229251856353,
+            "access_hash": -5316097196852309863,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": false,
+            "slug": "owpg-chat-chalkboard",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 7975049,
+              "second_background_color": 10735529,
+              "third_background_color": 13231555,
+              "fourth_background_color": 6989436,
+              "intensity": 44,
+              "rotation": 0
+            },
+            "document": {
+              "id": 1897169579832397760,
+              "access_hash": -6510706775328377352,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 9951,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/1897169579832397760.dat",
+              "sha256": "fb5c1f31d5ae9baf065d7ca930d9d5bebaa2e0f37b977b46f9b01262e522a13c",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 20585,
+                  "path": "default_wallpapers/thumbs/m/1897169579832397760.dat",
+                  "sha256": "15fcc536f633405ef03960034e27d0807722c48c8d588f6ac96c8f9c7a6f4a4f"
                 }
               ]
             }
@@ -540,45 +1274,46 @@
       "id": 5431380243401146580,
       "access_hash": -3467763718429009737,
       "slug": "bi2FDC2vpdwo68nV",
-      "title": "🌷 Chat Theme",
+      "title": "🌷 Blossom",
       "emoticon": "🌷",
       "default": false,
       "settings": [
         {
           "base_theme": "classic",
-          "accent_color": 13658513,
-          "outbox_accent_color": 13933382,
+          "accent_color": 14041723,
+          "outbox_accent_color": 13784970,
           "message_colors": [
-            16773603
+            16770030,
+            16634595
           ],
           "wallpaper": {
-            "id": 5785068300555780101,
-            "access_hash": -4335874468273472323,
+            "id": 5662111585076635340,
+            "access_hash": -2922121171609325680,
             "type": 0,
             "default": false,
             "pattern": true,
             "dark": false,
-            "slug": "mP3FG_iwSFAFAAAA2AklJO978pA",
+            "slug": "owpg-chat-blossom",
             "settings": {
               "id": 0,
               "blur": false,
               "motion": false,
-              "background_color": 15511182,
-              "second_background_color": 15254915,
-              "third_background_color": 15442113,
-              "fourth_background_color": 13087211,
+              "background_color": 16097219,
+              "second_background_color": 16503009,
+              "third_background_color": 16773622,
+              "fourth_background_color": 15970511,
               "intensity": 50,
               "rotation": 0
             },
             "document": {
-              "id": 5924664689115007842,
-              "access_hash": 1915920747143758593,
-              "date": 1623675212,
+              "id": 4676641060221013096,
+              "access_hash": -898776315123364066,
+              "date": 1797120000,
               "mime_type": "application/x-tgwallpattern",
-              "size": 51705,
-              "dc_id": 4,
-              "path": "default_wallpapers/documents/5924664689115007842.dat",
-              "sha256": "13fa80d11e6efff9cfab49499d51ce9eb44236d105a2333f85783b443ca3be2c",
+              "size": 21174,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/4676641060221013096.dat",
+              "sha256": "38e9d218203da9db56c8f034d3bc085a69a3f37f1948697a23d7ae7626f5e6a0",
               "attributes": [
                 {
                   "kind": "image_size",
@@ -596,9 +1331,131 @@
                   "type": "m",
                   "w": 155,
                   "h": 320,
-                  "size": 23099,
-                  "path": "default_wallpapers/thumbs/m/5924664689115007842.dat",
-                  "sha256": "e8e7ed0e76fc2250aca1c70b0bdd12fe5f7d0e697925acdde353b5d4251bd5af"
+                  "size": 22336,
+                  "path": "default_wallpapers/thumbs/m/4676641060221013096.dat",
+                  "sha256": "0611d2f685e37d9a07a95a55a8ff4d03079dc571a966c27da2495cbd14696ede"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "base_theme": "day",
+          "accent_color": 14041723,
+          "outbox_accent_color": 13784970,
+          "message_colors": [
+            16770030,
+            16634595
+          ],
+          "wallpaper": {
+            "id": 5662111585076635340,
+            "access_hash": -2922121171609325680,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": false,
+            "slug": "owpg-chat-blossom",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 16097219,
+              "second_background_color": 16503009,
+              "third_background_color": 16773622,
+              "fourth_background_color": 15970511,
+              "intensity": 50,
+              "rotation": 0
+            },
+            "document": {
+              "id": 4676641060221013096,
+              "access_hash": -898776315123364066,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 21174,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/4676641060221013096.dat",
+              "sha256": "38e9d218203da9db56c8f034d3bc085a69a3f37f1948697a23d7ae7626f5e6a0",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 22336,
+                  "path": "default_wallpapers/thumbs/m/4676641060221013096.dat",
+                  "sha256": "0611d2f685e37d9a07a95a55a8ff4d03079dc571a966c27da2495cbd14696ede"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "base_theme": "night",
+          "accent_color": 15760040,
+          "outbox_accent_color": 0,
+          "message_colors": [
+            9187676,
+            7545677
+          ],
+          "wallpaper": {
+            "id": 5662111585076635340,
+            "access_hash": -2922121171609325680,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": true,
+            "slug": "owpg-chat-blossom",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 16020150,
+              "second_background_color": 10301282,
+              "third_background_color": 16622799,
+              "fourth_background_color": 12730751,
+              "intensity": -60,
+              "rotation": 0
+            },
+            "document": {
+              "id": 4676641060221013096,
+              "access_hash": -898776315123364066,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 21174,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/4676641060221013096.dat",
+              "sha256": "38e9d218203da9db56c8f034d3bc085a69a3f37f1948697a23d7ae7626f5e6a0",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 22336,
+                  "path": "default_wallpapers/thumbs/m/4676641060221013096.dat",
+                  "sha256": "0611d2f685e37d9a07a95a55a8ff4d03079dc571a966c27da2495cbd14696ede"
                 }
               ]
             }
@@ -606,40 +1463,40 @@
         },
         {
           "base_theme": "tinted",
-          "accent_color": 12411780,
+          "accent_color": 15760040,
           "outbox_accent_color": 0,
           "message_colors": [
-            12151869,
-            10044247
+            10697067,
+            8792410
           ],
           "wallpaper": {
-            "id": 5785068300555780101,
-            "access_hash": -4335874468273472323,
+            "id": 5662111585076635340,
+            "access_hash": -2922121171609325680,
             "type": 0,
             "default": false,
             "pattern": true,
             "dark": true,
-            "slug": "mP3FG_iwSFAFAAAA2AklJO978pA",
+            "slug": "owpg-chat-blossom",
             "settings": {
               "id": 0,
               "blur": false,
               "motion": false,
-              "background_color": 8085921,
-              "second_background_color": 5254203,
-              "third_background_color": 10644559,
-              "fourth_background_color": 6042922,
-              "intensity": -58,
+              "background_color": 16020150,
+              "second_background_color": 10301282,
+              "third_background_color": 16622799,
+              "fourth_background_color": 12730751,
+              "intensity": -52,
               "rotation": 0
             },
             "document": {
-              "id": 5924664689115007842,
-              "access_hash": 1915920747143758593,
-              "date": 1623675212,
+              "id": 4676641060221013096,
+              "access_hash": -898776315123364066,
+              "date": 1797120000,
               "mime_type": "application/x-tgwallpattern",
-              "size": 51705,
-              "dc_id": 4,
-              "path": "default_wallpapers/documents/5924664689115007842.dat",
-              "sha256": "13fa80d11e6efff9cfab49499d51ce9eb44236d105a2333f85783b443ca3be2c",
+              "size": 21174,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/4676641060221013096.dat",
+              "sha256": "38e9d218203da9db56c8f034d3bc085a69a3f37f1948697a23d7ae7626f5e6a0",
               "attributes": [
                 {
                   "kind": "image_size",
@@ -657,9 +1514,70 @@
                   "type": "m",
                   "w": 155,
                   "h": 320,
-                  "size": 23099,
-                  "path": "default_wallpapers/thumbs/m/5924664689115007842.dat",
-                  "sha256": "e8e7ed0e76fc2250aca1c70b0bdd12fe5f7d0e697925acdde353b5d4251bd5af"
+                  "size": 22336,
+                  "path": "default_wallpapers/thumbs/m/4676641060221013096.dat",
+                  "sha256": "0611d2f685e37d9a07a95a55a8ff4d03079dc571a966c27da2495cbd14696ede"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "base_theme": "arctic",
+          "accent_color": 14041723,
+          "outbox_accent_color": 13784970,
+          "message_colors": [
+            16770030,
+            16634595
+          ],
+          "wallpaper": {
+            "id": 5662111585076635340,
+            "access_hash": -2922121171609325680,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": false,
+            "slug": "owpg-chat-blossom",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 16097219,
+              "second_background_color": 16503009,
+              "third_background_color": 16773622,
+              "fourth_background_color": 15970511,
+              "intensity": 50,
+              "rotation": 0
+            },
+            "document": {
+              "id": 4676641060221013096,
+              "access_hash": -898776315123364066,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 21174,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/4676641060221013096.dat",
+              "sha256": "38e9d218203da9db56c8f034d3bc085a69a3f37f1948697a23d7ae7626f5e6a0",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 22336,
+                  "path": "default_wallpapers/thumbs/m/4676641060221013096.dat",
+                  "sha256": "0611d2f685e37d9a07a95a55a8ff4d03079dc571a966c27da2495cbd14696ede"
                 }
               ]
             }
@@ -671,45 +1589,46 @@
       "id": 5431868061491658948,
       "access_hash": -2820428965927352199,
       "slug": "RL9GYdQPmt4vLDlc",
-      "title": "💜 Chat Theme",
+      "title": "💜 Amethyst",
       "emoticon": "💜",
       "default": false,
       "settings": [
         {
           "base_theme": "classic",
-          "accent_color": 10776791,
-          "outbox_accent_color": 14248063,
+          "accent_color": 8802526,
+          "outbox_accent_color": 9199574,
           "message_colors": [
-            16772078
+            15590655,
+            14668541
           ],
           "wallpaper": {
-            "id": 5784961613568147459,
-            "access_hash": -6471405065895252908,
+            "id": 1993005601186696760,
+            "access_hash": -6305610764166230214,
             "type": 0,
             "default": false,
             "pattern": true,
             "dark": false,
-            "slug": "O-wmAfBPSFADAAAA4zINVfD_bro",
+            "slug": "owpg-chat-amethyst",
             "settings": {
               "id": 0,
               "blur": false,
               "motion": false,
-              "background_color": 15308995,
-              "second_background_color": 15312086,
-              "third_background_color": 12034025,
-              "fourth_background_color": 15511668,
-              "intensity": 57,
+              "background_color": 11771122,
+              "second_background_color": 14207994,
+              "third_background_color": 15920639,
+              "fourth_background_color": 10454248,
+              "intensity": 52,
               "rotation": 0
             },
             "document": {
-              "id": 5924577350955046421,
-              "access_hash": -7660463103919126028,
-              "date": 1623675168,
+              "id": 6194067640681430034,
+              "access_hash": -1757284813592498417,
+              "date": 1797120000,
               "mime_type": "application/x-tgwallpattern",
-              "size": 64363,
-              "dc_id": 4,
-              "path": "default_wallpapers/documents/5924577350955046421.dat",
-              "sha256": "e6685d07e85a212f8a5ee6cb2c570983291ffd404a937fc896e7608a5bf79387",
+              "size": 18381,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/6194067640681430034.dat",
+              "sha256": "a8119c5c2284aee78f4a4aaadbf4d210f7688c016927c2f6bbf409f7693687c0",
               "attributes": [
                 {
                   "kind": "image_size",
@@ -727,9 +1646,131 @@
                   "type": "m",
                   "w": 155,
                   "h": 320,
-                  "size": 21485,
-                  "path": "default_wallpapers/thumbs/m/5924577350955046421.dat",
-                  "sha256": "a55b07964ba24344e2288d6f4c245e9944ee011c0952a52b20769624266844a7"
+                  "size": 21709,
+                  "path": "default_wallpapers/thumbs/m/6194067640681430034.dat",
+                  "sha256": "e52a6d7f32437711e4e9186c6c20300e4eccafe044889c0910170063eac486f7"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "base_theme": "day",
+          "accent_color": 8802526,
+          "outbox_accent_color": 9199574,
+          "message_colors": [
+            15590655,
+            14668541
+          ],
+          "wallpaper": {
+            "id": 1993005601186696760,
+            "access_hash": -6305610764166230214,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": false,
+            "slug": "owpg-chat-amethyst",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 11771122,
+              "second_background_color": 14207994,
+              "third_background_color": 15920639,
+              "fourth_background_color": 10454248,
+              "intensity": 52,
+              "rotation": 0
+            },
+            "document": {
+              "id": 6194067640681430034,
+              "access_hash": -1757284813592498417,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 18381,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/6194067640681430034.dat",
+              "sha256": "a8119c5c2284aee78f4a4aaadbf4d210f7688c016927c2f6bbf409f7693687c0",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 21709,
+                  "path": "default_wallpapers/thumbs/m/6194067640681430034.dat",
+                  "sha256": "e52a6d7f32437711e4e9186c6c20300e4eccafe044889c0910170063eac486f7"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "base_theme": "night",
+          "accent_color": 11111413,
+          "outbox_accent_color": 0,
+          "message_colors": [
+            5977765,
+            4663688
+          ],
+          "wallpaper": {
+            "id": 1993005601186696760,
+            "access_hash": -6305610764166230214,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": true,
+            "slug": "owpg-chat-amethyst",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 10980346,
+              "second_background_color": 5975984,
+              "third_background_color": 12891645,
+              "fourth_background_color": 8145624,
+              "intensity": -63,
+              "rotation": 0
+            },
+            "document": {
+              "id": 6194067640681430034,
+              "access_hash": -1757284813592498417,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 18381,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/6194067640681430034.dat",
+              "sha256": "a8119c5c2284aee78f4a4aaadbf4d210f7688c016927c2f6bbf409f7693687c0",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 21709,
+                  "path": "default_wallpapers/thumbs/m/6194067640681430034.dat",
+                  "sha256": "e52a6d7f32437711e4e9186c6c20300e4eccafe044889c0910170063eac486f7"
                 }
               ]
             }
@@ -737,40 +1778,40 @@
         },
         {
           "base_theme": "tinted",
-          "accent_color": 8676013,
+          "accent_color": 11111413,
           "outbox_accent_color": 0,
           "message_colors": [
-            10834805,
-            6701434
+            6963136,
+            5386398
           ],
           "wallpaper": {
-            "id": 5784961613568147459,
-            "access_hash": -6471405065895252908,
+            "id": 1993005601186696760,
+            "access_hash": -6305610764166230214,
             "type": 0,
             "default": false,
             "pattern": true,
             "dark": true,
-            "slug": "O-wmAfBPSFADAAAA4zINVfD_bro",
+            "slug": "owpg-chat-amethyst",
             "settings": {
               "id": 0,
               "blur": false,
               "motion": false,
-              "background_color": 7230895,
-              "second_background_color": 3616344,
-              "third_background_color": 8671107,
-              "fourth_background_color": 5193521,
-              "intensity": -59,
+              "background_color": 10980346,
+              "second_background_color": 5975984,
+              "third_background_color": 12891645,
+              "fourth_background_color": 8145624,
+              "intensity": -55,
               "rotation": 0
             },
             "document": {
-              "id": 5924577350955046421,
-              "access_hash": -7660463103919126028,
-              "date": 1623675168,
+              "id": 6194067640681430034,
+              "access_hash": -1757284813592498417,
+              "date": 1797120000,
               "mime_type": "application/x-tgwallpattern",
-              "size": 64363,
-              "dc_id": 4,
-              "path": "default_wallpapers/documents/5924577350955046421.dat",
-              "sha256": "e6685d07e85a212f8a5ee6cb2c570983291ffd404a937fc896e7608a5bf79387",
+              "size": 18381,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/6194067640681430034.dat",
+              "sha256": "a8119c5c2284aee78f4a4aaadbf4d210f7688c016927c2f6bbf409f7693687c0",
               "attributes": [
                 {
                   "kind": "image_size",
@@ -788,9 +1829,70 @@
                   "type": "m",
                   "w": 155,
                   "h": 320,
-                  "size": 21485,
-                  "path": "default_wallpapers/thumbs/m/5924577350955046421.dat",
-                  "sha256": "a55b07964ba24344e2288d6f4c245e9944ee011c0952a52b20769624266844a7"
+                  "size": 21709,
+                  "path": "default_wallpapers/thumbs/m/6194067640681430034.dat",
+                  "sha256": "e52a6d7f32437711e4e9186c6c20300e4eccafe044889c0910170063eac486f7"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "base_theme": "arctic",
+          "accent_color": 8802526,
+          "outbox_accent_color": 9199574,
+          "message_colors": [
+            15590655,
+            14668541
+          ],
+          "wallpaper": {
+            "id": 1993005601186696760,
+            "access_hash": -6305610764166230214,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": false,
+            "slug": "owpg-chat-amethyst",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 11771122,
+              "second_background_color": 14207994,
+              "third_background_color": 15920639,
+              "fourth_background_color": 10454248,
+              "intensity": 52,
+              "rotation": 0
+            },
+            "document": {
+              "id": 6194067640681430034,
+              "access_hash": -1757284813592498417,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 18381,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/6194067640681430034.dat",
+              "sha256": "a8119c5c2284aee78f4a4aaadbf4d210f7688c016927c2f6bbf409f7693687c0",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 21709,
+                  "path": "default_wallpapers/thumbs/m/6194067640681430034.dat",
+                  "sha256": "e52a6d7f32437711e4e9186c6c20300e4eccafe044889c0910170063eac486f7"
                 }
               ]
             }
@@ -802,45 +1904,46 @@
       "id": 5431640436814905452,
       "access_hash": 327550698806611630,
       "slug": "nfCx0YBFOvxIX8D2",
-      "title": "🎄 Chat Theme",
+      "title": "🎄 Evergreen",
       "emoticon": "🎄",
       "default": false,
       "settings": [
         {
           "base_theme": "classic",
-          "accent_color": 5612377,
-          "outbox_accent_color": 13539151,
+          "accent_color": 2787916,
+          "outbox_accent_color": 12728622,
           "message_colors": [
-            16775136
+            16639458,
+            16372687
           ],
           "wallpaper": {
-            "id": 6041986402319597570,
-            "access_hash": -8909137552203056986,
+            "id": 5985804514903324228,
+            "access_hash": 3713860080043362791,
             "type": 0,
             "default": false,
             "pattern": true,
             "dark": false,
-            "slug": "-Xc-np9y2VMCAAAARKr0yNNPYW0",
+            "slug": "owpg-chat-evergreen",
             "settings": {
               "id": 0,
               "blur": false,
               "motion": false,
-              "background_color": 14721899,
-              "second_background_color": 15449723,
-              "third_background_color": 14718336,
-              "fourth_background_color": 16308350,
-              "intensity": 64,
+              "background_color": 9423260,
+              "second_background_color": 14019535,
+              "third_background_color": 16314338,
+              "fourth_background_color": 15178390,
+              "intensity": 52,
               "rotation": 0
             },
             "document": {
-              "id": 5789856918507882132,
-              "access_hash": 8543131078280161834,
-              "date": 1577783794,
+              "id": 6145747622277711632,
+              "access_hash": -5902462999603485371,
+              "date": 1797120000,
               "mime_type": "application/x-tgwallpattern",
-              "size": 104932,
-              "dc_id": 4,
-              "path": "default_wallpapers/documents/5789856918507882132.dat",
-              "sha256": "639ffa8ecf6cdae952ac6888bdf6d2a2aad73fbaaa84ae5eb60e3e280dd3f44d",
+              "size": 17200,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/6145747622277711632.dat",
+              "sha256": "6e1a1f90b19559e32a5d18f60fe7bcc26250a33e0be70c7c8a92e6caaab0065d",
               "attributes": [
                 {
                   "kind": "image_size",
@@ -858,9 +1961,131 @@
                   "type": "m",
                   "w": 155,
                   "h": 320,
-                  "size": 19643,
-                  "path": "default_wallpapers/thumbs/m/5789856918507882132.dat",
-                  "sha256": "cd5051b69177d544ea65a016d43907e34fef6fb9b2804c444c317353ee5ff84d"
+                  "size": 21956,
+                  "path": "default_wallpapers/thumbs/m/6145747622277711632.dat",
+                  "sha256": "f5188a211cd6ad8ec84ba6572c9644c0ab6959a95473804d5a7a5e14ede2fd9a"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "base_theme": "day",
+          "accent_color": 2787916,
+          "outbox_accent_color": 12728622,
+          "message_colors": [
+            16639458,
+            16372687
+          ],
+          "wallpaper": {
+            "id": 5985804514903324228,
+            "access_hash": 3713860080043362791,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": false,
+            "slug": "owpg-chat-evergreen",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 9423260,
+              "second_background_color": 14019535,
+              "third_background_color": 16314338,
+              "fourth_background_color": 15178390,
+              "intensity": 52,
+              "rotation": 0
+            },
+            "document": {
+              "id": 6145747622277711632,
+              "access_hash": -5902462999603485371,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 17200,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/6145747622277711632.dat",
+              "sha256": "6e1a1f90b19559e32a5d18f60fe7bcc26250a33e0be70c7c8a92e6caaab0065d",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 21956,
+                  "path": "default_wallpapers/thumbs/m/6145747622277711632.dat",
+                  "sha256": "f5188a211cd6ad8ec84ba6572c9644c0ab6959a95473804d5a7a5e14ede2fd9a"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "base_theme": "night",
+          "accent_color": 5030520,
+          "outbox_accent_color": 0,
+          "message_colors": [
+            9055794,
+            7479847
+          ],
+          "wallpaper": {
+            "id": 5985804514903324228,
+            "access_hash": 3713860080043362791,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": true,
+            "slug": "owpg-chat-evergreen",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 4906624,
+              "second_background_color": 12131356,
+              "third_background_color": 8843180,
+              "fourth_background_color": 1409085,
+              "intensity": -60,
+              "rotation": 0
+            },
+            "document": {
+              "id": 6145747622277711632,
+              "access_hash": -5902462999603485371,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 17200,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/6145747622277711632.dat",
+              "sha256": "6e1a1f90b19559e32a5d18f60fe7bcc26250a33e0be70c7c8a92e6caaab0065d",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 21956,
+                  "path": "default_wallpapers/thumbs/m/6145747622277711632.dat",
+                  "sha256": "f5188a211cd6ad8ec84ba6572c9644c0ab6959a95473804d5a7a5e14ede2fd9a"
                 }
               ]
             }
@@ -868,40 +2093,40 @@
         },
         {
           "base_theme": "tinted",
-          "accent_color": 5866826,
+          "accent_color": 5030520,
           "outbox_accent_color": 0,
           "message_colors": [
-            11371840,
-            11431746
+            10499386,
+            8661037
           ],
           "wallpaper": {
-            "id": 6041986402319597570,
-            "access_hash": -8909137552203056986,
+            "id": 5985804514903324228,
+            "access_hash": 3713860080043362791,
             "type": 0,
             "default": false,
             "pattern": true,
             "dark": true,
-            "slug": "-Xc-np9y2VMCAAAARKr0yNNPYW0",
+            "slug": "owpg-chat-evergreen",
             "settings": {
               "id": 0,
               "blur": false,
               "motion": false,
-              "background_color": 4155708,
-              "second_background_color": 4666134,
-              "third_background_color": 7495993,
-              "fourth_background_color": 2439462,
-              "intensity": -60,
+              "background_color": 4906624,
+              "second_background_color": 12131356,
+              "third_background_color": 8843180,
+              "fourth_background_color": 1409085,
+              "intensity": -52,
               "rotation": 0
             },
             "document": {
-              "id": 5789856918507882132,
-              "access_hash": 8543131078280161834,
-              "date": 1577783794,
+              "id": 6145747622277711632,
+              "access_hash": -5902462999603485371,
+              "date": 1797120000,
               "mime_type": "application/x-tgwallpattern",
-              "size": 104932,
-              "dc_id": 4,
-              "path": "default_wallpapers/documents/5789856918507882132.dat",
-              "sha256": "639ffa8ecf6cdae952ac6888bdf6d2a2aad73fbaaa84ae5eb60e3e280dd3f44d",
+              "size": 17200,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/6145747622277711632.dat",
+              "sha256": "6e1a1f90b19559e32a5d18f60fe7bcc26250a33e0be70c7c8a92e6caaab0065d",
               "attributes": [
                 {
                   "kind": "image_size",
@@ -919,9 +2144,70 @@
                   "type": "m",
                   "w": 155,
                   "h": 320,
-                  "size": 19643,
-                  "path": "default_wallpapers/thumbs/m/5789856918507882132.dat",
-                  "sha256": "cd5051b69177d544ea65a016d43907e34fef6fb9b2804c444c317353ee5ff84d"
+                  "size": 21956,
+                  "path": "default_wallpapers/thumbs/m/6145747622277711632.dat",
+                  "sha256": "f5188a211cd6ad8ec84ba6572c9644c0ab6959a95473804d5a7a5e14ede2fd9a"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "base_theme": "arctic",
+          "accent_color": 2787916,
+          "outbox_accent_color": 12728622,
+          "message_colors": [
+            16639458,
+            16372687
+          ],
+          "wallpaper": {
+            "id": 5985804514903324228,
+            "access_hash": 3713860080043362791,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": false,
+            "slug": "owpg-chat-evergreen",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 9423260,
+              "second_background_color": 14019535,
+              "third_background_color": 16314338,
+              "fourth_background_color": 15178390,
+              "intensity": 52,
+              "rotation": 0
+            },
+            "document": {
+              "id": 6145747622277711632,
+              "access_hash": -5902462999603485371,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 17200,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/6145747622277711632.dat",
+              "sha256": "6e1a1f90b19559e32a5d18f60fe7bcc26250a33e0be70c7c8a92e6caaab0065d",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 21956,
+                  "path": "default_wallpapers/thumbs/m/6145747622277711632.dat",
+                  "sha256": "f5188a211cd6ad8ec84ba6572c9644c0ab6959a95473804d5a7a5e14ede2fd9a"
                 }
               ]
             }
@@ -933,50 +2219,51 @@
       "id": 5431418395595636796,
       "access_hash": 1870041133551048436,
       "slug": "Nu0Fj2QDIwv7mg7O",
-      "title": "🎮 Chat Theme",
+      "title": "🎮 Arcade",
       "emoticon": "🎮",
       "default": false,
       "settings": [
         {
           "base_theme": "classic",
-          "accent_color": 6916326,
-          "outbox_accent_color": 13410377,
+          "accent_color": 11936463,
+          "outbox_accent_color": 692144,
           "message_colors": [
-            16774101
+            14678783,
+            16376063
           ],
           "wallpaper": {
-            "id": 5785007509588672513,
-            "access_hash": 8437532349638900210,
+            "id": 3185920806571987805,
+            "access_hash": 5582001914286030981,
             "type": 0,
             "default": false,
             "pattern": true,
             "dark": false,
-            "slug": "kO4jyq55SFABAAAA0WEpcLfahXk",
+            "slug": "owpg-chat-arcade",
             "settings": {
               "id": 0,
               "blur": false,
               "motion": false,
-              "background_color": 4247006,
-              "second_background_color": 11306733,
-              "third_background_color": 15303896,
-              "fourth_background_color": 14724429,
+              "background_color": 7660799,
+              "second_background_color": 15836159,
+              "third_background_color": 16577023,
+              "fourth_background_color": 11244799,
               "intensity": 52,
               "rotation": 0
             },
             "document": {
-              "id": 5925009274341165314,
-              "access_hash": 4887297134680621548,
-              "date": 1623675173,
+              "id": 555175135938028556,
+              "access_hash": 5818632140333089247,
+              "date": 1797120000,
               "mime_type": "application/x-tgwallpattern",
-              "size": 78338,
-              "dc_id": 4,
-              "path": "default_wallpapers/documents/5925009274341165314.dat",
-              "sha256": "508de399917ee40d301f5fee2ad47ee4a3e075dc46fda5747a761ab81c64394e",
+              "size": 18994,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/555175135938028556.dat",
+              "sha256": "21ac1a5597feb23778fd6a2908592412a8d89edd2d74d748eb2d131de12b6ee3",
               "attributes": [
                 {
                   "kind": "image_size",
-                  "w": 1125,
-                  "h": 2313
+                  "w": 1440,
+                  "h": 2960
                 },
                 {
                   "kind": "filename",
@@ -987,11 +2274,133 @@
                 {
                   "kind": "size",
                   "type": "m",
-                  "w": 156,
+                  "w": 155,
                   "h": 320,
-                  "size": 21843,
-                  "path": "default_wallpapers/thumbs/m/5925009274341165314.dat",
-                  "sha256": "1c92f7b25aa632bd9d75e99ba4d6de465b6af14b432f67b1bef4672b787f61fe"
+                  "size": 21442,
+                  "path": "default_wallpapers/thumbs/m/555175135938028556.dat",
+                  "sha256": "aa367e162de86b7a4ef788519a0581be293820fc4894b978d4defece4efd8971"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "base_theme": "day",
+          "accent_color": 11936463,
+          "outbox_accent_color": 692144,
+          "message_colors": [
+            14678783,
+            16376063
+          ],
+          "wallpaper": {
+            "id": 3185920806571987805,
+            "access_hash": 5582001914286030981,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": false,
+            "slug": "owpg-chat-arcade",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 7660799,
+              "second_background_color": 15836159,
+              "third_background_color": 16577023,
+              "fourth_background_color": 11244799,
+              "intensity": 52,
+              "rotation": 0
+            },
+            "document": {
+              "id": 555175135938028556,
+              "access_hash": 5818632140333089247,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 18994,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/555175135938028556.dat",
+              "sha256": "21ac1a5597feb23778fd6a2908592412a8d89edd2d74d748eb2d131de12b6ee3",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 21442,
+                  "path": "default_wallpapers/thumbs/m/555175135938028556.dat",
+                  "sha256": "aa367e162de86b7a4ef788519a0581be293820fc4894b978d4defece4efd8971"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "base_theme": "night",
+          "accent_color": 2286591,
+          "outbox_accent_color": 0,
+          "message_colors": [
+            7805847,
+            1985449
+          ],
+          "wallpaper": {
+            "id": 3185920806571987805,
+            "access_hash": 5582001914286030981,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": true,
+            "slug": "owpg-chat-arcade",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 16722902,
+              "second_background_color": 58879,
+              "third_background_color": 11619327,
+              "fourth_background_color": 2282478,
+              "intensity": -74,
+              "rotation": 0
+            },
+            "document": {
+              "id": 555175135938028556,
+              "access_hash": 5818632140333089247,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 18994,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/555175135938028556.dat",
+              "sha256": "21ac1a5597feb23778fd6a2908592412a8d89edd2d74d748eb2d131de12b6ee3",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 21442,
+                  "path": "default_wallpapers/thumbs/m/555175135938028556.dat",
+                  "sha256": "aa367e162de86b7a4ef788519a0581be293820fc4894b978d4defece4efd8971"
                 }
               ]
             }
@@ -999,47 +2408,45 @@
         },
         {
           "base_theme": "tinted",
-          "accent_color": 7370188,
+          "accent_color": 2286591,
           "outbox_accent_color": 0,
           "message_colors": [
-            11958341,
-            9848425,
-            6375839,
-            2981550
+            9052080,
+            2316228
           ],
           "wallpaper": {
-            "id": 5785007509588672513,
-            "access_hash": 8437532349638900210,
+            "id": 3185920806571987805,
+            "access_hash": 5582001914286030981,
             "type": 0,
             "default": false,
             "pattern": true,
             "dark": true,
-            "slug": "kO4jyq55SFABAAAA0WEpcLfahXk",
+            "slug": "owpg-chat-arcade",
             "settings": {
               "id": 0,
               "blur": false,
               "motion": false,
-              "background_color": 4226963,
-              "second_background_color": 1326682,
-              "third_background_color": 6708886,
-              "fourth_background_color": 3878219,
-              "intensity": -58,
+              "background_color": 16722902,
+              "second_background_color": 58879,
+              "third_background_color": 11619327,
+              "fourth_background_color": 2282478,
+              "intensity": -66,
               "rotation": 0
             },
             "document": {
-              "id": 5925009274341165314,
-              "access_hash": 4887297134680621548,
-              "date": 1623675173,
+              "id": 555175135938028556,
+              "access_hash": 5818632140333089247,
+              "date": 1797120000,
               "mime_type": "application/x-tgwallpattern",
-              "size": 78338,
-              "dc_id": 4,
-              "path": "default_wallpapers/documents/5925009274341165314.dat",
-              "sha256": "508de399917ee40d301f5fee2ad47ee4a3e075dc46fda5747a761ab81c64394e",
+              "size": 18994,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/555175135938028556.dat",
+              "sha256": "21ac1a5597feb23778fd6a2908592412a8d89edd2d74d748eb2d131de12b6ee3",
               "attributes": [
                 {
                   "kind": "image_size",
-                  "w": 1125,
-                  "h": 2313
+                  "w": 1440,
+                  "h": 2960
                 },
                 {
                   "kind": "filename",
@@ -1050,11 +2457,1017 @@
                 {
                   "kind": "size",
                   "type": "m",
-                  "w": 156,
+                  "w": 155,
                   "h": 320,
-                  "size": 21843,
-                  "path": "default_wallpapers/thumbs/m/5925009274341165314.dat",
-                  "sha256": "1c92f7b25aa632bd9d75e99ba4d6de465b6af14b432f67b1bef4672b787f61fe"
+                  "size": 21442,
+                  "path": "default_wallpapers/thumbs/m/555175135938028556.dat",
+                  "sha256": "aa367e162de86b7a4ef788519a0581be293820fc4894b978d4defece4efd8971"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "base_theme": "arctic",
+          "accent_color": 11936463,
+          "outbox_accent_color": 692144,
+          "message_colors": [
+            14678783,
+            16376063
+          ],
+          "wallpaper": {
+            "id": 3185920806571987805,
+            "access_hash": 5582001914286030981,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": false,
+            "slug": "owpg-chat-arcade",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 7660799,
+              "second_background_color": 15836159,
+              "third_background_color": 16577023,
+              "fourth_background_color": 11244799,
+              "intensity": 52,
+              "rotation": 0
+            },
+            "document": {
+              "id": 555175135938028556,
+              "access_hash": 5818632140333089247,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 18994,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/555175135938028556.dat",
+              "sha256": "21ac1a5597feb23778fd6a2908592412a8d89edd2d74d748eb2d131de12b6ee3",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 21442,
+                  "path": "default_wallpapers/thumbs/m/555175135938028556.dat",
+                  "sha256": "aa367e162de86b7a4ef788519a0581be293820fc4894b978d4defece4efd8971"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 1029122362899082264,
+      "access_hash": 5385153545609524132,
+      "slug": "owpg-theme-tide",
+      "title": "🌊 Tide",
+      "emoticon": "🌊",
+      "default": false,
+      "settings": [
+        {
+          "base_theme": "classic",
+          "accent_color": 822453,
+          "outbox_accent_color": 1283258,
+          "message_colors": [
+            14349562,
+            13036790
+          ],
+          "wallpaper": {
+            "id": 53853074772824537,
+            "access_hash": -7488330752646239427,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": false,
+            "slug": "owpg-chat-tide",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 6537184,
+              "second_background_color": 10937071,
+              "third_background_color": 15137019,
+              "fourth_background_color": 4697046,
+              "intensity": 50,
+              "rotation": 0
+            },
+            "document": {
+              "id": 4153438933699324640,
+              "access_hash": 3703994340283433631,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 12296,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/4153438933699324640.dat",
+              "sha256": "231d8cfa1514065449f357960537b87804f9d23c92da942b13d93f88a8bc5c65",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 7797,
+                  "path": "default_wallpapers/thumbs/m/4153438933699324640.dat",
+                  "sha256": "ac44f505d0f15039742e67b11f8edaa1ef2a9d6f01798c39d48be5c3b13afbe7"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "base_theme": "day",
+          "accent_color": 822453,
+          "outbox_accent_color": 1283258,
+          "message_colors": [
+            14349562,
+            13036790
+          ],
+          "wallpaper": {
+            "id": 53853074772824537,
+            "access_hash": -7488330752646239427,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": false,
+            "slug": "owpg-chat-tide",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 6537184,
+              "second_background_color": 10937071,
+              "third_background_color": 15137019,
+              "fourth_background_color": 4697046,
+              "intensity": 50,
+              "rotation": 0
+            },
+            "document": {
+              "id": 4153438933699324640,
+              "access_hash": 3703994340283433631,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 12296,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/4153438933699324640.dat",
+              "sha256": "231d8cfa1514065449f357960537b87804f9d23c92da942b13d93f88a8bc5c65",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 7797,
+                  "path": "default_wallpapers/thumbs/m/4153438933699324640.dat",
+                  "sha256": "ac44f505d0f15039742e67b11f8edaa1ef2a9d6f01798c39d48be5c3b13afbe7"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "base_theme": "night",
+          "accent_color": 3720936,
+          "outbox_accent_color": 0,
+          "message_colors": [
+            745336,
+            608864
+          ],
+          "wallpaper": {
+            "id": 53853074772824537,
+            "access_hash": -7488330752646239427,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": true,
+            "slug": "owpg-chat-tide",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 3718648,
+              "second_background_color": 946063,
+              "third_background_color": 6809849,
+              "fourth_background_color": 1352644,
+              "intensity": -60,
+              "rotation": 0
+            },
+            "document": {
+              "id": 4153438933699324640,
+              "access_hash": 3703994340283433631,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 12296,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/4153438933699324640.dat",
+              "sha256": "231d8cfa1514065449f357960537b87804f9d23c92da942b13d93f88a8bc5c65",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 7797,
+                  "path": "default_wallpapers/thumbs/m/4153438933699324640.dat",
+                  "sha256": "ac44f505d0f15039742e67b11f8edaa1ef2a9d6f01798c39d48be5c3b13afbe7"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "base_theme": "tinted",
+          "accent_color": 3720936,
+          "outbox_accent_color": 0,
+          "message_colors": [
+            880524,
+            677488
+          ],
+          "wallpaper": {
+            "id": 53853074772824537,
+            "access_hash": -7488330752646239427,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": true,
+            "slug": "owpg-chat-tide",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 3718648,
+              "second_background_color": 946063,
+              "third_background_color": 6809849,
+              "fourth_background_color": 1352644,
+              "intensity": -52,
+              "rotation": 0
+            },
+            "document": {
+              "id": 4153438933699324640,
+              "access_hash": 3703994340283433631,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 12296,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/4153438933699324640.dat",
+              "sha256": "231d8cfa1514065449f357960537b87804f9d23c92da942b13d93f88a8bc5c65",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 7797,
+                  "path": "default_wallpapers/thumbs/m/4153438933699324640.dat",
+                  "sha256": "ac44f505d0f15039742e67b11f8edaa1ef2a9d6f01798c39d48be5c3b13afbe7"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "base_theme": "arctic",
+          "accent_color": 822453,
+          "outbox_accent_color": 1283258,
+          "message_colors": [
+            14349562,
+            13036790
+          ],
+          "wallpaper": {
+            "id": 53853074772824537,
+            "access_hash": -7488330752646239427,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": false,
+            "slug": "owpg-chat-tide",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 6537184,
+              "second_background_color": 10937071,
+              "third_background_color": 15137019,
+              "fourth_background_color": 4697046,
+              "intensity": 50,
+              "rotation": 0
+            },
+            "document": {
+              "id": 4153438933699324640,
+              "access_hash": 3703994340283433631,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 12296,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/4153438933699324640.dat",
+              "sha256": "231d8cfa1514065449f357960537b87804f9d23c92da942b13d93f88a8bc5c65",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 7797,
+                  "path": "default_wallpapers/thumbs/m/4153438933699324640.dat",
+                  "sha256": "ac44f505d0f15039742e67b11f8edaa1ef2a9d6f01798c39d48be5c3b13afbe7"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 1765371568674260560,
+      "access_hash": -3139720467055334464,
+      "slug": "owpg-theme-ember",
+      "title": "🔥 Ember",
+      "emoticon": "🔥",
+      "default": false,
+      "settings": [
+        {
+          "base_theme": "classic",
+          "accent_color": 14438936,
+          "outbox_accent_color": 14378024,
+          "message_colors": [
+            16770770,
+            16766138
+          ],
+          "wallpaper": {
+            "id": 6045192291901130211,
+            "access_hash": -8612921247259887871,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": false,
+            "slug": "owpg-chat-ember",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 16756070,
+              "second_background_color": 16767144,
+              "third_background_color": 16773602,
+              "fourth_background_color": 16746327,
+              "intensity": 54,
+              "rotation": 0
+            },
+            "document": {
+              "id": 1343417256494927628,
+              "access_hash": 7127346037946245968,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 4262,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/1343417256494927628.dat",
+              "sha256": "c7cc8a22c103301299850f267f4e1752cf1ea3f6b515ae15c8f5731184f0cf6a",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 5143,
+                  "path": "default_wallpapers/thumbs/m/1343417256494927628.dat",
+                  "sha256": "be08d19b7df2c4a3f418a994061bae0dfb8a8d9cc52c0bc503319b82c859e4c4"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "base_theme": "day",
+          "accent_color": 14438936,
+          "outbox_accent_color": 14378024,
+          "message_colors": [
+            16770770,
+            16766138
+          ],
+          "wallpaper": {
+            "id": 6045192291901130211,
+            "access_hash": -8612921247259887871,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": false,
+            "slug": "owpg-chat-ember",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 16756070,
+              "second_background_color": 16767144,
+              "third_background_color": 16773602,
+              "fourth_background_color": 16746327,
+              "intensity": 54,
+              "rotation": 0
+            },
+            "document": {
+              "id": 1343417256494927628,
+              "access_hash": 7127346037946245968,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 4262,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/1343417256494927628.dat",
+              "sha256": "c7cc8a22c103301299850f267f4e1752cf1ea3f6b515ae15c8f5731184f0cf6a",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 5143,
+                  "path": "default_wallpapers/thumbs/m/1343417256494927628.dat",
+                  "sha256": "be08d19b7df2c4a3f418a994061bae0dfb8a8d9cc52c0bc503319b82c859e4c4"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "base_theme": "night",
+          "accent_color": 16747069,
+          "outbox_accent_color": 0,
+          "message_colors": [
+            10173462,
+            8398863
+          ],
+          "wallpaper": {
+            "id": 6045192291901130211,
+            "access_hash": -8612921247259887871,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": true,
+            "slug": "owpg-chat-ember",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 16742938,
+              "second_background_color": 12131356,
+              "third_background_color": 16757575,
+              "fourth_background_color": 14698014,
+              "intensity": -66,
+              "rotation": 0
+            },
+            "document": {
+              "id": 1343417256494927628,
+              "access_hash": 7127346037946245968,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 4262,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/1343417256494927628.dat",
+              "sha256": "c7cc8a22c103301299850f267f4e1752cf1ea3f6b515ae15c8f5731184f0cf6a",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 5143,
+                  "path": "default_wallpapers/thumbs/m/1343417256494927628.dat",
+                  "sha256": "be08d19b7df2c4a3f418a994061bae0dfb8a8d9cc52c0bc503319b82c859e4c4"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "base_theme": "tinted",
+          "accent_color": 16747069,
+          "outbox_accent_color": 0,
+          "message_colors": [
+            11814426,
+            9776914
+          ],
+          "wallpaper": {
+            "id": 6045192291901130211,
+            "access_hash": -8612921247259887871,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": true,
+            "slug": "owpg-chat-ember",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 16742938,
+              "second_background_color": 12131356,
+              "third_background_color": 16757575,
+              "fourth_background_color": 14698014,
+              "intensity": -58,
+              "rotation": 0
+            },
+            "document": {
+              "id": 1343417256494927628,
+              "access_hash": 7127346037946245968,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 4262,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/1343417256494927628.dat",
+              "sha256": "c7cc8a22c103301299850f267f4e1752cf1ea3f6b515ae15c8f5731184f0cf6a",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 5143,
+                  "path": "default_wallpapers/thumbs/m/1343417256494927628.dat",
+                  "sha256": "be08d19b7df2c4a3f418a994061bae0dfb8a8d9cc52c0bc503319b82c859e4c4"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "base_theme": "arctic",
+          "accent_color": 14438936,
+          "outbox_accent_color": 14378024,
+          "message_colors": [
+            16770770,
+            16766138
+          ],
+          "wallpaper": {
+            "id": 6045192291901130211,
+            "access_hash": -8612921247259887871,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": false,
+            "slug": "owpg-chat-ember",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 16756070,
+              "second_background_color": 16767144,
+              "third_background_color": 16773602,
+              "fourth_background_color": 16746327,
+              "intensity": 54,
+              "rotation": 0
+            },
+            "document": {
+              "id": 1343417256494927628,
+              "access_hash": 7127346037946245968,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 4262,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/1343417256494927628.dat",
+              "sha256": "c7cc8a22c103301299850f267f4e1752cf1ea3f6b515ae15c8f5731184f0cf6a",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 5143,
+                  "path": "default_wallpapers/thumbs/m/1343417256494927628.dat",
+                  "sha256": "be08d19b7df2c4a3f418a994061bae0dfb8a8d9cc52c0bc503319b82c859e4c4"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 6995454376073340113,
+      "access_hash": -6900166290882494716,
+      "slug": "owpg-theme-midnight",
+      "title": "🌙 Midnight",
+      "emoticon": "🌙",
+      "default": false,
+      "settings": [
+        {
+          "base_theme": "classic",
+          "accent_color": 4937682,
+          "outbox_accent_color": 5661384,
+          "message_colors": [
+            15067388,
+            14081016
+          ],
+          "wallpaper": {
+            "id": 3999034088049348150,
+            "access_hash": 5240906602815314763,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": false,
+            "slug": "owpg-chat-midnight",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 9938400,
+              "second_background_color": 13159922,
+              "third_background_color": 15659260,
+              "fourth_background_color": 8753878,
+              "intensity": 52,
+              "rotation": 0
+            },
+            "document": {
+              "id": 6147399849915193797,
+              "access_hash": -3078152235019841836,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 18217,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/6147399849915193797.dat",
+              "sha256": "bbe9aecadec326ce6de012c04b4dc8c83e061b11c890fc5039cda858b79511a2",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 19540,
+                  "path": "default_wallpapers/thumbs/m/6147399849915193797.dat",
+                  "sha256": "65bc85742a6ed486dd4aba1d71c16d6c27d3d219a6de9e6b35c7325d923d9456"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "base_theme": "day",
+          "accent_color": 4937682,
+          "outbox_accent_color": 5661384,
+          "message_colors": [
+            15067388,
+            14081016
+          ],
+          "wallpaper": {
+            "id": 3999034088049348150,
+            "access_hash": 5240906602815314763,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": false,
+            "slug": "owpg-chat-midnight",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 9938400,
+              "second_background_color": 13159922,
+              "third_background_color": 15659260,
+              "fourth_background_color": 8753878,
+              "intensity": 52,
+              "rotation": 0
+            },
+            "document": {
+              "id": 6147399849915193797,
+              "access_hash": -3078152235019841836,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 18217,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/6147399849915193797.dat",
+              "sha256": "bbe9aecadec326ce6de012c04b4dc8c83e061b11c890fc5039cda858b79511a2",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 19540,
+                  "path": "default_wallpapers/thumbs/m/6147399849915193797.dat",
+                  "sha256": "65bc85742a6ed486dd4aba1d71c16d6c27d3d219a6de9e6b35c7325d923d9456"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "base_theme": "night",
+          "accent_color": 15911244,
+          "outbox_accent_color": 0,
+          "message_colors": [
+            2635393,
+            2042468
+          ],
+          "wallpaper": {
+            "id": 3999034088049348150,
+            "access_hash": 5240906602815314763,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": true,
+            "slug": "owpg-chat-midnight",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 15912811,
+              "second_background_color": 3887032,
+              "third_background_color": 16769952,
+              "fourth_background_color": 2899092,
+              "intensity": -64,
+              "rotation": 0
+            },
+            "document": {
+              "id": 6147399849915193797,
+              "access_hash": -3078152235019841836,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 18217,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/6147399849915193797.dat",
+              "sha256": "bbe9aecadec326ce6de012c04b4dc8c83e061b11c890fc5039cda858b79511a2",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 19540,
+                  "path": "default_wallpapers/thumbs/m/6147399849915193797.dat",
+                  "sha256": "65bc85742a6ed486dd4aba1d71c16d6c27d3d219a6de9e6b35c7325d923d9456"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "base_theme": "tinted",
+          "accent_color": 15911244,
+          "outbox_accent_color": 0,
+          "message_colors": [
+            3096470,
+            2371956
+          ],
+          "wallpaper": {
+            "id": 3999034088049348150,
+            "access_hash": 5240906602815314763,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": true,
+            "slug": "owpg-chat-midnight",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 15912811,
+              "second_background_color": 3887032,
+              "third_background_color": 16769952,
+              "fourth_background_color": 2899092,
+              "intensity": -56,
+              "rotation": 0
+            },
+            "document": {
+              "id": 6147399849915193797,
+              "access_hash": -3078152235019841836,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 18217,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/6147399849915193797.dat",
+              "sha256": "bbe9aecadec326ce6de012c04b4dc8c83e061b11c890fc5039cda858b79511a2",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 19540,
+                  "path": "default_wallpapers/thumbs/m/6147399849915193797.dat",
+                  "sha256": "65bc85742a6ed486dd4aba1d71c16d6c27d3d219a6de9e6b35c7325d923d9456"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "base_theme": "arctic",
+          "accent_color": 4937682,
+          "outbox_accent_color": 5661384,
+          "message_colors": [
+            15067388,
+            14081016
+          ],
+          "wallpaper": {
+            "id": 3999034088049348150,
+            "access_hash": 5240906602815314763,
+            "type": 0,
+            "default": false,
+            "pattern": true,
+            "dark": false,
+            "slug": "owpg-chat-midnight",
+            "settings": {
+              "id": 0,
+              "blur": false,
+              "motion": false,
+              "background_color": 9938400,
+              "second_background_color": 13159922,
+              "third_background_color": 15659260,
+              "fourth_background_color": 8753878,
+              "intensity": 52,
+              "rotation": 0
+            },
+            "document": {
+              "id": 6147399849915193797,
+              "access_hash": -3078152235019841836,
+              "date": 1797120000,
+              "mime_type": "application/x-tgwallpattern",
+              "size": 18217,
+              "dc_id": 2,
+              "path": "default_wallpapers/documents/6147399849915193797.dat",
+              "sha256": "bbe9aecadec326ce6de012c04b4dc8c83e061b11c890fc5039cda858b79511a2",
+              "attributes": [
+                {
+                  "kind": "image_size",
+                  "w": 1440,
+                  "h": 2960
+                },
+                {
+                  "kind": "filename",
+                  "file_name": "pattern.tgv"
+                }
+              ],
+              "thumbs": [
+                {
+                  "kind": "size",
+                  "type": "m",
+                  "w": 155,
+                  "h": 320,
+                  "size": 19540,
+                  "path": "default_wallpapers/thumbs/m/6147399849915193797.dat",
+                  "sha256": "65bc85742a6ed486dd4aba1d71c16d6c27d3d219a6de9e6b35c7325d923d9456"
                 }
               ]
             }
