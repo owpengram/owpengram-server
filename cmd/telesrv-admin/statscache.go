@@ -6,6 +6,8 @@ import (
 	"log"
 	"sync"
 	"time"
+
+	"golang.org/x/sync/singleflight"
 )
 
 // The overview and Storage pages open on aggregate queries that scan every
@@ -33,15 +35,51 @@ type swrCache[T any] struct {
 	loaded     bool
 	at         time.Time
 	refreshing bool
+
+	// flight makes every load of this cache share one query: the warm-up, a
+	// page view while nothing is cached yet and the background refresh. A
+	// storage scan can take minutes on a real server, and before this each of
+	// them started its own, piling up until the panel's pool was exhausted and
+	// even the sign-in check hung.
+	flight singleflight.Group
 }
 
 func newSWRCache[T any](name string, fresh time.Duration, load func(context.Context) (T, error)) *swrCache[T] {
 	return &swrCache[T]{name: name, fresh: fresh, load: load}
 }
 
-// refreshTimeout bounds a background refresh; it runs detached from the
-// request that triggered it, so it needs a deadline of its own.
-const refreshTimeout = 2 * time.Minute
+// refreshTimeout bounds a shared load; it runs detached from the request that
+// triggered it (other callers may be waiting on it too), so it needs a
+// deadline of its own. Generous: a whole-storage scan on a busy server can take
+// minutes, and a deadline it never makes would rerun it forever.
+const refreshTimeout = 10 * time.Minute
+
+// loadShared runs the cache's query once for every concurrent caller and
+// stores the result. A caller whose own context ends stops waiting; the query
+// carries on for the others and for the cache.
+func (c *swrCache[T]) loadShared(ctx context.Context) (T, error) {
+	ch := c.flight.DoChan("load", func() (any, error) {
+		loadCtx, cancel := context.WithTimeout(context.Background(), refreshTimeout)
+		defer cancel()
+		value, err := c.load(loadCtx)
+		if err != nil {
+			return value, err
+		}
+		c.store(value)
+		return value, nil
+	})
+	select {
+	case res := <-ch:
+		if res.Err != nil {
+			var zero T
+			return zero, res.Err
+		}
+		return res.Val.(T), nil
+	case <-ctx.Done():
+		var zero T
+		return zero, ctx.Err()
+	}
+}
 
 // withMaxStale sets how old a cached value may be and still be served without
 // waiting; see the type comment.
@@ -60,7 +98,7 @@ func (c *swrCache[T]) Get(ctx context.Context) (T, error) {
 		if c.maxStale > 0 && age > c.maxStale && !c.refreshing {
 			c.refreshing = true
 			c.mu.Unlock()
-			fresh, err := c.load(ctx)
+			fresh, err := c.loadShared(ctx)
 			c.mu.Lock()
 			c.refreshing = false
 			c.mu.Unlock()
@@ -68,7 +106,6 @@ func (c *swrCache[T]) Get(ctx context.Context) (T, error) {
 				log.Printf("admin: reloading stale %s failed: %v", c.name, err)
 				return value, nil
 			}
-			c.store(fresh)
 			return fresh, nil
 		}
 		if age > c.fresh && !c.refreshing {
@@ -80,29 +117,20 @@ func (c *swrCache[T]) Get(ctx context.Context) (T, error) {
 	}
 	c.mu.Unlock()
 
-	// Nothing cached yet: this caller waits, and its result seeds the cache.
-	value, err := c.load(ctx)
-	if err != nil {
-		var zero T
-		return zero, err
-	}
-	c.store(value)
-	return value, nil
+	// Nothing cached yet: this caller waits for the one shared load, whose
+	// result seeds the cache.
+	return c.loadShared(ctx)
 }
 
 func (c *swrCache[T]) refresh() {
-	ctx, cancel := context.WithTimeout(context.Background(), refreshTimeout)
-	defer cancel()
-	value, err := c.load(ctx)
+	_, err := c.loadShared(context.Background())
 	c.mu.Lock()
 	c.refreshing = false
 	c.mu.Unlock()
 	if err != nil {
 		// The previous value keeps being served; the next read retries.
 		log.Printf("admin: refreshing %s failed: %v", c.name, err)
-		return
 	}
-	c.store(value)
 }
 
 func (c *swrCache[T]) store(value T) {
@@ -138,9 +166,13 @@ const (
 func (c *swrCache[T]) Warm(ctx context.Context) {
 	var err error
 	for attempt := 1; attempt <= warmAttempts; attempt++ {
-		var value T
-		if value, err = c.load(ctx); err == nil {
-			c.store(value)
+		c.mu.Lock()
+		loaded := c.loaded
+		c.mu.Unlock()
+		if loaded {
+			return
+		}
+		if _, err = c.loadShared(ctx); err == nil {
 			return
 		}
 		select {
