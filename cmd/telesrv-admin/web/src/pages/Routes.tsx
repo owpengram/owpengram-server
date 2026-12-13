@@ -14,6 +14,7 @@ import { Dashboard } from "./Dashboard";
 import { MessagesPage } from "./MessagesPage";
 import { StickerSetsPage } from "./StickerSetsPage";
 import { GifCatalogPage } from "./GifCatalogPage";
+import { WallpapersPage } from "./WallpapersPage";
 import { AdminUsersPage } from "./AdminUsersPage";
 import { AuditLogPage } from "./AuditLogPage";
 import { PremiumPlansPage } from "./PremiumPlansPage";
@@ -158,6 +159,9 @@ export function Routes({ route, navigate }: { route: RouteState; navigate: Navig
 	}
   if (route.path === "/gif-catalog") {
     return gate(permissionContentRead, <GifCatalogPage />);
+  }
+  if (route.path === "/wallpapers") {
+    return gate(permissionContentRead, <WallpapersPage />);
   }
   if (route.path === "/admin-users") {
     return (

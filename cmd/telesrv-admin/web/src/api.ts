@@ -55,6 +55,7 @@ import type {
   ModerationReport,
   StickerSetListResponse,
   GifCatalogListResponse,
+  WallpaperGalleryResponse,
   VerificationApplicationDetail,
   VerificationApplicationListResponse,
   VerificationCountsResponse
@@ -301,6 +302,9 @@ export const api = {
 	addStickerToSet: (form: FormData) => request<CommandResult>("/api/actions/add-sticker-to-set", { method: "POST", body: form }),
 	gifCatalog: () => request<GifCatalogListResponse>("/api/gif-catalog"),
 	createGifCatalogEntry: (form: FormData) => request<CommandResult>("/api/actions/create-gif-catalog-entry", { method: "POST", body: form }),
+	wallpaperGallery: () => request<WallpaperGalleryResponse>("/api/wallpapers"),
+	wallpaperThumbURL: (id: string) => withBase(`/api/wallpapers/${encodeURIComponent(id)}/thumb`),
+	createGalleryWallpaper: (form: FormData) => request<CommandResult>("/api/actions/create-gallery-wallpaper", { method: "POST", body: form }),
 	starGiftCatalog: () => request<StarGiftCatalogListResponse>("/api/star-gift-catalog"),
 	starGiftCatalogAnimationURL: (giftID: string) => withBase(`/api/star-gift-catalog/${encodeURIComponent(giftID)}/animation`),
 	giftAnimation: (giftID: string) => request<Record<string, unknown>>(`/api/star-gift-catalog/${encodeURIComponent(giftID)}/animation`),

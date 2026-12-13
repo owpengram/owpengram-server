@@ -836,6 +836,46 @@ export type GifCatalogRow = {
 
 export type GifCatalogListResponse = { rows: GifCatalogRow[] };
 
+// WallpaperLook is how a gallery wallpaper is drawn: colours are 0xRRGGBB
+// (1 = solid, 2 = gradient, 3-4 = freeform gradient), intensity is the
+// pattern opacity (negative = dark pattern mode), rotation is 0..315 by 45.
+export type WallpaperLook = {
+  dark: boolean;
+  colors?: number[];
+  intensity?: number;
+  rotation?: number;
+  blur?: boolean;
+  motion?: boolean;
+};
+
+export type GalleryWallpaper = {
+  // String: 64-bit ids, past JS's safe-integer limit.
+  id: string;
+  slug?: string;
+  // seed = built-in default set, image = uploaded, fill = solid/gradient.
+  kind: "seed" | "image" | "fill";
+  default: boolean;
+  pattern: boolean;
+  hidden: boolean;
+  position: number;
+  document_id?: string;
+  mime_type?: string;
+  width?: number;
+  height?: number;
+  size?: number;
+  has_thumb: boolean;
+  look: WallpaperLook;
+  created_at?: number;
+};
+
+export type WallpaperGalleryResponse = {
+  // false = the gallery is still the built-in default set.
+  customized: boolean;
+  wallpapers: GalleryWallpaper[];
+  max: number;
+  max_upload_bytes: number;
+};
+
 // StarGiftCatalogRow is one entry of the admin-curated StarGift storefront.
 // Auction/collectible fields are deliberately absent -- see
 // cmd/telesrv-admin/readstore.go's StarGiftCatalogRow doc comment.

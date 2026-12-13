@@ -1942,3 +1942,166 @@
   font-size: 11.5px;
   text-align: right;
 }
+
+/* Wallpapers page: gallery grid of phone-shaped previews. */
+.wallpaper-note {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.wallpaper-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 14px;
+}
+
+.wallpaper-card {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.wallpaper-card.is-hidden .wallpaper-preview {
+  opacity: 0.4;
+}
+
+.wallpaper-preview {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 155 / 320;
+  border-radius: 9px;
+  background: var(--panel-strong);
+}
+
+.wallpaper-preview-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.wallpaper-preview-layer.pattern {
+  mix-blend-mode: multiply;
+}
+
+.wallpaper-preview-layer.blurred {
+  filter: blur(4px);
+  transform: scale(1.06);
+}
+
+.wallpaper-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-height: 20px;
+}
+
+.wallpaper-card-title {
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  margin-right: auto;
+}
+
+.wallpaper-card-slug {
+  overflow: hidden;
+  color: var(--muted-2);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wallpaper-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.wallpaper-card-actions .btn {
+  margin-left: auto;
+}
+
+.wallpaper-empty {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 8px;
+  padding: 18px;
+  color: var(--muted);
+  border: 1px dashed var(--line-strong);
+  border-radius: 12px;
+}
+
+.wallpaper-upload-preview {
+  display: grid;
+  place-items: center;
+  margin: 10px 0;
+}
+
+.wallpaper-upload-preview img {
+  max-width: 160px;
+  max-height: 300px;
+  border-radius: 9px;
+  object-fit: cover;
+}
+
+.wallpaper-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 10px 0;
+  color: var(--text-soft);
+  font-size: 13px;
+}
+
+.wallpaper-checks label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wallpaper-look-editor {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.wallpaper-look-fields {
+  display: grid;
+  gap: 10px;
+}
+
+.wallpaper-colors {
+  display: grid;
+  gap: 6px;
+}
+
+.wallpaper-color-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.wallpaper-color {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.wallpaper-color input[type="color"] {
+  width: 36px;
+  height: 28px;
+  padding: 0;
+  background: none;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+}

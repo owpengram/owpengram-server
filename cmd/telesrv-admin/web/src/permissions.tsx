@@ -42,6 +42,7 @@ export const permissionBroadcastsRead = "broadcasts.read";
 export const permissionStorageRead = "storage.read";
 export const permissionStorageManage = "storage.manage";
 export const permissionContentRead = "content.read";
+export const permissionContentManage = "content.manage";
 export const permissionUsernamesRead = "usernames.read";
 export const permissionDashboardRead = "dashboard.read";
 export const permissionDashboardManage = "dashboard.manage";
@@ -185,8 +186,8 @@ const permissionLabels: Record<string, { title: string; hint: string }> = {
   "moderation.review": { title: "Handle reports", hint: "Work the moderation queue and decide cases" },
   "broadcasts.read": { title: "View broadcasts", hint: "See past and scheduled broadcasts" },
   "broadcasts.send": { title: "Send broadcasts", hint: "Deliver a message to many users at once" },
-  "content.read": { title: "View stickers, emoji and GIFs", hint: "Browse the packs and the GIF catalogue" },
-  "content.manage": { title: "Edit stickers, emoji and GIFs", hint: "Create, rename and remove packs and catalogue entries" },
+  "content.read": { title: "View stickers, emoji, GIFs and wallpapers", hint: "Browse the packs, the GIF catalogue and the wallpaper gallery" },
+  "content.manage": { title: "Edit stickers, emoji, GIFs and wallpapers", hint: "Create, rename and remove packs, catalogue entries and gallery wallpapers" },
   "usernames.read": { title: "View NFT usernames", hint: "Browse collectible usernames" },
   "usernames.manage": { title: "Manage NFT usernames", hint: "Mint, transfer and revoke collectible usernames" },
   "storage.read": { title: "View storage", hint: "See media usage per account" },

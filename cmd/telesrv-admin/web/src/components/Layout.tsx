@@ -360,10 +360,11 @@ export function Shell({
 
           {canReadContent && (
             <NavSection title={"Content"} icon={<Picture />} route={route} collapsed={navCollapsed}
-              paths={["/stickers", "/emoji", "/gif-catalog"]}>
+              paths={["/stickers", "/emoji", "/gif-catalog", "/wallpapers"]}>
               <NavLink icon={<Sticker />} href="/stickers" route={route} navigate={navigate}>{"Stickers"}</NavLink>
               <NavLink icon={<FaceSmile />} href="/emoji" route={route} navigate={navigate}>{"Emoji"}</NavLink>
               <NavLink icon={<Filmstrip />} href="/gif-catalog" route={route} navigate={navigate}>{"GIFs"}</NavLink>
+              <NavLink icon={<Picture />} href="/wallpapers" route={route} navigate={navigate}>{"Wallpapers"}</NavLink>
             </NavSection>
           )}
 
