@@ -206,19 +206,19 @@
 - match: payments.getStarsTopupOptions
   status: planned
   priority: P2
-  note: Buy Stars screen; the Stars economy exists, the store options do not.
+  note: Top Up Balance packages of the crypto payment receiver (USD); empty while crypto payments are off.
 - match: payments.getStarsGiftOptions
   status: planned
   priority: P2
-  note: Gift Stars screen.
+  note: Gift Stars packages of the crypto payment receiver (USD); empty while crypto payments are off.
 - match: payments.getPaymentForm
   status: planned
   priority: P2
-  note: Bot invoices in Stars work; fiat providers are out of scope.
+  note: Bot invoices in Stars; Stars top-up/gift open the server's crypto checkout page; card providers are out of scope.
 - match: payments.sendPaymentForm
   status: planned
   priority: P3
-  note: Settles bot Stars invoices only; fiat checkout answers NOT_IMPLEMENTED (out of scope).
+  note: Settles bot Stars invoices and the crypto Top Up / gift checkout; card checkout answers NOT_IMPLEMENTED (out of scope).
 - match: payments.sendStarsForm
   status: planned
   priority: P2
