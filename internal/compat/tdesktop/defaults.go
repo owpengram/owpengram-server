@@ -31,7 +31,11 @@ func readMarkAppConfig(mapboxToken string) *tg.JSONObject {
 		{Key: "chat_read_mark_expire_period", Value: &tg.JSONNumber{Value: 604800}},
 		{Key: "pm_read_date_expire_period", Value: &tg.JSONNumber{Value: 604800}},
 		{Key: "quote_length_max", Value: &tg.JSONNumber{Value: 1024}},
-		{Key: "telegram_antispam_group_size_min", Value: &tg.JSONNumber{Value: 200}},
+		// No anti-spam engine runs here (channels.toggleAntiSpam only stores
+		// the flag), so the "Aggressive Anti-Spam" switch is hidden: web and
+		// iOS hide it below this size; OwpenGram desktop/Android treat
+		// >= 1e9 as "not offered" (see release/CLIENT_CUSTOMIZATIONS.md).
+		{Key: "telegram_antispam_group_size_min", Value: &tg.JSONNumber{Value: 1000000000}},
 		{Key: "telegram_antispam_user_id", Value: &tg.JSONString{Value: "5434988373"}},
 		{Key: "fragment_prefixes", Value: &tg.JSONArray{Value: []tg.JSONValueClass{
 			&tg.JSONString{Value: "888"},
