@@ -46,7 +46,7 @@ func (s *Service) cryptoPayInvoiceCommand(ctx context.Context, req CryptoPayInvo
 		return domain.CryptoInvoice{}, fmt.Errorf("reason is required")
 	}
 	if s == nil || s.cryptoPay == nil || !s.cryptoPay.Enabled() {
-		return domain.CryptoInvoice{}, fmt.Errorf("crypto payments are not enabled (TELESRV_CRYPTOPAY_ENABLED)")
+		return domain.CryptoInvoice{}, fmt.Errorf("crypto payments are not enabled (admin panel: Economy > Crypto payments)")
 	}
 	inv, found, err := s.cryptoPay.Invoice(ctx, req.InvoiceID)
 	if err != nil {

@@ -1,8 +1,9 @@
 // The crypto payment receiver's wallet page: one button turns crypto
 // payments on (the server creates and keeps its own wallet), then balances,
 // withdrawals (the server signs and sends), the audited "Show recovery
-// phrase", and an Advanced section with the packages, rates, chain, RPC,
-// confirmations and auto-sweep.
+// phrase", and an Advanced section with every other setting: packages,
+// rates, chains, RPC, confirmations, explorer, tokens, invoice timing and
+// auto-sweep. This page is the only place crypto payments are configured.
 //
 // No key material is created, typed or signed in this browser. The only
 // secret that ever reaches it is the recovery phrase, on an explicit,
@@ -37,9 +38,7 @@ function NetworkBadge({ testnet }: { testnet: boolean }) {
 }
 
 function SourceBadge({ v }: { v: CryptoSettingValue }) {
-  if (v.source === "panel") return <Badge tone="good">panel</Badge>;
-  if (v.source === "env") return <Badge>.env</Badge>;
-  if (v.source === "wallet") return <Badge tone="good">server wallet</Badge>;
+  if (v.source === "panel") return <Badge tone="good">set here</Badge>;
   return <Badge>default</Badge>;
 }
 
@@ -86,12 +85,6 @@ export function CryptoWalletTab() {
       {error && <Alert>{error}</Alert>}
       <StatusSection view={settings} hot={hot} onChanged={reload} />
       {hot?.exists && <ServerWalletSection hot={hot} />}
-      {settings.watch_only_xpub && (
-        <p className="muted-cell">
-          Older watch-only key <span className="mono">{settings.watch_only_xpub}</span>: payments to its addresses are still watched and credited. Its
-          coins can only be moved with its own recovery phrase, offline, with the <span className="mono">cryptopay-sweep</span> tool.
-        </p>
-      )}
       <SectionHead
         title="Balances"
         text={wallet ? `Read from the chain ${formatRelative(wallet.fetched_at)}.` : undefined}
@@ -220,7 +213,7 @@ function ChainSection({ cw, canWithdraw, onChanged }: { cw: CryptoWalletView["ch
       key: "key",
       label: "Key",
       sortValue: (r) => (r.current_key ? 0 : 1),
-      render: (r) => (r.current_key ? <Badge tone="good">server wallet</Badge> : <Badge tone="warn">{`watch-only ${short(r.key_id, 8, 4)}`}</Badge>)
+      render: (r) => (r.current_key ? <Badge tone="good">server wallet</Badge> : <Badge tone="warn">{`other key ${short(r.key_id, 8, 4)}`}</Badge>)
     },
     {
       key: "invoices",
@@ -265,7 +258,7 @@ function ChainSection({ cw, canWithdraw, onChanged }: { cw: CryptoWalletView["ch
         {assets.map((a) => {
           const s = cw.sweepable?.find((b) => b.symbol === a.symbol);
           const t = cw.totals?.find((b) => b.symbol === a.symbol);
-          return <Metric key={a.symbol} label={`${a.symbol} (server wallet${t && s && t.raw !== s.raw ? `; ${t.amount} with watch-only keys` : ""})`} value={s?.amount ?? "0"} mono />;
+          return <Metric key={a.symbol} label={`${a.symbol} (server wallet${t && s && t.raw !== s.raw ? `; ${t.amount} incl. other keys` : ""})`} value={s?.amount ?? "0"} mono />;
         })}
         <Metric label="Deposit addresses" value={String(cw.addresses.length)} />
       </div>
@@ -366,7 +359,20 @@ function SweepsTable({ rows }: { rows: CryptoSweepView[] }) {
 // Advanced settings
 // ---------------------------------------------------------------------------
 
-const advancedFields = ["packages", "rates", "chains", "rpc_url", "confirmations", "auto_sweep_to", "auto_sweep_min"] as const;
+const advancedFields = [
+  "packages",
+  "rates",
+  "chains",
+  "rpc_url",
+  "confirmations",
+  "explorer_url",
+  "tokens",
+  "invoice_ttl",
+  "poll_interval",
+  "late_window",
+  "auto_sweep_to",
+  "auto_sweep_min"
+] as const;
 type FieldName = (typeof advancedFields)[number];
 
 const fieldLabels: Record<FieldName, string> = {
@@ -375,16 +381,26 @@ const fieldLabels: Record<FieldName, string> = {
   chains: "Chains",
   rpc_url: "RPC URL",
   confirmations: "Confirmations",
+  explorer_url: "Explorer",
+  tokens: "Tokens",
+  invoice_ttl: "Invoice lifetime",
+  poll_interval: "Poll interval",
+  late_window: "Late payments",
   auto_sweep_to: "Auto-sweep to",
   auto_sweep_min: "Auto-sweep above"
 };
 
 const fieldHints: Record<FieldName, string> = {
   packages: "stars:USD price, comma separated, e.g. 100:1.99,500:8.99. The apps' Top Up and Gift Stars screens show these.",
-  rates: "SYMBOL:USD price of one coin, e.g. ETH:3000,USDC:1. Fixed rates: update them when prices move.",
-  chains: "Chain keys, e.g. sepolia (testnet) or ethereum,base.",
-  rpc_url: "One URL for one chain, or chain=url,… . Shown masked: it may contain an API key.",
-  confirmations: "Blocks before a payment counts, e.g. 12 or sepolia=3,base=10.",
+  rates: "SYMBOL:USD price of one coin, e.g. ETH:3000,USDC:1 (or chain:SYMBOL:USD). Fixed rates: update them when prices move.",
+  chains: "Chain keys, e.g. sepolia (testnet) or ethereum,base. Only sepolia has a public default RPC.",
+  rpc_url: "One URL for one chain, or chain=url,… . Empty = the chain's public default. Shown masked: it may contain an API key.",
+  confirmations: "Blocks before a payment counts, e.g. 12 or sepolia=3,base=10. Empty = the chain's default.",
+  explorer_url: "Block explorer for transaction links (https): one URL or chain=url,… . Empty = the chain's default.",
+  tokens: "ERC-20 tokens accepted besides the native coin: chain:SYMBOL:contract:decimals, comma separated. Give each a rate above.",
+  invoice_ttl: "How long an invoice's amount and address stay valid, 5m to 24h.",
+  poll_interval: "How often each chain is checked for payments, 1s to 10m.",
+  late_window: "Payments arriving this long after an invoice expired are still credited, up to 720h.",
   auto_sweep_to: "A cold address of yours: the server sends the wallet's coins there when they pass the threshold below. Empty = off.",
   auto_sweep_min: "Native coin amount that triggers the auto-sweep, e.g. 0.5."
 };
@@ -403,11 +419,16 @@ function AdvancedSection({ view, onChanged }: { view: CryptoPaySettingsView; onC
     chains: view.chains,
     rpc_url: view.rpc_url,
     confirmations: view.confirmations,
+    explorer_url: view.explorer_url,
+    tokens: view.tokens,
+    invoice_ttl: view.invoice_ttl,
+    poll_interval: view.poll_interval,
+    late_window: view.late_window,
     auto_sweep_to: view.auto_sweep_to,
     auto_sweep_min: view.auto_sweep_min
   };
   const changes = advancedFields.filter((f) => fields[f].mode !== "keep");
-  const required: FieldName[] = ["packages", "rates", "chains", "confirmations"];
+  const required: FieldName[] = ["packages", "rates", "chains", "confirmations", "invoice_ttl", "poll_interval", "late_window"];
   const invalid = changes.some((f) => fields[f].mode === "set" && required.includes(f) && !fields[f].value.trim());
 
   function setField(name: FieldName, patch: Partial<FieldState>) {
@@ -417,11 +438,14 @@ function AdvancedSection({ view, onChanged }: { view: CryptoPaySettingsView; onC
   return (
     <details className="wallet-advanced">
       <summary>
-        <strong>Advanced</strong> <span className="muted-cell">packages, rates, chain, RPC, confirmations, auto-sweep</span>
+        <strong>Advanced</strong> <span className="muted-cell">packages, rates, chains, RPC, confirmations, explorer, tokens, invoice timing, auto-sweep</span>
       </summary>
-      <p className="muted-cell">Saved here, these override .env and apply at once, without a restart. “Use .env” removes the override.</p>
+      <p className="muted-cell">
+        Saved here, these apply at once, without a restart. “Default” removes your value: the built-in default applies (Sepolia testnet with placeholder
+        prices).
+      </p>
       <div className="wallet-summary">
-        <Summary label="Receiving key" value={`${view.xpub.value || "none"} (${view.xpub.source === "wallet" ? "server wallet" : view.xpub.source})`} mono />
+        <Summary label="Receiving key" value={view.server_wallet ? `server wallet ${view.key_id ?? ""}` : "none yet (Enable crypto payments creates it)"} mono />
         <Summary label="Chains in effect" value={(view.chain_list ?? []).map((c) => `${c.name} (${c.confirmations} conf.)`).join(", ") || "—"} />
       </div>
       <div className="table-wrap">
@@ -430,13 +454,13 @@ function AdvancedSection({ view, onChanged }: { view: CryptoPaySettingsView; onC
             <tr>
               <th>Setting</th>
               <th>In effect</th>
-              <th>.env</th>
+              <th>Default</th>
               <th>Change</th>
             </tr>
           </thead>
           <tbody>
             {advancedFields.map((name) => {
-              const v = values[name] ?? { value: "", source: "default", env_value: "" };
+              const v = values[name] ?? { value: "", source: "default", default: "" };
               const f = fields[name];
               const placeholder = (name === "packages" && view.placeholder_packages) || (name === "rates" && view.placeholder_rates);
               return (
@@ -448,20 +472,20 @@ function AdvancedSection({ view, onChanged }: { view: CryptoPaySettingsView; onC
                   <td>
                     <span className="mono">{v.value || "—"}</span> <SourceBadge v={v} /> {placeholder && <Badge tone="warn">placeholder</Badge>}
                   </td>
-                  <td className="mono muted-cell">{v.env_value || "—"}</td>
+                  <td className="mono muted-cell">{v.default || (name.startsWith("auto_sweep") || name === "tokens" ? "none" : "per chain")}</td>
                   <td>
                     <div className="wallet-change">
                       <select value={f.mode} onChange={(e) => setField(name, { mode: e.target.value as FieldMode, value: f.value || (e.target.value === "set" ? v.value : "") })} aria-label={`Change ${fieldLabels[name]}`}>
                         <option value="keep">Keep</option>
                         <option value="set">Set</option>
-                        <option value="env" disabled={v.source !== "panel"}>Use .env</option>
+                        <option value="default" disabled={v.source !== "panel"}>Default</option>
                       </select>
                       {f.mode === "set" && (
                         <input
                           className="mono"
                           value={f.value}
                           onChange={(e) => setField(name, { value: e.target.value })}
-                          placeholder={name === "rpc_url" ? "empty = the chain's public default" : name.startsWith("auto_sweep") ? "empty = off" : ""}
+                          placeholder={name === "rpc_url" ? "empty = the chain's public default" : name.startsWith("auto_sweep") || name === "tokens" ? "empty = none" : ""}
                           autoComplete="off"
                           spellCheck={false}
                           aria-label={fieldLabels[name]}
@@ -494,8 +518,8 @@ function AdvancedSection({ view, onChanged }: { view: CryptoPaySettingsView; onC
         />
       </div>
       <p className="muted-cell">
-        <KeyRound size={13} /> The receiving key is the server wallet's. A watch-only xpub can still be set in .env (TELESRV_CRYPTOPAY_XPUB) on a
-        server without a server wallet.
+        <KeyRound size={13} /> Payments are received on the server wallet's addresses only. Its key is in the server's .env
+        (TELESRV_CRYPTOPAY_WALLET_KEY); everything else is configured on this page.
       </p>
     </details>
   );

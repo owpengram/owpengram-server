@@ -2,8 +2,9 @@
 // public key (xpub/tpub), derives non-hardened children from it and turns a
 // public key into an Ethereum address. It cannot hold, parse or derive a
 // private key, and it refuses input that looks like private material (xprv,
-// WIF, raw hex keys, BIP39 mnemonics) so a misconfigured server fails at
-// startup instead of storing a secret.
+// WIF, raw hex keys, BIP39 mnemonics). The receiver derives every deposit
+// address with it from the server wallet's account xpub; the private half
+// lives in package hotwallet.
 //
 // Dependencies are ones the server already had: decred's secp256k1 (point
 // arithmetic) and golang.org/x/crypto (Keccak-256, RIPEMD-160).
@@ -40,7 +41,7 @@ var (
 // ErrPrivateMaterial is returned for anything that looks like a private key,
 // an extended private key or a seed phrase. The server must only ever see
 // public material.
-var ErrPrivateMaterial = errors.New("private key material is not accepted: configure the account extended PUBLIC key (xpub), never an xprv, private key or seed phrase")
+var ErrPrivateMaterial = errors.New("private key material is not accepted: an extended PUBLIC key (xpub) is expected, never an xprv, private key or seed phrase")
 
 // ErrHardenedChild: public derivation cannot produce hardened children.
 var ErrHardenedChild = errors.New("hardened child cannot be derived from a public key")
@@ -102,8 +103,8 @@ func Parse(s string) (*ExtendedPublicKey, error) {
 	return &k, nil
 }
 
-// New builds an extended public key from its parts (used by the offline
-// sweep tool to neuter a private node; the server only ever calls Parse).
+// New builds an extended public key from its parts (package hotwallet
+// neuters the server wallet's account node with it).
 func New(version [4]byte, depth byte, parentFP [4]byte, child uint32, chainCode [32]byte, pub *secp256k1.PublicKey) *ExtendedPublicKey {
 	k := &ExtendedPublicKey{Version: version, Depth: depth, ParentFingerprint: parentFP, ChildNumber: child, ChainCode: chainCode, pub: pub}
 	copy(k.Key[:], pub.SerializeCompressed())

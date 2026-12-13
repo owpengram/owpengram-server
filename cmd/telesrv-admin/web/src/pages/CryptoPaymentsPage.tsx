@@ -281,7 +281,7 @@ function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
         <Metric label="Needs attention" value={formatQuantity(totals?.NeedsAttention ?? "0")} tone="warn" loading={!loaded} />
       </div>
       <p className="muted-cell">
-        Every invoice gets its own deposit address of the server wallet (or of an older watch-only key). Credit settles an invoice the watcher could not (underpaid, expired, paid elsewhere) by crediting its
+        Every invoice gets its own deposit address of the server wallet. Credit settles an invoice the watcher could not (underpaid, expired, paid elsewhere) by crediting its
         Stars once; Resolve marks an invoice handled without Stars (e.g. an overpayment refunded by hand).
       </p>
       <div className="list-controls">

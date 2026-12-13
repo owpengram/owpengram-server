@@ -5,58 +5,87 @@ import (
 	"testing"
 )
 
-func TestCryptoPayDisabledByDefault(t *testing.T) {
+func TestCryptoPayNothingByDefault(t *testing.T) {
 	disableDefaultConfigFile(t)
 	cfg, err := Load()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.CryptoPay.Enabled || cfg.CryptoPayRaw.Packages != "" || cfg.CryptoPayRaw.Rates != "" || len(cfg.CryptoPayProblems) != 0 {
-		t.Fatalf("defaults: enabled=%v raw=%+v problems=%v", cfg.CryptoPay.Enabled, cfg.CryptoPayRaw, cfg.CryptoPayProblems)
+	if cfg.CryptoPayWalletKey != "" || len(cfg.CryptoPayProblems) != 0 {
+		t.Fatalf("defaults: key=%q problems=%v", cfg.CryptoPayWalletKey, cfg.CryptoPayProblems)
 	}
-}
-
-// Private key material in TELESRV_CRYPTOPAY_XPUB is dropped (never kept in
-// the running configuration, never echoed) and reported, but it does not
-// stop the messenger from starting.
-func TestCryptoPayDropsPrivateKeyMaterialWithoutFailing(t *testing.T) {
-	for _, secret := range []string{
-		"xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHi",
-		"0x4c0883a69102937d6231471b5dbb6204fe5129617082792ae468d01a3f362318",
-		"abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-	} {
-		for _, enabled := range []string{"true", "false"} {
-			disableDefaultConfigFile(t)
-			t.Setenv("TELESRV_CRYPTOPAY_ENABLED", enabled)
-			t.Setenv("TELESRV_CRYPTOPAY_XPUB", secret)
-			cfg, err := Load()
-			if err != nil {
-				t.Fatalf("enabled=%s: Load failed: %v", enabled, err)
-			}
-			if cfg.CryptoPayRaw.XPub != "" || cfg.CryptoPay.Enabled || len(cfg.CryptoPayProblems) != 1 {
-				t.Fatalf("enabled=%s: xpub kept or no problem: enabled=%v problems=%v", enabled, cfg.CryptoPay.Enabled, cfg.CryptoPayProblems)
-			}
-			if strings.Contains(strings.Join(cfg.CryptoPayProblems, " "), secret[:12]) {
-				t.Fatalf("problem echoes the secret: %v", cfg.CryptoPayProblems)
-			}
+	for _, w := range cfg.DeprecatedEnvWarnings {
+		if strings.Contains(w, "CRYPTOPAY") {
+			t.Fatalf("crypto warning without any crypto key: %q", w)
 		}
 	}
 }
 
-// The prod outage of 2026-12-13: TELESRV_CRYPTOPAY_ENABLED=true without an
-// xpub in .env (it was saved in the admin panel) stopped the server. Now the
-// server starts; the receiver validates .env merged with the panel's
-// settings and turns itself off with a reason when they cannot be used.
-func TestCryptoPayEnabledWithoutXPubStillStarts(t *testing.T) {
+// The crypto payment settings moved to the admin panel. A .env that still
+// has them (as prod's did: ENABLED, CHAINS, PACKAGES, RATES, an xpub, even
+// a seed phrase pasted by mistake) starts normally with one warning that
+// names the keys and never echoes a value; the keys are not reported as
+// unknown (typo) keys too.
+func TestCryptoPayRemovedEnvKeysAreIgnoredWithOneWarning(t *testing.T) {
+	secret := "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+	file := envSource{
+		"TELESRV_CRYPTOPAY_ENABLED":     "true",
+		"TELESRV_CRYPTOPAY_CHAINS":      "sepolia",
+		"TELESRV_CRYPTOPAY_PACKAGES":    "100:1.99,500:8.99,1000:16.99,2500:39.99",
+		"TELESRV_CRYPTOPAY_RATES":       "nonsense",
+		"TELESRV_CRYPTOPAY_XPUB":        secret,
+		"TELESRV_CRYPTOPAY_RPC_URL":     "",
+		"TELESRV_CRYPTOPAY_LATE_WINDOW": "72h",
+	}
 	disableDefaultConfigFile(t)
-	t.Setenv("TELESRV_CRYPTOPAY_ENABLED", "true")
-	t.Setenv("TELESRV_CRYPTOPAY_RATES", "nonsense")
-	cfg, err := Load()
+	t.Setenv("TELESRV_CRYPTOPAY_INVOICE_TTL", "60m")
+	cfg, err := loadFromEnv(file)
 	if err != nil {
 		t.Fatalf("Load failed: %v", err)
 	}
-	if cfg.CryptoPay.Enabled || !cfg.CryptoPayRaw.Enabled || cfg.CryptoPayRaw.Rates != "nonsense" {
-		t.Fatalf("enabled=%v raw=%+v", cfg.CryptoPay.Enabled, cfg.CryptoPayRaw)
+	var crypto []string
+	for _, w := range cfg.DeprecatedEnvWarnings {
+		if strings.Contains(w, "CRYPTOPAY") {
+			crypto = append(crypto, w)
+		}
+	}
+	if len(crypto) != 1 {
+		t.Fatalf("crypto warnings = %q, want exactly one", crypto)
+	}
+	for _, key := range []string{"TELESRV_CRYPTOPAY_ENABLED", "TELESRV_CRYPTOPAY_CHAINS", "TELESRV_CRYPTOPAY_PACKAGES", "TELESRV_CRYPTOPAY_RATES",
+		"TELESRV_CRYPTOPAY_XPUB", "TELESRV_CRYPTOPAY_RPC_URL", "TELESRV_CRYPTOPAY_INVOICE_TTL", "TELESRV_CRYPTOPAY_LATE_WINDOW", "admin panel"} {
+		if !strings.Contains(crypto[0], key) {
+			t.Fatalf("warning %q does not mention %s", crypto[0], key)
+		}
+	}
+	if strings.Contains(crypto[0], "abandon") || strings.Contains(crypto[0], "nonsense") || strings.Contains(crypto[0], "TELESRV_CRYPTOPAY_TOKENS") {
+		t.Fatalf("warning echoes a value or an absent key: %q", crypto[0])
+	}
+	for _, key := range cfg.UnknownEnvKeys {
+		if strings.Contains(key, "CRYPTOPAY") {
+			t.Fatalf("removed crypto key reported as unknown: %q", cfg.UnknownEnvKeys)
+		}
+	}
+	if len(cfg.CryptoPayProblems) != 0 {
+		t.Fatalf("problems = %v", cfg.CryptoPayProblems)
+	}
+}
+
+// The two keys that stay in .env are not in the removed list, and no
+// removed key is known (so none is ever suggested as a "did you mean").
+func TestCryptoPayRemovedKeysAreNotKnown(t *testing.T) {
+	for _, key := range removedCryptoPayEnvKeys {
+		if _, known := knownEnvKeys[key]; known {
+			t.Errorf("%s is still a known key", key)
+		}
+		if key == "TELESRV_CRYPTOPAY_WALLET_KEY" || key == "TELESRV_CRYPTOPAY_CHECKOUT_BASE_URL" {
+			t.Errorf("%s must stay an .env setting", key)
+		}
+	}
+	for _, key := range []string{"TELESRV_CRYPTOPAY_WALLET_KEY", "TELESRV_CRYPTOPAY_CHECKOUT_BASE_URL"} {
+		if _, known := knownEnvKeys[key]; !known {
+			t.Errorf("%s is not a known key", key)
+		}
 	}
 }
 

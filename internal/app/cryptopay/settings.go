@@ -14,42 +14,58 @@ import (
 	"telesrv/internal/app/cryptopay/hdkey"
 )
 
-// RawSettings are the TELESRV_CRYPTOPAY_* values as read from the
-// environment (internal/config fills it; ParseSettings validates it).
+// RawSettings is the receiver's configuration before validation: the
+// values saved in the admin panel (Economy > Crypto payments, MergeOverride)
+// on top of the built-in defaults, plus the server wallet's public key.
+// Every string field is "" for its built-in default.
 type RawSettings struct {
-	Enabled       bool
+	Enabled bool
+	// WalletXPub is the account extended PUBLIC key (m/44'/60'/0') of the
+	// server's own wallet (package hotwallet), filled in by the Service; it
+	// is never configured by hand. "" = no wallet yet.
+	WalletXPub    string
 	Chains        string // comma list of chain keys, e.g. "sepolia"
 	RPCURL        string // one URL for every chain, or "chain=url,chain=url"
-	XPub          string // account (or external chain) extended PUBLIC key
 	Confirmations string // "" = chain default, "3", or "chain=3,chain=12"
 	ExplorerURL   string // "" = chain default, a URL, or "chain=url,..."
 	Tokens        string // "chain:SYMBOL:contract:decimals,..."
 	Packages      string // "stars:usd,..."
 	Rates         string // "SYMBOL:usd,..." or "chain:SYMBOL:usd,..."
-	InvoiceTTL    time.Duration
-	PollInterval  time.Duration
-	LateWindow    time.Duration
-	// AutoSweepTo / AutoSweepMin (admin panel only): move the server
-	// wallet's funds to AutoSweepTo once a chain's native balance reaches
-	// AutoSweepMin whole coins. "" = off.
+	InvoiceTTL    string // Go duration, "" = DefaultInvoiceTTL
+	PollInterval  string // Go duration, "" = DefaultPollInterval
+	LateWindow    string // Go duration, "" = DefaultLateWindow
+	// AutoSweepTo / AutoSweepMin: move the server wallet's funds to
+	// AutoSweepTo once a chain's native balance reaches AutoSweepMin whole
+	// coins. "" = off.
 	AutoSweepTo  string
 	AutoSweepMin string
 }
 
-// DefaultChains is the chain list used when neither the admin panel nor
-// .env sets one: the Ethereum Sepolia testnet.
+// DefaultChains is the chain list used when the admin panel sets none: the
+// Ethereum Sepolia testnet.
 const DefaultChains = "sepolia"
 
-// DefaultPackages are PLACEHOLDER prices, used when neither the admin panel
-// nor .env (TELESRV_CRYPTOPAY_PACKAGES) sets packages. Fine for a testnet;
-// the owner replaces them with their own before taking real money.
+// DefaultPackages are PLACEHOLDER prices, used when the admin panel sets no
+// packages. Fine for a testnet; the owner replaces them with their own
+// before taking real money.
 const DefaultPackages = "100:1.99,500:8.99,1000:16.99,2500:39.99"
 
 // DefaultRates is a PLACEHOLDER testnet rate (USD per whole coin), used when
-// neither the admin panel nor .env (TELESRV_CRYPTOPAY_RATES) sets rates:
-// Sepolia ETH has no market price, so any fixed number works for testing.
-// A mainnet chain is refused while the rates are this default.
+// the admin panel sets no rates: Sepolia ETH has no market price, so any
+// fixed number works for testing. A mainnet chain is refused while the rates
+// are this default.
 const DefaultRates = "ETH:3000"
+
+// Invoice timing defaults (admin panel: Advanced).
+const (
+	// DefaultInvoiceTTL is how long a new invoice stays payable.
+	DefaultInvoiceTTL = "1h"
+	// DefaultPollInterval is how often the watcher polls each chain.
+	DefaultPollInterval = "5s"
+	// DefaultLateWindow is how long after expiry a payment is still watched
+	// and credited.
+	DefaultLateWindow = "72h"
+)
 
 // SettingsError lists every problem that keeps enabled settings from being
 // used, in plain English (the admin panel shows them as they are).
@@ -178,17 +194,12 @@ type Settings struct {
 	Enabled bool
 	Chains  []ChainConfig
 	// KeyRoot is the node addresses are derived under (the external chain
-	// m/44'/60'/0'/0); KeyID names it for the derivation index; KeyPath
-	// describes it for logs.
-	KeyRoot *hdkey.ExtendedPublicKey
-	KeyID   string
-	KeyPath string
-	// XPub is the configured extended public key as given (public, but
-	// private: it reveals every deposit address); XPubDepth is its BIP32
-	// depth (3 account key, 4 external chain) and Account its BIP44 account
-	// number (-1 when the key does not say: a depth-4 key).
-	XPub         string
-	XPubDepth    int
+	// m/44'/60'/0'/0 of the server wallet); KeyID names it for the
+	// derivation index; KeyPath describes it for logs; Account is the BIP44
+	// account number.
+	KeyRoot      *hdkey.ExtendedPublicKey
+	KeyID        string
+	KeyPath      string
 	Account      int
 	Packages     []Package
 	Coins        []Coin
@@ -228,7 +239,7 @@ type chainPreset struct {
 
 // chainPresets are the chains the receiver knows. Only Sepolia has a default
 // RPC endpoint (a public one); a mainnet chain must be listed explicitly in
-// TELESRV_CRYPTOPAY_CHAINS and given its own RPC URL.
+// the admin panel's chain list and given its own RPC URL.
 var chainPresets = map[string]chainPreset{
 	"sepolia":  {kind: "evm", name: "Sepolia", networkID: 11155111, testnet: true, nativeSymbol: "ETH", decimals: 18, confirmations: 3, rpcURL: "https://ethereum-sepolia-rpc.publicnode.com", explorerURL: "https://sepolia.etherscan.io"},
 	"ethereum": {kind: "evm", name: "Ethereum", networkID: 1, nativeSymbol: "ETH", decimals: 18, confirmations: 12, explorerURL: "https://etherscan.io"},
@@ -244,65 +255,59 @@ var (
 	usdAmountRE = regexp.MustCompile(`^[0-9]{1,9}(\.[0-9]{1,2})?$`)
 )
 
-// ParseSettings validates raw: the merged result of the admin panel's
-// overrides on top of .env (MergeOverride), or .env alone. Disabled settings
-// need nothing. Enabled settings that cannot be used return a *SettingsError
-// listing every problem at once, in plain English. Private key material in
-// the xpub setting is refused even when the feature is disabled, so a
-// secret never silently sits in a running server's configuration.
+// ParseSettings validates raw: the admin panel's settings on top of the
+// built-in defaults (MergeOverride) with the server wallet's key. Disabled
+// settings need nothing. Enabled settings that cannot be used return a
+// *SettingsError listing every problem at once, in plain English.
 //
-// Empty chains, packages and rates mean the built-in defaults
-// (DefaultChains, DefaultPackages, DefaultRates); the default rates are
-// testnet placeholders and are refused for a mainnet chain.
+// Empty fields mean the built-in defaults (DefaultChains, DefaultPackages,
+// DefaultRates, the chain presets, DefaultInvoiceTTL, ...); the default
+// rates are testnet placeholders and are refused for a mainnet chain.
 func ParseSettings(raw RawSettings) (Settings, error) {
 	return parseSettings(raw, true)
 }
 
 // ParseWalletSettings parses raw as if the receiver were enabled: the
-// owner's wallet (balances, sweeps) works with the configured key and
-// chains whether or not new invoices are being taken. What only invoices
-// need (packages, rates, invoice TTL, poll interval, late window) is not
-// checked, and Packages/Coins are left empty.
+// server wallet (balances, withdrawals) works with its key and the
+// configured chains whether or not new invoices are being taken. What only
+// invoices need (packages, rates, invoice timing) is not checked, and
+// Packages/Coins are left empty.
 func ParseWalletSettings(raw RawSettings) (Settings, error) {
 	raw.Enabled = true
 	return parseSettings(raw, false)
 }
 
+// timing is one invoice timing setting with its allowed range.
+type timing struct {
+	name     string
+	raw, def string
+	min, max time.Duration
+	dst      *time.Duration
+}
+
 func parseSettings(raw RawSettings, invoices bool) (Settings, error) {
-	xpub := strings.TrimSpace(raw.XPub)
-	if xpub != "" && hdkey.LooksLikePrivateMaterial(xpub) {
-		return Settings{}, fmt.Errorf("extended public key (xpub): %w", hdkey.ErrPrivateMaterial)
-	}
 	if !raw.Enabled {
 		return Settings{}, nil
 	}
 	var p problems
-	out := Settings{Enabled: true, InvoiceTTL: raw.InvoiceTTL, PollInterval: raw.PollInterval, LateWindow: raw.LateWindow}
+	out := Settings{Enabled: true}
+	xpub := strings.TrimSpace(raw.WalletXPub)
 	if xpub == "" {
 		p.add("no wallet yet: press \"Enable crypto payments\" in the admin panel (Economy > Crypto payments), " +
 			"which creates the server wallet")
 	} else if key, err := hdkey.Parse(xpub); err != nil {
-		p.add("the extended public key (xpub) is not valid: %v", err)
+		p.add("the server wallet's public key is not valid: %v", err)
 	} else if root, path, err := hdkey.ExternalChain(key); err != nil {
-		p.add("the extended public key (xpub) cannot be used: %v", err)
+		p.add("the server wallet's public key cannot be used: %v", err)
 	} else {
-		out.KeyRoot, out.KeyID, out.KeyPath = root, "evm:"+root.ID(), path
-		out.XPub, out.XPubDepth, out.Account = xpub, int(key.Depth), -1
+		out.KeyRoot, out.KeyID, out.KeyPath, out.Account = root, "evm:"+root.ID(), path, -1
 		if key.Depth == 3 {
 			out.Account = int(key.ChildNumber - hdkey.HardenedOffset)
 		}
 	}
 
 	if invoices {
-		if out.InvoiceTTL < 5*time.Minute || out.InvoiceTTL > 24*time.Hour {
-			p.add("TELESRV_CRYPTOPAY_INVOICE_TTL must be between 5m and 24h")
-		}
-		if out.PollInterval < time.Second || out.PollInterval > 10*time.Minute {
-			p.add("TELESRV_CRYPTOPAY_POLL_INTERVAL must be between 1s and 10m")
-		}
-		if out.LateWindow < 0 || out.LateWindow > 30*24*time.Hour {
-			p.add("TELESRV_CRYPTOPAY_LATE_WINDOW must be between 0 and 720h")
-		}
+		p = append(p, out.parseTiming(raw)...)
 	}
 
 	keys := splitList(raw.Chains)
@@ -313,7 +318,7 @@ func parseSettings(raw RawSettings, invoices bool) (Settings, error) {
 	p.addErr(err)
 	confs, err := perChain("Confirmations", raw.Confirmations, keys)
 	p.addErr(err)
-	explorers, err := perChain("TELESRV_CRYPTOPAY_EXPLORER_URL", raw.ExplorerURL, keys)
+	explorers, err := perChain("Explorer URL", raw.ExplorerURL, keys)
 	p.addErr(err)
 	seen := map[string]bool{}
 	for _, k := range keys {
@@ -337,7 +342,7 @@ func parseSettings(raw RawSettings, invoices bool) (Settings, error) {
 		}
 		if c.RPCURL == "" {
 			p.add("no RPC URL for %s: %s has no public default endpoint; set the RPC URL (e.g. %s=https://...) "+
-				"in the admin panel or TELESRV_CRYPTOPAY_RPC_URL", k, cp.name, k)
+				"in the admin panel (Economy > Crypto payments > Advanced)", k, cp.name, k)
 		} else if err := validateHTTPURL(c.RPCURL, false); err != nil {
 			p.add("the RPC URL for %s %v", k, err)
 		}
@@ -351,7 +356,7 @@ func parseSettings(raw RawSettings, invoices bool) (Settings, error) {
 		}
 		if v := explorers[k]; v != "" {
 			if err := validateHTTPURL(v, true); err != nil {
-				p.add("TELESRV_CRYPTOPAY_EXPLORER_URL for %s %v", k, err)
+				p.add("the explorer URL for %s %v", k, err)
 			} else {
 				c.ExplorerURL = strings.TrimRight(v, "/")
 			}
@@ -372,6 +377,35 @@ func parseSettings(raw RawSettings, invoices bool) (Settings, error) {
 		return Settings{}, &SettingsError{Problems: p}
 	}
 	return out, nil
+}
+
+// parseTiming fills InvoiceTTL, PollInterval and LateWindow.
+func (out *Settings) parseTiming(raw RawSettings) problems {
+	var p problems
+	for _, t := range []timing{
+		{"the invoice lifetime", raw.InvoiceTTL, DefaultInvoiceTTL, 5 * time.Minute, 24 * time.Hour, &out.InvoiceTTL},
+		{"the poll interval", raw.PollInterval, DefaultPollInterval, time.Second, 10 * time.Minute, &out.PollInterval},
+		{"the late-payment window", raw.LateWindow, DefaultLateWindow, 0, 30 * 24 * time.Hour, &out.LateWindow},
+	} {
+		d, err := ParseTiming(t.raw, t.def)
+		if err != nil || d < t.min || d > t.max {
+			p.add("%s must be a duration between %s and %s (e.g. %s)", t.name, fmtDuration(t.min), fmtDuration(t.max), t.def)
+			continue
+		}
+		*t.dst = d
+	}
+	return p
+}
+
+// ValidateTiming checks the invoice timing values of raw (empty = the
+// built-in default) without the rest of the settings: the admin panel
+// validates a change even while crypto payments are off.
+func ValidateTiming(raw RawSettings) error {
+	var s Settings
+	if p := s.parseTiming(raw); len(p) > 0 {
+		return &SettingsError{Problems: p}
+	}
+	return nil
 }
 
 // parsePricing fills Packages and Coins (out.Chains must be parsed).
@@ -398,7 +432,7 @@ func (out *Settings) parsePricing(raw RawSettings) problems {
 	}
 	if defaultRates && len(mainnet) > 0 {
 		p.add("the USD rates are the built-in testnet placeholders (%s): set real USD rates for %s "+
-			"(admin panel: USD rates, or TELESRV_CRYPTOPAY_RATES) before enabling the mainnet chain(s) %s",
+			"(admin panel: Coin rates) before enabling the mainnet chain(s) %s",
 			DefaultRates, strings.Join(mainnetCoins, ", "), strings.Join(mainnet, ", "))
 	}
 	for _, c := range out.Chains {
@@ -449,7 +483,7 @@ func PricesArePlaceholders(raw RawSettings) (packages, rates bool) {
 }
 
 // placeholderList: v is empty (the default applies) or exactly the built-in
-// placeholder list (as .env.example writes it).
+// placeholder list.
 func placeholderList(v, def string) bool {
 	items := splitList(v)
 	if len(items) == 0 {
@@ -484,6 +518,29 @@ func parseAutoSweep(to, min string) (string, *big.Rat, error) {
 		threshold = r
 	}
 	return hdkey.ChecksumAddress(to), threshold, nil
+}
+
+// ParseTiming parses a Go duration ("90s", "1h"); "" is def.
+func ParseTiming(v, def string) (time.Duration, error) {
+	v = strings.TrimSpace(v)
+	if v == "" {
+		v = def
+	}
+	return time.ParseDuration(v)
+}
+
+// fmtDuration is a short duration ("5m", "24h", "0") for messages.
+func fmtDuration(d time.Duration) string {
+	switch {
+	case d == 0:
+		return "0"
+	case d%time.Hour == 0:
+		return strconv.FormatInt(int64(d/time.Hour), 10) + "h"
+	case d%time.Minute == 0:
+		return strconv.FormatInt(int64(d/time.Minute), 10) + "m"
+	default:
+		return d.String()
+	}
 }
 
 func knownChains() []string {
@@ -577,26 +634,26 @@ func parseTokens(raw string, chains []ChainConfig) error {
 	for _, item := range splitList(raw) {
 		f := strings.Split(item, ":")
 		if len(f) != 4 {
-			return fmt.Errorf("TELESRV_CRYPTOPAY_TOKENS: %q must be chain:SYMBOL:contract:decimals", item)
+			return fmt.Errorf("Tokens: %q must be chain:SYMBOL:contract:decimals", item)
 		}
 		chain, sym, contract, decStr := strings.TrimSpace(f[0]), strings.TrimSpace(f[1]), strings.TrimSpace(f[2]), strings.TrimSpace(f[3])
 		i, ok := idx[chain]
 		if !ok {
-			return fmt.Errorf("TELESRV_CRYPTOPAY_TOKENS: chain %q is not in the chain list", chain)
+			return fmt.Errorf("Tokens: chain %q is not in the chain list", chain)
 		}
 		if !symbolRE.MatchString(sym) {
-			return fmt.Errorf("TELESRV_CRYPTOPAY_TOKENS: bad symbol %q (A-Z, 0-9)", sym)
+			return fmt.Errorf("Tokens: bad symbol %q (A-Z, 0-9)", sym)
 		}
 		if chains[i].Kind == "evm" && !evmAddrRE.MatchString(contract) {
-			return fmt.Errorf("TELESRV_CRYPTOPAY_TOKENS: %s contract %q is not a 0x address", sym, contract)
+			return fmt.Errorf("Tokens: %s contract %q is not a 0x address", sym, contract)
 		}
 		dec, err := strconv.Atoi(decStr)
 		if err != nil || dec < 0 || dec > 36 {
-			return fmt.Errorf("TELESRV_CRYPTOPAY_TOKENS: %s decimals must be 0..36", sym)
+			return fmt.Errorf("Tokens: %s decimals must be 0..36", sym)
 		}
 		for _, a := range chains[i].Assets() {
 			if a.Symbol == sym {
-				return fmt.Errorf("TELESRV_CRYPTOPAY_TOKENS: %s is listed twice on %s", sym, chain)
+				return fmt.Errorf("Tokens: %s is listed twice on %s", sym, chain)
 			}
 		}
 		chains[i].Tokens = append(chains[i].Tokens, Asset{Chain: chain, Symbol: sym, Decimals: dec, Contract: strings.ToLower(contract)})

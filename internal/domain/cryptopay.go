@@ -6,9 +6,10 @@ import (
 )
 
 // Crypto payments: Stars bought with on-chain coins through the server's own
-// watch-only receiver (internal/app/cryptopay). The server never holds a
-// private key; it derives one fresh deposit address per invoice from the
-// operator's extended public key and watches the chain for transfers to it.
+// receiver (internal/app/cryptopay). It derives one fresh deposit address
+// per invoice from the server wallet's extended public key (the wallet the
+// admin panel creates, CryptoHotWallet) and watches the chain for transfers
+// to it.
 //
 // Amounts are kept as decimal strings of the coin's base units (wei for ETH,
 // 10^-6 for a 6-decimals token) so no backend ever rounds them through a
@@ -220,21 +221,31 @@ var (
 	ErrCryptoInvoiceOwnerGone = errors.New("crypto invoice owner account was deleted")
 )
 
-// CryptoPaySettingsOverride is the admin panel's runtime override of the
-// receiver's TELESRV_CRYPTOPAY_* settings (one row, cryptopay_settings).
-// A nil field means "use the .env value"; a set one wins over .env. Only
-// public material is ever stored: Xpub is an extended PUBLIC key (private
-// material is refused before it gets here).
+// CryptoPaySettingsOverride is the crypto payment receiver's configuration
+// as saved in the admin panel (Economy > Crypto payments; one row,
+// cryptopay_settings). It is the only place the receiver is configured: a
+// nil field means the built-in default (internal/app/cryptopay). No key
+// material is stored here: the receiving key is the server wallet's
+// (CryptoHotWallet). The table's old xpub column is no longer read.
 type CryptoPaySettingsOverride struct {
 	Enabled       *bool
-	XPub          *string
 	Chains        *string
 	RPCURL        *string
 	Confirmations *string
-	// Packages and Rates are the Stars packages and USD rates
-	// (TELESRV_CRYPTOPAY_PACKAGES / _RATES syntax).
+	// ExplorerURL and Tokens: the block explorer per chain and the ERC-20
+	// tokens accepted ("chain:SYMBOL:contract:decimals,...").
+	ExplorerURL *string
+	Tokens      *string
+	// Packages and Rates are the Stars packages ("stars:usd,...") and USD
+	// rates ("SYMBOL:usd,...").
 	Packages *string
 	Rates    *string
+	// InvoiceTTL, PollInterval and LateWindow are Go durations: how long an
+	// invoice stays payable, how often each chain is polled, and how long
+	// after expiry a payment is still credited.
+	InvoiceTTL   *string
+	PollInterval *string
+	LateWindow   *string
 	// AutoSweepTo / AutoSweepMin: the server wallet moves its funds to
 	// AutoSweepTo whenever a chain's native balance reaches AutoSweepMin
 	// (whole coins). nil or "" = off.

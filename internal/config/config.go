@@ -14,8 +14,6 @@ import (
 
 	"golang.org/x/text/language"
 
-	"telesrv/internal/app/cryptopay"
-	"telesrv/internal/app/cryptopay/hdkey"
 	"telesrv/internal/app/files"
 	"telesrv/internal/branding"
 	"telesrv/internal/domain"
@@ -825,18 +823,15 @@ type Config struct {
 	// StarsMonthlyClaimInterval is the cooldown between successful /claim
 	// uses, counted from the previous successful claim.
 	StarsMonthlyClaimInterval time.Duration
-	// CryptoPay is the self-hosted, watch-only crypto payment receiver
-	// (TELESRV_CRYPTOPAY_*): Stars bought with on-chain coins through
-	// @premiumbot. Disabled by default; validated by cryptopay.ParseSettings,
-	// which refuses any private key material in TELESRV_CRYPTOPAY_XPUB.
-	CryptoPay cryptopay.Settings
-	// CryptoPayRaw is the same .env input, unparsed: the admin panel's
-	// runtime overrides (enabled, xpub, chains, RPC URL, confirmations) are
-	// applied on top of it (cryptopay.MergeOverride).
-	CryptoPayRaw cryptopay.RawSettings
-	// CryptoPayProblems are .env crypto payment problems already dealt with
-	// while loading (e.g. private key material dropped from the xpub
-	// setting); shown in the admin panel.
+	// Crypto payments (internal/app/cryptopay) are configured in the admin
+	// panel (Economy > Crypto payments), not here: .env only holds the
+	// server wallet's key and the checkout URL below. The retired
+	// TELESRV_CRYPTOPAY_* settings are ignored with a warning
+	// (removedCryptoPayEnvKeys).
+	//
+	// CryptoPayProblems are crypto payment configuration problems already
+	// dealt with while loading (e.g. an unusable checkout URL); shown in
+	// the admin panel.
 	CryptoPayProblems []string
 	// CryptoPayWalletKey (TELESRV_CRYPTOPAY_WALLET_KEY) encrypts the server
 	// wallet's recovery phrase in the database; generated and written to
@@ -1244,34 +1239,10 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 	if err != nil {
 		return Config{}, fmt.Errorf("TELESRV_AUTOSUBSCRIBE_CHANNELS: %w", err)
 	}
-	// Crypto payments never stop the messenger: settings that cannot be used
-	// only turn crypto payments off (cryptopay.Service.LoadOverride, which
-	// validates them merged with the admin panel's, logs an ERROR line and
-	// shows the reason in the panel).
-	cryptoPayRaw := cryptopay.RawSettings{
-		Enabled:       envBoolOr("TELESRV_CRYPTOPAY_ENABLED", false),
-		Chains:        envAllowEmptyOr("TELESRV_CRYPTOPAY_CHAINS", ""),
-		RPCURL:        envAllowEmptyOr("TELESRV_CRYPTOPAY_RPC_URL", ""),
-		XPub:          envAllowEmptyOr("TELESRV_CRYPTOPAY_XPUB", ""),
-		Confirmations: envAllowEmptyOr("TELESRV_CRYPTOPAY_CONFIRMATIONS", ""),
-		ExplorerURL:   envAllowEmptyOr("TELESRV_CRYPTOPAY_EXPLORER_URL", ""),
-		Tokens:        envAllowEmptyOr("TELESRV_CRYPTOPAY_TOKENS", ""),
-		Packages:      envAllowEmptyOr("TELESRV_CRYPTOPAY_PACKAGES", ""),
-		Rates:         envAllowEmptyOr("TELESRV_CRYPTOPAY_RATES", ""),
-		InvoiceTTL:    envDurationOr("TELESRV_CRYPTOPAY_INVOICE_TTL", time.Hour),
-		PollInterval:  envDurationOr("TELESRV_CRYPTOPAY_POLL_INTERVAL", 5*time.Second),
-		LateWindow:    envDurationOr("TELESRV_CRYPTOPAY_LATE_WINDOW", 72*time.Hour),
-	}
+	// Crypto payments never stop the messenger: their settings live in the
+	// admin panel (cryptopay.Service.LoadOverride turns them off with a
+	// reason when they cannot be used); .env only has these two.
 	var cryptoPayProblems []string
-	if hdkey.LooksLikePrivateMaterial(cryptoPayRaw.XPub) {
-		cryptoPayRaw.XPub = ""
-		cryptoPayProblems = append(cryptoPayProblems, "TELESRV_CRYPTOPAY_XPUB holds private key material (a seed phrase or private key), "+
-			"so it was ignored: remove it from .env and treat that wallet as exposed")
-	}
-	cryptoPay, err := cryptopay.ParseSettings(cryptoPayRaw)
-	if err != nil {
-		cryptoPay = cryptopay.Settings{}
-	}
 	cryptoWalletKey := strings.TrimSpace(envAllowEmptyOr("TELESRV_CRYPTOPAY_WALLET_KEY", ""))
 	cryptoCheckoutBaseURL, checkoutProblem := cryptoPayCheckoutBaseURL(
 		envAllowEmptyOr("TELESRV_CRYPTOPAY_CHECKOUT_BASE_URL", ""),
@@ -1602,8 +1573,6 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		StarsMonthlyClaimAmount:     envInt64Or("TELESRV_STARS_MONTHLY_CLAIM_AMOUNT", 100),
 		StarsMonthlyClaimInterval:   envDurationOr("TELESRV_STARS_MONTHLY_CLAIM_INTERVAL", 30*24*time.Hour),
 		StarsAntiFarmGuardEnabled:   envBoolOr("TELESRV_STARS_ANTI_FARM_GUARD_ENABLED", true),
-		CryptoPay:                   cryptoPay,
-		CryptoPayRaw:                cryptoPayRaw,
 		CryptoPayProblems:           cryptoPayProblems,
 		CryptoPayWalletKey:          cryptoWalletKey,
 		CryptoPayCheckoutBaseURL:    cryptoCheckoutBaseURL,
@@ -1746,6 +1715,9 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 	}
 	if deprecatedWarning != "" {
 		cfg.DeprecatedEnvWarnings = append(cfg.DeprecatedEnvWarnings, deprecatedWarning)
+	}
+	if warning := removedCryptoPayEnvWarning(fileEnv); warning != "" {
+		cfg.DeprecatedEnvWarnings = append(cfg.DeprecatedEnvWarnings, warning)
 	}
 	premiumLimits, err := loadPremiumLimits(fileEnv, legacyUploadMax)
 	if err != nil {

@@ -23,13 +23,20 @@ func isDynamicEnvKey(key string) bool {
 	return !known
 }
 
-// deprecatedEnvKeys are retired keys that are still honoured for a while with
-// a warning of their own (Config.DeprecatedEnvWarnings). They are kept out of
-// knownEnvKeys, so no "did you mean" hint ever suggests one, and
-// unknownEnvKeys does not report them as unused.
-var deprecatedEnvKeys = map[string]struct{}{
-	DeprecatedUploadMaxFileBytesKey: {},
-}
+// deprecatedEnvKeys are retired keys with a warning of their own
+// (Config.DeprecatedEnvWarnings): still honoured for a while, or ignored
+// (removedCryptoPayEnvKeys). They are kept out of knownEnvKeys, so no "did
+// you mean" hint ever suggests one, and unknownEnvKeys does not report them
+// as unused.
+var deprecatedEnvKeys = func() map[string]struct{} {
+	keys := map[string]struct{}{
+		DeprecatedUploadMaxFileBytesKey: {},
+	}
+	for _, key := range removedCryptoPayEnvKeys {
+		keys[key] = struct{}{}
+	}
+	return keys
+}()
 
 // unknownEnvKeys lists the TELESRV_* keys set in the process environment or the
 // config file that no code reads, each with a "did you mean" hint when a known

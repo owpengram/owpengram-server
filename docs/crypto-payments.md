@@ -24,7 +24,9 @@ plus optional ERC-20 tokens. The mainnet EVM chains (`ethereum`, `base`, `bsc`,
 interface is not tied to one chain, so TON / USDT-TON / USDT-TRC20 can be
 added later.
 
-All settings: [configuration.en.md § 10.2](configuration.en.md#102-crypto-payments-stars-bought-with-crypto).
+Crypto payments are configured **only in the admin panel**. `.env` holds just
+the server wallet's key (written automatically) and, optionally, the checkout
+URL: [configuration.en.md § 10.2](configuration.en.md#102-crypto-payments-stars-bought-with-crypto).
 
 ---
 
@@ -49,15 +51,21 @@ The first time, this creates the **server wallet**:
 - **Deposit addresses:** derived from the account key `m/44'/60'/0'`, one per
   invoice: `m/44'/60'/0'/0/<index>`.
 
-The defaults are made for testing:
+Nothing else needs setting: the built-in defaults are a working testnet
+setup.
 
 | Setting | Default |
 |---|---|
 | Chain | Sepolia |
 | RPC | The public Sepolia RPC |
 | Confirmations | 3 |
+| Explorer | `https://sepolia.etherscan.io` |
+| Tokens | None (native test ETH only) |
 | Packages | Placeholder: `100:1.99,500:8.99,1000:16.99,2500:39.99` |
 | Rate | Placeholder: `ETH:3000` |
+| Invoice lifetime | `1h` |
+| Poll interval | `5s` |
+| Late payments | `72h` after expiry |
 
 The panel marks the placeholders. A mainnet chain refuses the placeholder
 rates.
@@ -74,26 +82,32 @@ Without either, a lost server means lost coins.
 *Turn crypto payments off* stops new invoices and hides the packages in the
 apps. Open invoices are still watched and credited.
 
-If something prevents enabling, the panel lists the reasons. A bad setting,
-in `.env` or in the panel, **never stops the server**: crypto payments stay
-off, an `ERROR` line is logged, and the panel shows why.
+If something prevents enabling, the panel lists the reasons. A bad setting
+**never stops the server**: crypto payments stay off, an `ERROR` line is
+logged, and the panel shows why.
 
 ### Advanced
 
-The collapsed *Advanced* section holds these settings:
+The collapsed *Advanced* section holds every other setting:
 
-- **Stars packages** (`stars:usd`, at most 8)
-- **Coin rates** (`SYMBOL:usd`, fixed numbers locked into each invoice; there
-  is no market feed)
-- **Chains**
-- **RPC URL** (shown masked)
-- **Confirmations**
-- **Auto-sweep**
+| Setting | Format | Empty / default |
+|---|---|---|
+| **Stars packages** | `stars:usd`, comma-separated, at most 8 | the placeholder packages |
+| **Coin rates (USD)** | `SYMBOL:usd` or `chain:SYMBOL:usd`: fixed numbers locked into each invoice (there is no market feed) | the placeholder `ETH:3000` |
+| **Chains** | chain keys: `sepolia`, `ethereum`, `base`, `bsc`, `polygon` | `sepolia` |
+| **RPC URL** | one URL, or `chain=url,…` (shown masked: it may hold an API key) | the chain's public endpoint (only Sepolia has one) |
+| **Confirmations** | a number, or `chain=N,…` | Sepolia 3, Ethereum/Base 12, BSC 15, Polygon 64 |
+| **Explorer** | https URL, or `chain=url,…` | the chain's explorer |
+| **Tokens** | `chain:SYMBOL:contract:decimals`, comma-separated (each needs a rate) | none |
+| **Invoice lifetime** | Go duration, 5m–24h | `1h` |
+| **Poll interval** | Go duration, 1s–10m | `5s` |
+| **Late payments** | Go duration, 0–720h: payments this long after expiry are still credited | `72h` |
+| **Auto-sweep to / above** | a cold 0x address / a native-coin amount | off |
 
 For each setting you can:
 
 - *Set* a new value.
-- *Use .env*, which drops the panel's value.
+- *Default*, which removes your value: the built-in default applies.
 - *Keep* it as it is.
 
 Then click *Save and apply*. Again: reason, dry run, which checks the values
@@ -101,16 +115,16 @@ and probes the RPC endpoint, then confirm.
 
 Changes are stored in `cryptopay_settings` and audited as
 `cryptopay.set_settings`. They apply in-process, without a restart.
-**Precedence, per field: admin panel > `.env` > built-in default.** Tokens,
-invoice TTL, poll interval, late window and explorer URL are `.env` only.
 
-### `.env` only (optional)
-
-Everything also works from `.env` (see `.env.example`, section *Crypto
-payments*). `TELESRV_CRYPTOPAY_XPUB` is the old **watch-only** mode, for a
-server without a server wallet. The server only gets an extended public key,
-and you sweep the funds yourself with `cryptopay-sweep` (see below). The
-panel no longer accepts an xpub.
+**Upgrading from a server that had `TELESRV_CRYPTOPAY_*` lines in `.env`:**
+only `TELESRV_CRYPTOPAY_WALLET_KEY` and `TELESRV_CRYPTOPAY_CHECKOUT_BASE_URL`
+are still read. The others (`_ENABLED`, `_CHAINS`, `_RPC_URL`, `_XPUB`,
+`_CONFIRMATIONS`, `_EXPLORER_URL`, `_TOKENS`, `_PACKAGES`, `_RATES`,
+`_INVOICE_TTL`, `_POLL_INTERVAL`, `_LATE_WINDOW`) are ignored: the server
+starts normally and logs one warning naming them. Re-enter any value you
+need in *Advanced* (the defaults above match `.env.example`'s old values),
+then delete the lines. The watch-only xpub mode is gone: the receiving key
+is always the server wallet's.
 
 ## 2. Test end to end (Sepolia)
 
@@ -137,7 +151,7 @@ Other cases worth trying:
 |---|---|---|
 | Underpay + top up | Send half, then the rest to the same address before expiry | `underpaid` ("send the remaining …"), then credited |
 | Overpay | Send more than asked | Package credited, status `overpaid`, surplus shown in admin; resolve it after refunding by hand |
-| Late payment | Let the invoice expire, then pay (within `LATE_WINDOW`) | Credited, marked `late` (logged as a warning) |
+| Late payment | Let the invoice expire, then pay (within the late-payment window) | Credited, marked `late` (logged as a warning) |
 | Restart | Restart the server while a payment is at 1/3 | Continues and credits once: the state is in Postgres |
 | Manual credit | Admin → Crypto payments → *Credit* (reason required, dry run first) | Stars credited once; a second credit does nothing |
 | Close the app during the payment | Pay, close the checkout | The Stars still arrive (the watcher credits them; the apps get `updateStarsBalance`) |
@@ -161,10 +175,9 @@ The tab shows:
 To withdraw, enter **your own** destination address and click *Withdraw*:
 
 1. **Reason.**
-2. **Dry run.** The server plans the sweep with the same code as
-   `cryptopay-sweep`: tokens first, then the native coin minus the fee, with
-   nonces, gas price +20% and the chain id. It signs the transactions and
-   checks them, but **sends nothing**. The result shows:
+2. **Dry run.** The server plans the sweep: tokens first, then the native
+   coin minus the fee, with nonces, gas price +20% and the chain id. It signs
+   the transactions and checks them, but **sends nothing**. The result shows:
    - TESTNET or MAINNET;
    - the destination;
    - the amounts and the total fee;
@@ -185,28 +198,20 @@ minutes, the server checks the server wallet's balance on each chain. Above
 the threshold, it sends everything to that address (kind `auto` in the
 Withdrawals table and the log).
 
-### Older watch-only keys
+### Addresses of other keys
 
-Invoices created under a watch-only xpub (`.env`, or the old panel setting)
-are still watched and credited, and their addresses are listed. These
-addresses are marked *watch-only*, and only their own recovery phrase can
-move their coins, offline:
+Invoices created before the server wallet existed (under the retired
+watch-only xpub) keep their own key. Their addresses are listed as *other
+key* and their balances count in the chain's total, but the server never
+signs for them and they are not withdrawn. An open invoice of such a key is
+still watched until it expires (plus the late-payment window). Coins on
+those addresses can only be moved with that key's own recovery phrase, in
+any BIP44 wallet (account `m/44'/60'/0'`, addresses `…/0/<index>`).
 
-```sh
-go build -o cryptopay-sweep ./cmd/cryptopay-sweep
-# 1. ONLINE, no seed: find the addresses holding funds, read nonces and gas price.
-./cryptopay-sweep plan -xpub xpub6C... -rpc https://ethereum-sepolia-rpc.publicnode.com \
-    -chain-id 11155111 -to 0xYourOwnWallet -count 200 -out plan.json
-# 2. OFFLINE: sign (asks for the seed on stdin; refuses a seed that does not match the xpub).
-./cryptopay-sweep sign -plan plan.json -out signed.json
-# 3. ONLINE, no seed: broadcast.
-./cryptopay-sweep broadcast -signed signed.json -rpc https://ethereum-sepolia-rpc.publicnode.com
-```
-
-The tool also works with the server wallet's recovery phrase (account 0). The
-shared test vectors (`internal/app/cryptopay/testdata/wallet-vectors.json`)
-check that the server wallet and the tool derive the same keys and sign the
-same bytes.
+The server wallet's recovery phrase works the same way in any BIP44 wallet
+(MetaMask, a hardware wallet, …): account 0, addresses `m/44'/60'/0'/0/<index>`.
+The key code is checked against frozen BIP39/BIP32/BIP44 and EIP-155 test
+vectors (`internal/app/cryptopay/testdata/wallet-vectors.json`).
 
 ## 4. How the app Top Up works (for client developers)
 

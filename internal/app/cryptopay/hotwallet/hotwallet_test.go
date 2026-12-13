@@ -111,8 +111,8 @@ func loadVectors(t *testing.T) vectorFile {
 	return v
 }
 
-// The server wallet derives exactly what cmd/cryptopay-sweep (and any BIP44
-// wallet) derives, and signs byte-identical transactions.
+// The server wallet derives exactly what any BIP44 wallet derives, and signs
+// byte-identical transactions to the frozen vectors.
 func TestDerivationAndSigningMatchVectors(t *testing.T) {
 	v := loadVectors(t)
 	for _, a := range v.Accounts {

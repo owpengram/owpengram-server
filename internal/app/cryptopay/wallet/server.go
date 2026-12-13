@@ -87,7 +87,7 @@ func (s *Service) HotWithdraw(ctx context.Context, req HotWithdrawRequest, actor
 		return WithdrawResult{}, err
 	}
 	if ws.KeyID != info.KeyID {
-		return WithdrawResult{}, errors.New("the receiving key is a watch-only xpub, not the server wallet: sweep it with cmd/cryptopay-sweep and its seed")
+		return WithdrawResult{}, errors.New("the receiving key is not the server wallet's: reload the page and try again")
 	}
 	view, _, txs, c, err := s.plan(ctx, req.Chain, req.To)
 	if err != nil {

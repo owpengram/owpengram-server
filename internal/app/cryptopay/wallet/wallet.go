@@ -5,11 +5,11 @@
 //
 // A withdrawal is planned from the deposit addresses of the server wallet
 // (tokens first, then the native coin minus the fee), signed with the
-// wallet's keys, checked like any signed sweep (every transaction comes
-// from a deposit address of the wallet's key and moves only the native
-// coin or a configured token to the chosen destination) and broadcast.
-// Addresses of an older watch-only xpub are shown but never signed for: the
-// operator sweeps them with their own seed (cmd/cryptopay-sweep).
+// wallet's keys, checked (every transaction comes from a deposit address of
+// the wallet's key and moves only the native coin or a configured token to
+// the chosen destination) and broadcast. Deposit addresses of any other key
+// (invoices from before the server wallet) are listed for information only:
+// the server never signs for them.
 package wallet
 
 import (
@@ -138,8 +138,8 @@ type AddressView struct {
 type ChainWallet struct {
 	Chain     cryptopay.ChainView `json:"chain"`
 	Addresses []AddressView       `json:"addresses"`
-	// Totals is every address; Sweepable only those of the current key
-	// (the ones a sweep with the current seed can move).
+	// Totals is every address; Sweepable only those of the server wallet's
+	// key (the ones a withdrawal can move).
 	Totals    []AssetBalance `json:"totals"`
 	Sweepable []AssetBalance `json:"sweepable"`
 	Truncated bool           `json:"truncated,omitempty"`
@@ -186,18 +186,16 @@ type View struct {
 	AutoSweepTo  string `json:"auto_sweep_to,omitempty"`
 	AutoSweepMin string `json:"auto_sweep_min,omitempty"`
 
-	Ready      bool          `json:"ready"`
-	Error      string        `json:"error,omitempty"`
-	Active     bool          `json:"active"`
-	Testnet    bool          `json:"testnet"`
-	KeyID      string        `json:"key_id,omitempty"`
-	KeyPath    string        `json:"key_path,omitempty"`
-	Account    int           `json:"account"`
-	XPubDepth  int           `json:"xpub_depth,omitempty"`
-	XPubMasked string        `json:"xpub_masked,omitempty"`
-	Chains     []ChainWallet `json:"chains"`
-	Pending    []PendingView `json:"pending"`
-	FetchedAt  time.Time     `json:"fetched_at"`
+	Ready     bool          `json:"ready"`
+	Error     string        `json:"error,omitempty"`
+	Active    bool          `json:"active"`
+	Testnet   bool          `json:"testnet"`
+	KeyID     string        `json:"key_id,omitempty"`
+	KeyPath   string        `json:"key_path,omitempty"`
+	Account   int           `json:"account"`
+	Chains    []ChainWallet `json:"chains"`
+	Pending   []PendingView `json:"pending"`
+	FetchedAt time.Time     `json:"fetched_at"`
 }
 
 // View returns the balances (cached briefly; refresh forces a new read).
@@ -257,7 +255,7 @@ func (s *Service) buildView(ctx context.Context) (View, error) {
 		v.Error = err.Error()
 	} else {
 		v.Ready = true
-		v.KeyID, v.KeyPath, v.Account, v.XPubDepth, v.XPubMasked = ws.KeyID, ws.KeyPath, ws.Account, ws.XPubDepth, cryptopay.MaskXPub(ws.XPub)
+		v.KeyID, v.KeyPath, v.Account = ws.KeyID, ws.KeyPath, ws.Account
 		if !v.Active {
 			v.Testnet = ws.Testnet()
 		}
@@ -447,7 +445,6 @@ type PlanView struct {
 	GasPriceGwei   string         `json:"gas_price_gwei"`
 	KeyID          string         `json:"key_id"`
 	Account        int            `json:"account"`
-	XPubDepth      int            `json:"xpub_depth"`
 	Tokens         []AssetBalance `json:"tokens"`
 	Transactions   []PlanTx       `json:"transactions"`
 	Totals         []AssetBalance `json:"totals"`
@@ -478,8 +475,8 @@ func (s *Service) chain(key string) (cryptopay.Settings, cryptopay.ChainConfig, 
 	return cryptopay.Settings{}, cryptopay.ChainConfig{}, fmt.Errorf("chain %q is not configured", key)
 }
 
-// sources lists the current key's deposit addresses on chain, each checked
-// against the xpub (a tampered database row is skipped, not swept).
+// sources lists the server wallet's deposit addresses on chain, each checked
+// against its key (a tampered database row is skipped, not swept).
 func (s *Service) sources(ctx context.Context, ws cryptopay.Settings, chain string) ([]evm.SweepSource, map[string]bool, []string, error) {
 	addrs, err := s.store.ListDepositAddresses(ctx, 100000)
 	if err != nil {
@@ -498,7 +495,7 @@ func (s *Service) sources(ctx context.Context, ws cryptopay.Settings, chain stri
 		}
 		derived, err := deriveAddress(ws, a.DerivationIndex)
 		if err != nil || !strings.EqualFold(derived, a.Address) {
-			notes = append(notes, fmt.Sprintf("index %d: the stored address %s is not derived from the configured xpub; skipped", a.DerivationIndex, a.Address))
+			notes = append(notes, fmt.Sprintf("index %d: the stored address %s is not derived from the server wallet's key; skipped", a.DerivationIndex, a.Address))
 			continue
 		}
 		out = append(out, evm.SweepSource{Index: a.DerivationIndex, Address: derived})
@@ -525,9 +522,9 @@ func planTokens(c cryptopay.ChainConfig) []evm.PlanToken {
 	return out
 }
 
-// Plan builds the sweep of every current-key deposit address on chain to
+// Plan builds the sweep of every server wallet deposit address on chain to
 // the destination to: per address the tokens first, then the native coin
-// minus the fee (the same plan as cmd/cryptopay-sweep plan).
+// minus the fee.
 func (s *Service) Plan(ctx context.Context, chainKey, to string) (PlanView, error) {
 	v, _, _, _, err := s.plan(ctx, chainKey, to)
 	return v, err
@@ -578,7 +575,7 @@ func (s *Service) plan(ctx context.Context, chainKey, to string) (PlanView, evm.
 	v := PlanView{
 		Chain: c.Key, ChainName: c.Name, NetworkID: c.NetworkID, Testnet: c.Testnet, NativeSymbol: c.Native.Symbol, NativeDecimals: c.Native.Decimals,
 		To: plan.To, GasPrice: plan.GasPrice, GasPriceGwei: cryptopay.FormatAmount(gp, 9),
-		KeyID: ws.KeyID, Account: ws.Account, XPubDepth: ws.XPubDepth, Transactions: []PlanTx{},
+		KeyID: ws.KeyID, Account: ws.Account, Transactions: []PlanTx{},
 		Addresses: len(plan.Addresses), Notes: append(notes, buildNotes...), CreatedAt: s.now().UTC(),
 	}
 	for _, t := range plan.Tokens {
@@ -656,8 +653,8 @@ type WithdrawResult struct {
 
 // Check verifies a signed sweep without sending it: every transaction is a
 // legacy EIP-155 transaction for the chain, signed by the deposit address
-// of its index under the configured xpub, and moves either the native coin
-// or a configured token to the destination -- nothing else.
+// of its index under the server wallet's key, and moves either the native
+// coin or a configured token to the destination -- nothing else.
 func (s *Service) Check(ctx context.Context, req WithdrawRequest) (WithdrawResult, []evm.SignedTx, [][]byte, error) {
 	ws, c, err := s.chain(req.Chain)
 	if err != nil {
@@ -701,7 +698,7 @@ func (s *Service) Check(ctx context.Context, req WithdrawRequest) (WithdrawResul
 		}
 		want, err := deriveAddress(ws, in.Index)
 		if err != nil || want != tx.From {
-			return WithdrawResult{}, nil, nil, fail("not signed by deposit address #%d of the configured xpub", in.Index)
+			return WithdrawResult{}, nil, nil, fail("not signed by deposit address #%d of the server wallet", in.Index)
 		}
 		if tx.Tx.Gas == 0 || tx.Tx.Gas > evm.MaxSweepGas || tx.Tx.GasPrice.Sign() <= 0 {
 			return WithdrawResult{}, nil, nil, fail("gas limit or price out of range")
@@ -745,12 +742,11 @@ func (s *Service) Check(ctx context.Context, req WithdrawRequest) (WithdrawResul
 	return res, decoded, raws, nil
 }
 
-// Broadcast checks a signed sweep and broadcasts it in order (HotWithdraw
-// signs with the server wallet; a sweep signed elsewhere goes through the
-// same checks). After a
-// failure the later transactions of the same address are not sent (their
-// nonces would wait forever); other addresses go on (each reports its own
-// result); the RPC endpoint must serve the chain.
+// Broadcast checks a sweep signed by the server wallet (HotWithdraw) and
+// broadcasts it in order. After a failure the later transactions of the
+// same address are not sent (their nonces would wait forever); other
+// addresses go on (each reports its own result); the RPC endpoint must
+// serve the chain.
 func (s *Service) Broadcast(ctx context.Context, req WithdrawRequest) (WithdrawResult, error) {
 	res, _, raws, err := s.Check(ctx, req)
 	if err != nil {

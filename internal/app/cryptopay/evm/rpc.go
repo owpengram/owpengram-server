@@ -1,6 +1,6 @@
 // Package evm is the cryptopay chain driver for Ethereum-compatible chains
 // (Sepolia today; Ethereum, Base, BSC, Polygon by configuration), plus the
-// small JSON-RPC client it and the offline sweep tool share.
+// small JSON-RPC client it and the admin wallet share.
 package evm
 
 import (

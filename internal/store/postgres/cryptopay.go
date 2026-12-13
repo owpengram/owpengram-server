@@ -412,14 +412,17 @@ WHERE user_id = $1`, userID, now); err != nil {
 	return nil
 }
 
-// --- admin wallet (migrations 20261214800000_cryptopay_settings, 20261215000000_cryptopay_hot_wallet)
+// --- admin wallet (migrations 20261214800000_cryptopay_settings,
+// 20261215000000_cryptopay_hot_wallet, 20261215200000_cryptopay_settings_panel_only).
+// The xpub column of cryptopay_settings is a leftover of the retired
+// watch-only mode: it is neither read nor written.
 
-const cryptoSettingsColumns = `enabled, xpub, chains, rpc_url, confirmations, version, updated_by, updated_at,
-	packages, rates, auto_sweep_to, auto_sweep_min`
+const cryptoSettingsColumns = `enabled, chains, rpc_url, confirmations, explorer_url, tokens, version, updated_by, updated_at,
+	packages, rates, invoice_ttl, poll_interval, late_window, auto_sweep_to, auto_sweep_min`
 
 func cryptoSettingsDest(o *domain.CryptoPaySettingsOverride) []any {
-	return []any{&o.Enabled, &o.XPub, &o.Chains, &o.RPCURL, &o.Confirmations, &o.Version, &o.UpdatedBy, &o.UpdatedAt,
-		&o.Packages, &o.Rates, &o.AutoSweepTo, &o.AutoSweepMin}
+	return []any{&o.Enabled, &o.Chains, &o.RPCURL, &o.Confirmations, &o.ExplorerURL, &o.Tokens, &o.Version, &o.UpdatedBy, &o.UpdatedAt,
+		&o.Packages, &o.Rates, &o.InvoiceTTL, &o.PollInterval, &o.LateWindow, &o.AutoSweepTo, &o.AutoSweepMin}
 }
 
 func (s *CryptoPayStore) GetSettingsOverride(ctx context.Context) (domain.CryptoPaySettingsOverride, error) {
@@ -449,20 +452,22 @@ func (s *CryptoPayStore) SaveSettingsOverride(ctx context.Context, o domain.Cryp
 	var row pgx.Row
 	if expectedVersion == 0 {
 		row = s.db.QueryRow(ctx, `
-INSERT INTO cryptopay_settings (id, enabled, xpub, chains, rpc_url, confirmations, version, updated_by, updated_at,
-	packages, rates, auto_sweep_to, auto_sweep_min)
-VALUES (1, $1, $2, $3, $4, $5, 1, $6, $7, $8, $9, $10, $11)
+INSERT INTO cryptopay_settings (id, enabled, chains, rpc_url, confirmations, explorer_url, tokens, version, updated_by, updated_at,
+	packages, rates, invoice_ttl, poll_interval, late_window, auto_sweep_to, auto_sweep_min)
+VALUES (1, $1, $2, $3, $4, $5, $6, 1, $7, $8, $9, $10, $11, $12, $13, $14, $15)
 ON CONFLICT (id) DO NOTHING
 RETURNING `+cryptoSettingsColumns,
-			o.Enabled, o.XPub, o.Chains, o.RPCURL, o.Confirmations, o.UpdatedBy, updatedAt, o.Packages, o.Rates, o.AutoSweepTo, o.AutoSweepMin)
+			o.Enabled, o.Chains, o.RPCURL, o.Confirmations, o.ExplorerURL, o.Tokens, o.UpdatedBy, updatedAt,
+			o.Packages, o.Rates, o.InvoiceTTL, o.PollInterval, o.LateWindow, o.AutoSweepTo, o.AutoSweepMin)
 	} else {
 		row = s.db.QueryRow(ctx, `
-UPDATE cryptopay_settings SET enabled = $1, xpub = $2, chains = $3, rpc_url = $4, confirmations = $5,
-	version = version + 1, updated_by = $6, updated_at = $7, packages = $9, rates = $10, auto_sweep_to = $11, auto_sweep_min = $12
-WHERE id = 1 AND version = $8
+UPDATE cryptopay_settings SET enabled = $1, chains = $2, rpc_url = $3, confirmations = $4, explorer_url = $5, tokens = $6,
+	version = version + 1, updated_by = $7, updated_at = $8, packages = $10, rates = $11,
+	invoice_ttl = $12, poll_interval = $13, late_window = $14, auto_sweep_to = $15, auto_sweep_min = $16
+WHERE id = 1 AND version = $9
 RETURNING `+cryptoSettingsColumns,
-			o.Enabled, o.XPub, o.Chains, o.RPCURL, o.Confirmations, o.UpdatedBy, updatedAt, expectedVersion,
-			o.Packages, o.Rates, o.AutoSweepTo, o.AutoSweepMin)
+			o.Enabled, o.Chains, o.RPCURL, o.Confirmations, o.ExplorerURL, o.Tokens, o.UpdatedBy, updatedAt, expectedVersion,
+			o.Packages, o.Rates, o.InvoiceTTL, o.PollInterval, o.LateWindow, o.AutoSweepTo, o.AutoSweepMin)
 	}
 	var out domain.CryptoPaySettingsOverride
 	err := row.Scan(cryptoSettingsDest(&out)...)

@@ -37,7 +37,6 @@ import (
 	clienttelemetryapp "telesrv/internal/app/clienttelemetry"
 	communitiesapp "telesrv/internal/app/communities"
 	"telesrv/internal/app/contacts"
-	"telesrv/internal/app/cryptopay"
 	cryptocheckout "telesrv/internal/app/cryptopay/checkout"
 	"telesrv/internal/app/cryptopay/hotwallet"
 	cryptowallet "telesrv/internal/app/cryptopay/wallet"
@@ -1652,20 +1651,18 @@ func run(logger *zap.Logger) error {
 	cryptoPayStore := postgres.NewCryptoPayStore(pool)
 	// Crypto payments never stop the messenger: settings that cannot be used
 	// leave them off, with an ERROR line and the reason in the admin panel.
-	cryptoPayService, err := newCryptoPayService(cfg.CryptoPay, cryptoPayStore, logger.Named("cryptopay"))
+	// The service starts off; LoadOverride applies the admin panel's
+	// settings (the only place they are configured).
+	cryptoPayService, err := newCryptoPayService(cryptoPayStore, logger.Named("cryptopay"))
 	if err != nil {
-		logger.Error("cryptopay: crypto payments are off: their drivers cannot be built; the messenger keeps running", zap.Error(err))
-		if cryptoPayService, err = newCryptoPayService(cryptopay.Settings{}, cryptoPayStore, logger.Named("cryptopay")); err != nil {
-			return fmt.Errorf("init crypto payments: %w", err)
-		}
+		return fmt.Errorf("init crypto payments: %w", err)
 	}
 	// The server's own wallet (created by "Enable crypto payments" in the
 	// admin panel; its key in TELESRV_CRYPTOPAY_WALLET_KEY, written to the
-	// config file on first use). Settings saved in the admin panel win over
-	// .env; settings that cannot be used are logged and shown in the panel.
+	// config file on first use) is the receiving key.
 	cryptoHotWallet := hotwallet.NewManager(cryptoPayStore, cfg.CryptoPayWalletKey, cfg.ConfigFile, logger.Named("cryptopay-wallet"))
 	cryptoPayService.SetServerWallet(cryptoHotWallet)
-	cryptoPayService.SetEnvSettings(cfg.CryptoPayRaw, cfg.CryptoPayProblems...)
+	cryptoPayService.SetStartupProblems(cfg.CryptoPayProblems...)
 	_ = cryptoPayService.LoadOverride(ctx)
 	cryptoWallet := cryptowallet.New(cryptoPayService, cryptoPayStore, cryptowallet.WithLogger(logger.Named("cryptopay-wallet")),
 		cryptowallet.WithServerWallet(cryptoHotWallet))

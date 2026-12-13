@@ -19,9 +19,9 @@ import (
 // recovery phrase never goes into the audit row or the stored command
 // result: it is handed back once, to the caller of the confirmed command.
 const (
-	// ActionCryptoPaySettings changes the receiver's runtime settings
-	// (enabled, chains, RPC URL, confirmations, packages, rates,
-	// auto-sweep) and applies them in-process.
+	// ActionCryptoPaySettings changes the receiver's settings (enabled,
+	// chains, RPC URL, confirmations, explorer, tokens, packages, rates,
+	// invoice timing, auto-sweep) and applies them in-process.
 	ActionCryptoPaySettings = "cryptopay.set_settings"
 	// ActionCryptoPayEnable creates the server wallet (once) and turns
 	// crypto payments on.
@@ -93,7 +93,7 @@ func settingsDetails(c cryptopay.SettingsCheck) map[string]any {
 	}
 	return map[string]any{
 		"changed": changed, "warnings": warnings, "enabled": c.Settings.Enabled, "chains": chains,
-		"key_id": c.KeyID, "key_changed": c.KeyChanged, "version": c.Override.Version,
+		"key_id": c.KeyID, "version": c.Override.Version,
 	}
 }
 

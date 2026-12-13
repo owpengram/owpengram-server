@@ -11,8 +11,7 @@
 // backup. The seed is never logged and never sent anywhere except that
 // explicit, audited reveal.
 //
-// The key code mirrors cmd/cryptopay-sweep (the offline signer, kept
-// standalone on purpose); both are checked against the same test vectors
+// The key code is checked against standard BIP39/BIP32/BIP44 test vectors
 // (internal/app/cryptopay/testdata/wallet-vectors.json).
 package hotwallet
 

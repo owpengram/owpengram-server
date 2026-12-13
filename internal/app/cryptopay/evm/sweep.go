@@ -3,10 +3,8 @@ package evm
 // Sweep plans and transactions: the public half of moving the coins off the
 // deposit addresses. Everything here works without a private key -- building
 // the unsigned transactions of a plan, decoding a signed transaction and
-// recovering its sender -- so both the server (admin wallet: plan, check,
-// broadcast) and the offline cmd/cryptopay-sweep tool share it. Signing
-// happens elsewhere: in the operator's browser (admin wallet) or in the
-// offline tool, never on the server.
+// recovering its sender -- the admin wallet plans, checks and broadcasts
+// with it. Signing happens in package hotwallet (the server wallet).
 
 import (
 	"bytes"
@@ -35,19 +33,14 @@ const (
 
 // Plan is the input of a sweep: the addresses holding funds with their
 // balances and nonces, the gas price and the destination. It holds no
-// secret. cmd/cryptopay-sweep writes it as plan.json.
+// secret.
 type Plan struct {
 	ChainID   uint64       `json:"chain_id"`
 	To        string       `json:"to"`
 	GasPrice  string       `json:"gas_price_wei"`
 	Tokens    []PlanToken  `json:"tokens,omitempty"`
-	XPub      string       `json:"xpub,omitempty"`
 	Addresses []PlanSource `json:"addresses"`
 	CreatedAt time.Time    `json:"created_at"`
-
-	// LegacyToken is the single "token" of plans written before multi-token
-	// sweeps; Normalize folds it into Tokens.
-	LegacyToken *PlanToken `json:"token,omitempty"`
 }
 
 // PlanToken is an ERC-20 swept before the native coin.
@@ -66,27 +59,10 @@ type PlanSource struct {
 	Balance string `json:"balance_wei"`
 	// TokenBalances maps a token contract (lower-case) to its raw balance.
 	TokenBalances map[string]string `json:"token_balances,omitempty"`
-
-	// LegacyTokenBalance belongs to Plan.LegacyToken (old plan files).
-	LegacyTokenBalance string `json:"token_balance,omitempty"`
 }
 
-// Normalize lower-cases token contracts and folds an old single-token plan
-// into the multi-token form.
+// Normalize lower-cases token contracts.
 func (p *Plan) Normalize() {
-	if p.LegacyToken != nil {
-		p.Tokens = append([]PlanToken{*p.LegacyToken}, p.Tokens...)
-		for i := range p.Addresses {
-			if b := p.Addresses[i].LegacyTokenBalance; b != "" {
-				if p.Addresses[i].TokenBalances == nil {
-					p.Addresses[i].TokenBalances = map[string]string{}
-				}
-				p.Addresses[i].TokenBalances[strings.ToLower(p.LegacyToken.Contract)] = b
-			}
-			p.Addresses[i].LegacyTokenBalance = ""
-		}
-		p.LegacyToken = nil
-	}
 	for i := range p.Tokens {
 		p.Tokens[i].Contract = strings.ToLower(p.Tokens[i].Contract)
 	}

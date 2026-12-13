@@ -1415,7 +1415,10 @@ export type PublicBranding = {
 
 // --- Crypto payments: admin wallet (internal/app/cryptopay) ---------------
 
-export type CryptoSettingValue = { value: string; source: "panel" | "env" | "default" | "wallet"; env_value: string };
+// One crypto payment setting: the value in effect, whether it was saved in
+// the admin panel or is the built-in default, and that default ("" when it
+// depends on the chain).
+export type CryptoSettingValue = { value: string; source: "panel" | "default"; default: string };
 
 export type CryptoAssetView = { symbol: string; contract?: string; decimals: number };
 
@@ -1436,24 +1439,26 @@ export type CryptoPaySettingsView = {
   active: boolean;
   testnet: boolean;
   enabled: CryptoSettingValue;
-  xpub: CryptoSettingValue;
   chains: CryptoSettingValue;
   rpc_url: CryptoSettingValue;
   confirmations: CryptoSettingValue;
+  explorer_url: CryptoSettingValue;
+  tokens: CryptoSettingValue;
   packages: CryptoSettingValue;
   rates: CryptoSettingValue;
+  invoice_ttl: CryptoSettingValue;
+  poll_interval: CryptoSettingValue;
+  late_window: CryptoSettingValue;
   auto_sweep_to: CryptoSettingValue;
   auto_sweep_min: CryptoSettingValue;
   placeholder_packages: boolean;
   placeholder_rates: boolean;
   server_wallet: boolean;
-  watch_only_xpub?: string;
   enable_problems: string[] | null;
   wallet_ready: boolean;
   wallet_error?: string;
   key_id?: string;
   key_path?: string;
-  xpub_depth?: number;
   account: number;
   address0?: string;
   chain_list: CryptoChainView[] | null;
@@ -1511,8 +1516,6 @@ export type CryptoWalletView = {
   key_id?: string;
   key_path?: string;
   account: number;
-  xpub_depth?: number;
-  xpub_masked?: string;
   chains: CryptoChainWallet[];
   pending: CryptoPendingView[];
   fetched_at: string;

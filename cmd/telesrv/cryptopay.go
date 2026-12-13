@@ -27,15 +27,11 @@ func cryptoPayDrivers(settings cryptopay.Settings) ([]cryptopay.Driver, error) {
 	return drivers, nil
 }
 
-// newCryptoPayService builds the crypto payment receiver with one driver per
-// configured chain. Disabled settings give a disabled service (Run idles,
-// the bot hides "Buy Stars", the admin actions answer disabled). The admin
-// panel can change the settings at runtime (Reconfigure builds new drivers
-// through the same factory).
-func newCryptoPayService(settings cryptopay.Settings, st store.CryptoPayStore, log *zap.Logger) (*cryptopay.Service, error) {
-	drivers, err := cryptoPayDrivers(settings)
-	if err != nil {
-		return nil, err
-	}
-	return cryptopay.NewService(settings, st, drivers, cryptopay.WithLogger(log), cryptopay.WithDriverFactory(cryptoPayDrivers))
+// newCryptoPayService builds the crypto payment receiver, disabled: the
+// settings saved in the admin panel are applied by LoadOverride (Reconfigure
+// builds one driver per configured chain through cryptoPayDrivers). While
+// disabled Run idles, the bot hides "Buy Stars" and the admin actions answer
+// disabled.
+func newCryptoPayService(st store.CryptoPayStore, log *zap.Logger) (*cryptopay.Service, error) {
+	return cryptopay.NewService(cryptopay.Settings{}, st, nil, cryptopay.WithLogger(log), cryptopay.WithDriverFactory(cryptoPayDrivers))
 }

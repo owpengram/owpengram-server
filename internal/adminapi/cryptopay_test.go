@@ -144,15 +144,22 @@ func TestAdminAPICryptoWalletRoutes(t *testing.T) {
 		srv.routes().ServeHTTP(rec, req)
 		return rec
 	}
-	settings := `{"command_id":"s-1","actor":"ops","reason":"new wallet","dry_run":true,"enabled":{"mode":"set","value":"true"},` +
-		`"xpub":{"mode":"set","value":"xpub6Cabc"},"rpc_url":{"mode":"env"},"packages":{"mode":"set","value":"100:1"},` +
+	settings := `{"command_id":"s-1","actor":"ops","reason":"new prices","dry_run":true,"enabled":{"mode":"set","value":"true"},` +
+		`"rpc_url":{"mode":"default"},"packages":{"mode":"set","value":"100:1"},"tokens":{"mode":"set","value":"sepolia:USDC:0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238:6"},` +
+		`"explorer_url":{"mode":"keep"},"invoice_ttl":{"mode":"set","value":"30m"},"poll_interval":{"mode":"default"},"late_window":{"mode":"set","value":"24h"},` +
 		`"auto_sweep_to":{"mode":"keep"},"expected_version":3}`
 	if rec := call(http.MethodPost, "/v1/cryptopay/settings/set", "scoped-premium", settings); rec.Code != http.StatusOK {
 		t.Fatalf("settings status=%d body=%s", rec.Code, rec.Body.String())
 	}
-	if !svc.settings.DryRun || svc.settings.Enabled.Value != "true" || svc.settings.XPub.Mode != "set" || svc.settings.RPCURL.Mode != "env" ||
-		svc.settings.ExpectedVersion != 3 || svc.settings.Reason != "new wallet" || svc.settings.Packages.Value != "100:1" {
+	if !svc.settings.DryRun || svc.settings.Enabled.Value != "true" || svc.settings.RPCURL.Mode != "default" ||
+		svc.settings.ExpectedVersion != 3 || svc.settings.Reason != "new prices" || svc.settings.Packages.Value != "100:1" ||
+		svc.settings.Tokens.Mode != "set" || svc.settings.InvoiceTTL.Value != "30m" || svc.settings.PollInterval.Mode != "default" || svc.settings.LateWindow.Value != "24h" {
 		t.Fatalf("decoded settings = %+v", svc.settings)
+	}
+	// The retired watch-only xpub is not a setting any more.
+	retired := `{"command_id":"s-2","actor":"ops","reason":"x","dry_run":true,"xpub":{"mode":"set","value":"xpub6Cabc"},"expected_version":3}`
+	if rec := call(http.MethodPost, "/v1/cryptopay/settings/set", "scoped-premium", retired); rec.Code == http.StatusOK {
+		t.Fatalf("xpub accepted: status=%d body=%s", rec.Code, rec.Body.String())
 	}
 	withdraw := `{"command_id":"w-1","actor":"ops","reason":"weekly sweep","chain":"sepolia","to":"0x000000000000000000000000000000000000dEaD"}`
 	if rec := call(http.MethodPost, "/v1/cryptopay/withdraw", "master", withdraw); rec.Code != http.StatusOK {

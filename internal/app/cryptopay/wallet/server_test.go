@@ -83,11 +83,37 @@ func drivers(s cryptopay.Settings) ([]cryptopay.Driver, error) {
 // "test test ... junk" account 0 (cryptopay testdata vectors).
 const legacyXPub = "xpub6Ce9NcJvTk36xtLSrJLZqE7wtgA5deCeYs7rSQtreh4cj6ByPtrg9sD7V2FNFLPnf8heNP3FGkeV9qwfzvZNSd54JoNXVsXFYSYwHsnJxqP"
 
-// The one-button flow end to end, from the state prod is in (crypto
-// payments enabled in the panel with a watch-only xpub, an open invoice on
-// it): "Enable crypto payments" creates the server wallet and writes its
-// key to .env; new invoices use the server wallet; the old invoice is still
-// watched and credited; the withdrawal signs and sends only from the
+// legacyInvoice stores an open invoice of the retired watch-only key, as
+// prod's database still has them.
+func legacyInvoice(t *testing.T, st *memory.CryptoPayStore, now time.Time) domain.CryptoInvoice {
+	t.Helper()
+	pub, err := hdkey.Parse(legacyXPub)
+	if err != nil {
+		t.Fatal(err)
+	}
+	root, _, err := hdkey.ExternalChain(pub)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c0, err := root.Child(0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	inv, err := st.CreateInvoice(context.Background(), domain.CryptoInvoice{UserID: 7, Chain: "sepolia", Asset: "ETH", Decimals: 18,
+		KeyID: "evm:" + root.ID(), DerivationIndex: 0, Address: hdkey.EthereumAddress(c0.PublicKey()),
+		Stars: 100, USDCents: 199, RateUSD: "3000", AmountRaw: "663333333333334", ReceivedRaw: "0", ConfirmedRaw: "0", SurplusRaw: "0",
+		SurplusResolvedRaw: "0", Confirmations: 3, Status: domain.CryptoInvoicePending, CreatedAt: now, ExpiresAt: now.Add(time.Hour), UpdatedAt: now})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return inv
+}
+
+// The one-button flow end to end: "Enable crypto payments" creates the
+// server wallet and writes its key to .env, with nothing configured but
+// the built-in defaults (and an RPC URL); invoices use the server wallet;
+// an open invoice of the retired watch-only key breaks nothing and is
+// listed as another key; the withdrawal signs and sends only from the
 // server wallet's addresses; the recovery phrase opens.
 func TestServerWalletEnableReceiveWithdraw(t *testing.T) {
 	ctx := context.Background()
@@ -95,18 +121,15 @@ func TestServerWalletEnableReceiveWithdraw(t *testing.T) {
 	clock := func() time.Time { return now }
 	st := memory.NewCryptoPayStore(memory.NewStarsStore())
 
-	// Prod's state: panel settings v2 (enabled, the watch-only xpub).
-	enabled, xpub := true, legacyXPub
-	if _, err := st.SaveSettingsOverride(ctx, domain.CryptoPaySettingsOverride{Enabled: &enabled, XPub: &xpub}, 0); err != nil {
+	rpcURL := "http://rpc.invalid"
+	if _, err := st.SaveSettingsOverride(ctx, domain.CryptoPaySettingsOverride{RPCURL: &rpcURL}, 0); err != nil {
 		t.Fatal(err)
 	}
-	env := cryptopay.RawSettings{Enabled: false, Chains: "sepolia", RPCURL: "http://rpc.invalid", InvoiceTTL: time.Hour,
-		PollInterval: 5 * time.Second, LateWindow: 72 * time.Hour}
+	legacyInv := legacyInvoice(t, st, now)
 	cp, err := cryptopay.NewService(cryptopay.Settings{}, st, nil, cryptopay.WithDriverFactory(drivers), cryptopay.WithClock(clock))
 	if err != nil {
 		t.Fatal(err)
 	}
-	cp.SetEnvSettings(env)
 	envFile := filepath.Join(t.TempDir(), ".env")
 	if err := os.WriteFile(envFile, []byte("TELESRV_LISTEN=0.0.0.0:2398\n"), 0o600); err != nil {
 		t.Fatal(err)
@@ -114,14 +137,10 @@ func TestServerWalletEnableReceiveWithdraw(t *testing.T) {
 	hot := hotwallet.NewManager(st, "", envFile, nil)
 	cp.SetServerWallet(hot)
 	if err := cp.LoadOverride(ctx); err != nil {
-		t.Fatalf("prod state does not load: %v", err)
+		t.Fatalf("does not load: %v", err)
 	}
-	if !cp.Enabled() || cp.HasServerWallet() {
-		t.Fatal("prod state: not enabled on the watch-only key")
-	}
-	legacyInv, err := cp.CreateInvoice(ctx, 7, 100, "sepolia:ETH")
-	if err != nil {
-		t.Fatal(err)
+	if cp.Enabled() || cp.HasServerWallet() {
+		t.Fatal("enabled without the server wallet")
 	}
 
 	rpc := &fakeRPC{balances: map[string]*big.Int{}, nonces: map[string]uint64{}}
@@ -154,8 +173,8 @@ func TestServerWalletEnableReceiveWithdraw(t *testing.T) {
 		t.Fatal("wallet key not written to .env")
 	}
 	sv, _ := cp.SettingsView(ctx)
-	if !sv.ServerWallet || sv.WatchOnlyXPub == "" || sv.XPub.Source != "wallet" {
-		t.Fatalf("settings view: server=%v legacy=%q xpub=%+v", sv.ServerWallet, sv.WatchOnlyXPub, sv.XPub)
+	if !sv.ServerWallet || sv.KeyID != info.KeyID || len(sv.OpenInvoices) != 1 || sv.OpenInvoices[0].CurrentKey {
+		t.Fatalf("settings view: server=%v key=%q open=%+v", sv.ServerWallet, sv.KeyID, sv.OpenInvoices)
 	}
 
 	// New invoices use the server wallet; the old one keeps its key.
@@ -178,7 +197,6 @@ func TestServerWalletEnableReceiveWithdraw(t *testing.T) {
 	line := string(b)[strings.Index(string(b), hotwallet.WalletKeyEnv+"="):]
 	keyText := strings.TrimSpace(strings.TrimPrefix(strings.SplitN(line, "\n", 2)[0], hotwallet.WalletKeyEnv+"="))
 	cp2, _ := cryptopay.NewService(cryptopay.Settings{}, st, nil, cryptopay.WithDriverFactory(drivers), cryptopay.WithClock(clock))
-	cp2.SetEnvSettings(env)
 	hot2 := hotwallet.NewManager(st, keyText, envFile, nil)
 	cp2.SetServerWallet(hot2)
 	if err := cp2.LoadOverride(ctx); err != nil || !cp2.Enabled() || cp2.Settings().KeyID != info.KeyID {
@@ -227,7 +245,10 @@ func TestServerWalletEnableReceiveWithdraw(t *testing.T) {
 		}
 	}
 	if !legacySeen {
-		t.Fatal("legacy address not listed as an older key")
+		t.Fatal("legacy address not listed as another key")
+	}
+	if tot := v.Chains[0].Totals; len(tot) == 0 || tot[0].Raw != "30000000000000000" {
+		t.Fatalf("totals = %+v (the other key's coins stay where they are)", tot)
 	}
 
 	phrase, err := w2.RecoveryPhrase(ctx)
@@ -237,7 +258,6 @@ func TestServerWalletEnableReceiveWithdraw(t *testing.T) {
 
 	// Without the key: receiving works, withdrawing does not.
 	cp3, _ := cryptopay.NewService(cryptopay.Settings{}, st, nil, cryptopay.WithDriverFactory(drivers), cryptopay.WithClock(clock))
-	cp3.SetEnvSettings(env)
 	hot3 := hotwallet.NewManager(st, "", "", nil)
 	cp3.SetServerWallet(hot3)
 	if err := cp3.LoadOverride(ctx); err != nil || !cp3.Enabled() {
@@ -256,26 +276,28 @@ func TestAutoSweep(t *testing.T) {
 	st := memory.NewCryptoPayStore(memory.NewStarsStore())
 	key, _ := hotwallet.GenerateWalletKey()
 	hot := hotwallet.NewManager(st, key, "", nil)
-	env := cryptopay.RawSettings{Chains: "sepolia", RPCURL: "http://rpc.invalid", InvoiceTTL: time.Hour, PollInterval: 5 * time.Second, LateWindow: time.Hour}
+	rpcURL := "http://rpc.invalid"
+	if _, err := st.SaveSettingsOverride(ctx, domain.CryptoPaySettingsOverride{RPCURL: &rpcURL}, 0); err != nil {
+		t.Fatal(err)
+	}
 	cp, _ := cryptopay.NewService(cryptopay.Settings{}, st, nil, cryptopay.WithDriverFactory(drivers))
-	cp.SetEnvSettings(env)
 	cp.SetServerWallet(hot)
 	if err := cp.LoadOverride(ctx); err != nil {
 		t.Fatal(err)
 	}
 	rpc := &fakeRPC{balances: map[string]*big.Int{}, nonces: map[string]uint64{}}
 	w := wallet.New(cp, st, wallet.WithServerWallet(hot), wallet.WithRPC(func(string) evm.SweepRPC { return rpc }))
-	if _, err := w.Enable(ctx, 0, "owner", false); err != nil {
+	if _, err := w.Enable(ctx, 1, "owner", false); err != nil {
 		t.Fatal(err)
 	}
 	cold := "0x1111111111111111111111111111111111111111"
 	set := func(v string) cryptopay.FieldChange {
 		return cryptopay.FieldChange{Mode: cryptopay.ChangeSet, Value: v}
 	}
-	if _, err := w.ApplySettings(ctx, cryptopay.SettingsChange{AutoSweepTo: set("0x123"), ExpectedVersion: 1}, "owner"); err == nil {
+	if _, err := w.ApplySettings(ctx, cryptopay.SettingsChange{AutoSweepTo: set("0x123"), ExpectedVersion: 2}, "owner"); err == nil {
 		t.Fatal("bad auto-sweep address accepted")
 	}
-	if _, err := w.ApplySettings(ctx, cryptopay.SettingsChange{AutoSweepTo: set(cold), AutoSweepMin: set("0.05"), ExpectedVersion: 1}, "owner"); err != nil {
+	if _, err := w.ApplySettings(ctx, cryptopay.SettingsChange{AutoSweepTo: set(cold), AutoSweepMin: set("0.05"), ExpectedVersion: 2}, "owner"); err != nil {
 		t.Fatal(err)
 	}
 	inv, err := cp.CreateInvoice(ctx, 7, 100, "sepolia:ETH")

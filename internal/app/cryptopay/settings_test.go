@@ -1,7 +1,6 @@
 package cryptopay_test
 
 import (
-	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -23,14 +22,11 @@ func accountXPub(t *testing.T) string {
 
 func baseRaw(t *testing.T) cryptopay.RawSettings {
 	return cryptopay.RawSettings{
-		Enabled:      true,
-		Chains:       "sepolia",
-		XPub:         accountXPub(t),
-		Packages:     cryptopay.DefaultPackages,
-		Rates:        cryptopay.DefaultRates,
-		InvoiceTTL:   time.Hour,
-		PollInterval: 5 * time.Second,
-		LateWindow:   72 * time.Hour,
+		Enabled:    true,
+		Chains:     "sepolia",
+		WalletXPub: accountXPub(t),
+		Packages:   cryptopay.DefaultPackages,
+		Rates:      cryptopay.DefaultRates,
 	}
 }
 
@@ -41,6 +37,9 @@ func TestParseSettingsSepoliaDefaults(t *testing.T) {
 	}
 	if !s.Enabled || !s.Testnet() || len(s.Chains) != 1 || len(s.Packages) != 4 || len(s.Coins) != 1 {
 		t.Fatalf("settings = %+v", s)
+	}
+	if s.InvoiceTTL != time.Hour || s.PollInterval != 5*time.Second || s.LateWindow != 72*time.Hour || s.Account != 0 {
+		t.Fatalf("timing/account = %v %v %v %d", s.InvoiceTTL, s.PollInterval, s.LateWindow, s.Account)
 	}
 	c := s.Chains[0]
 	if c.NetworkID != 11155111 || c.Confirmations != 3 || !strings.HasPrefix(c.RPCURL, "https://") || c.ExplorerURL != "https://sepolia.etherscan.io" {
@@ -74,28 +73,41 @@ func TestParseSettingsTokensAndOverrides(t *testing.T) {
 	}
 }
 
-func TestParseSettingsRejectsPrivateMaterialEvenWhenDisabled(t *testing.T) {
-	secrets := []string{
-		"xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHi",
-		"tprv8ZgxMBicQKsPd9TeAdPADNnSyH9SSUUbTVeFszDE23Ki6TBB5nCefAdHkK8Fm3qMQR6sHwA56zqRmKmxnHk37JkiFzvncDqoKmPWubu7hDF",
-		"0x4c0883a69102937d6231471b5dbb6204fe5129617082792ae468d01a3f362318",
-		"4c0883a69102937d6231471b5dbb6204fe5129617082792ae468d01a3f362318",
-		"test test test test test test test test test test test junk",
-		"5HueCGU8rMjxEXxiPuD5BDku4MkFqeZyd4dZ1jvhTVqvbTLvyTJ",
+// With nothing saved in the admin panel, the built-in defaults are a working
+// Sepolia testnet setup with the placeholder prices (what .env used to set
+// as TELESRV_CRYPTOPAY_CHAINS/_PACKAGES/_RATES).
+func TestParseSettingsBuiltInDefaultsOnly(t *testing.T) {
+	s, err := cryptopay.ParseSettings(cryptopay.RawSettings{Enabled: true, WalletXPub: accountXPub(t)})
+	if err != nil {
+		t.Fatal(err)
 	}
-	for _, secret := range secrets {
-		for _, enabled := range []bool{true, false} {
-			raw := baseRaw(t)
-			raw.Enabled = enabled
-			raw.XPub = secret
-			_, err := cryptopay.ParseSettings(raw)
-			if !errors.Is(err, hdkey.ErrPrivateMaterial) {
-				t.Errorf("enabled=%v %.12s...: err = %v, want ErrPrivateMaterial", enabled, secret, err)
-			}
-			if err != nil && strings.Contains(err.Error(), secret[:10]) {
-				t.Errorf("error echoes the secret: %v", err)
-			}
+	if len(s.Chains) != 1 || s.Chains[0].Key != "sepolia" || s.Chains[0].Confirmations != 3 || !s.Testnet() {
+		t.Fatalf("chains = %+v", s.Chains)
+	}
+	want := []cryptopay.Package{{Stars: 100, USDCents: 199}, {Stars: 500, USDCents: 899}, {Stars: 1000, USDCents: 1699}, {Stars: 2500, USDCents: 3999}}
+	if len(s.Packages) != len(want) {
+		t.Fatalf("packages = %+v", s.Packages)
+	}
+	for i := range want {
+		if s.Packages[i] != want[i] {
+			t.Fatalf("packages = %+v", s.Packages)
 		}
+	}
+	if len(s.Coins) != 1 || s.Coins[0].Asset.Key() != "sepolia:ETH" || s.Coins[0].RateUSD.RatString() != "3000" {
+		t.Fatalf("coins = %+v", s.Coins)
+	}
+	if pk, rt := cryptopay.PricesArePlaceholders(cryptopay.RawSettings{}); !pk || !rt {
+		t.Fatal("empty prices are not reported as placeholders")
+	}
+}
+
+// Without the server wallet there is nothing to receive with.
+func TestParseSettingsNeedsTheServerWallet(t *testing.T) {
+	raw := baseRaw(t)
+	raw.WalletXPub = ""
+	_, err := cryptopay.ParseSettings(raw)
+	if err == nil || !strings.Contains(err.Error(), "Enable crypto payments") {
+		t.Fatalf("no wallet: %v", err)
 	}
 }
 
@@ -108,11 +120,11 @@ func TestParseSettingsDisabledNeedsNothing(t *testing.T) {
 
 func TestParseSettingsRejectsBadValues(t *testing.T) {
 	cases := map[string]func(*cryptopay.RawSettings){
-		"no xpub": func(r *cryptopay.RawSettings) { r.XPub = "" },
+		"no wallet": func(r *cryptopay.RawSettings) { r.WalletXPub = "" },
 		"master xpub": func(r *cryptopay.RawSettings) {
-			r.XPub = "xpub661MyMwAqRbcFW31YEwpkMuc5THy2PSt5bDMsktWQcFF8syAmRUapSCGu8ED9W6oDMSgv6Zz8idoc4a6mr8BDzTJY47LJhkJ8UB7WEGuduB"
+			r.WalletXPub = "xpub661MyMwAqRbcFW31YEwpkMuc5THy2PSt5bDMsktWQcFF8syAmRUapSCGu8ED9W6oDMSgv6Zz8idoc4a6mr8BDzTJY47LJhkJ8UB7WEGuduB"
 		},
-		"garbage xpub":  func(r *cryptopay.RawSettings) { r.XPub = "xpub-not-a-key" },
+		"garbage xpub":  func(r *cryptopay.RawSettings) { r.WalletXPub = "xpub-not-a-key" },
 		"unknown chain": func(r *cryptopay.RawSettings) { r.Chains = "dogechain" },
 		"mainnet without rpc": func(r *cryptopay.RawSettings) {
 			r.Chains = "sepolia,ethereum"
@@ -124,8 +136,10 @@ func TestParseSettingsRejectsBadValues(t *testing.T) {
 		"dup package":       func(r *cryptopay.RawSettings) { r.Packages = "100:1,100:2" },
 		"no rate":           func(r *cryptopay.RawSettings) { r.Rates = "BNB:600" },
 		"bad token":         func(r *cryptopay.RawSettings) { r.Tokens = "sepolia:USDC:nothex:6" },
-		"short ttl":         func(r *cryptopay.RawSettings) { r.InvoiceTTL = time.Minute },
-		"zero poll":         func(r *cryptopay.RawSettings) { r.PollInterval = 0 },
+		"short ttl":         func(r *cryptopay.RawSettings) { r.InvoiceTTL = "1m" },
+		"zero poll":         func(r *cryptopay.RawSettings) { r.PollInterval = "0s" },
+		"bad duration":      func(r *cryptopay.RawSettings) { r.LateWindow = "three days" },
+		"long late window":  func(r *cryptopay.RawSettings) { r.LateWindow = "1000h" },
 	}
 	for name, mutate := range cases {
 		raw := baseRaw(t)

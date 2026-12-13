@@ -10,7 +10,8 @@ export function isEvmAddress(value: string): boolean {
   return /^0x[0-9a-fA-F]{40}$/.test(value.trim());
 }
 
-export type FieldMode = "keep" | "set" | "env";
+// "default" clears the panel's value: the built-in default applies.
+export type FieldMode = "keep" | "set" | "default";
 export type FieldState = { mode: FieldMode; value: string };
 
 // settingsPayload is the cryptopay-settings action body: only the fields

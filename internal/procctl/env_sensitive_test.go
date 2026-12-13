@@ -3,6 +3,7 @@ package procctl
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -20,11 +21,9 @@ func TestReadEnvGroupsSensitiveFlag(t *testing.T) {
 		"# desc\n" +
 		"TELESRV_BOT_API_KEY=\n" +
 		"# desc\n" +
-		"TELESRV_CRYPTOPAY_RPC_URL=\n" +
+		"# TELESRV_CRYPTOPAY_WALLET_KEY=\n" +
 		"# desc\n" +
-		"TELESRV_CRYPTOPAY_XPUB=\n" +
-		"# desc\n" +
-		"TELESRV_CRYPTOPAY_CONFIRMATIONS=\n"
+		"# TELESRV_CRYPTOPAY_CHECKOUT_BASE_URL=\n"
 	if err := os.WriteFile(filepath.Join(root, ".env.example"), []byte(tmpl), 0o644); err != nil {
 		t.Fatalf("write .env.example: %v", err)
 	}
@@ -49,12 +48,45 @@ func TestReadEnvGroupsSensitiveFlag(t *testing.T) {
 	if !got["TELESRV_BOT_API_KEY"] {
 		t.Errorf("TELESRV_BOT_API_KEY not marked sensitive, want sensitive")
 	}
-	for _, key := range []string{"TELESRV_CRYPTOPAY_RPC_URL", "TELESRV_CRYPTOPAY_XPUB"} {
-		if !got[key] {
-			t.Errorf("%s not marked sensitive, want sensitive", key)
+	if sensitive, ok := got["TELESRV_CRYPTOPAY_WALLET_KEY"]; !ok || !sensitive {
+		t.Errorf("TELESRV_CRYPTOPAY_WALLET_KEY not marked sensitive (listed=%v), want sensitive", ok)
+	}
+	if sensitive, ok := got["TELESRV_CRYPTOPAY_CHECKOUT_BASE_URL"]; !ok || sensitive {
+		t.Errorf("TELESRV_CRYPTOPAY_CHECKOUT_BASE_URL listed=%v sensitive=%v, want listed and not sensitive", ok, sensitive)
+	}
+}
+
+// The real .env.example's crypto payments group lists only the server
+// wallet's key (masked) and the checkout URL: everything else is configured
+// in the admin panel.
+func TestEnvExampleCryptoGroupHasOnlyWalletKeyAndCheckoutURL(t *testing.T) {
+	tmpl, err := os.ReadFile(filepath.Join("..", "..", ".env.example"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, ".env.example"), tmpl, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	groups, err := NewManager(root).ReadEnvGroups()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var keys []string
+	sensitive := map[string]bool{}
+	for _, g := range groups {
+		for _, f := range g.Fields {
+			if strings.HasPrefix(f.Key, "TELESRV_CRYPTOPAY_") {
+				keys = append(keys, g.Title+"/"+f.Key)
+				sensitive[f.Key] = f.Sensitive
+			}
 		}
 	}
-	if got["TELESRV_CRYPTOPAY_CONFIRMATIONS"] {
-		t.Errorf("TELESRV_CRYPTOPAY_CONFIRMATIONS marked sensitive, want not")
+	want := "Crypto payments/TELESRV_CRYPTOPAY_WALLET_KEY,Crypto payments/TELESRV_CRYPTOPAY_CHECKOUT_BASE_URL"
+	if got := strings.Join(keys, ","); got != want {
+		t.Fatalf("crypto keys = %s, want %s", got, want)
+	}
+	if !sensitive["TELESRV_CRYPTOPAY_WALLET_KEY"] || sensitive["TELESRV_CRYPTOPAY_CHECKOUT_BASE_URL"] {
+		t.Fatalf("sensitive = %v", sensitive)
 	}
 }

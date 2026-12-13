@@ -15,7 +15,7 @@ type RateProvider interface {
 	USDRate(ctx context.Context, asset Asset) (*big.Rat, error)
 }
 
-// FixedRates serves the configured TELESRV_CRYPTOPAY_RATES.
+// FixedRates serves the USD rates configured in the admin panel.
 type FixedRates map[string]*big.Rat
 
 // USDRate implements RateProvider.

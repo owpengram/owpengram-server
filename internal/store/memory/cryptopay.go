@@ -344,9 +344,11 @@ func cloneOverride(o domain.CryptoPaySettingsOverride) domain.CryptoPaySettingsO
 		v := *o.Enabled
 		out.Enabled = &v
 	}
-	out.XPub, out.Chains = cloneStringPtr(o.XPub), cloneStringPtr(o.Chains)
+	out.Chains = cloneStringPtr(o.Chains)
 	out.RPCURL, out.Confirmations = cloneStringPtr(o.RPCURL), cloneStringPtr(o.Confirmations)
+	out.ExplorerURL, out.Tokens = cloneStringPtr(o.ExplorerURL), cloneStringPtr(o.Tokens)
 	out.Packages, out.Rates = cloneStringPtr(o.Packages), cloneStringPtr(o.Rates)
+	out.InvoiceTTL, out.PollInterval, out.LateWindow = cloneStringPtr(o.InvoiceTTL), cloneStringPtr(o.PollInterval), cloneStringPtr(o.LateWindow)
 	out.AutoSweepTo, out.AutoSweepMin = cloneStringPtr(o.AutoSweepTo), cloneStringPtr(o.AutoSweepMin)
 	return out
 }

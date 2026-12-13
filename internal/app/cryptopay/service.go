@@ -3,15 +3,15 @@
 // a checkout page, or in @premiumbot), nothing else.
 //
 // There are no user crypto balances, withdrawals or transfers. Each invoice
-// gets its own deposit address derived from an extended PUBLIC key
-// (BIP32/BIP44, m/44'/60'/0'/0/<index> on EVM chains): the server's own
-// wallet (package hotwallet: created by the admin panel, recovery phrase
-// encrypted in the database, so the server CAN move those funds -- the
-// panel withdraws them), or a watch-only xpub whose seed stays with the
-// operator (swept offline with cmd/cryptopay-sweep). The receiver itself
-// only ever sees the public key.
+// gets its own deposit address derived from the extended PUBLIC key of the
+// server's own wallet (BIP32/BIP44, m/44'/60'/0'/0/<index> on EVM chains;
+// package hotwallet: created by the admin panel's "Enable crypto payments",
+// recovery phrase encrypted in the database, so the server can move those
+// funds -- the panel withdraws them). The receiver itself only ever sees
+// the public key. Everything else is configured in the admin panel
+// (runtime_settings.go).
 //
-// One shared watcher per chain polls every TELESRV_CRYPTOPAY_POLL_INTERVAL,
+// One shared watcher per chain polls every poll interval (panel setting),
 // keeps its scan cursor and every observation in the store (so it resumes
 // after a restart), backs off on RPC errors, and credits an invoice's Stars
 // through the Stars ledger exactly once, after the payment has the chain's
@@ -126,14 +126,12 @@ type Service struct {
 	syncLocks map[string]*sync.Mutex
 
 	// cfgMu serialises settings changes (runtime_settings.go).
-	cfgMu  sync.Mutex
-	env    RawSettings
-	envSet bool
-	// envProblems: .env problems found while loading the configuration
-	// (shown with the panel's apply error).
-	envProblems []string
-	override    domain.CryptoPaySettingsOverride
-	applyErr    string
+	cfgMu sync.Mutex
+	// startupProblems: configuration problems found while the server
+	// loaded its configuration (shown with the panel's apply error).
+	startupProblems []string
+	override        domain.CryptoPaySettingsOverride
+	applyErr        string
 	// serverWallet creates the server's own wallet; hotXPub is its account
 	// xpub once it exists (it then is the receiving key).
 	serverWallet ServerWallet

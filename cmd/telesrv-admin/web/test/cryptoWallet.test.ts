@@ -6,13 +6,13 @@ describe("crypto wallet page helpers", () => {
     const body = settingsPayload(4, {
       packages: { mode: "set", value: " 100:1.99,500:8.99 " },
       rates: { mode: "keep", value: "ETH:9" },
-      rpc_url: { mode: "env", value: "https://ignored" },
+      rpc_url: { mode: "default", value: "https://ignored" },
       auto_sweep_to: { mode: "set", value: "" }
     });
     expect(body).toEqual({
       expected_version: 4,
       packages: { mode: "set", value: "100:1.99,500:8.99" },
-      rpc_url: { mode: "env", value: "" },
+      rpc_url: { mode: "default", value: "" },
       auto_sweep_to: { mode: "set", value: "" }
     });
   });
@@ -20,6 +20,22 @@ describe("crypto wallet page helpers", () => {
   it("never carries key material: no xpub, seed or private key field", () => {
     const body = settingsPayload(0, { chains: { mode: "set", value: "sepolia" } });
     expect(Object.keys(body).sort()).toEqual(["chains", "expected_version"]);
+  });
+
+  it("sends the advanced invoice and token settings like any other field", () => {
+    const body = settingsPayload(2, {
+      tokens: { mode: "set", value: "sepolia:USDC:0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238:6" },
+      explorer_url: { mode: "keep", value: "" },
+      invoice_ttl: { mode: "set", value: " 30m " },
+      poll_interval: { mode: "default", value: "10s" },
+      late_window: { mode: "keep", value: "24h" }
+    });
+    expect(body).toEqual({
+      expected_version: 2,
+      tokens: { mode: "set", value: "sepolia:USDC:0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238:6" },
+      invoice_ttl: { mode: "set", value: "30m" },
+      poll_interval: { mode: "default", value: "" }
+    });
   });
 
   it("checks the destination shape", () => {
