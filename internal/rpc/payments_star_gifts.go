@@ -167,6 +167,9 @@ func (r *Router) onPaymentsGetStarsGiftOptions(ctx context.Context, req *tg.Paym
 			}
 		}
 	}
+	if svc := r.cryptoTopup(); svc != nil {
+		return cryptoGiftOptions(svc), nil
+	}
 	return devStarsGiftOptions(), nil
 }
 
@@ -406,6 +409,10 @@ func (r *Router) onPaymentsGetPaymentForm(ctx context.Context, req *tg.PaymentsG
 	}
 
 	if inv, ok := req.Invoice.(*tg.InputInvoiceStars); ok {
+		// Crypto payments (when wired) sell the Top Up and gift packages.
+		if form, handled, err := r.cryptoStarsForm(ctx, userID, inv); handled {
+			return form, err
+		}
 		if purpose, gift := starsGiftPurpose(inv); gift {
 			return r.starsGiftPaymentForm(ctx, userID, purpose)
 		}
@@ -526,6 +533,12 @@ func (r *Router) onPaymentsValidateRequestedInfo(ctx context.Context, req *tg.Pa
 	inv, ok := req.Invoice.(*tg.InputInvoiceStars)
 	if !ok || inv == nil {
 		return nil, notImplementedErr()
+	}
+	if handled, err := r.cryptoValidateRequestedInfo(ctx, userID, inv); handled {
+		if err != nil {
+			return nil, err
+		}
+		return &tg.PaymentsValidatedRequestedInfo{}, nil
 	}
 	if purpose, ok := starsGiftPurpose(inv); ok {
 		if _, err := validateStarsGiftOption(purpose); err != nil {

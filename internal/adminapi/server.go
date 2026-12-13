@@ -54,8 +54,9 @@ type Service interface {
 	CryptoPaySettings(ctx context.Context) (cryptopay.SettingsView, error)
 	SetCryptoPaySettings(ctx context.Context, req admin.CryptoPaySettingsRequest) (admin.CommandResult, error)
 	CryptoWallet(ctx context.Context, refresh bool) (wallet.View, error)
-	CryptoSweepPlan(ctx context.Context, chain, to string) (wallet.PlanView, error)
+	EnableCryptoPay(ctx context.Context, req admin.CryptoPayEnableRequest) (admin.CommandResult, error)
 	WithdrawCrypto(ctx context.Context, req admin.CryptoWithdrawRequest) (admin.CommandResult, error)
+	RevealRecoveryPhrase(ctx context.Context, meta admin.CommandMeta) (admin.CommandResult, string, error)
 	DeleteAccount(ctx context.Context, req admin.DeleteAccountRequest) (admin.CommandResult, error)
 	AutoSubscribeBackfill(ctx context.Context, req admin.AutoSubscribeBackfillRequest) (admin.CommandResult, error)
 	UpsertPremiumPlan(ctx context.Context, req admin.UpsertPremiumPlanRequest) (admin.CommandResult, error)
@@ -241,8 +242,9 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("GET /v1/cryptopay/settings", s.authorized(PermissionPremiumManage, s.handleCryptoPaySettings))
 	mux.HandleFunc("POST /v1/cryptopay/settings/set", s.authorized(PermissionPremiumManage, s.handleSetCryptoPaySettings))
 	mux.HandleFunc("GET /v1/cryptopay/wallet", s.authorized(PermissionPremiumManage, s.handleCryptoWallet))
-	mux.HandleFunc("POST /v1/cryptopay/sweep/plan", s.authorized(PermissionPremiumManage, s.handleCryptoSweepPlan))
+	mux.HandleFunc("POST /v1/cryptopay/enable", s.authorized(PermissionPremiumManage, s.handleEnableCryptoPay))
 	mux.HandleFunc("POST /v1/cryptopay/withdraw", s.authorized(PermissionPremiumManage, s.handleWithdrawCrypto))
+	mux.HandleFunc("POST /v1/cryptopay/recovery-phrase", s.authorized(PermissionPremiumManage, s.handleRevealRecoveryPhrase))
 	mux.HandleFunc("POST /v1/accounts/set-verified", s.authenticated(s.handleSetVerified))
 	mux.HandleFunc("POST /v1/accounts/set-flags", s.authenticated(s.handleSetUserFlags))
 	mux.HandleFunc("POST /v1/accounts/set-support", s.authenticated(s.handleSetSupport))
@@ -475,24 +477,39 @@ func (s *Server) handleCryptoWallet(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, view)
 }
 
-type cryptoSweepPlanRequest struct {
-	Chain string `json:"chain"`
-	To    string `json:"to"`
-}
-
-// handleCryptoSweepPlan is a read (nothing changes); POST only because it
-// carries the destination.
-func (s *Server) handleCryptoSweepPlan(w http.ResponseWriter, r *http.Request) {
-	var req cryptoSweepPlanRequest
+func (s *Server) handleEnableCryptoPay(w http.ResponseWriter, r *http.Request) {
+	var req admin.CryptoPayEnableRequest
 	if !decodeJSON(w, r, &req) {
 		return
 	}
-	plan, err := s.svc.CryptoSweepPlan(r.Context(), req.Chain, req.To)
-	if err != nil {
-		writeError(w, http.StatusUnprocessableEntity, err.Error())
+	result, err := s.svc.EnableCryptoPay(r.Context(), req)
+	writeCommandResult(w, result, err)
+}
+
+// RecoveryPhraseResponse is the answer of /v1/cryptopay/recovery-phrase:
+// the command result, and the phrase only for a confirmed command that ran
+// now (never for a dry run or a replayed command id).
+type RecoveryPhraseResponse struct {
+	Result         admin.CommandResult `json:"result"`
+	RecoveryPhrase string              `json:"recovery_phrase,omitempty"`
+}
+
+func (s *Server) handleRevealRecoveryPhrase(w http.ResponseWriter, r *http.Request) {
+	var req admin.CommandMeta
+	if !decodeJSON(w, r, &req) {
 		return
 	}
-	writeJSON(w, http.StatusOK, plan)
+	result, phrase, err := s.svc.RevealRecoveryPhrase(r.Context(), req)
+	w.Header().Set("Cache-Control", "no-store")
+	status := http.StatusOK
+	if err != nil {
+		status = http.StatusBadRequest
+		phrase = ""
+		if result.CommandID == "" {
+			result = admin.CommandResult{Status: "failed", Message: "command failed", Error: err.Error()}
+		}
+	}
+	writeJSON(w, status, RecoveryPhraseResponse{Result: result, RecoveryPhrase: phrase})
 }
 
 func (s *Server) handleWithdrawCrypto(w http.ResponseWriter, r *http.Request) {

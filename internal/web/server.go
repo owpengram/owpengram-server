@@ -58,6 +58,11 @@ type Config struct {
 	// embeddable by the web client), so it is routed before the public
 	// headers wrapper. Optional.
 	MiniApps http.Handler
+	// CryptoCheckout serves /pay/... (internal/app/cryptopay/checkout): the
+	// crypto checkout page the apps open from their Top Up / Gift Stars
+	// screens. It sets its own headers (the web client frames it), so it is
+	// routed before the public headers wrapper. Optional.
+	CryptoCheckout http.Handler
 }
 
 type StickerSetResolver interface {
@@ -248,7 +253,22 @@ func newHandler(cfg Config, logger *zap.Logger) (http.Handler, error) {
 	}
 	mux.HandleFunc("GET /{username}", h.usernameLink)
 	mux.HandleFunc("GET /{username}/{$}", h.usernameLink)
-	return miniAppsRoute(publicSecurityHeaders(mux), cfg.MiniApps), nil
+	return prefixRoute(miniAppsRoute(publicSecurityHeaders(mux), cfg.MiniApps), "/pay/", cfg.CryptoCheckout), nil
+}
+
+// prefixRoute sends paths under prefix (which ends in "/") to h and
+// everything else to next. With no h it is just next.
+func prefixRoute(next http.Handler, prefix string, h http.Handler) http.Handler {
+	if h == nil {
+		return next
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, prefix) {
+			h.ServeHTTP(w, r)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 // miniAppsRoute sends /miniapps and /miniapps/... to miniApps and everything

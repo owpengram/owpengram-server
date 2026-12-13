@@ -146,6 +146,7 @@ var knownEnvKeys = map[string]struct{}{
 	"TELESRV_CRYPTOPAY_RATES":                           {},
 	"TELESRV_CRYPTOPAY_RPC_URL":                         {},
 	"TELESRV_CRYPTOPAY_TOKENS":                          {},
+	"TELESRV_CRYPTOPAY_WALLET_KEY":                      {},
 	"TELESRV_CRYPTOPAY_XPUB":                            {},
 	"TELESRV_DC":                                        {},
 	"TELESRV_DEBUG_ADDR":                                {},

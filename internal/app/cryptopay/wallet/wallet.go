@@ -1,12 +1,15 @@
 // Package wallet is the server side of the admin panel's crypto wallet: the
-// balances of the receiver's deposit addresses, sweep plans, and the check
-// and broadcast of transactions the operator signed in the browser.
+// balances of the receiver's deposit addresses, and withdrawals from the
+// server's own wallet (package hotwallet) -- by hand in the panel, or the
+// automatic sweep to the owner's address.
 //
-// The server never sees a seed phrase or a private key. It knows only the
-// extended PUBLIC key (cryptopay settings), so it can list and verify the
-// deposit addresses, build the unsigned transactions of a sweep and check
-// that signed ones come from those addresses and go only to the destination
-// the operator chose -- but it cannot sign anything itself.
+// A withdrawal is planned from the deposit addresses of the server wallet
+// (tokens first, then the native coin minus the fee), signed with the
+// wallet's keys, checked like any signed sweep (every transaction comes
+// from a deposit address of the wallet's key and moves only the native
+// coin or a configured token to the chosen destination) and broadcast.
+// Addresses of an older watch-only xpub are shown but never signed for: the
+// operator sweeps them with their own seed (cmd/cryptopay-sweep).
 package wallet
 
 import (
@@ -25,6 +28,7 @@ import (
 	"telesrv/internal/app/cryptopay"
 	"telesrv/internal/app/cryptopay/evm"
 	"telesrv/internal/app/cryptopay/hdkey"
+	"telesrv/internal/app/cryptopay/hotwallet"
 	"telesrv/internal/store"
 )
 
@@ -67,6 +71,12 @@ func WithClock(now func() time.Time) Option {
 	}
 }
 
+// WithServerWallet wires the server's own wallet (withdrawals, recovery
+// phrase, auto-sweep).
+func WithServerWallet(m *hotwallet.Manager) Option {
+	return func(s *Service) { s.hot = m }
+}
+
 // Service is the admin wallet.
 type Service struct {
 	cp    *cryptopay.Service
@@ -74,10 +84,15 @@ type Service struct {
 	rpc   func(url string) evm.SweepRPC
 	log   *zap.Logger
 	now   func() time.Time
+	hot   *hotwallet.Manager
 
 	mu      sync.Mutex
 	cache   *View
 	cacheAt time.Time
+
+	// sweepMu serialises withdrawals (manual and automatic), so two never
+	// use the same nonces.
+	sweepMu sync.Mutex
 }
 
 // New wires the wallet over the receiver's settings and store.
@@ -146,8 +161,31 @@ type PendingView struct {
 	FirstSeenAt   time.Time `json:"first_seen_at"`
 }
 
+// SweepView is one recorded withdrawal of the server wallet.
+type SweepView struct {
+	ID          int64     `json:"id"`
+	Kind        string    `json:"kind"`
+	Actor       string    `json:"actor"`
+	Chain       string    `json:"chain"`
+	Destination string    `json:"destination"`
+	Amounts     string    `json:"amounts"`
+	Fee         string    `json:"fee"`
+	TxHashes    []string  `json:"tx_hashes"`
+	Sent        int       `json:"sent"`
+	Failed      int       `json:"failed"`
+	CreatedAt   time.Time `json:"created_at"`
+}
+
 // View is the wallet page.
 type View struct {
+	// ServerWallet is the server's own wallet (nil when this server has
+	// none wired); Sweeps its latest withdrawals.
+	ServerWallet *hotwallet.Info `json:"server_wallet,omitempty"`
+	Sweeps       []SweepView     `json:"sweeps"`
+	// AutoSweepTo / AutoSweepMin are the auto-sweep in effect ("" = off).
+	AutoSweepTo  string `json:"auto_sweep_to,omitempty"`
+	AutoSweepMin string `json:"auto_sweep_min,omitempty"`
+
 	Ready      bool          `json:"ready"`
 	Error      string        `json:"error,omitempty"`
 	Active     bool          `json:"active"`
@@ -190,9 +228,30 @@ func (s *Service) invalidate() {
 func scale(raw *big.Int, decimals int) string { return cryptopay.FormatAmount(raw, decimals) }
 
 func (s *Service) buildView(ctx context.Context) (View, error) {
-	v := View{Account: -1, FetchedAt: s.now().UTC(), Chains: []ChainWallet{}, Pending: []PendingView{}}
+	v := View{Account: -1, FetchedAt: s.now().UTC(), Chains: []ChainWallet{}, Pending: []PendingView{}, Sweeps: []SweepView{}}
 	active := s.cp.Settings()
 	v.Active, v.Testnet = active.Enabled, active.Enabled && active.Testnet()
+	if active.Enabled && active.AutoSweepTo != "" {
+		v.AutoSweepTo = active.AutoSweepTo
+		if active.AutoSweepMin != nil {
+			v.AutoSweepMin = active.AutoSweepMin.FloatString(8)
+		}
+	}
+	if s.hot != nil {
+		info, err := s.hot.Info(ctx)
+		if err != nil {
+			return View{}, err
+		}
+		v.ServerWallet = &info
+		sweeps, err := s.store.ListSweeps(ctx, 20)
+		if err != nil {
+			return View{}, err
+		}
+		for _, sw := range sweeps {
+			v.Sweeps = append(v.Sweeps, SweepView{ID: sw.ID, Kind: sw.Kind, Actor: sw.Actor, Chain: sw.Chain, Destination: sw.Destination,
+				Amounts: sw.Amounts, Fee: sw.Fee, TxHashes: splitHashes(sw.TxHashes), Sent: sw.Sent, Failed: sw.Failed, CreatedAt: sw.CreatedAt})
+		}
+	}
 	ws, err := s.cp.WalletSettings()
 	if err != nil {
 		v.Error = err.Error()
@@ -356,7 +415,7 @@ func (s *sums) list() []AssetBalance {
 // Sweep plan
 // ---------------------------------------------------------------------------
 
-// PlanTx is one unsigned transaction of a sweep, as the browser signs it.
+// PlanTx is one unsigned transaction of a sweep.
 type PlanTx struct {
 	Index     int64  `json:"index"`
 	From      string `json:"from"`
@@ -375,7 +434,7 @@ type PlanTx struct {
 	FeeRaw    string `json:"fee_raw"`
 }
 
-// PlanView is a sweep plan: every transaction the browser must sign.
+// PlanView is a sweep plan: every transaction of a withdrawal.
 type PlanView struct {
 	Chain          string         `json:"chain"`
 	ChainName      string         `json:"chain_name"`
@@ -470,29 +529,50 @@ func planTokens(c cryptopay.ChainConfig) []evm.PlanToken {
 // the destination to: per address the tokens first, then the native coin
 // minus the fee (the same plan as cmd/cryptopay-sweep plan).
 func (s *Service) Plan(ctx context.Context, chainKey, to string) (PlanView, error) {
+	v, _, _, _, err := s.plan(ctx, chainKey, to)
+	return v, err
+}
+
+// checkDestination validates a withdrawal destination.
+func checkDestination(to string) error {
+	to = strings.TrimSpace(to)
+	if _, err := evm.AddressBytes(to); err != nil {
+		return errors.New("the destination must be a 0x address (40 hex digits)")
+	}
+	if strings.ToLower(to) != to && strings.ToUpper(to[2:]) != to[2:] && hdkey.ChecksumAddress(to) != to {
+		return errors.New("the destination's checksum (upper/lower case letters) is wrong: check it for a typo")
+	}
+	if strings.Trim(strings.ToLower(to[2:]), "0") == "" {
+		return errors.New("the destination is the zero address: coins sent there are lost")
+	}
+	return nil
+}
+
+func (s *Service) plan(ctx context.Context, chainKey, to string) (PlanView, evm.Plan, []evm.PlannedTx, cryptopay.ChainConfig, error) {
 	ws, c, err := s.chain(chainKey)
 	if err != nil {
-		return PlanView{}, err
+		return PlanView{}, evm.Plan{}, nil, cryptopay.ChainConfig{}, err
 	}
-	if _, err := evm.AddressBytes(to); err != nil {
-		return PlanView{}, errors.New("the destination must be a 0x address")
+	to = strings.TrimSpace(to)
+	if err := checkDestination(to); err != nil {
+		return PlanView{}, evm.Plan{}, nil, cryptopay.ChainConfig{}, err
 	}
 	srcs, own, notes, err := s.sources(ctx, ws, c.Key)
 	if err != nil {
-		return PlanView{}, err
+		return PlanView{}, evm.Plan{}, nil, cryptopay.ChainConfig{}, err
 	}
-	if own[strings.ToLower(strings.TrimSpace(to))] {
-		return PlanView{}, errors.New("the destination is one of the server's own deposit addresses: use a wallet of your own")
+	if own[strings.ToLower(to)] {
+		return PlanView{}, evm.Plan{}, nil, cryptopay.ChainConfig{}, errors.New("the destination is one of the server's own deposit addresses: use a wallet of your own")
 	}
 	pctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
 	defer cancel()
 	plan, err := evm.PlanSweep(pctx, s.rpc(c.RPCURL), c.NetworkID, to, srcs, planTokens(c), evm.PlanOptions{})
 	if err != nil {
-		return PlanView{}, err
+		return PlanView{}, evm.Plan{}, nil, cryptopay.ChainConfig{}, err
 	}
 	txs, buildNotes, err := evm.BuildTransfers(plan)
 	if err != nil {
-		return PlanView{}, err
+		return PlanView{}, evm.Plan{}, nil, cryptopay.ChainConfig{}, err
 	}
 	gp, _ := new(big.Int).SetString(plan.GasPrice, 10)
 	v := PlanView{
@@ -525,14 +605,14 @@ func (s *Service) Plan(ctx context.Context, chainKey, to string) (PlanView, erro
 	}
 	v.Totals = totals.list()
 	v.FeeTotalRaw, v.FeeTotal = fees.String(), scale(fees, c.Native.Decimals)
-	return v, nil
+	return v, plan, txs, c, nil
 }
 
 // ---------------------------------------------------------------------------
 // Withdraw: check and broadcast signed transactions
 // ---------------------------------------------------------------------------
 
-// SignedInput is one transaction signed in the browser.
+// SignedInput is one signed transaction of a withdrawal.
 type SignedInput struct {
 	Index int64  `json:"index"`
 	Raw   string `json:"raw"`
@@ -665,11 +745,13 @@ func (s *Service) Check(ctx context.Context, req WithdrawRequest) (WithdrawResul
 	return res, decoded, raws, nil
 }
 
-// Withdraw checks the signed sweep and broadcasts it in order. After a
+// Broadcast checks a signed sweep and broadcasts it in order (HotWithdraw
+// signs with the server wallet; a sweep signed elsewhere goes through the
+// same checks). After a
 // failure the later transactions of the same address are not sent (their
 // nonces would wait forever); other addresses go on (each reports its own
 // result); the RPC endpoint must serve the chain.
-func (s *Service) Withdraw(ctx context.Context, req WithdrawRequest) (WithdrawResult, error) {
+func (s *Service) Broadcast(ctx context.Context, req WithdrawRequest) (WithdrawResult, error) {
 	res, _, raws, err := s.Check(ctx, req)
 	if err != nil {
 		return WithdrawResult{}, err
@@ -743,10 +825,4 @@ func (s *Service) CheckSettings(ctx context.Context, ch cryptopay.SettingsChange
 func (s *Service) ApplySettings(ctx context.Context, ch cryptopay.SettingsChange, actor string) (cryptopay.SettingsCheck, error) {
 	defer s.invalidate()
 	return s.cp.ApplySettings(ctx, ch, actor)
-}
-
-// CheckWithdraw verifies a signed sweep without sending it (dry run).
-func (s *Service) CheckWithdraw(ctx context.Context, req WithdrawRequest) (WithdrawResult, error) {
-	res, _, _, err := s.Check(ctx, req)
-	return res, err
 }

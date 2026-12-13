@@ -1,0 +1,38 @@
+:root {
+  --bg: #f4f4f7; --card: #fff; --text: #111; --muted: #6d6d72; --accent: #3390ec; --ok: #31a24c; --err: #d93636; --line: #e3e3e8;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #18181b; --card: #232327; --text: #f2f2f5; --muted: #9d9da6; --accent: #5aa7f2; --line: #34343a; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 440px; margin: 0 auto; padding: 16px 14px 32px; }
+header { text-align: center; margin: 8px 0 14px; }
+.logo { font-size: 40px; line-height: 1; }
+h1 { font-size: 21px; margin: 8px 0 2px; }
+h2 { font-size: 16px; margin: 0 0 10px; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.card { background: var(--card); border-radius: 14px; padding: 16px; margin: 0 0 12px; }
+.error { color: var(--err); }
+.coins { display: grid; gap: 8px; }
+.coins button { text-align: left; display: flex; justify-content: space-between; align-items: center; }
+button, .button { font: inherit; border: 0; border-radius: 10px; padding: 11px 14px; background: var(--accent); color: #fff; cursor: pointer; text-decoration: none; display: inline-block; }
+button[disabled] { opacity: .6; cursor: default; }
+button.secondary, .button.secondary, .coins button { background: transparent; color: var(--accent); border: 1px solid var(--line); }
+button.link { background: none; color: var(--accent); padding: 4px 6px; }
+.row { display: flex; justify-content: space-between; align-items: center; }
+.badge { font-size: 12px; background: #f0a020; color: #fff; border-radius: 6px; padding: 2px 6px; }
+.amount { font-size: 24px; font-weight: 600; word-break: break-all; }
+.qr { display: block; width: 200px; height: 200px; margin: 12px auto; border-radius: 8px; background: #fff; }
+.address { display: flex; gap: 6px; margin: 4px 0 10px; }
+.address input { flex: 1; min-width: 0; font: 13px ui-monospace, Menlo, Consolas, monospace; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--text); }
+.status { padding: 10px 12px; border-radius: 10px; background: var(--bg); margin: 8px 0; }
+.status.ok { color: var(--ok); }
+.status.warn { color: #c77700; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.paid { text-align: center; }
+.check { width: 56px; height: 56px; border-radius: 50%; background: var(--ok); color: #fff; font-size: 32px; line-height: 56px; margin: 4px auto 10px; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: rgba(0,0,0,.8); color: #fff; padding: 8px 14px; border-radius: 10px; margin: 0; }
+.offscreen { position: fixed; left: -1000px; top: 0; opacity: 0; }

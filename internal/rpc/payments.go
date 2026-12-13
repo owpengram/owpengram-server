@@ -39,10 +39,17 @@ func (r *Router) registerPayments(d *tlprofile.Dispatcher) {
 	registerRPC[*tg.PaymentsSendStarsFormRequest](d, tlprofile.SemanticMethodPaymentsSendStarsForm, func(ctx context.Context, req *tg.PaymentsSendStarsFormRequest) (any, error) {
 		return r.onPaymentsSendStarsForm(ctx, req)
 	})
-	// payments.sendPaymentForm is served only for a bot's XTR invoice; every
-	// other (fiat) checkout keeps answering NOT_IMPLEMENTED.
+	// payments.sendPaymentForm settles a bot's XTR invoice and the crypto
+	// Top Up / gift checkout (payments_crypto_topup.go); the dev Stars
+	// provider (onPaymentsSendPaymentForm) stays unregistered.
 	registerRPC[*tg.PaymentsSendPaymentFormRequest](d, tlprofile.SemanticMethodPaymentsSendPaymentForm, func(ctx context.Context, req *tg.PaymentsSendPaymentFormRequest) (any, error) {
-		return r.onPaymentsSendBotInvoicePaymentForm(ctx, req)
+		return r.onPaymentsSendPaymentFormDispatch(ctx, req)
+	})
+	registerRPC[*tg.PaymentsGetStarsTopupOptionsRequest](d, tlprofile.SemanticMethodPaymentsGetStarsTopupOptions, func(ctx context.Context, req *tg.PaymentsGetStarsTopupOptionsRequest) (any, error) {
+		return r.onPaymentsGetStarsTopupOptions(ctx)
+	})
+	registerRPC[*tg.PaymentsGetStarsGiftOptionsRequest](d, tlprofile.SemanticMethodPaymentsGetStarsGiftOptions, func(ctx context.Context, req *tg.PaymentsGetStarsGiftOptionsRequest) (any, error) {
+		return r.onPaymentsGetStarsGiftOptions(ctx, req)
 	})
 	registerRPC[*tg.PaymentsGetStarsStatusRequest](d, tlprofile.SemanticMethodPaymentsGetStarsStatus, func(ctx context.Context, layerRequest *tg.PaymentsGetStarsStatusRequest) (any, error) {
 		return r.onPaymentsGetStarsStatus(ctx, layerRequest)

@@ -122,7 +122,6 @@ func TestParseSettingsRejectsBadValues(t *testing.T) {
 		"bad rpc scheme":    func(r *cryptopay.RawSettings) { r.RPCURL = "ws://127.0.0.1:8546" },
 		"bad package":       func(r *cryptopay.RawSettings) { r.Packages = "100:abc" },
 		"dup package":       func(r *cryptopay.RawSettings) { r.Packages = "100:1,100:2" },
-		"empty packages":    func(r *cryptopay.RawSettings) { r.Packages = "" },
 		"no rate":           func(r *cryptopay.RawSettings) { r.Rates = "BNB:600" },
 		"bad token":         func(r *cryptopay.RawSettings) { r.Tokens = "sepolia:USDC:nothex:6" },
 		"short ttl":         func(r *cryptopay.RawSettings) { r.InvoiceTTL = time.Minute },

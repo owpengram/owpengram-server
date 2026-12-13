@@ -72,4 +72,26 @@ type CryptoPayStore interface {
 	// CountOpenInvoicesByKey counts invoices still payable at now or with a
 	// payment in flight, per chain and key.
 	CountOpenInvoicesByKey(ctx context.Context, now time.Time) ([]domain.CryptoOpenInvoices, error)
+
+	// GetHotWallet returns the server wallet (false when none was created).
+	GetHotWallet(ctx context.Context) (domain.CryptoHotWallet, bool, error)
+	// CreateHotWallet stores the server wallet once
+	// (domain.ErrCryptoHotWalletExists when one exists).
+	CreateHotWallet(ctx context.Context, w domain.CryptoHotWallet) (domain.CryptoHotWallet, error)
+
+	// CreateCheckout stores a new app checkout.
+	CreateCheckout(ctx context.Context, c domain.CryptoCheckout) error
+	// GetCheckout loads one checkout (false when unknown).
+	GetCheckout(ctx context.Context, id string) (domain.CryptoCheckout, bool, error)
+	// AttachCheckoutInvoice records the invoice the checkout page created and
+	// moves the checkout's expiry to expiresAt (never earlier). At most
+	// maxInvoices per checkout (domain.ErrCryptoInvoiceInvalid beyond).
+	AttachCheckoutInvoice(ctx context.Context, id string, invoiceID int64, expiresAt time.Time, maxInvoices int) (domain.CryptoCheckout, error)
+	// ListCheckoutInvoices returns the invoices a checkout created.
+	ListCheckoutInvoices(ctx context.Context, checkoutID string) ([]domain.CryptoInvoice, error)
+
+	// RecordSweep stores a withdrawal the server signed; ListSweeps returns
+	// the latest ones, newest first.
+	RecordSweep(ctx context.Context, sw domain.CryptoSweep) error
+	ListSweeps(ctx context.Context, limit int) ([]domain.CryptoSweep, error)
 }

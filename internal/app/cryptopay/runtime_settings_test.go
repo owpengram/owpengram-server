@@ -167,47 +167,23 @@ func TestRuntimeSettingsRefusals(t *testing.T) {
 		t.Fatal("garbage xpub accepted")
 	}
 
-	// An xpub change is refused while invoices of the current key are open.
-	inv, err := h.svc.CreateInvoice(ctx, userID, 100, "sepolia:ETH")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := h.svc.CheckSettings(ctx, cryptopay.SettingsChange{XPub: set(otherAccountXPub(t))}); err == nil || !strings.Contains(err.Error(), "open") {
-		t.Fatalf("xpub change with an open invoice: %v", err)
-	}
-	// ... and allowed once they expired; old invoices keep their key.
-	h.now = inv.ExpiresAt.Add(time.Minute)
-	check, err := h.svc.ApplySettings(ctx, cryptopay.SettingsChange{XPub: set(otherAccountXPub(t))}, "ops")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !check.KeyChanged || check.KeyID == inv.KeyID || h.svc.Settings().KeyID != check.KeyID {
-		t.Fatalf("key change = %+v", check)
-	}
-	if got := h.invoiceKey(t, inv.ID); got != inv.KeyID {
-		t.Fatalf("old invoice key changed to %s", got)
+	// A well-formed watch-only xpub is not taken from the panel either: the
+	// server wallet ("Enable crypto payments") replaced it; .env still can.
+	if _, err := h.svc.CheckSettings(ctx, cryptopay.SettingsChange{XPub: set(otherAccountXPub(t))}); err == nil || !strings.Contains(err.Error(), "Enable crypto payments") {
+		t.Fatalf("xpub from the panel: %v", err)
 	}
 
 	// An RPC endpoint serving another chain is refused; an unreachable one
 	// is a warning.
 	h.headErr = cryptopay.ErrChainMismatch
-	if _, err := h.svc.CheckSettings(ctx, cryptopay.SettingsChange{RPCURL: set("https://rpc.example/abc"), ExpectedVersion: 1}); !errors.Is(err, cryptopay.ErrChainMismatch) {
+	if _, err := h.svc.CheckSettings(ctx, cryptopay.SettingsChange{RPCURL: set("https://rpc.example/abc")}); !errors.Is(err, cryptopay.ErrChainMismatch) {
 		t.Fatalf("chain mismatch: %v", err)
 	}
 	h.headErr = errors.New("connection refused")
-	check, err = h.svc.CheckSettings(ctx, cryptopay.SettingsChange{RPCURL: set("https://rpc.example/abc"), ExpectedVersion: 1})
+	check, err := h.svc.CheckSettings(ctx, cryptopay.SettingsChange{RPCURL: set("https://rpc.example/abc")})
 	if err != nil || len(check.Warnings) == 0 {
 		t.Fatalf("unreachable RPC: %v %+v", err, check.Warnings)
 	}
-}
-
-func (h *runtimeHarness) invoiceKey(t *testing.T, id int64) string {
-	t.Helper()
-	inv, ok, err := h.store.GetInvoice(context.Background(), id)
-	if err != nil || !ok {
-		t.Fatalf("invoice %d: %v", id, err)
-	}
-	return inv.KeyID
 }
 
 func TestRuntimeSettingsInvalidStoredOverrideKeepsEnv(t *testing.T) {

@@ -75,19 +75,39 @@ func (fakeService) CryptoWallet(context.Context, bool) (wallet.View, error) {
 	return wallet.View{Account: -1}, nil
 }
 
-func (fakeService) CryptoSweepPlan(_ context.Context, chain, to string) (wallet.PlanView, error) {
-	return wallet.PlanView{Chain: chain, To: to}, nil
-}
-
 func (fakeService) WithdrawCrypto(_ context.Context, req admin.CryptoWithdrawRequest) (admin.CommandResult, error) {
 	return admin.CommandResult{CommandID: req.CommandID, Action: admin.ActionCryptoPayWithdraw, Status: "completed"}, nil
+}
+
+func (fakeService) EnableCryptoPay(_ context.Context, req admin.CryptoPayEnableRequest) (admin.CommandResult, error) {
+	return admin.CommandResult{CommandID: req.CommandID, Action: admin.ActionCryptoPayEnable, Status: "completed"}, nil
+}
+
+func (fakeService) RevealRecoveryPhrase(_ context.Context, meta admin.CommandMeta) (admin.CommandResult, string, error) {
+	return admin.CommandResult{CommandID: meta.CommandID, Action: admin.ActionCryptoPayRevealPhrase, Status: "completed"}, "", nil
 }
 
 type captureCryptoWalletService struct {
 	fakeService
 	settings admin.CryptoPaySettingsRequest
 	withdraw admin.CryptoWithdrawRequest
+	enable   admin.CryptoPayEnableRequest
+	reveal   admin.CommandMeta
 	refresh  bool
+}
+
+func (s *captureCryptoWalletService) EnableCryptoPay(_ context.Context, req admin.CryptoPayEnableRequest) (admin.CommandResult, error) {
+	s.enable = req
+	return admin.CommandResult{CommandID: req.CommandID, Action: admin.ActionCryptoPayEnable, Status: "completed"}, nil
+}
+
+func (s *captureCryptoWalletService) RevealRecoveryPhrase(_ context.Context, meta admin.CommandMeta) (admin.CommandResult, string, error) {
+	s.reveal = meta
+	phrase := ""
+	if !meta.DryRun {
+		phrase = "word word word"
+	}
+	return admin.CommandResult{CommandID: meta.CommandID, Action: admin.ActionCryptoPayRevealPhrase, Status: "completed", DryRun: meta.DryRun}, phrase, nil
 }
 
 func (s *captureCryptoWalletService) SetCryptoPaySettings(_ context.Context, req admin.CryptoPaySettingsRequest) (admin.CommandResult, error) {
@@ -125,32 +145,47 @@ func TestAdminAPICryptoWalletRoutes(t *testing.T) {
 		return rec
 	}
 	settings := `{"command_id":"s-1","actor":"ops","reason":"new wallet","dry_run":true,"enabled":{"mode":"set","value":"true"},` +
-		`"xpub":{"mode":"set","value":"xpub6Cabc"},"rpc_url":{"mode":"env"},"expected_version":3}`
+		`"xpub":{"mode":"set","value":"xpub6Cabc"},"rpc_url":{"mode":"env"},"packages":{"mode":"set","value":"100:1"},` +
+		`"auto_sweep_to":{"mode":"keep"},"expected_version":3}`
 	if rec := call(http.MethodPost, "/v1/cryptopay/settings/set", "scoped-premium", settings); rec.Code != http.StatusOK {
 		t.Fatalf("settings status=%d body=%s", rec.Code, rec.Body.String())
 	}
 	if !svc.settings.DryRun || svc.settings.Enabled.Value != "true" || svc.settings.XPub.Mode != "set" || svc.settings.RPCURL.Mode != "env" ||
-		svc.settings.ExpectedVersion != 3 || svc.settings.Reason != "new wallet" {
+		svc.settings.ExpectedVersion != 3 || svc.settings.Reason != "new wallet" || svc.settings.Packages.Value != "100:1" {
 		t.Fatalf("decoded settings = %+v", svc.settings)
 	}
-	withdraw := `{"command_id":"w-1","actor":"ops","reason":"weekly sweep","chain":"sepolia","to":"0x000000000000000000000000000000000000dEaD",` +
-		`"transactions":[{"index":3,"raw":"0xf86c"}]}`
+	withdraw := `{"command_id":"w-1","actor":"ops","reason":"weekly sweep","chain":"sepolia","to":"0x000000000000000000000000000000000000dEaD"}`
 	if rec := call(http.MethodPost, "/v1/cryptopay/withdraw", "master", withdraw); rec.Code != http.StatusOK {
 		t.Fatalf("withdraw status=%d body=%s", rec.Code, rec.Body.String())
 	}
-	if svc.withdraw.Chain != "sepolia" || len(svc.withdraw.Transactions) != 1 || svc.withdraw.Transactions[0].Index != 3 {
+	if svc.withdraw.Chain != "sepolia" || svc.withdraw.To != "0x000000000000000000000000000000000000dEaD" || svc.withdraw.Reason != "weekly sweep" {
 		t.Fatalf("decoded withdraw = %+v", svc.withdraw)
+	}
+	if rec := call(http.MethodPost, "/v1/cryptopay/enable", "scoped-premium", `{"command_id":"e-1","actor":"ops","reason":"go","dry_run":true,"expected_version":2}`); rec.Code != http.StatusOK ||
+		svc.enable.ExpectedVersion != 2 || !svc.enable.DryRun {
+		t.Fatalf("enable status=%d req=%+v", rec.Code, svc.enable)
+	}
+	rec := call(http.MethodPost, "/v1/cryptopay/recovery-phrase", "master", `{"command_id":"r-1","actor":"ops","reason":"backup","dry_run":true}`)
+	if rec.Code != http.StatusOK || strings.Contains(rec.Body.String(), `"recovery_phrase":`) || rec.Header().Get("Cache-Control") != "no-store" {
+		t.Fatalf("reveal dry run status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	rec = call(http.MethodPost, "/v1/cryptopay/recovery-phrase", "master", `{"command_id":"r-2","actor":"ops","reason":"backup"}`)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"recovery_phrase":"word word word"`) {
+		t.Fatalf("reveal status=%d body=%s", rec.Code, rec.Body.String())
 	}
 	if rec := call(http.MethodGet, "/v1/cryptopay/wallet?refresh=1", "scoped-premium", ""); rec.Code != http.StatusOK || !svc.refresh {
 		t.Fatalf("wallet status=%d refresh=%v", rec.Code, svc.refresh)
 	}
-	if rec := call(http.MethodPost, "/v1/cryptopay/sweep/plan", "scoped-premium", `{"chain":"sepolia","to":"0xabc"}`); rec.Code != http.StatusOK ||
-		!strings.Contains(rec.Body.String(), `"to":"0xabc"`) {
-		t.Fatalf("plan status=%d body=%s", rec.Code, rec.Body.String())
+	// Browser-signed sweeps are gone.
+	if rec := call(http.MethodPost, "/v1/cryptopay/sweep/plan", "scoped-premium", `{"chain":"sepolia","to":"0xabc"}`); rec.Code != http.StatusNotFound && rec.Code != http.StatusMethodNotAllowed {
+		t.Fatalf("sweep plan route still answers: %d", rec.Code)
 	}
 	// A seed phrase field is not part of any request: unknown fields are refused.
 	if rec := call(http.MethodPost, "/v1/cryptopay/withdraw", "master", `{"command_id":"w-2","mnemonic":"x"}`); rec.Code != http.StatusBadRequest {
 		t.Fatalf("unknown field status=%d", rec.Code)
+	}
+	if rec := call(http.MethodPost, "/v1/cryptopay/recovery-phrase", "scoped-review", `{"command_id":"r-3","actor":"ops","reason":"x"}`); rec.Code != http.StatusForbidden && rec.Code != http.StatusUnauthorized {
+		t.Fatalf("reveal with another permission: %d", rec.Code)
 	}
 	for _, path := range []string{"/v1/cryptopay/settings", "/v1/cryptopay/wallet"} {
 		for _, token := range []string{"", "scoped-review"} {

@@ -475,6 +475,10 @@ func (s *Service) CryptoInvoiceCredited(ctx context.Context, inv domain.CryptoIn
 	if err != nil {
 		return
 	}
+	if inv.RecipientUserID > 0 && inv.RecipientUserID != inv.UserID {
+		s.cryptoGiftCredited(ctx, inv, view)
+		return
+	}
 	mu := s.serviceBotReplyLock(domain.PremiumBotUserID, inv.UserID)
 	mu.Lock()
 	defer mu.Unlock()
@@ -498,4 +502,59 @@ func (s *Service) CryptoInvoiceCredited(ctx context.Context, inv domain.CryptoIn
 		}
 	}
 	s.sendServiceBotReply(ctx, domain.PremiumBotUserID, inv.UserID, t.reply(nil))
+}
+
+// cryptoGiftCredited tells the buyer of a Stars gift (bought in the app's
+// Gift Stars screen) that it went through, and the recipient what arrived.
+func (s *Service) cryptoGiftCredited(ctx context.Context, inv domain.CryptoInvoice, view cryptopay.InvoiceView) {
+	stars := premiumStarsShort()
+	buyer := func() {
+		mu := s.serviceBotReplyLock(domain.PremiumBotUserID, inv.UserID)
+		mu.Lock()
+		defer mu.Unlock()
+		var t premiumText
+		t.bold(fmt.Sprintf("🎁 %d %s sent", inv.StarsCredited, stars))
+		t.plain(fmt.Sprintf("\n\nYour payment for invoice #%d (%s %s) is confirmed and %s received the gift.",
+			inv.ID, view.Received, inv.Asset, s.cryptoUserLabel(ctx, inv.RecipientUserID, "your friend")))
+		if inv.Status == domain.CryptoInvoiceOverpaid && view.Surplus != "" {
+			t.plain(fmt.Sprintf(" You sent %s %s more than needed; the extra is recorded, contact support to get it back.", view.Surplus, inv.Asset))
+		}
+		s.sendServiceBotReply(ctx, domain.PremiumBotUserID, inv.UserID, t.reply(nil))
+	}
+	if inv.UserID > 0 {
+		buyer()
+	}
+	mu := s.serviceBotReplyLock(domain.PremiumBotUserID, inv.RecipientUserID)
+	mu.Lock()
+	defer mu.Unlock()
+	var t premiumText
+	t.bold(fmt.Sprintf("🎁 You received %d %s", inv.StarsCredited, stars))
+	t.plain("\n\nA gift from " + s.cryptoUserLabel(ctx, inv.UserID, "a friend") + ".")
+	if src, ok := s.stars.(starsBalanceSource); ok {
+		if bal, err := src.GetBalance(ctx, inv.RecipientUserID); err == nil {
+			t.plain("\n\nBalance: ")
+			t.bold(strconv.FormatInt(bal.Balance, 10))
+			t.plain(" " + branding.StarsName() + ".")
+		}
+	}
+	s.sendServiceBotReply(ctx, domain.PremiumBotUserID, inv.RecipientUserID, t.reply(nil))
+}
+
+// cryptoUserLabel is a user's name for a bot message.
+func (s *Service) cryptoUserLabel(ctx context.Context, userID int64, fallback string) string {
+	if userID <= 0 || s.users == nil {
+		return fallback
+	}
+	u, found, err := s.users.ByID(ctx, userID)
+	if err != nil || !found || u.Deleted {
+		return fallback
+	}
+	name := strings.TrimSpace(strings.TrimSpace(u.FirstName) + " " + strings.TrimSpace(u.LastName))
+	if name == "" && u.Username != "" {
+		name = "@" + u.Username
+	}
+	if name == "" {
+		return fallback
+	}
+	return name
 }

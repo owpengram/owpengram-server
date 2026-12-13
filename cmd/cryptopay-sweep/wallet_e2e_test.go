@@ -16,12 +16,13 @@ import (
 	"telesrv/internal/store/memory"
 )
 
-// The admin wallet end to end, with the private half played by this tool's
-// signer (the browser does the same with @scure/@noble, checked by the
-// shared vectors): the server lists the deposit addresses and plans the
-// sweep from the xpub only; the "browser" signs; the server checks and
+// The admin wallet end to end for a watch-only xpub, with the private half
+// played by this tool's signer: the server lists the deposit addresses and
+// plans the sweep from the xpub only; this tool signs; the server checks and
 // broadcasts -- and refuses anything that is not a sweep to the chosen
-// destination by a deposit address of the configured key.
+// destination by a deposit address of the configured key. (The server
+// wallet signs with internal/app/cryptopay/hotwallet and goes through the
+// same checks.)
 
 const e2eUSDC = "0x1c7d4b196cb0c7b01d743fbc6116a902379c7238"
 
@@ -234,7 +235,7 @@ func TestAdminWalletViewPlanSignWithdraw(t *testing.T) {
 	signed := h.sign(t, plan)
 
 	// Dry run checks without sending.
-	checked, err := h.wallet.CheckWithdraw(ctx, wallet.WithdrawRequest{Chain: "sepolia", To: dest, Transactions: signed})
+	checked, _, _, err := h.wallet.Check(ctx, wallet.WithdrawRequest{Chain: "sepolia", To: dest, Transactions: signed})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -245,16 +246,16 @@ func TestAdminWalletViewPlanSignWithdraw(t *testing.T) {
 	// Tampering: another destination, a foreign key, a wrong index, a
 	// duplicate nonce, a foreign chain -- each refused, nothing sent.
 	other := "0x1111111111111111111111111111111111111111"
-	if _, err := h.wallet.Withdraw(ctx, wallet.WithdrawRequest{Chain: "sepolia", To: other, Transactions: signed}); err == nil {
+	if _, err := h.wallet.Broadcast(ctx, wallet.WithdrawRequest{Chain: "sepolia", To: other, Transactions: signed}); err == nil {
 		t.Fatal("transactions to another destination accepted")
 	}
 	wrongIndex := append([]wallet.SignedInput(nil), signed...)
 	wrongIndex[0].Index = 1
-	if _, err := h.wallet.Withdraw(ctx, wallet.WithdrawRequest{Chain: "sepolia", To: dest, Transactions: wrongIndex}); err == nil {
+	if _, err := h.wallet.Broadcast(ctx, wallet.WithdrawRequest{Chain: "sepolia", To: dest, Transactions: wrongIndex}); err == nil {
 		t.Fatal("transaction attributed to another deposit address accepted")
 	}
 	dup := append(append([]wallet.SignedInput(nil), signed...), signed[0])
-	if _, err := h.wallet.Withdraw(ctx, wallet.WithdrawRequest{Chain: "sepolia", To: dest, Transactions: dup}); err == nil {
+	if _, err := h.wallet.Broadcast(ctx, wallet.WithdrawRequest{Chain: "sepolia", To: dest, Transactions: dup}); err == nil {
 		t.Fatal("duplicate nonce accepted")
 	}
 	seed2, _ := mnemonicSeed("abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about", "")
@@ -262,13 +263,13 @@ func TestAdminWalletViewPlanSignWithdraw(t *testing.T) {
 	k2, _ := acct2.path(0, 0)
 	to, _ := evm.AddressBytes(dest)
 	rawForeign, _ := signTx(evm.LegacyTx{Nonce: 0, GasPrice: big.NewInt(1e9), Gas: 21000, To: to, Value: big.NewInt(1)}, k2.key, 11155111)
-	if _, err := h.wallet.Withdraw(ctx, wallet.WithdrawRequest{Chain: "sepolia", To: dest,
+	if _, err := h.wallet.Broadcast(ctx, wallet.WithdrawRequest{Chain: "sepolia", To: dest,
 		Transactions: []wallet.SignedInput{{Index: 0, Raw: "0x" + hex.EncodeToString(rawForeign)}}}); err == nil {
 		t.Fatal("transaction from a foreign key accepted")
 	}
 	k0, _ := h.ext.childKey(0)
 	rawMainnet, _ := signTx(evm.LegacyTx{Nonce: 0, GasPrice: big.NewInt(1e9), Gas: 21000, To: to, Value: big.NewInt(1)}, k0.key, 1)
-	if _, err := h.wallet.Withdraw(ctx, wallet.WithdrawRequest{Chain: "sepolia", To: dest,
+	if _, err := h.wallet.Broadcast(ctx, wallet.WithdrawRequest{Chain: "sepolia", To: dest,
 		Transactions: []wallet.SignedInput{{Index: 0, Raw: "0x" + hex.EncodeToString(rawMainnet)}}}); err == nil {
 		t.Fatal("transaction for another chain accepted")
 	}
@@ -278,7 +279,7 @@ func TestAdminWalletViewPlanSignWithdraw(t *testing.T) {
 	otherTo, _ := evm.AddressBytes(other)
 	rawToken, _ := signTx(evm.LegacyTx{Nonce: 0, GasPrice: big.NewInt(1e9), Gas: 60000, To: usdcTo, Value: new(big.Int),
 		Data: evm.ERC20TransferData(otherTo, big.NewInt(5))}, k0.key, 11155111)
-	if _, err := h.wallet.Withdraw(ctx, wallet.WithdrawRequest{Chain: "sepolia", To: dest,
+	if _, err := h.wallet.Broadcast(ctx, wallet.WithdrawRequest{Chain: "sepolia", To: dest,
 		Transactions: []wallet.SignedInput{{Index: 0, Raw: "0x" + hex.EncodeToString(rawToken)}}}); err == nil {
 		t.Fatal("token transfer to a third party accepted")
 	}
@@ -286,7 +287,7 @@ func TestAdminWalletViewPlanSignWithdraw(t *testing.T) {
 		t.Fatalf("%d transactions sent by refused requests", len(h.rpc.sent))
 	}
 
-	res, err := h.wallet.Withdraw(ctx, wallet.WithdrawRequest{Chain: "sepolia", To: dest, Transactions: signed})
+	res, err := h.wallet.Broadcast(ctx, wallet.WithdrawRequest{Chain: "sepolia", To: dest, Transactions: signed})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -300,14 +301,18 @@ func TestAdminWalletViewPlanSignWithdraw(t *testing.T) {
 	}
 }
 
-func TestAdminWalletRefusesKeyChangeWithOpenInvoices(t *testing.T) {
+func TestAdminWalletNoLongerTakesAnXPub(t *testing.T) {
 	h := newWalletHarness(t)
 	ctx := context.Background()
 	seed2, _ := mnemonicSeed("abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about", "")
 	acct2, _ := accountKey(seed2, 0)
 	_, err := h.wallet.CheckSettings(ctx, cryptopay.SettingsChange{XPub: cryptopay.FieldChange{Mode: cryptopay.ChangeSet, Value: acct2.neuter().String()}})
-	if err == nil || !strings.Contains(err.Error(), "open") {
-		t.Fatalf("xpub change with open invoices: %v", err)
+	if err == nil || !strings.Contains(err.Error(), "Enable crypto payments") {
+		t.Fatalf("xpub set in the panel: %v", err)
+	}
+	// The server wallet needs one: none is wired here.
+	if _, err := h.wallet.HotWithdraw(ctx, wallet.HotWithdrawRequest{Chain: "sepolia", To: "0x000000000000000000000000000000000000dEaD"}, "ops", wallet.SweepManual, true); err == nil {
+		t.Fatal("withdrawal without a server wallet")
 	}
 }
 
@@ -327,7 +332,7 @@ func TestAdminWalletStopsAnAddressAfterAFailedBroadcast(t *testing.T) {
 		t.Fatalf("plan = %+v", plan.Transactions)
 	}
 	h.rpc.failCall = 2 // a2's token transfer
-	res, err := h.wallet.Withdraw(ctx, wallet.WithdrawRequest{Chain: "sepolia", To: dest, Transactions: h.sign(t, plan)})
+	res, err := h.wallet.Broadcast(ctx, wallet.WithdrawRequest{Chain: "sepolia", To: dest, Transactions: h.sign(t, plan)})
 	if err != nil {
 		t.Fatal(err)
 	}

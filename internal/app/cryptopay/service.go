@@ -1,12 +1,15 @@
-// Package cryptopay is the server's self-hosted, watch-only crypto payment
-// receiver: users buy Stars with on-chain coins, nothing else.
+// Package cryptopay is the server's self-hosted crypto payment receiver:
+// users buy Stars with on-chain coins (from the apps' Top Up screen through
+// a checkout page, or in @premiumbot), nothing else.
 //
-// There are no user crypto balances, withdrawals or transfers, and no
-// private key ever reaches the server. Each invoice gets its own deposit
-// address derived from the operator's extended PUBLIC key (BIP32/BIP44,
-// m/44'/60'/0'/0/<index> on EVM chains); the operator keeps the seed in
-// their own wallet and sweeps the addresses offline (cmd/cryptopay-sweep).
-// A fully compromised server cannot move funds.
+// There are no user crypto balances, withdrawals or transfers. Each invoice
+// gets its own deposit address derived from an extended PUBLIC key
+// (BIP32/BIP44, m/44'/60'/0'/0/<index> on EVM chains): the server's own
+// wallet (package hotwallet: created by the admin panel, recovery phrase
+// encrypted in the database, so the server CAN move those funds -- the
+// panel withdraws them), or a watch-only xpub whose seed stays with the
+// operator (swept offline with cmd/cryptopay-sweep). The receiver itself
+// only ever sees the public key.
 //
 // One shared watcher per chain polls every TELESRV_CRYPTOPAY_POLL_INTERVAL,
 // keeps its scan cursor and every observation in the store (so it resumes
@@ -123,16 +126,23 @@ type Service struct {
 	syncLocks map[string]*sync.Mutex
 
 	// cfgMu serialises settings changes (runtime_settings.go).
-	cfgMu    sync.Mutex
-	env      RawSettings
-	envSet   bool
-	override domain.CryptoPaySettingsOverride
-	applyErr string
+	cfgMu  sync.Mutex
+	env    RawSettings
+	envSet bool
+	// envProblems: .env problems found while loading the configuration
+	// (shown with the panel's apply error).
+	envProblems []string
+	override    domain.CryptoPaySettingsOverride
+	applyErr    string
+	// serverWallet creates the server's own wallet; hotXPub is its account
+	// xpub once it exists (it then is the receiving key).
+	serverWallet ServerWallet
+	hotXPub      string
 
-	notifyMu sync.RWMutex
-	notifier Notifier
-	events   chan event
-	running  atomic.Bool
+	notifyMu  sync.RWMutex
+	notifiers []Notifier
+	events    chan event
+	running   atomic.Bool
 }
 
 // runtimeState is one immutable configuration of the receiver.
@@ -284,14 +294,52 @@ func (s *Service) Coins() []Coin {
 // InvoiceTTL is how long a new invoice stays payable.
 func (s *Service) InvoiceTTL() time.Duration { return s.state().settings.InvoiceTTL }
 
-// SetNotifier wires the bot (constructed before this service).
-func (s *Service) SetNotifier(n Notifier) {
-	if s == nil {
+// AddNotifier wires a listener (the bot, the updates pusher), constructed
+// before this service.
+func (s *Service) AddNotifier(n Notifier) {
+	if s == nil || n == nil {
 		return
 	}
 	s.notifyMu.Lock()
-	s.notifier = n
+	s.notifiers = append(s.notifiers, n)
 	s.notifyMu.Unlock()
+}
+
+// SetNotifier is AddNotifier (kept for existing callers).
+func (s *Service) SetNotifier(n Notifier) { s.AddNotifier(n) }
+
+// ServerWallet is the server-held wallet (hotwallet.Manager) as the
+// receiver needs it: its public key, and creating it.
+type ServerWallet interface {
+	// XPub is the existing wallet's account xpub ("" = none yet).
+	XPub(ctx context.Context) (string, error)
+	// PreviewXPub checks that a wallet can be created and returns the
+	// xpub of a throw-away one (dry run); the existing one's if any.
+	PreviewXPub(ctx context.Context) (string, []string, error)
+	// Create makes the wallet once and returns its xpub.
+	Create(ctx context.Context, actor string) (string, error)
+}
+
+// SetServerWallet wires the server wallet (before LoadOverride, which
+// reads its key).
+func (s *Service) SetServerWallet(w ServerWallet) {
+	if s == nil {
+		return
+	}
+	s.cfgMu.Lock()
+	s.serverWallet = w
+	s.cfgMu.Unlock()
+}
+
+// HasServerWallet reports whether the server's own wallet is the receiving
+// key.
+func (s *Service) HasServerWallet() bool {
+	if s == nil {
+		return false
+	}
+	s.cfgMu.Lock()
+	defer s.cfgMu.Unlock()
+	return s.hotXPub != ""
 }
 
 func (st *runtimeState) pkg(stars int64) (Package, bool) {
@@ -357,11 +405,32 @@ func (s *Service) quote(ctx context.Context, st *runtimeState, stars int64, coin
 // CreateInvoice opens an invoice for one package in one coin: it locks the
 // rate, allocates the next derivation index and derives the address.
 func (s *Service) CreateInvoice(ctx context.Context, userID, stars int64, coinKey string) (domain.CryptoInvoice, error) {
+	return s.CreateInvoiceFor(ctx, InvoiceRequest{UserID: userID, Stars: stars, CoinKey: coinKey})
+}
+
+// InvoiceRequest is a new invoice.
+type InvoiceRequest struct {
+	UserID int64 // the buyer
+	// RecipientUserID gets the Stars of a gift (0 = the buyer).
+	RecipientUserID int64
+	Stars           int64
+	CoinKey         string
+	// CheckoutID: the app checkout the invoice is created from ("" = bot).
+	CheckoutID string
+}
+
+// CreateInvoiceFor is CreateInvoice with a gift recipient and checkout.
+func (s *Service) CreateInvoiceFor(ctx context.Context, req InvoiceRequest) (domain.CryptoInvoice, error) {
 	if !s.Enabled() {
 		return domain.CryptoInvoice{}, ErrDisabled
 	}
-	if userID <= 0 {
+	userID, stars, coinKey := req.UserID, req.Stars, req.CoinKey
+	if userID <= 0 || req.RecipientUserID < 0 {
 		return domain.CryptoInvoice{}, domain.ErrCryptoInvoiceInvalid
+	}
+	recipient := req.RecipientUserID
+	if recipient == userID {
+		recipient = 0
 	}
 	st := s.state()
 	q, err := s.quote(ctx, st, stars, coinKey)
@@ -411,6 +480,8 @@ func (s *Service) CreateInvoice(ctx context.Context, userID, stars int64, coinKe
 	}
 	inv := domain.CryptoInvoice{
 		UserID:             userID,
+		RecipientUserID:    recipient,
+		CheckoutID:         req.CheckoutID,
 		Chain:              q.Coin.Asset.Chain,
 		Asset:              q.Coin.Asset.Symbol,
 		AssetContract:      q.Coin.Asset.Contract,
@@ -439,7 +510,7 @@ func (s *Service) CreateInvoice(ctx context.Context, userID, stars int64, coinKe
 	if err != nil {
 		return domain.CryptoInvoice{}, err
 	}
-	s.log.Info("cryptopay: invoice created", zap.Int64("invoice_id", created.ID), zap.Int64("user_id", userID),
+	s.log.Info("cryptopay: invoice created", zap.Int64("invoice_id", created.ID), zap.Int64("user_id", userID), zap.Int64("recipient_id", recipient),
 		zap.String("coin", q.Coin.Asset.Key()), zap.Int64("stars", stars), zap.Int64("index", index))
 	return created, nil
 }
@@ -685,16 +756,15 @@ func (s *Service) emit(ctx context.Context, evs []event) {
 
 func (s *Service) dispatch(ctx context.Context, evs []event) {
 	s.notifyMu.RLock()
-	n := s.notifier
+	ns := append([]Notifier(nil), s.notifiers...)
 	s.notifyMu.RUnlock()
-	if n == nil {
-		return
-	}
 	for _, e := range evs {
-		if e.credited {
-			n.CryptoInvoiceCredited(ctx, e.inv)
-		} else {
-			n.CryptoInvoiceChanged(ctx, e.inv)
+		for _, n := range ns {
+			if e.credited {
+				n.CryptoInvoiceCredited(ctx, e.inv)
+			} else {
+				n.CryptoInvoiceChanged(ctx, e.inv)
+			}
 		}
 	}
 }

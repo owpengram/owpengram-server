@@ -1317,6 +1317,10 @@ type Deps struct {
 	// Gifts is the Star Gift catalog/purchase/save/convert flow, also settled
 	// against Stars. Nil is valid, same shape as Premium above.
 	Gifts GiftsService
+	// CryptoPay sells the Top Up / gift Stars packages for crypto through
+	// the server's checkout page (payments_crypto_topup.go). Nil keeps the
+	// dev Stars options (tests).
+	CryptoPay CryptoTopupService
 	// AccountRatings exposes the stored composite account rating projected
 	// into userFull's rating fields. Nil leaves every rating flag unset.
 	AccountRatings AccountRatingService

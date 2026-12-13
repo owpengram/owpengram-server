@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>Pay with crypto</title>
+<link rel="stylesheet" href="{{static "checkout.css"}}">
+</head>
+<body data-app="{{.App}}" data-stars="{{.StarsName}}">
+<main id="app">
+  <header>
+    <div class="logo" aria-hidden="true">&#11088;</div>
+    <h1 id="title">Pay with crypto</h1>
+    <p id="price" class="muted"></p>
+  </header>
+  <section id="error" class="card error" hidden></section>
+  <section id="coins" class="card" hidden>
+    <h2>Choose a coin</h2>
+    <div id="coin-list" class="coins"></div>
+  </section>
+  <section id="invoice" class="card" hidden>
+    <div class="row">
+      <h2 id="pay-title">Send exactly</h2>
+      <span id="testnet" class="badge" hidden>testnet</span>
+    </div>
+    <div class="amount"><span id="amount"></span> <span id="symbol"></span>
+      <button type="button" class="link" data-copy="amount">Copy</button></div>
+    <p id="network" class="muted"></p>
+    <img id="qr" class="qr" alt="QR code of the payment address">
+    <label class="muted" for="address">To this address</label>
+    <div class="address"><input id="address" readonly spellcheck="false">
+      <button type="button" data-copy="address">Copy</button></div>
+    <p><a id="wallet-link" class="button secondary" href="#" hidden>Open in wallet app</a></p>
+    <div id="status" class="status"></div>
+    <p class="actions">
+      <button type="button" id="check">I have paid &mdash; check now</button>
+      <button type="button" id="change" class="link">Pay with another coin</button>
+    </p>
+    <p class="muted small">Send only this coin on this network. The address belongs to this purchase only.</p>
+  </section>
+  <section id="paid" class="card paid" hidden>
+    <div class="check" aria-hidden="true">&#10003;</div>
+    <h2 id="paid-title">Payment received</h2>
+    <p id="paid-text"></p>
+    <p><a id="tx-link" href="#" hidden rel="noreferrer">View the transaction</a></p>
+    <p class="muted small" id="paid-hint">You can close this page.</p>
+  </section>
+  <p id="copied" class="toast" hidden>Copied</p>
+</main>
+<script src="{{static "checkout.js"}}"></script>
+</body>
+</html>

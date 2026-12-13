@@ -205,7 +205,10 @@ func (s *Service) premiumMainMenu(ctx context.Context, userID int64) botReply {
 		status = "⭐ Premium until " + acc.activeUntil.Format("2006-01-02")
 	}
 	starsButton := "⭐ " + premiumStarsShort()
-	if s.premiumClaimEnabled() {
+	switch {
+	case s.cryptoPayOpen():
+		starsButton = "⭐ Buy " + premiumStarsShort()
+	case s.premiumClaimEnabled():
 		starsButton = "⭐ Free " + premiumStarsShort()
 	}
 	rows := [][]domain.MarkupButton{

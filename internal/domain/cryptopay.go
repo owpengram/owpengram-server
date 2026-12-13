@@ -63,6 +63,11 @@ func (s CryptoInvoiceStatus) Credited() bool {
 type CryptoInvoice struct {
 	ID     int64
 	UserID int64 // 0 once the owning account was deleted (anonymised)
+	// RecipientUserID gets the Stars of a gift (0 = UserID, the buyer).
+	RecipientUserID int64
+	// CheckoutID is the app checkout whose page created the invoice ("" =
+	// created in @premiumbot).
+	CheckoutID string
 
 	Chain         string // chain key, e.g. "sepolia"
 	Asset         string // coin symbol, e.g. "ETH", "USDC"
@@ -226,6 +231,15 @@ type CryptoPaySettingsOverride struct {
 	Chains        *string
 	RPCURL        *string
 	Confirmations *string
+	// Packages and Rates are the Stars packages and USD rates
+	// (TELESRV_CRYPTOPAY_PACKAGES / _RATES syntax).
+	Packages *string
+	Rates    *string
+	// AutoSweepTo / AutoSweepMin: the server wallet moves its funds to
+	// AutoSweepTo whenever a chain's native balance reaches AutoSweepMin
+	// (whole coins). nil or "" = off.
+	AutoSweepTo  *string
+	AutoSweepMin *string
 	// Version increments on every save (optimistic locking); 0 = never saved.
 	Version   int64
 	UpdatedBy string
@@ -273,3 +287,53 @@ type CryptoOpenInvoices struct {
 // ErrCryptoPaySettingsConflict: the settings were saved by someone else
 // since they were read.
 var ErrCryptoPaySettingsConflict = errors.New("crypto payment settings were changed meanwhile; reload and try again")
+
+// CryptoHotWallet is the server-held wallet (internal/app/cryptopay/hotwallet):
+// its public key and the recovery phrase sealed with the .env wallet key.
+// SealedSeed is never shown, logged or sent; it is opened only to sign a
+// withdrawal or for the audited "show recovery phrase".
+type CryptoHotWallet struct {
+	KeyID      string
+	XPub       string
+	Account    int
+	SealedSeed []byte
+	KeyCheck   string
+	CreatedBy  string
+	CreatedAt  time.Time
+}
+
+// ErrCryptoHotWalletExists: the server wallet was already created.
+var ErrCryptoHotWalletExists = errors.New("the server crypto wallet already exists")
+
+// CryptoCheckout is one Top Up / gift checkout opened from an app's payment
+// form. ID is the random, opaque part of the checkout page URL.
+type CryptoCheckout struct {
+	ID              string
+	UserID          int64
+	RecipientUserID int64 // 0 = a top-up for UserID
+	Stars           int64
+	USDCents        int64
+	FormID          int64
+	InvoiceID       int64 // the latest crypto invoice created on the page, 0 = none yet
+	Invoices        int   // how many invoices the page created
+	CreatedAt       time.Time
+	ExpiresAt       time.Time
+}
+
+// ErrCryptoCheckoutNotFound: unknown or expired checkout.
+var ErrCryptoCheckoutNotFound = errors.New("crypto checkout not found")
+
+// CryptoSweep records a withdrawal the server signed itself.
+type CryptoSweep struct {
+	ID          int64
+	Kind        string // "manual" | "auto"
+	Actor       string
+	Chain       string
+	Destination string
+	Amounts     string
+	Fee         string
+	TxHashes    string
+	Sent        int
+	Failed      int
+	CreatedAt   time.Time
+}

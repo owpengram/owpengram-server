@@ -25,6 +25,10 @@ type CryptoPayStore struct {
 	override domain.CryptoPaySettingsOverride
 	nextInv  int64
 	nextPay  int64
+
+	hot       *domain.CryptoHotWallet
+	checkouts map[string]*domain.CryptoCheckout
+	sweeps    []domain.CryptoSweep
 }
 
 var _ store.CryptoPayStore = (*CryptoPayStore)(nil)
@@ -38,6 +42,8 @@ func NewCryptoPayStore(stars store.StarsStore) *CryptoPayStore {
 		payments: map[int64][]domain.CryptoPayment{},
 		credits:  map[int64]bool{},
 		cursors:  map[string][]byte{},
+
+		checkouts: map[string]*domain.CryptoCheckout{},
 	}
 }
 
@@ -233,7 +239,11 @@ func (s *CryptoPayStore) CreditInvoice(ctx context.Context, req domain.CryptoCre
 	if s.stars == nil {
 		return domain.CryptoCreditResult{}, domain.ErrCryptoInvoiceInvalid
 	}
-	bal, err := s.stars.Credit(ctx, inv.UserID, inv.Stars, domain.StarsReasonCryptoPurchase, domain.Peer{}, int(req.Date.Unix()), req.Title, req.Description)
+	target, from := inv.UserID, domain.Peer{}
+	if inv.RecipientUserID > 0 && inv.RecipientUserID != inv.UserID {
+		target, from = inv.RecipientUserID, domain.Peer{Type: domain.PeerTypeUser, ID: inv.UserID}
+	}
+	bal, err := s.stars.Credit(ctx, target, inv.Stars, domain.StarsReasonCryptoPurchase, from, int(req.Date.Unix()), req.Title, req.Description)
 	if err != nil {
 		return domain.CryptoCreditResult{}, err
 	}
@@ -297,7 +307,15 @@ func (s *CryptoPayStore) AnonymizeUser(_ context.Context, userID int64, now time
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	for id, c := range s.checkouts {
+		if c.UserID == userID || c.RecipientUserID == userID {
+			delete(s.checkouts, id)
+		}
+	}
 	for _, inv := range s.invoices {
+		if inv.RecipientUserID == userID {
+			inv.RecipientUserID = 0
+		}
 		if inv.UserID != userID {
 			continue
 		}
@@ -328,6 +346,8 @@ func cloneOverride(o domain.CryptoPaySettingsOverride) domain.CryptoPaySettingsO
 	}
 	out.XPub, out.Chains = cloneStringPtr(o.XPub), cloneStringPtr(o.Chains)
 	out.RPCURL, out.Confirmations = cloneStringPtr(o.RPCURL), cloneStringPtr(o.Confirmations)
+	out.Packages, out.Rates = cloneStringPtr(o.Packages), cloneStringPtr(o.Rates)
+	out.AutoSweepTo, out.AutoSweepMin = cloneStringPtr(o.AutoSweepTo), cloneStringPtr(o.AutoSweepMin)
 	return out
 }
 
@@ -454,5 +474,110 @@ func (s *CryptoPayStore) CountOpenInvoicesByKey(_ context.Context, now time.Time
 		}
 		return out[i].KeyID < out[j].KeyID
 	})
+	return out, nil
+}
+
+func (s *CryptoPayStore) GetHotWallet(context.Context) (domain.CryptoHotWallet, bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.hot == nil {
+		return domain.CryptoHotWallet{}, false, nil
+	}
+	out := *s.hot
+	out.SealedSeed = append([]byte(nil), s.hot.SealedSeed...)
+	return out, true, nil
+}
+
+func (s *CryptoPayStore) CreateHotWallet(_ context.Context, w domain.CryptoHotWallet) (domain.CryptoHotWallet, error) {
+	if w.KeyID == "" || w.XPub == "" || len(w.SealedSeed) == 0 || w.KeyCheck == "" {
+		return domain.CryptoHotWallet{}, domain.ErrCryptoInvoiceInvalid
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.hot != nil {
+		return domain.CryptoHotWallet{}, domain.ErrCryptoHotWalletExists
+	}
+	if w.CreatedAt.IsZero() {
+		w.CreatedAt = time.Now()
+	}
+	w.SealedSeed = append([]byte(nil), w.SealedSeed...)
+	s.hot = &w
+	out := w
+	out.SealedSeed = append([]byte(nil), w.SealedSeed...)
+	return out, nil
+}
+
+func (s *CryptoPayStore) CreateCheckout(_ context.Context, c domain.CryptoCheckout) error {
+	if c.ID == "" || c.UserID <= 0 || c.Stars <= 0 || c.USDCents <= 0 {
+		return domain.ErrCryptoInvoiceInvalid
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, ok := s.checkouts[c.ID]; ok {
+		return domain.ErrCryptoInvoiceInvalid
+	}
+	s.checkouts[c.ID] = &c
+	return nil
+}
+
+func (s *CryptoPayStore) GetCheckout(_ context.Context, id string) (domain.CryptoCheckout, bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	c := s.checkouts[id]
+	if c == nil {
+		return domain.CryptoCheckout{}, false, nil
+	}
+	return *c, true, nil
+}
+
+func (s *CryptoPayStore) AttachCheckoutInvoice(_ context.Context, id string, invoiceID int64, expiresAt time.Time, maxInvoices int) (domain.CryptoCheckout, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	c := s.checkouts[id]
+	if c == nil {
+		return domain.CryptoCheckout{}, domain.ErrCryptoCheckoutNotFound
+	}
+	if maxInvoices > 0 && c.Invoices >= maxInvoices {
+		return domain.CryptoCheckout{}, domain.ErrCryptoInvoiceInvalid
+	}
+	c.InvoiceID = invoiceID
+	c.Invoices++
+	if expiresAt.After(c.ExpiresAt) {
+		c.ExpiresAt = expiresAt
+	}
+	return *c, nil
+}
+
+func (s *CryptoPayStore) ListCheckoutInvoices(_ context.Context, checkoutID string) ([]domain.CryptoInvoice, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var out []domain.CryptoInvoice
+	if checkoutID == "" {
+		return out, nil
+	}
+	for _, inv := range s.invoices {
+		if inv.CheckoutID == checkoutID {
+			out = append(out, *inv)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out, nil
+}
+
+func (s *CryptoPayStore) RecordSweep(_ context.Context, sw domain.CryptoSweep) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	sw.ID = int64(len(s.sweeps) + 1)
+	s.sweeps = append(s.sweeps, sw)
+	return nil
+}
+
+func (s *CryptoPayStore) ListSweeps(_ context.Context, limit int) ([]domain.CryptoSweep, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make([]domain.CryptoSweep, 0, len(s.sweeps))
+	for i := len(s.sweeps) - 1; i >= 0 && (limit <= 0 || len(out) < limit); i-- {
+		out = append(out, s.sweeps[i])
+	}
 	return out, nil
 }

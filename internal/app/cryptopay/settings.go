@@ -29,15 +29,71 @@ type RawSettings struct {
 	InvoiceTTL    time.Duration
 	PollInterval  time.Duration
 	LateWindow    time.Duration
+	// AutoSweepTo / AutoSweepMin (admin panel only): move the server
+	// wallet's funds to AutoSweepTo once a chain's native balance reaches
+	// AutoSweepMin whole coins. "" = off.
+	AutoSweepTo  string
+	AutoSweepMin string
 }
 
-// DefaultPackages are PLACEHOLDER prices the owner must replace with their
-// own (TELESRV_CRYPTOPAY_PACKAGES).
+// DefaultChains is the chain list used when neither the admin panel nor
+// .env sets one: the Ethereum Sepolia testnet.
+const DefaultChains = "sepolia"
+
+// DefaultPackages are PLACEHOLDER prices, used when neither the admin panel
+// nor .env (TELESRV_CRYPTOPAY_PACKAGES) sets packages. Fine for a testnet;
+// the owner replaces them with their own before taking real money.
 const DefaultPackages = "100:1.99,500:8.99,1000:16.99,2500:39.99"
 
-// DefaultRates is a PLACEHOLDER testnet rate (USD per whole coin): Sepolia
-// ETH has no market price, so any fixed number works for testing.
+// DefaultRates is a PLACEHOLDER testnet rate (USD per whole coin), used when
+// neither the admin panel nor .env (TELESRV_CRYPTOPAY_RATES) sets rates:
+// Sepolia ETH has no market price, so any fixed number works for testing.
+// A mainnet chain is refused while the rates are this default.
 const DefaultRates = "ETH:3000"
+
+// SettingsError lists every problem that keeps enabled settings from being
+// used, in plain English (the admin panel shows them as they are).
+type SettingsError struct {
+	Problems []string
+}
+
+func (e *SettingsError) Error() string {
+	if len(e.Problems) == 1 {
+		return "crypto payments cannot be enabled: " + e.Problems[0]
+	}
+	var b strings.Builder
+	b.WriteString("crypto payments cannot be enabled, fix these first: ")
+	for i, p := range e.Problems {
+		if i > 0 {
+			b.WriteString("; ")
+		}
+		fmt.Fprintf(&b, "(%d) %s", i+1, p)
+	}
+	return b.String()
+}
+
+// SettingsProblems returns the problems an error of ParseSettings lists (one
+// item for any other error, none for nil).
+func SettingsProblems(err error) []string {
+	if err == nil {
+		return nil
+	}
+	var se *SettingsError
+	if errors.As(err, &se) {
+		return append([]string(nil), se.Problems...)
+	}
+	return []string{err.Error()}
+}
+
+type problems []string
+
+func (p *problems) add(format string, args ...any) { *p = append(*p, fmt.Sprintf(format, args...)) }
+
+func (p *problems) addErr(err error) {
+	if err != nil {
+		*p = append(*p, err.Error())
+	}
+}
 
 // Package is one Stars bundle and its USD price.
 type Package struct {
@@ -139,6 +195,10 @@ type Settings struct {
 	InvoiceTTL   time.Duration
 	PollInterval time.Duration
 	LateWindow   time.Duration
+	// AutoSweepTo is the auto-sweep destination ("" = off); AutoSweepMin
+	// the native balance (whole coins) that triggers it.
+	AutoSweepTo  string
+	AutoSweepMin *big.Rat
 }
 
 // Testnet reports whether every configured chain is a testnet.
@@ -184,123 +244,246 @@ var (
 	usdAmountRE = regexp.MustCompile(`^[0-9]{1,9}(\.[0-9]{1,2})?$`)
 )
 
-// ParseSettings validates raw. Private key material in the xpub setting is
-// refused even when the feature is disabled, so a secret never silently sits
-// in a running server's configuration.
+// ParseSettings validates raw: the merged result of the admin panel's
+// overrides on top of .env (MergeOverride), or .env alone. Disabled settings
+// need nothing. Enabled settings that cannot be used return a *SettingsError
+// listing every problem at once, in plain English. Private key material in
+// the xpub setting is refused even when the feature is disabled, so a
+// secret never silently sits in a running server's configuration.
+//
+// Empty chains, packages and rates mean the built-in defaults
+// (DefaultChains, DefaultPackages, DefaultRates); the default rates are
+// testnet placeholders and are refused for a mainnet chain.
 func ParseSettings(raw RawSettings) (Settings, error) {
+	return parseSettings(raw, true)
+}
+
+// ParseWalletSettings parses raw as if the receiver were enabled: the
+// owner's wallet (balances, sweeps) works with the configured key and
+// chains whether or not new invoices are being taken. What only invoices
+// need (packages, rates, invoice TTL, poll interval, late window) is not
+// checked, and Packages/Coins are left empty.
+func ParseWalletSettings(raw RawSettings) (Settings, error) {
+	raw.Enabled = true
+	return parseSettings(raw, false)
+}
+
+func parseSettings(raw RawSettings, invoices bool) (Settings, error) {
 	xpub := strings.TrimSpace(raw.XPub)
 	if xpub != "" && hdkey.LooksLikePrivateMaterial(xpub) {
-		return Settings{}, fmt.Errorf("TELESRV_CRYPTOPAY_XPUB: %w", hdkey.ErrPrivateMaterial)
+		return Settings{}, fmt.Errorf("extended public key (xpub): %w", hdkey.ErrPrivateMaterial)
 	}
 	if !raw.Enabled {
 		return Settings{}, nil
 	}
+	var p problems
 	out := Settings{Enabled: true, InvoiceTTL: raw.InvoiceTTL, PollInterval: raw.PollInterval, LateWindow: raw.LateWindow}
 	if xpub == "" {
-		return Settings{}, errors.New("TELESRV_CRYPTOPAY_XPUB is required when TELESRV_CRYPTOPAY_ENABLED=true")
-	}
-	key, err := hdkey.Parse(xpub)
-	if err != nil {
-		return Settings{}, fmt.Errorf("TELESRV_CRYPTOPAY_XPUB: %w", err)
-	}
-	root, path, err := hdkey.ExternalChain(key)
-	if err != nil {
-		return Settings{}, fmt.Errorf("TELESRV_CRYPTOPAY_XPUB: %w", err)
-	}
-	out.KeyRoot, out.KeyID, out.KeyPath = root, "evm:"+root.ID(), path
-	out.XPub, out.XPubDepth, out.Account = xpub, int(key.Depth), -1
-	if key.Depth == 3 {
-		out.Account = int(key.ChildNumber - hdkey.HardenedOffset)
+		p.add("no wallet yet: press \"Enable crypto payments\" in the admin panel (Economy > Crypto payments), " +
+			"which creates the server wallet")
+	} else if key, err := hdkey.Parse(xpub); err != nil {
+		p.add("the extended public key (xpub) is not valid: %v", err)
+	} else if root, path, err := hdkey.ExternalChain(key); err != nil {
+		p.add("the extended public key (xpub) cannot be used: %v", err)
+	} else {
+		out.KeyRoot, out.KeyID, out.KeyPath = root, "evm:"+root.ID(), path
+		out.XPub, out.XPubDepth, out.Account = xpub, int(key.Depth), -1
+		if key.Depth == 3 {
+			out.Account = int(key.ChildNumber - hdkey.HardenedOffset)
+		}
 	}
 
-	if out.InvoiceTTL < 5*time.Minute || out.InvoiceTTL > 24*time.Hour {
-		return Settings{}, errors.New("TELESRV_CRYPTOPAY_INVOICE_TTL must be between 5m and 24h")
-	}
-	if out.PollInterval < time.Second || out.PollInterval > 10*time.Minute {
-		return Settings{}, errors.New("TELESRV_CRYPTOPAY_POLL_INTERVAL must be between 1s and 10m")
-	}
-	if out.LateWindow < 0 || out.LateWindow > 30*24*time.Hour {
-		return Settings{}, errors.New("TELESRV_CRYPTOPAY_LATE_WINDOW must be between 0 and 720h")
+	if invoices {
+		if out.InvoiceTTL < 5*time.Minute || out.InvoiceTTL > 24*time.Hour {
+			p.add("TELESRV_CRYPTOPAY_INVOICE_TTL must be between 5m and 24h")
+		}
+		if out.PollInterval < time.Second || out.PollInterval > 10*time.Minute {
+			p.add("TELESRV_CRYPTOPAY_POLL_INTERVAL must be between 1s and 10m")
+		}
+		if out.LateWindow < 0 || out.LateWindow > 30*24*time.Hour {
+			p.add("TELESRV_CRYPTOPAY_LATE_WINDOW must be between 0 and 720h")
+		}
 	}
 
 	keys := splitList(raw.Chains)
 	if len(keys) == 0 {
-		return Settings{}, errors.New("TELESRV_CRYPTOPAY_CHAINS is empty")
+		keys = splitList(DefaultChains)
 	}
-	rpcs, err := perChain("TELESRV_CRYPTOPAY_RPC_URL", raw.RPCURL, keys)
-	if err != nil {
-		return Settings{}, err
-	}
-	confs, err := perChain("TELESRV_CRYPTOPAY_CONFIRMATIONS", raw.Confirmations, keys)
-	if err != nil {
-		return Settings{}, err
-	}
+	rpcs, err := perChain("RPC URL", raw.RPCURL, keys)
+	p.addErr(err)
+	confs, err := perChain("Confirmations", raw.Confirmations, keys)
+	p.addErr(err)
 	explorers, err := perChain("TELESRV_CRYPTOPAY_EXPLORER_URL", raw.ExplorerURL, keys)
-	if err != nil {
-		return Settings{}, err
-	}
+	p.addErr(err)
 	seen := map[string]bool{}
 	for _, k := range keys {
 		if seen[k] {
-			return Settings{}, fmt.Errorf("TELESRV_CRYPTOPAY_CHAINS lists %q twice", k)
+			p.add("the chain list names %q twice", k)
+			continue
 		}
 		seen[k] = true
-		p, ok := chainPresets[k]
+		cp, ok := chainPresets[k]
 		if !ok {
-			return Settings{}, fmt.Errorf("TELESRV_CRYPTOPAY_CHAINS: unknown chain %q (known: %s)", k, strings.Join(knownChains(), ", "))
+			p.add("the chain list names an unknown chain %q (known: %s)", k, strings.Join(knownChains(), ", "))
+			continue
 		}
 		c := ChainConfig{
-			Key: k, Kind: p.kind, Name: p.name, NetworkID: p.networkID, Testnet: p.testnet,
-			RPCURL: p.rpcURL, Confirmations: p.confirmations, ExplorerURL: p.explorerURL,
-			Native: Asset{Chain: k, Symbol: p.nativeSymbol, Decimals: p.decimals},
+			Key: k, Kind: cp.kind, Name: cp.name, NetworkID: cp.networkID, Testnet: cp.testnet,
+			RPCURL: cp.rpcURL, Confirmations: cp.confirmations, ExplorerURL: cp.explorerURL,
+			Native: Asset{Chain: k, Symbol: cp.nativeSymbol, Decimals: cp.decimals},
 		}
 		if v := rpcs[k]; v != "" {
 			c.RPCURL = v
 		}
-		if err := validateHTTPURL(c.RPCURL, false); err != nil {
-			return Settings{}, fmt.Errorf("TELESRV_CRYPTOPAY_RPC_URL for %s: %w", k, err)
+		if c.RPCURL == "" {
+			p.add("no RPC URL for %s: %s has no public default endpoint; set the RPC URL (e.g. %s=https://...) "+
+				"in the admin panel or TELESRV_CRYPTOPAY_RPC_URL", k, cp.name, k)
+		} else if err := validateHTTPURL(c.RPCURL, false); err != nil {
+			p.add("the RPC URL for %s %v", k, err)
 		}
 		if v := confs[k]; v != "" {
 			n, err := strconv.Atoi(v)
 			if err != nil || n < 1 || n > 1000 {
-				return Settings{}, fmt.Errorf("TELESRV_CRYPTOPAY_CONFIRMATIONS for %s must be 1..1000", k)
+				p.add("confirmations for %s must be a number from 1 to 1000", k)
+			} else {
+				c.Confirmations = n
 			}
-			c.Confirmations = n
 		}
 		if v := explorers[k]; v != "" {
 			if err := validateHTTPURL(v, true); err != nil {
-				return Settings{}, fmt.Errorf("TELESRV_CRYPTOPAY_EXPLORER_URL for %s: %w", k, err)
+				p.add("TELESRV_CRYPTOPAY_EXPLORER_URL for %s %v", k, err)
+			} else {
+				c.ExplorerURL = strings.TrimRight(v, "/")
 			}
-			c.ExplorerURL = strings.TrimRight(v, "/")
 		}
 		out.Chains = append(out.Chains, c)
 	}
 
-	if err := parseTokens(raw.Tokens, out.Chains); err != nil {
-		return Settings{}, err
+	p.addErr(parseTokens(raw.Tokens, out.Chains))
+	if to, min, err := parseAutoSweep(raw.AutoSweepTo, raw.AutoSweepMin); err != nil {
+		p.addErr(err)
+	} else {
+		out.AutoSweepTo, out.AutoSweepMin = to, min
 	}
-	pkgs, err := ParsePackages(raw.Packages)
-	if err != nil {
-		return Settings{}, err
+	if invoices {
+		p = append(p, out.parsePricing(raw)...)
 	}
+	if len(p) > 0 {
+		return Settings{}, &SettingsError{Problems: p}
+	}
+	return out, nil
+}
+
+// parsePricing fills Packages and Coins (out.Chains must be parsed).
+func (out *Settings) parsePricing(raw RawSettings) problems {
+	var p problems
+	pkgs, err := ParsePackages(orDefault(raw.Packages, DefaultPackages))
+	p.addErr(err)
 	out.Packages = pkgs
-	rates, err := parseRates(raw.Rates)
+
+	defaultRates := placeholderList(raw.Rates, DefaultRates)
+	rates, err := parseRates(orDefault(raw.Rates, DefaultRates))
 	if err != nil {
-		return Settings{}, err
+		return append(p, err.Error())
+	}
+	var mainnet, mainnetCoins []string
+	for _, c := range out.Chains {
+		if c.Testnet {
+			continue
+		}
+		mainnet = append(mainnet, c.Key)
+		for _, a := range c.Assets() {
+			mainnetCoins = append(mainnetCoins, a.Key())
+		}
+	}
+	if defaultRates && len(mainnet) > 0 {
+		p.add("the USD rates are the built-in testnet placeholders (%s): set real USD rates for %s "+
+			"(admin panel: USD rates, or TELESRV_CRYPTOPAY_RATES) before enabling the mainnet chain(s) %s",
+			DefaultRates, strings.Join(mainnetCoins, ", "), strings.Join(mainnet, ", "))
 	}
 	for _, c := range out.Chains {
+		if defaultRates && !c.Testnet {
+			continue // reported above
+		}
 		for _, a := range c.Assets() {
 			rate := rates[a.Key()]
 			if rate == nil {
 				rate = rates[a.Symbol]
 			}
 			if rate == nil {
-				return Settings{}, fmt.Errorf("TELESRV_CRYPTOPAY_RATES has no USD rate for %s (add %s:<usd> or %s:<usd>)", a.Key(), a.Symbol, a.Key())
+				p.add("no USD rate for %s on %s: add %s:<usd> (or %s:<usd>) to the USD rates", a.Symbol, c.Name, a.Symbol, a.Key())
+				continue
 			}
 			out.Coins = append(out.Coins, Coin{Asset: a, Chain: c, RateUSD: rate})
 		}
 	}
-	return out, nil
+	return p
+}
+
+func orDefault(v, def string) string {
+	if len(splitList(v)) == 0 {
+		return def
+	}
+	return v
+}
+
+// ValidatePricing checks the syntax of a packages and a rates value (empty =
+// the built-in default) without the rest of the settings: the admin panel
+// validates a price change even while crypto payments are off.
+func ValidatePricing(packages, rates string) error {
+	var p problems
+	_, err := ParsePackages(orDefault(packages, DefaultPackages))
+	p.addErr(err)
+	_, err = parseRates(orDefault(rates, DefaultRates))
+	p.addErr(err)
+	if len(p) > 0 {
+		return &SettingsError{Problems: p}
+	}
+	return nil
+}
+
+// PricesArePlaceholders reports whether raw uses the built-in placeholder
+// packages and/or rates.
+func PricesArePlaceholders(raw RawSettings) (packages, rates bool) {
+	return placeholderList(raw.Packages, DefaultPackages), placeholderList(raw.Rates, DefaultRates)
+}
+
+// placeholderList: v is empty (the default applies) or exactly the built-in
+// placeholder list (as .env.example writes it).
+func placeholderList(v, def string) bool {
+	items := splitList(v)
+	if len(items) == 0 {
+		return true
+	}
+	return strings.Join(items, ",") == def
+}
+
+// parseAutoSweep validates the auto-sweep destination and threshold (both
+// empty = off; a destination without a threshold sweeps any amount worth
+// its fee).
+func parseAutoSweep(to, min string) (string, *big.Rat, error) {
+	to, min = strings.TrimSpace(to), strings.TrimSpace(min)
+	if to == "" {
+		if min != "" {
+			return "", nil, errors.New("auto-sweep: a minimum is set but no destination address")
+		}
+		return "", nil, nil
+	}
+	if !evmAddrRE.MatchString(to) {
+		return "", nil, errors.New("auto-sweep: the destination must be a 0x address (40 hex digits)")
+	}
+	if strings.ToLower(to) != to && strings.ToUpper(to[2:]) != to[2:] && hdkey.ChecksumAddress(to) != to {
+		return "", nil, errors.New("auto-sweep: the destination's checksum (upper/lower case letters) is wrong: check for a typo")
+	}
+	threshold := new(big.Rat)
+	if min != "" {
+		r, ok := new(big.Rat).SetString(min)
+		if !ok || r.Sign() < 0 || strings.ContainsAny(min, "eE/") {
+			return "", nil, errors.New("auto-sweep: the minimum must be a decimal amount of the chain's coin, e.g. 0.05")
+		}
+		threshold = r
+	}
+	return hdkey.ChecksumAddress(to), threshold, nil
 }
 
 func knownChains() []string {
@@ -359,7 +542,7 @@ func perChain(name, raw string, chains []string) (map[string]string, error) {
 		eq := strings.IndexByte(p, '=')
 		k, v := p[:eq], strings.TrimSpace(p[eq+1:])
 		if !known[k] {
-			return nil, fmt.Errorf("%s: chain %q is not in TELESRV_CRYPTOPAY_CHAINS", name, k)
+			return nil, fmt.Errorf("%s: chain %q is not in the chain list", name, k)
 		}
 		out[k] = v
 	}
@@ -399,7 +582,7 @@ func parseTokens(raw string, chains []ChainConfig) error {
 		chain, sym, contract, decStr := strings.TrimSpace(f[0]), strings.TrimSpace(f[1]), strings.TrimSpace(f[2]), strings.TrimSpace(f[3])
 		i, ok := idx[chain]
 		if !ok {
-			return fmt.Errorf("TELESRV_CRYPTOPAY_TOKENS: chain %q is not in TELESRV_CRYPTOPAY_CHAINS", chain)
+			return fmt.Errorf("TELESRV_CRYPTOPAY_TOKENS: chain %q is not in the chain list", chain)
 		}
 		if !symbolRE.MatchString(sym) {
 			return fmt.Errorf("TELESRV_CRYPTOPAY_TOKENS: bad symbol %q (A-Z, 0-9)", sym)
@@ -425,7 +608,7 @@ func parseTokens(raw string, chains []ChainConfig) error {
 func ParsePackages(raw string) ([]Package, error) {
 	items := splitList(raw)
 	if len(items) == 0 {
-		return nil, errors.New("TELESRV_CRYPTOPAY_PACKAGES is empty")
+		return nil, errors.New("Stars packages: the list is empty")
 	}
 	seen := map[int64]bool{}
 	out := make([]Package, 0, len(items))
@@ -433,20 +616,20 @@ func ParsePackages(raw string) ([]Package, error) {
 		stars, usd, ok := strings.Cut(item, ":")
 		n, err := strconv.ParseInt(strings.TrimSpace(stars), 10, 64)
 		if !ok || err != nil || n <= 0 || n > 1_000_000_000 {
-			return nil, fmt.Errorf("TELESRV_CRYPTOPAY_PACKAGES: %q must be stars:usd", item)
+			return nil, fmt.Errorf("Stars packages: %q must be stars:usd (e.g. 500:8.99)", item)
 		}
 		cents, err := parseUSDCents(strings.TrimSpace(usd))
 		if err != nil || cents <= 0 {
-			return nil, fmt.Errorf("TELESRV_CRYPTOPAY_PACKAGES: %q has a bad USD price", item)
+			return nil, fmt.Errorf("Stars packages: %q has a bad USD price (a positive amount with up to 2 decimals)", item)
 		}
 		if seen[n] {
-			return nil, fmt.Errorf("TELESRV_CRYPTOPAY_PACKAGES lists %d Stars twice", n)
+			return nil, fmt.Errorf("Stars packages: %d Stars is listed twice", n)
 		}
 		seen[n] = true
 		out = append(out, Package{Stars: n, USDCents: cents})
 	}
 	if len(out) > 8 {
-		return nil, errors.New("TELESRV_CRYPTOPAY_PACKAGES: at most 8 packages")
+		return nil, errors.New("Stars packages: at most 8 packages")
 	}
 	return out, nil
 }
@@ -469,19 +652,19 @@ func parseRates(raw string) (map[string]*big.Rat, error) {
 	for _, item := range splitList(raw) {
 		i := strings.LastIndexByte(item, ':')
 		if i <= 0 {
-			return nil, fmt.Errorf("TELESRV_CRYPTOPAY_RATES: %q must be SYMBOL:usd or chain:SYMBOL:usd", item)
+			return nil, fmt.Errorf("USD rates: %q must be SYMBOL:usd or chain:SYMBOL:usd (e.g. ETH:3000)", item)
 		}
 		name, val := strings.TrimSpace(item[:i]), strings.TrimSpace(item[i+1:])
 		if chain, sym, ok := strings.Cut(name, ":"); ok {
 			if !chainKeyRE.MatchString(chain) || !symbolRE.MatchString(sym) {
-				return nil, fmt.Errorf("TELESRV_CRYPTOPAY_RATES: bad coin %q", name)
+				return nil, fmt.Errorf("USD rates: bad coin %q", name)
 			}
 		} else if !symbolRE.MatchString(name) {
-			return nil, fmt.Errorf("TELESRV_CRYPTOPAY_RATES: bad symbol %q", name)
+			return nil, fmt.Errorf("USD rates: bad symbol %q (A-Z, 0-9)", name)
 		}
 		r, ok := new(big.Rat).SetString(val)
 		if !ok || r.Sign() <= 0 || strings.ContainsAny(val, "eE/") {
-			return nil, fmt.Errorf("TELESRV_CRYPTOPAY_RATES: %q is not a positive decimal", val)
+			return nil, fmt.Errorf("USD rates: %q is not a positive decimal number", val)
 		}
 		out[name] = r
 	}

@@ -37,6 +37,9 @@ import (
 	clienttelemetryapp "telesrv/internal/app/clienttelemetry"
 	communitiesapp "telesrv/internal/app/communities"
 	"telesrv/internal/app/contacts"
+	"telesrv/internal/app/cryptopay"
+	cryptocheckout "telesrv/internal/app/cryptopay/checkout"
+	"telesrv/internal/app/cryptopay/hotwallet"
 	cryptowallet "telesrv/internal/app/cryptopay/wallet"
 	"telesrv/internal/app/dialogs"
 	ephemeralapp "telesrv/internal/app/ephemeral"
@@ -1645,16 +1648,26 @@ func run(logger *zap.Logger) error {
 	botsService.SetStarsSource(starsService)
 	starsService.SetAntiAbuseNotifier(botsService)
 	cryptoPayStore := postgres.NewCryptoPayStore(pool)
+	// Crypto payments never stop the messenger: settings that cannot be used
+	// leave them off, with an ERROR line and the reason in the admin panel.
 	cryptoPayService, err := newCryptoPayService(cfg.CryptoPay, cryptoPayStore, logger.Named("cryptopay"))
 	if err != nil {
-		return fmt.Errorf("init crypto payments: %w", err)
+		logger.Error("cryptopay: crypto payments are off: their drivers cannot be built; the messenger keeps running", zap.Error(err))
+		if cryptoPayService, err = newCryptoPayService(cryptopay.Settings{}, cryptoPayStore, logger.Named("cryptopay")); err != nil {
+			return fmt.Errorf("init crypto payments: %w", err)
+		}
 	}
-	// Settings saved in the admin panel win over .env; a stored set that no
-	// longer validates is logged and shown in the panel, .env stays in effect.
-	cryptoPayService.SetEnvSettings(cfg.CryptoPayRaw)
+	// The server's own wallet (created by "Enable crypto payments" in the
+	// admin panel; its key in TELESRV_CRYPTOPAY_WALLET_KEY, written to the
+	// config file on first use). Settings saved in the admin panel win over
+	// .env; settings that cannot be used are logged and shown in the panel.
+	cryptoHotWallet := hotwallet.NewManager(cryptoPayStore, cfg.CryptoPayWalletKey, cfg.ConfigFile, logger.Named("cryptopay-wallet"))
+	cryptoPayService.SetServerWallet(cryptoHotWallet)
+	cryptoPayService.SetEnvSettings(cfg.CryptoPayRaw, cfg.CryptoPayProblems...)
 	_ = cryptoPayService.LoadOverride(ctx)
-	cryptoWallet := cryptowallet.New(cryptoPayService, cryptoPayStore, cryptowallet.WithLogger(logger.Named("cryptopay-wallet")))
-	cryptoPayService.SetNotifier(botsService)
+	cryptoWallet := cryptowallet.New(cryptoPayService, cryptoPayStore, cryptowallet.WithLogger(logger.Named("cryptopay-wallet")),
+		cryptowallet.WithServerWallet(cryptoHotWallet))
+	cryptoPayService.AddNotifier(botsService)
 	botsService.SetCryptoPay(cryptoPayService, filesService)
 	// Passkey:凭据持久化走 postgres;一次性挑战走进程内内存(短 TTL,与 QR 登录 token
 	// 同属进程内一次性凭据,不跨实例)。
@@ -2071,6 +2084,7 @@ func run(logger *zap.Logger) error {
 		Stars:                        starsService,
 		Premium:                      premiumService,
 		Gifts:                        starGiftsService,
+		CryptoPay:                    cryptoPayService,
 		AccountRatings:               ratingService,
 		MainTabs:                     postgres.NewPeerMainTabStore(pool),
 		Transcriptions:               transcriptionService,
@@ -2092,6 +2106,9 @@ func run(logger *zap.Logger) error {
 		Feed:                         feedStore,
 		Limiter:                      rateLimiter,
 	}, logger.Named("rpc"), clock.System)
+	// Credited crypto payments push the new balance to the apps
+	// (updateStarsBalance), next to @premiumbot's receipt message.
+	cryptoPayService.AddNotifier(router)
 	readModelListener := postgres.NewReadModelChangeListener(cfg.PostgresDSN, postgres.ReadModelCacheSet{
 		ReadModelVersions:   readModelVersionStore,
 		ChannelRows:         channelRowCache,
@@ -2272,6 +2289,7 @@ func run(logger *zap.Logger) error {
 	go router.RunPresenceSweeper(ctx, time.Minute)
 	go serverstats.NewCollector(pool, logger.Named("serverstats")).Run(ctx)
 	go cryptoPayService.Run(ctx)
+	go cryptoWallet.RunAutoSweep(ctx)
 	go activeSessions.RunPendingSweeper(ctx, time.Minute)
 	go router.RunPremiumSweeper(ctx, cfg.PremiumSweepInterval, cfg.PremiumSweepBatch)
 	go router.RunAccountLifecycle(ctx, time.Minute, 500)
@@ -2304,6 +2322,12 @@ func run(logger *zap.Logger) error {
 	}, adminService, logger.Named("adminapi")); err != nil {
 		return fmt.Errorf("start admin api: %w", err)
 	}
+	checkoutHandler := cryptocheckout.NewHandler(cryptocheckout.Config{
+		Service:        cryptoPayService,
+		AppName:        cfg.PublicAppName,
+		FrameAncestors: miniapps.FrameAncestors(append([]string{cfg.PublicWebBaseURL}, cfg.WebSocketAllowedOrigins...)...),
+		Logger:         logger.Named("cryptopay-checkout"),
+	})
 	miniAppsHandler, err := miniapps.NewHandler(miniapps.Config{
 		Enabled:        cfg.BuiltinMiniAppsEnabled,
 		BotFather:      botsService,
@@ -2335,6 +2359,7 @@ func run(logger *zap.Logger) error {
 		TelegramLogin:     telegramLoginHTTPHandler,
 		MapTiles:          mapTileHandler,
 		MiniApps:          miniAppsHandler,
+		CryptoCheckout:    checkoutHandler,
 		Identity:          identityStore,
 		AdvertiseHost:     cfg.AdvertiseIP,
 		ServerPort:        port,

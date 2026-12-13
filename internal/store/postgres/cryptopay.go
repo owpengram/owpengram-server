@@ -32,7 +32,7 @@ const cryptoInvoiceColumns = `id, user_id, chain, asset, asset_contract, decimal
 	stars, usd_cents, rate_usd, amount_raw::text, received_raw::text, confirmed_raw::text, surplus_raw::text,
 	surplus_resolved_raw::text, confirmations, status, late, start_height, scanned_height, bot_message_id,
 	tx_url_template, address_url_template, created_at, expires_at, paid_at, credited_at, stars_credited,
-	credit_tx_hash, credited_by, note, updated_at`
+	credit_tx_hash, credited_by, note, updated_at, recipient_user_id, checkout_id`
 
 func scanCryptoInvoice(row pgx.Row) (domain.CryptoInvoice, error) {
 	var inv domain.CryptoInvoice
@@ -43,7 +43,7 @@ func scanCryptoInvoice(row pgx.Row) (domain.CryptoInvoice, error) {
 		&inv.ConfirmedRaw, &inv.SurplusRaw, &inv.SurplusResolvedRaw, &inv.Confirmations, &status, &inv.Late,
 		&inv.StartHeight, &inv.ScannedHeight, &inv.BotMessageID, &inv.TxURLTemplate, &inv.AddressURLTemplate,
 		&inv.CreatedAt, &inv.ExpiresAt, &paidAt, &creditedAt, &inv.StarsCredited, &inv.CreditTxHash, &inv.CreditedBy,
-		&inv.Note, &inv.UpdatedAt)
+		&inv.Note, &inv.UpdatedAt, &inv.RecipientUserID, &inv.CheckoutID)
 	if err != nil {
 		return domain.CryptoInvoice{}, err
 	}
@@ -93,14 +93,16 @@ func (s *CryptoPayStore) CreateInvoice(ctx context.Context, inv domain.CryptoInv
 	row := s.db.QueryRow(ctx, `
 INSERT INTO cryptopay_invoices (user_id, chain, asset, asset_contract, decimals, key_id, derivation_index, address,
 	stars, usd_cents, rate_usd, amount_raw, received_raw, confirmed_raw, surplus_raw, surplus_resolved_raw,
-	confirmations, status, start_height, tx_url_template, address_url_template, created_at, expires_at, updated_at)
+	confirmations, status, start_height, tx_url_template, address_url_template, created_at, expires_at, updated_at,
+	recipient_user_id, checkout_id)
 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::numeric,$13::numeric,$14::numeric,$15::numeric,$16::numeric,
-	$17,$18,$19,$20,$21,$22,$23,$24)
+	$17,$18,$19,$20,$21,$22,$23,$24,$25,$26)
 RETURNING `+cryptoInvoiceColumns,
 		inv.UserID, inv.Chain, inv.Asset, inv.AssetContract, inv.Decimals, inv.KeyID, inv.DerivationIndex, inv.Address,
 		inv.Stars, inv.USDCents, inv.RateUSD, rawOrZero(inv.AmountRaw), rawOrZero(inv.ReceivedRaw), rawOrZero(inv.ConfirmedRaw),
 		rawOrZero(inv.SurplusRaw), rawOrZero(inv.SurplusResolvedRaw), inv.Confirmations, string(inv.Status), inv.StartHeight,
-		inv.TxURLTemplate, inv.AddressURLTemplate, inv.CreatedAt, inv.ExpiresAt, inv.UpdatedAt)
+		inv.TxURLTemplate, inv.AddressURLTemplate, inv.CreatedAt, inv.ExpiresAt, inv.UpdatedAt,
+		inv.RecipientUserID, inv.CheckoutID)
 	out, err := scanCryptoInvoice(row)
 	if err != nil {
 		return domain.CryptoInvoice{}, fmt.Errorf("create cryptopay invoice: %w", err)
@@ -292,10 +294,15 @@ func (s *CryptoPayStore) CreditInvoice(ctx context.Context, req domain.CryptoCre
 		if inv.UserID <= 0 {
 			return domain.ErrCryptoInvoiceOwnerGone
 		}
+		// A gift credits its recipient, shown as coming from the buyer.
+		target, from := inv.UserID, domain.Peer{}
+		if inv.RecipientUserID > 0 && inv.RecipientUserID != inv.UserID {
+			target, from = inv.RecipientUserID, domain.Peer{Type: domain.PeerTypeUser, ID: inv.UserID}
+		}
 		tag, err := tx.Exec(ctx, `
 INSERT INTO cryptopay_credits (invoice_id, user_id, stars, tx_hash, actor, created_at)
 VALUES ($1, $2, $3, $4, $5, $6)
-ON CONFLICT (invoice_id) DO NOTHING`, inv.ID, inv.UserID, inv.Stars, req.TxHash, req.Actor, req.Date)
+ON CONFLICT (invoice_id) DO NOTHING`, inv.ID, target, inv.Stars, req.TxHash, req.Actor, req.Date)
 		if err != nil {
 			return fmt.Errorf("insert cryptopay credit: %w", err)
 		}
@@ -303,7 +310,7 @@ ON CONFLICT (invoice_id) DO NOTHING`, inv.ID, inv.UserID, inv.Stars, req.TxHash,
 			out.Invoice = inv
 			return nil
 		}
-		bal, err := NewStarsStore(tx).Credit(ctx, inv.UserID, inv.Stars, domain.StarsReasonCryptoPurchase, domain.Peer{},
+		bal, err := NewStarsStore(tx).Credit(ctx, target, inv.Stars, domain.StarsReasonCryptoPurchase, from,
 			int(req.Date.Unix()), req.Title, req.Description)
 		if err != nil {
 			return err
@@ -395,16 +402,31 @@ WHERE user_id = $1`, userID, now); err != nil {
 	if _, err := db.Exec(ctx, `UPDATE cryptopay_credits SET user_id = 0 WHERE user_id = $1`, userID); err != nil {
 		return fmt.Errorf("anonymize cryptopay credits: %w", err)
 	}
+	// A gift to the deleted account is credited to its buyer instead.
+	if _, err := db.Exec(ctx, `UPDATE cryptopay_invoices SET recipient_user_id = 0 WHERE recipient_user_id = $1`, userID); err != nil {
+		return fmt.Errorf("anonymize cryptopay gift recipients: %w", err)
+	}
+	if _, err := db.Exec(ctx, `DELETE FROM cryptopay_checkouts WHERE user_id = $1 OR recipient_user_id = $1`, userID); err != nil {
+		return fmt.Errorf("delete cryptopay checkouts: %w", err)
+	}
 	return nil
 }
 
-// --- admin wallet (migration 20261214800000_cryptopay_settings) ---------------
+// --- admin wallet (migrations 20261214800000_cryptopay_settings, 20261215000000_cryptopay_hot_wallet)
+
+const cryptoSettingsColumns = `enabled, xpub, chains, rpc_url, confirmations, version, updated_by, updated_at,
+	packages, rates, auto_sweep_to, auto_sweep_min`
+
+func cryptoSettingsDest(o *domain.CryptoPaySettingsOverride) []any {
+	return []any{&o.Enabled, &o.XPub, &o.Chains, &o.RPCURL, &o.Confirmations, &o.Version, &o.UpdatedBy, &o.UpdatedAt,
+		&o.Packages, &o.Rates, &o.AutoSweepTo, &o.AutoSweepMin}
+}
 
 func (s *CryptoPayStore) GetSettingsOverride(ctx context.Context) (domain.CryptoPaySettingsOverride, error) {
 	var o domain.CryptoPaySettingsOverride
 	err := s.db.QueryRow(ctx, `
-SELECT enabled, xpub, chains, rpc_url, confirmations, version, updated_by, updated_at
-FROM cryptopay_settings WHERE id = 1`).Scan(&o.Enabled, &o.XPub, &o.Chains, &o.RPCURL, &o.Confirmations, &o.Version, &o.UpdatedBy, &o.UpdatedAt)
+SELECT `+cryptoSettingsColumns+`
+FROM cryptopay_settings WHERE id = 1`).Scan(cryptoSettingsDest(&o)...)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return domain.CryptoPaySettingsOverride{}, nil
 	}
@@ -427,21 +449,23 @@ func (s *CryptoPayStore) SaveSettingsOverride(ctx context.Context, o domain.Cryp
 	var row pgx.Row
 	if expectedVersion == 0 {
 		row = s.db.QueryRow(ctx, `
-INSERT INTO cryptopay_settings (id, enabled, xpub, chains, rpc_url, confirmations, version, updated_by, updated_at)
-VALUES (1, $1, $2, $3, $4, $5, 1, $6, $7)
+INSERT INTO cryptopay_settings (id, enabled, xpub, chains, rpc_url, confirmations, version, updated_by, updated_at,
+	packages, rates, auto_sweep_to, auto_sweep_min)
+VALUES (1, $1, $2, $3, $4, $5, 1, $6, $7, $8, $9, $10, $11)
 ON CONFLICT (id) DO NOTHING
-RETURNING enabled, xpub, chains, rpc_url, confirmations, version, updated_by, updated_at`,
-			o.Enabled, o.XPub, o.Chains, o.RPCURL, o.Confirmations, o.UpdatedBy, updatedAt)
+RETURNING `+cryptoSettingsColumns,
+			o.Enabled, o.XPub, o.Chains, o.RPCURL, o.Confirmations, o.UpdatedBy, updatedAt, o.Packages, o.Rates, o.AutoSweepTo, o.AutoSweepMin)
 	} else {
 		row = s.db.QueryRow(ctx, `
 UPDATE cryptopay_settings SET enabled = $1, xpub = $2, chains = $3, rpc_url = $4, confirmations = $5,
-	version = version + 1, updated_by = $6, updated_at = $7
+	version = version + 1, updated_by = $6, updated_at = $7, packages = $9, rates = $10, auto_sweep_to = $11, auto_sweep_min = $12
 WHERE id = 1 AND version = $8
-RETURNING enabled, xpub, chains, rpc_url, confirmations, version, updated_by, updated_at`,
-			o.Enabled, o.XPub, o.Chains, o.RPCURL, o.Confirmations, o.UpdatedBy, updatedAt, expectedVersion)
+RETURNING `+cryptoSettingsColumns,
+			o.Enabled, o.XPub, o.Chains, o.RPCURL, o.Confirmations, o.UpdatedBy, updatedAt, expectedVersion,
+			o.Packages, o.Rates, o.AutoSweepTo, o.AutoSweepMin)
 	}
 	var out domain.CryptoPaySettingsOverride
-	err := row.Scan(&out.Enabled, &out.XPub, &out.Chains, &out.RPCURL, &out.Confirmations, &out.Version, &out.UpdatedBy, &out.UpdatedAt)
+	err := row.Scan(cryptoSettingsDest(&out)...)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return domain.CryptoPaySettingsOverride{}, domain.ErrCryptoPaySettingsConflict
 	}
@@ -526,6 +550,149 @@ ORDER BY chain, key_id`, now)
 			return nil, err
 		}
 		out = append(out, o)
+	}
+	return out, rows.Err()
+}
+
+// --- server wallet, app checkouts, sweeps (migration 20261215000000_cryptopay_hot_wallet)
+
+func (s *CryptoPayStore) GetHotWallet(ctx context.Context) (domain.CryptoHotWallet, bool, error) {
+	var w domain.CryptoHotWallet
+	err := s.db.QueryRow(ctx, `
+SELECT key_id, xpub, account, sealed_seed, key_check, created_by, created_at
+FROM cryptopay_wallets WHERE id = 1`).Scan(&w.KeyID, &w.XPub, &w.Account, &w.SealedSeed, &w.KeyCheck, &w.CreatedBy, &w.CreatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.CryptoHotWallet{}, false, nil
+	}
+	if err != nil {
+		return domain.CryptoHotWallet{}, false, fmt.Errorf("get cryptopay wallet: %w", err)
+	}
+	return w, true, nil
+}
+
+func (s *CryptoPayStore) CreateHotWallet(ctx context.Context, w domain.CryptoHotWallet) (domain.CryptoHotWallet, error) {
+	if w.KeyID == "" || w.XPub == "" || len(w.SealedSeed) == 0 || w.KeyCheck == "" {
+		return domain.CryptoHotWallet{}, domain.ErrCryptoInvoiceInvalid
+	}
+	if w.CreatedAt.IsZero() {
+		w.CreatedAt = time.Now()
+	}
+	tag, err := s.db.Exec(ctx, `
+INSERT INTO cryptopay_wallets (id, key_id, xpub, account, sealed_seed, key_check, created_by, created_at)
+VALUES (1, $1, $2, $3, $4, $5, $6, $7)
+ON CONFLICT (id) DO NOTHING`, w.KeyID, w.XPub, w.Account, w.SealedSeed, w.KeyCheck, w.CreatedBy, w.CreatedAt)
+	if err != nil {
+		return domain.CryptoHotWallet{}, fmt.Errorf("create cryptopay wallet: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return domain.CryptoHotWallet{}, domain.ErrCryptoHotWalletExists
+	}
+	return w, nil
+}
+
+const cryptoCheckoutColumns = `id, user_id, recipient_user_id, stars, usd_cents, form_id, COALESCE(invoice_id, 0), invoices, created_at, expires_at`
+
+func scanCryptoCheckout(row pgx.Row) (domain.CryptoCheckout, error) {
+	var c domain.CryptoCheckout
+	err := row.Scan(&c.ID, &c.UserID, &c.RecipientUserID, &c.Stars, &c.USDCents, &c.FormID, &c.InvoiceID, &c.Invoices, &c.CreatedAt, &c.ExpiresAt)
+	return c, err
+}
+
+func (s *CryptoPayStore) CreateCheckout(ctx context.Context, c domain.CryptoCheckout) error {
+	if c.ID == "" || c.UserID <= 0 || c.Stars <= 0 || c.USDCents <= 0 {
+		return domain.ErrCryptoInvoiceInvalid
+	}
+	if _, err := s.db.Exec(ctx, `
+INSERT INTO cryptopay_checkouts (id, user_id, recipient_user_id, stars, usd_cents, form_id, created_at, expires_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`, c.ID, c.UserID, c.RecipientUserID, c.Stars, c.USDCents, c.FormID, c.CreatedAt, c.ExpiresAt); err != nil {
+		return fmt.Errorf("create cryptopay checkout: %w", err)
+	}
+	return nil
+}
+
+func (s *CryptoPayStore) GetCheckout(ctx context.Context, id string) (domain.CryptoCheckout, bool, error) {
+	c, err := scanCryptoCheckout(s.db.QueryRow(ctx, `SELECT `+cryptoCheckoutColumns+` FROM cryptopay_checkouts WHERE id = $1`, id))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.CryptoCheckout{}, false, nil
+	}
+	if err != nil {
+		return domain.CryptoCheckout{}, false, fmt.Errorf("get cryptopay checkout: %w", err)
+	}
+	return c, true, nil
+}
+
+func (s *CryptoPayStore) AttachCheckoutInvoice(ctx context.Context, id string, invoiceID int64, expiresAt time.Time, maxInvoices int) (domain.CryptoCheckout, error) {
+	if maxInvoices <= 0 {
+		maxInvoices = 1 << 30
+	}
+	c, err := scanCryptoCheckout(s.db.QueryRow(ctx, `
+UPDATE cryptopay_checkouts SET invoice_id = $2, invoices = invoices + 1, expires_at = GREATEST(expires_at, $3)
+WHERE id = $1 AND invoices < $4
+RETURNING `+cryptoCheckoutColumns, id, invoiceID, expiresAt, maxInvoices))
+	if errors.Is(err, pgx.ErrNoRows) {
+		if _, found, gerr := s.GetCheckout(ctx, id); gerr == nil && !found {
+			return domain.CryptoCheckout{}, domain.ErrCryptoCheckoutNotFound
+		}
+		return domain.CryptoCheckout{}, domain.ErrCryptoInvoiceInvalid
+	}
+	if err != nil {
+		return domain.CryptoCheckout{}, fmt.Errorf("attach cryptopay checkout invoice: %w", err)
+	}
+	return c, nil
+}
+
+func (s *CryptoPayStore) ListCheckoutInvoices(ctx context.Context, checkoutID string) ([]domain.CryptoInvoice, error) {
+	if checkoutID == "" {
+		return nil, nil
+	}
+	rows, err := s.db.Query(ctx, `SELECT `+cryptoInvoiceColumns+` FROM cryptopay_invoices WHERE checkout_id = $1 ORDER BY id LIMIT 50`, checkoutID)
+	if err != nil {
+		return nil, fmt.Errorf("list cryptopay checkout invoices: %w", err)
+	}
+	defer rows.Close()
+	var out []domain.CryptoInvoice
+	for rows.Next() {
+		inv, err := scanCryptoInvoice(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, inv)
+	}
+	return out, rows.Err()
+}
+
+func (s *CryptoPayStore) RecordSweep(ctx context.Context, sw domain.CryptoSweep) error {
+	if sw.CreatedAt.IsZero() {
+		sw.CreatedAt = time.Now()
+	}
+	if _, err := s.db.Exec(ctx, `
+INSERT INTO cryptopay_sweeps (kind, actor, chain, destination, amounts, fee, tx_hashes, sent, failed, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`, sw.Kind, sw.Actor, sw.Chain, sw.Destination, sw.Amounts, sw.Fee,
+		sw.TxHashes, sw.Sent, sw.Failed, sw.CreatedAt); err != nil {
+		return fmt.Errorf("record cryptopay sweep: %w", err)
+	}
+	return nil
+}
+
+func (s *CryptoPayStore) ListSweeps(ctx context.Context, limit int) ([]domain.CryptoSweep, error) {
+	if limit <= 0 || limit > 500 {
+		limit = 50
+	}
+	rows, err := s.db.Query(ctx, `
+SELECT id, kind, actor, chain, destination, amounts, fee, tx_hashes, sent, failed, created_at
+FROM cryptopay_sweeps ORDER BY created_at DESC, id DESC LIMIT $1`, limit)
+	if err != nil {
+		return nil, fmt.Errorf("list cryptopay sweeps: %w", err)
+	}
+	defer rows.Close()
+	var out []domain.CryptoSweep
+	for rows.Next() {
+		var sw domain.CryptoSweep
+		if err := rows.Scan(&sw.ID, &sw.Kind, &sw.Actor, &sw.Chain, &sw.Destination, &sw.Amounts, &sw.Fee, &sw.TxHashes,
+			&sw.Sent, &sw.Failed, &sw.CreatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, sw)
 	}
 	return out, rows.Err()
 }
