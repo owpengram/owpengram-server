@@ -2323,12 +2323,12 @@ func run(logger *zap.Logger) error {
 	}, adminService, logger.Named("adminapi")); err != nil {
 		return fmt.Errorf("start admin api: %w", err)
 	}
+	// The web client frames the checkout page (tweb shows non-native payment
+	// forms in an iframe); the checkout's own origin may differ from the
+	// listener's, so it is named too.
 	checkoutHandler := cryptocheckout.NewHandler(cryptocheckout.Config{
 		Service:        cryptoPayService,
 		AppName:        cfg.PublicAppName,
-		// The web client frames the page (tweb shows non-native payment forms
-		// in an iframe); the checkout's own origin may differ from the
-		// listener's, so it is named too.
 		FrameAncestors: miniapps.FrameAncestors(append([]string{cfg.PublicWebBaseURL, cfg.CryptoPayCheckoutBaseURL}, cfg.WebSocketAllowedOrigins...)...),
 		Logger:         logger.Named("cryptopay-checkout"),
 	})
