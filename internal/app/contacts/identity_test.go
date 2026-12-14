@@ -69,15 +69,19 @@ func TestImportContactsByEncodedEmailOnEmailServer(t *testing.T) {
 	if len(res.Contacts) != 1 {
 		t.Fatalf("contacts = %+v, want one", res.Contacts)
 	}
-	if res.Contacts[0].User.Phone != "" || res.Contacts[0].Phone != "" {
-		t.Fatalf("imported contact carries a phone: row %q user %q", res.Contacts[0].Phone, res.Contacts[0].User.Phone)
+	// v2: the row keeps the encoded email the owner found the person by
+	// (owner-local fact), and the projected user carries it; never the
+	// digits-only stand-in.
+	aliceEmail := encodedEmail(t, "alice@example.com")
+	if res.Contacts[0].User.Phone != aliceEmail || res.Contacts[0].Phone != aliceEmail {
+		t.Fatalf("imported contact phone: row %q user %q, want encoded email %q", res.Contacts[0].Phone, res.Contacts[0].User.Phone, aliceEmail)
 	}
 	if res.Contacts[0].FirstName != "Alice" {
 		t.Fatalf("contact name = %q, want the target's name as fallback", res.Contacts[0].FirstName)
 	}
 	stored, found, err := f.contacts.Get(ctx, f.owner.ID, f.target.ID)
-	if err != nil || !found || stored.Phone != "" {
-		t.Fatalf("stored contact = %+v found=%v err=%v, want a row without phone", stored, found, err)
+	if err != nil || !found || stored.Phone != aliceEmail {
+		t.Fatalf("stored contact = %+v found=%v err=%v, want the encoded email as owner-local phone", stored, found, err)
 	}
 }
 

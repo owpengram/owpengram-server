@@ -1000,6 +1000,10 @@ func run(logger *zap.Logger) error {
 	}
 	defer authKeySessionLayerStore.Close()
 	userStore := postgres.NewUserStore(pool)
+	// Email servers project a peer's email (EMAIL_IDENTITY_CONTRACT v2)
+	// from users.signup_email; many projected rows are partial and need it
+	// loaded by id.
+	userprojection.ConfigureSignupEmailSource(userStore)
 	authzStore := postgres.NewAuthorizationStore(pool)
 	adminStore := postgres.NewAdminStore(pool)
 	updateStateStore := postgres.NewUpdateStateStore(pool)

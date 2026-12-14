@@ -825,9 +825,10 @@ func (s *Service) resolvePhone(ctx context.Context, currentUserID int64, phone s
 		return domain.User{}, false, domain.ErrPhoneNotOccupied
 	}
 	var (
-		u     domain.User
-		found bool
-		err   error
+		u       domain.User
+		found   bool
+		err     error
+		byEmail bool
 	)
 	if domain.ServerHidesPhone() {
 		// EMAIL_IDENTITY_CONTRACT §2: on email servers the "phone" is an
@@ -838,6 +839,7 @@ func (s *Service) resolvePhone(ctx context.Context, currentUserID int64, phone s
 			u, found, err = s.users.ByPhone(ctx, phone)
 		} else {
 			u, found, err = s.resolveIdentityEmail(ctx, phone)
+			byEmail = true
 		}
 		if err == nil && found && (u.Deleted || u.Bot) {
 			u, found = domain.User{}, false
@@ -874,6 +876,18 @@ func (s *Service) resolvePhone(ctx context.Context, currentUserID int64, phone s
 	u, err = s.projectOne(ctx, currentUserID, u)
 	if err != nil {
 		return domain.User{}, false, err
+	}
+	if byEmail && u.ID != currentUserID && !allowStandIn {
+		// The viewer typed this email (EMAIL_IDENTITY_CONTRACT v2): like a
+		// resolved phone number in Telegram, the user comes back carrying
+		// it, so a following contacts.addContact can keep it as the
+		// owner-local email. Shared contact cards (allowStandIn) stay
+		// without it (contract v1 §3).
+		if email, ok := domain.DecodeEmailPhone(phone); ok {
+			if encoded, ok := domain.EncodeEmailPhone(email); ok {
+				u.Phone = encoded
+			}
+		}
 	}
 	return u, true, nil
 }

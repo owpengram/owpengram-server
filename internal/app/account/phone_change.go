@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"telesrv/internal/app/userprojection"
 	"telesrv/internal/domain"
 	"telesrv/internal/otpdelivery"
 	"telesrv/internal/store"
@@ -271,6 +272,7 @@ func (s *Service) ChangePhone(ctx context.Context, userID int64, authKeyID, orig
 		_ = s.userCache.Delete(ctx, []int64{result.User.ID})
 	}
 	if req.SignupEmail != "" {
+		userprojection.InvalidateSignupEmails(userID)
 		if err := s.syncLoginEmailAfterRebind(ctx, userID, req.SignupEmail); err != nil {
 			return domain.PhoneChangeResult{}, err
 		}

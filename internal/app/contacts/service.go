@@ -137,27 +137,39 @@ func (s *Service) AddContact(ctx context.Context, userID int64, input domain.Con
 	// 可解析的完整号码写成与账号相同的 E.164 identity；无法解析的本地名片号码只
 	// 保留展示 digits，绝不能拿它做账号选择。空串表示客户端只按 user id 添加联系人，必须原样保留；
 	// TL 明确允许省略号码，服务端不得从 target 全局资料反向补出隐私号码。
-	if domain.ServerHidesPhone() {
-		// Email servers: phones are stand-ins nobody else may hold, and the
-		// phone privacy exception has no meaning (EMAIL_IDENTITY_CONTRACT §1).
-		input.Phone = ""
+	emailServer := domain.ServerHidesPhone()
+	if emailServer {
+		// Email servers: stand-ins are never stored, and the phone privacy
+		// exception has no meaning. The only phone a contact row keeps is
+		// the encoded email of the person (EMAIL_IDENTITY_CONTRACT v2),
+		// decided by identityContactPhone once the target is loaded.
 		input.AddPhonePrivacyException = false
 	}
-	if input.Phone != "" {
+	if input.Phone != "" && !emailServer {
 		if canonical := domain.NormalizePhone(input.Phone); canonical != "" {
 			input.Phone = canonical
 		} else {
 			input.Phone = digitsOnly(input.Phone)
 		}
 	}
+	var target domain.User
 	if s.users != nil {
-		_, found, err := s.users.ByID(ctx, input.ContactUserID)
+		var found bool
+		var err error
+		target, found, err = s.users.ByID(ctx, input.ContactUserID)
 		if err != nil {
 			return domain.Contact{}, err
 		}
 		if !found {
 			return domain.Contact{}, ErrContactIDInvalid
 		}
+	}
+	if emailServer {
+		phone, err := s.identityContactPhone(ctx, userID, target, input.Phone)
+		if err != nil {
+			return domain.Contact{}, err
+		}
+		input.Phone = phone
 	}
 	contact, err := s.contacts.Upsert(ctx, userID, input)
 	if err != nil {
@@ -425,7 +437,18 @@ func (s *Service) Search(ctx context.Context, userID int64, query string, limit 
 		res.MyResults = filterSearchUsers(res.MyResults, allowed)
 		res.Results = filterSearchUsers(res.Results, allowed)
 	}
-	return s.projectSearchResult(ctx, userID, res)
+	var emailMatch searchEmailMatch
+	if domain.CurrentIdentityMethod().Kind.UsesEmail() {
+		res, emailMatch, err = s.searchByIdentityEmail(ctx, userID, query, res)
+		if err != nil {
+			return domain.UserSearchResult{}, err
+		}
+	}
+	res, err = s.projectSearchResult(ctx, userID, res)
+	if err != nil {
+		return domain.UserSearchResult{}, err
+	}
+	return emailMatch.apply(res), nil
 }
 
 func (s *Service) DeleteContacts(ctx context.Context, userID int64, contactUserIDs []int64) (int, error) {

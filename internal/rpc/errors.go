@@ -274,8 +274,6 @@ func todoNotModifiedErr() error { return tgerr.New(400, "TODO_NOT_MODIFIED") }
 
 func searchQueryEmptyErr() error { return tgerr.New(400, "SEARCH_QUERY_EMPTY") }
 
-func queryTooShortErr() error { return tgerr.New(400, "QUERY_TOO_SHORT") }
-
 func usernameInvalidErr() error { return tgerr.New(400, "USERNAME_INVALID") }
 
 func usernameOccupiedErr() error { return tgerr.New(400, "USERNAME_OCCUPIED") }

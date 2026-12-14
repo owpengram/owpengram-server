@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 
+	"telesrv/internal/app/userprojection"
 	"telesrv/internal/domain"
 )
 
@@ -57,6 +58,7 @@ func (s *Service) syncSignupEmail(ctx context.Context, userID int64, email strin
 	if s.userCache != nil {
 		_ = s.userCache.Delete(ctx, []int64{userID})
 	}
+	userprojection.InvalidateSignupEmails(userID)
 	return nil
 }
 

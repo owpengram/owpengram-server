@@ -35,8 +35,10 @@ func TestResolvePhoneByEncodedEmailOnEmailServer(t *testing.T) {
 	if err != nil || !found || got.ID != target.ID {
 		t.Fatalf("ResolvePhone(email) = %+v found=%v err=%v, want target", got, found, err)
 	}
-	if got.Phone != "" {
-		t.Fatalf("resolved user phone = %q, want hidden", got.Phone)
+	// v2: the viewer typed the email, so the user comes back carrying it
+	// (never the digits-only stand-in).
+	if got.Phone != encoded {
+		t.Fatalf("resolved user phone = %q, want the typed encoded email %q", got.Phone, encoded)
 	}
 	// The stand-in phone itself is never resolvable on an email server.
 	if _, found, err := svc.ResolvePhone(ctx, viewer.ID, target.Phone); found || err != nil {

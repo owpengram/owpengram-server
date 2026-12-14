@@ -178,6 +178,10 @@ func (p *Projector) ForViewers(ctx context.Context, viewerUserIDs []int64, users
 		}
 		return out, nil
 	}
+	users = cloneUsers(users)
+	if err := fillSignupEmails(ctx, users, viewers...); err != nil {
+		return nil, err
+	}
 	ids := uniqueUserIDs(users)
 
 	// 三组预取互不依赖（共享头像、viewer-owned 联系人投影、privacy 矩阵），并发执行收敛成一波。
@@ -261,7 +265,7 @@ func (p *Projector) ForViewers(ctx context.Context, viewerUserIDs []int64, users
 					vis = matrix[u.ID][viewer]
 				}
 				var perr error
-				hasKnownContactPhone := found && contact.Phone != ""
+				hasKnownContactPhone := knownContactPhone(contact, found)
 				pj, perr = applyPrivacy(ctx, p.privacy, viewer, pj, hasKnownContactPhone, vis, hiddenByViewer[viewer][u.ID], profileRefs, fallbackRefs, personalRefs)
 				if perr != nil {
 					return nil, perr
@@ -414,6 +418,9 @@ func projectBatch(ctx context.Context, contacts store.ContactStore, photos Profi
 	}
 	out := cloneUsers(users)
 	out = sanitizeDeletedUsers(out)
+	if err := fillSignupEmails(ctx, out, viewerUserID); err != nil {
+		return nil, err
+	}
 	ids := uniqueUserIDs(out)
 	var (
 		profileRefs  = map[int64]domain.ProfilePhotoRef{}
@@ -528,7 +535,7 @@ func projectBatch(ctx context.Context, contacts store.ContactStore, photos Profi
 		if viewerUserID != 0 && u.ID != viewerUserID && u.ID != domain.OfficialSystemUserID && !u.Bot {
 			contact, found := contactsByID[u.ID]
 			projected = applyContactProjection(projected, contact, found)
-			hasKnownContactPhone := found && contact.Phone != ""
+			hasKnownContactPhone := knownContactPhone(contact, found)
 			var err error
 			projected, err = applyPrivacy(ctx, privacy, viewerUserID, projected, hasKnownContactPhone, visibility[u.ID], hiddenByViewer[u.ID], profileRefs, fallbackRefs, personalRefs)
 			if err != nil {
@@ -542,20 +549,23 @@ func projectBatch(ctx context.Context, contacts store.ContactStore, photos Profi
 	return out, nil
 }
 
-// hidePeerPhones applies the identity rule of email servers (see
-// domain.IdentityKind.HidesPhone): users.phone is only a compatibility
-// stand-in there, so no user other than the viewer keeps a phone, whatever
-// privacy or the viewer's own contact row say. The viewer's own user keeps
-// its stand-in for client account bookkeeping. On phone servers this is a
-// no-op and returns users unchanged. It edits users in place, so callers pass
-// a slice they own.
+// hidePeerPhones is the last guard of the identity rule of email servers
+// (see domain.IdentityKind.HidesPhone): users.phone is only a compatibility
+// stand-in there, so no user other than the viewer keeps a digits-only
+// phone. The only phone a peer may carry is an encoded email
+// (domain.EncodeEmailPhone) that the projection put there by the v2 rules
+// (identityPeerPhone). The viewer's own user keeps its stand-in for client
+// account bookkeeping. On phone servers this is a no-op and returns users
+// unchanged. It edits users in place, so callers pass a slice they own.
 func hidePeerPhones(users []domain.User, viewerUserID int64) []domain.User {
 	if !domain.ServerHidesPhone() {
 		return users
 	}
 	for i := range users {
 		if users[i].ID != viewerUserID || viewerUserID == 0 {
-			users[i].Phone = ""
+			if !domain.IsEmailSignupPhone(users[i].Phone) {
+				users[i].Phone = ""
+			}
 		}
 	}
 	return users
@@ -684,8 +694,9 @@ func applyContactProjection(user domain.User, contact domain.Contact, found bool
 	// contact.Phone is an owner-local fact supplied by this viewer. It may differ
 	// from the target's current account phone and is safe to preserve because the
 	// viewer already knew it. An empty contact.Phone must not replace or authorize
-	// the target account phone carried by user.Phone.
-	if contact.Phone != "" {
+	// the target account phone carried by user.Phone. On email servers only an
+	// encoded email counts (knownContactPhone).
+	if knownContactPhone(contact, true) {
 		user.Phone = contact.Phone
 	}
 	if contact.FirstName != "" || contact.LastName != "" {
@@ -733,7 +744,14 @@ func applyPrivacy(ctx context.Context, privacy PrivacyEvaluator, viewerUserID in
 	if err != nil {
 		return domain.User{}, err
 	}
-	if !phoneAllowed && !hasKnownContactPhone {
+	if domain.ServerHidesPhone() {
+		// Email servers (EMAIL_IDENTITY_CONTRACT v2): the owner-local
+		// encoded email, else the account email if "who can see my email"
+		// allows this viewer, else nothing. users.phone is never sent.
+		if !hasKnownContactPhone {
+			user.Phone = identityPeerPhone(user, "", false, phoneAllowed)
+		}
+	} else if !phoneAllowed && !hasKnownContactPhone {
 		user.Phone = ""
 	}
 	statusAllowed, err := canSee(domain.PrivacyKeyStatusTimestamp)
