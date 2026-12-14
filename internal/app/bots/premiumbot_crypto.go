@@ -2,6 +2,8 @@ package bots
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"strconv"
@@ -20,6 +22,14 @@ import (
 // keeps up to date through the CryptoInvoiceChanged/Credited notifier calls.
 // Taps on the package and coin pages edit the menu in place like every other
 // page; the invoice is a separate message, so the menu stays usable.
+//
+// While NOWPayments takes the payments (CheckoutProvider "nowpayments") the
+// server wallet is not offered at all: the packages are the apps' list
+// (Packages: NOWPayments' minimum payment applied), and a package tap opens
+// a checkout with its NOWPayments invoice (the apps' path: same crediting
+// by IPN and poller, once per invoice) and posts an invoice message whose
+// button opens NOWPayments' page. A second tap on the same package reuses
+// the open invoice. No coin page.
 const (
 	premiumCBCrypto        = premiumCBPrefix + "cp"
 	premiumCBCryptoPackage = premiumCBCrypto + ":p:" // + stars
@@ -37,6 +47,13 @@ type cryptoPaySource interface {
 	// wallet's coins, never NOWPayments).
 	WalletPackages() []cryptopay.Package
 	Coins() []cryptopay.Coin
+	// The app checkouts' side: which provider takes them, its coin label,
+	// their packages, and a checkout with its provider invoice.
+	CheckoutProvider() string
+	CoinsLabel() string
+	Packages() []cryptopay.Package
+	OpenCheckout(ctx context.Context, req cryptopay.CheckoutRequest) (string, domain.CryptoCheckout, error)
+	CheckoutInvoice(ctx context.Context, token, coinKey string) (domain.CryptoInvoice, error)
 	InvoiceTTL() time.Duration
 	Quote(ctx context.Context, stars int64, coinKey string) (cryptopay.Quote, error)
 	CreateInvoice(ctx context.Context, userID, stars int64, coinKey string) (domain.CryptoInvoice, error)
@@ -63,8 +80,26 @@ func (s *Service) SetCryptoPay(cp cryptoPaySource, photos cryptoPhotoCreator) {
 	s.cryptoPhotos = photos
 }
 
+// cryptoViaProvider: NOWPayments takes the payments, never the server
+// wallet's coins.
+func (s *Service) cryptoViaProvider() bool {
+	return s.cryptoPay != nil && s.cryptoPay.CheckoutProvider() == cryptopay.ProviderNowPayments
+}
+
+// cryptoPackages are the packages on sale here: the apps' list through
+// NOWPayments, else the server wallet's.
+func (s *Service) cryptoPackages() []cryptopay.Package {
+	if s.cryptoViaProvider() {
+		return s.cryptoPay.Packages()
+	}
+	return s.cryptoPay.WalletPackages()
+}
+
 func (s *Service) cryptoPayOpen() bool {
-	return s.cryptoPay != nil && s.cryptoPay.Enabled() && len(s.cryptoPay.WalletPackages()) > 0 && len(s.cryptoPay.Coins()) > 0
+	if s.cryptoPay == nil || !s.cryptoPay.Enabled() || len(s.cryptoPackages()) == 0 {
+		return false
+	}
+	return s.cryptoViaProvider() || len(s.cryptoPay.Coins()) > 0
 }
 
 const cryptoTestnetNote = "🧪 Testnet: pay with test coins only. They have no real value."
@@ -80,13 +115,18 @@ func (s *Service) premiumCryptoPackagesPage() botReply {
 		t.plain("\n\nBuying " + branding.StarsName() + " is not available right now.")
 		return t.reply(premiumKeyboard(premiumBackRow(premiumCBStars)))
 	}
-	t.plain("\n\nPay with crypto from any wallet. Choose a package:")
+	if s.cryptoViaProvider() {
+		t.plain("\n\nPay with crypto: " + s.cryptoPay.CoinsLabel() + ". Choose a package:")
+	} else {
+		t.plain("\n\nPay with crypto from any wallet. Choose a package:")
+	}
 	if s.cryptoPay.Testnet() {
 		t.plain("\n\n")
 		t.italic(cryptoTestnetNote)
 	}
-	rows := make([][]domain.MarkupButton, 0, len(s.cryptoPay.WalletPackages())+1)
-	for _, p := range s.cryptoPay.WalletPackages() {
+	pkgs := s.cryptoPackages()
+	rows := make([][]domain.MarkupButton, 0, len(pkgs)+1)
+	for _, p := range pkgs {
 		rows = append(rows, []domain.MarkupButton{premiumCallbackButton(
 			fmt.Sprintf("⭐ %d %s · %s", p.Stars, premiumStarsShort(), p.USD()),
 			premiumCBCryptoPackage+strconv.FormatInt(p.Stars, 10),
@@ -97,7 +137,7 @@ func (s *Service) premiumCryptoPackagesPage() botReply {
 }
 
 func (s *Service) cryptoPackage(stars int64) (cryptopay.Package, bool) {
-	for _, p := range s.cryptoPay.WalletPackages() {
+	for _, p := range s.cryptoPackages() {
 		if p.Stars == stars {
 			return p, true
 		}
@@ -106,7 +146,7 @@ func (s *Service) cryptoPackage(stars int64) (cryptopay.Package, bool) {
 }
 
 func (s *Service) premiumCryptoCoinsPage(ctx context.Context, stars int64) (botReply, bool) {
-	if !s.cryptoPayOpen() {
+	if !s.cryptoPayOpen() || s.cryptoViaProvider() {
 		return s.premiumCryptoPackagesPage(), false
 	}
 	p, ok := s.cryptoPackage(stars)
@@ -155,6 +195,10 @@ func (s *Service) onPremiumCryptoCallback(ctx context.Context, query domain.BotC
 		return domain.BotCallbackAnswer{}, s.premiumCryptoPackagesPage(), true
 	case strings.HasPrefix(data, premiumCBCryptoPackage):
 		stars, _ := strconv.ParseInt(strings.TrimPrefix(data, premiumCBCryptoPackage), 10, 64)
+		if s.cryptoViaProvider() {
+			answer, page := s.onPremiumCryptoProviderTap(ctx, query, stars)
+			return answer, page, page.Text != ""
+		}
 		page, ok := s.premiumCryptoCoinsPage(ctx, stars)
 		if !ok {
 			return domain.BotCallbackAnswer{Message: "This package is no longer available. Here are the current ones."}, page, true
@@ -170,6 +214,10 @@ func (s *Service) onPremiumCryptoCallback(ctx context.Context, query domain.BotC
 // onPremiumCryptoCoinTap creates the invoice and posts it as a new message.
 // A non-empty page is shown in the menu message (the choice went stale).
 func (s *Service) onPremiumCryptoCoinTap(ctx context.Context, query domain.BotCallbackQuery, arg string) (domain.BotCallbackAnswer, botReply) {
+	if s.cryptoViaProvider() {
+		// A coin button from before the switch to NOWPayments.
+		return domain.BotCallbackAnswer{Message: "This choice is no longer available. Here are the current packages."}, s.premiumCryptoPackagesPage()
+	}
 	if !s.cryptoPayOpen() {
 		return domain.BotCallbackAnswer{Message: "Buying " + premiumStarsShort() + " is not available right now."}, s.premiumCryptoPackagesPage()
 	}
@@ -212,6 +260,120 @@ func (s *Service) onPremiumCryptoCoinTap(ctx context.Context, query domain.BotCa
 	return domain.BotCallbackAnswer{Message: premiumInvoiceSentText}, botReply{}
 }
 
+// premiumNPKey / premiumNPCheckout: @premiumbot's open NOWPayments checkout
+// of one user and package.
+type premiumNPKey struct {
+	userID, stars, usdCents int64
+}
+
+type premiumNPCheckout struct {
+	token  string
+	opened time.Time
+}
+
+// premiumNPReuseFor is how long a checkout is remembered for reuse: the
+// lifetime of a NOWPayments invoice. Its invoice is reused only while it is
+// still open and unpaid (an expired checkout simply opens a new one).
+const premiumNPReuseFor = 24 * time.Hour
+
+// onPremiumCryptoProviderTap posts the NOWPayments invoice of the tapped
+// package as a new message (reusing the user's open one for it). A
+// non-empty page is shown in the menu message (the choice went stale).
+func (s *Service) onPremiumCryptoProviderTap(ctx context.Context, query domain.BotCallbackQuery, stars int64) (domain.BotCallbackAnswer, botReply) {
+	stale := domain.BotCallbackAnswer{Message: "This package is no longer available. Here are the current ones."}
+	if !s.cryptoPayOpen() {
+		return domain.BotCallbackAnswer{Message: "Buying " + premiumStarsShort() + " is not available right now."}, s.premiumCryptoPackagesPage()
+	}
+	p, ok := s.cryptoPackage(stars)
+	if !ok {
+		return stale, s.premiumCryptoPackagesPage()
+	}
+	inv, err := s.cryptoProviderInvoice(ctx, query.UserID, p)
+	switch {
+	case err == nil:
+	case errors.Is(err, cryptopay.ErrUnknownPackage), errors.Is(err, cryptopay.ErrCheckoutPackageGone):
+		return stale, s.premiumCryptoPackagesPage()
+	case errors.Is(err, cryptopay.ErrBelowProviderMinimum):
+		return domain.BotCallbackAnswer{Message: "This package costs less than the smallest payment the payment service accepts. Please choose a bigger one.", Alert: true}, botReply{}
+	case errors.Is(err, cryptopay.ErrTooManyOpenInvoices):
+		return domain.BotCallbackAnswer{Message: fmt.Sprintf("You already have %d unpaid invoices. Pay one or wait until it expires.", cryptopay.MaxOpenInvoicesPerUser), Alert: true}, botReply{}
+	case errors.Is(err, cryptopay.ErrProviderUnavailable):
+		return domain.BotCallbackAnswer{Message: "The payment service is not reachable right now. Please try again in a minute."}, botReply{}
+	default:
+		s.log.Warn("premium bot: NOWPayments invoice", zap.Int64("user_id", query.UserID), zap.Int64("stars", p.Stars), zap.Error(err))
+		return domain.BotCallbackAnswer{Message: "Could not create the invoice right now. Please try again later."}, botReply{}
+	}
+	if !strings.HasPrefix(inv.ProviderURL, "https://") {
+		s.log.Warn("premium bot: NOWPayments invoice without its page", zap.Int64("invoice_id", inv.ID))
+		return domain.BotCallbackAnswer{Message: "Could not create the invoice right now. Please try again later."}, botReply{}
+	}
+	view, err := s.cryptoPay.View(ctx, inv)
+	if err != nil {
+		s.log.Warn("premium bot: NOWPayments invoice view", zap.Int64("invoice_id", inv.ID), zap.Error(err))
+		return domain.BotCallbackAnswer{Message: "Could not create the invoice right now. Please try again later."}, botReply{}
+	}
+	res, ok := s.sendServiceBotReplyResult(ctx, domain.PremiumBotUserID, query.UserID, s.cryptoInvoiceReply(view))
+	if !ok {
+		return domain.BotCallbackAnswer{Message: "Could not send the invoice right now. Please try again later."}, botReply{}
+	}
+	if err := s.cryptoPay.SetInvoiceMessage(ctx, inv.ID, res.SenderMessage.ID); err != nil {
+		s.log.Warn("premium bot: remember NOWPayments invoice message", zap.Int64("invoice_id", inv.ID), zap.Error(err))
+	}
+	return domain.BotCallbackAnswer{Message: premiumInvoiceSentText}, botReply{}
+}
+
+// cryptoProviderInvoice is the user's open NOWPayments invoice for p, or a
+// new checkout and its invoice (the apps' path, so crediting is the same).
+func (s *Service) cryptoProviderInvoice(ctx context.Context, userID int64, p cryptopay.Package) (domain.CryptoInvoice, error) {
+	key := premiumNPKey{userID: userID, stars: p.Stars, usdCents: p.USDCents}
+	now := s.now()
+	s.cryptoNPMu.Lock()
+	prev, ok := s.cryptoNPCheckouts[key]
+	s.cryptoNPMu.Unlock()
+	if ok && now.Sub(prev.opened) < premiumNPReuseFor {
+		// The checkout's open invoice, or a new one on it once the last
+		// was paid or expired.
+		inv, err := s.cryptoPay.CheckoutInvoice(ctx, prev.token, cryptopay.CheckoutCoinNowPayments)
+		if err == nil && (inv.Status == domain.CryptoInvoicePending || inv.Status == domain.CryptoInvoiceSeen) {
+			return inv, nil
+		}
+	}
+	formID, err := premiumNPFormID()
+	if err != nil {
+		return domain.CryptoInvoice{}, err
+	}
+	token, _, err := s.cryptoPay.OpenCheckout(ctx, cryptopay.CheckoutRequest{UserID: userID, Stars: p.Stars, FormID: formID})
+	if err != nil {
+		return domain.CryptoInvoice{}, err
+	}
+	s.cryptoNPMu.Lock()
+	if s.cryptoNPCheckouts == nil {
+		s.cryptoNPCheckouts = map[premiumNPKey]premiumNPCheckout{}
+	}
+	for k, c := range s.cryptoNPCheckouts {
+		if now.Sub(c.opened) >= premiumNPReuseFor {
+			delete(s.cryptoNPCheckouts, k)
+		}
+	}
+	s.cryptoNPCheckouts[key] = premiumNPCheckout{token: token, opened: now}
+	s.cryptoNPMu.Unlock()
+	return s.cryptoPay.CheckoutInvoice(ctx, token, cryptopay.CheckoutCoinNowPayments)
+}
+
+// premiumNPFormID is the form id a bot checkout is bound to (no app
+// payment form exists for it; any non-zero id).
+func premiumNPFormID() (int64, error) {
+	var b [8]byte
+	for {
+		if _, err := rand.Read(b[:]); err != nil {
+			return 0, err
+		}
+		if id := int64(binary.LittleEndian.Uint64(b[:]) &^ (1 << 63)); id != 0 {
+			return id, nil
+		}
+	}
+}
+
 func (s *Service) cryptoInvoiceQR(ctx context.Context, view cryptopay.InvoiceView) *domain.MessageMedia {
 	if s.cryptoPhotos == nil || view.PaymentURI == "" {
 		return nil
@@ -242,6 +404,9 @@ func cryptoShortHash(h string) string {
 
 // cryptoInvoiceReply renders the invoice message: caption and buttons.
 func (s *Service) cryptoInvoiceReply(v cryptopay.InvoiceView) botReply {
+	if v.Invoice.Provider != "" {
+		return s.cryptoProviderInvoiceReply(v)
+	}
 	inv := v.Invoice
 	stars := premiumStarsShort()
 	now := s.now()
@@ -329,6 +494,70 @@ func (s *Service) cryptoInvoiceReply(v cryptopay.InvoiceView) botReply {
 		return t.reply(nil)
 	}
 	return t.reply(premiumKeyboard(rows...))
+}
+
+// cryptoProviderInvoiceReply renders a NOWPayments invoice: the price and
+// a button to NOWPayments' page (the buyer picks the coin there).
+func (s *Service) cryptoProviderInvoiceReply(v cryptopay.InvoiceView) botReply {
+	inv := v.Invoice
+	stars := premiumStarsShort()
+	now := s.now()
+	var t premiumText
+	t.bold(fmt.Sprintf("🧾 Invoice #%d", inv.ID))
+	if inv.ProviderSandbox {
+		t.plain(" · ")
+		t.bold("🧪 TEST PAYMENT")
+	}
+	t.plain(fmt.Sprintf("\n⭐ %d %s for %s\n\n", inv.Stars, stars, v.USD))
+	expired := inv.Status == domain.CryptoInvoiceExpired || (inv.Status == domain.CryptoInvoicePending && !now.Before(inv.ExpiresAt))
+	payable := inv.Status == domain.CryptoInvoicePending && !expired && strings.HasPrefix(inv.ProviderURL, "https://")
+	switch {
+	case expired:
+		t.plain("⌛ This invoice expired. If you already paid, it is still credited once the payment is confirmed. Otherwise create a new invoice.")
+	case inv.Status == domain.CryptoInvoicePending:
+		label := ""
+		if s.cryptoPay != nil {
+			label = s.cryptoPay.CoinsLabel()
+		}
+		if label == "" {
+			label = "many coins via NOWPayments"
+		}
+		t.plain("Pay on the payment page with " + label + ". The " + stars + " are added once the payment is confirmed.\n\n")
+		t.plain("⏳ Waiting for payment until " + inv.ExpiresAt.UTC().Format("Jan 2, 15:04") + " UTC.")
+	case inv.Status == domain.CryptoInvoiceSeen:
+		t.plain("👀 Payment received, waiting for its confirmation.")
+	case inv.Status == domain.CryptoInvoiceUnderpaid || inv.Status == domain.CryptoInvoicePaid:
+		t.plain("⚠️ This payment needs a manual check. It will be credited or you will be contacted.")
+	case inv.Status.Credited():
+		t.plain(fmt.Sprintf("✅ %d %s credited", inv.StarsCredited, stars))
+		if inv.StarsCredited == 0 {
+			t.plain(" (settled by the operator)")
+		}
+		t.plain(".")
+	}
+	if inv.Status == domain.CryptoInvoiceSeen && inv.PayCurrency != "" {
+		t.plain("\nPaid in " + strings.ToUpper(inv.PayCurrency) + ".")
+	}
+	var rows [][]domain.MarkupButton
+	if payable {
+		rows = append(rows, []domain.MarkupButton{{Type: domain.MarkupButtonURL, Text: "💳 Pay " + v.USD, URL: inv.ProviderURL}})
+	}
+	if !expired && (inv.Status == domain.CryptoInvoicePending || inv.Status == domain.CryptoInvoiceSeen) {
+		rows = append(rows, []domain.MarkupButton{premiumCallbackButton("🔄 Check payment", premiumCBCryptoCheck+strconv.FormatInt(inv.ID, 10))})
+	}
+	if len(rows) == 0 {
+		return t.reply(nil)
+	}
+	return t.reply(premiumKeyboard(rows...))
+}
+
+// cryptoPaidText is what a credited invoice was paid with, for messages:
+// "0.0029 ETH", or the USD price of a provider invoice.
+func cryptoPaidText(v cryptopay.InvoiceView) string {
+	if v.Invoice.Provider != "" {
+		return v.USD
+	}
+	return v.Received + " " + v.Invoice.Asset
 }
 
 // cryptoCheckAnswer is the toast for a "Check payment" tap.
@@ -489,7 +718,7 @@ func (s *Service) CryptoInvoiceCredited(ctx context.Context, inv domain.CryptoIn
 	}
 	var t premiumText
 	t.bold(fmt.Sprintf("✅ %d %s credited", inv.StarsCredited, premiumStarsShort()))
-	t.plain(fmt.Sprintf("\n\nYour payment for invoice #%d (%s %s) is confirmed.", inv.ID, view.Received, inv.Asset))
+	t.plain(fmt.Sprintf("\n\nYour payment for invoice #%d (%s) is confirmed.", inv.ID, cryptoPaidText(view)))
 	if inv.Late {
 		t.plain(" It arrived after the invoice expired and was credited anyway.")
 	}
@@ -516,8 +745,8 @@ func (s *Service) cryptoGiftCredited(ctx context.Context, inv domain.CryptoInvoi
 		defer mu.Unlock()
 		var t premiumText
 		t.bold(fmt.Sprintf("🎁 %d %s sent", inv.StarsCredited, stars))
-		t.plain(fmt.Sprintf("\n\nYour payment for invoice #%d (%s %s) is confirmed and %s received the gift.",
-			inv.ID, view.Received, inv.Asset, s.cryptoUserLabel(ctx, inv.RecipientUserID, "your friend")))
+		t.plain(fmt.Sprintf("\n\nYour payment for invoice #%d (%s) is confirmed and %s received the gift.",
+			inv.ID, cryptoPaidText(view), s.cryptoUserLabel(ctx, inv.RecipientUserID, "your friend")))
 		if inv.Status == domain.CryptoInvoiceOverpaid && view.Surplus != "" {
 			t.plain(fmt.Sprintf(" You sent %s %s more than needed; the extra is recorded, contact support to get it back.", view.Surplus, inv.Asset))
 		}

@@ -73,7 +73,7 @@ type cryptoBotFixture struct {
 	photos *fakeQRPhotos
 }
 
-func newCryptoBotFixture(t *testing.T, withPhotos bool) *cryptoBotFixture {
+func newCryptoBotFixture(t *testing.T, withPhotos bool, opts ...cryptopay.Option) *cryptoBotFixture {
 	t.Helper()
 	f := &cryptoBotFixture{premiumBotFixture: newPremiumBotFixture(t), ledger: memory.NewStarsStore()}
 	native := cryptopay.Asset{Chain: "sepolia", Symbol: "ETH", Decimals: 18}
@@ -87,7 +87,7 @@ func newCryptoBotFixture(t *testing.T, withPhotos bool) *cryptoBotFixture {
 		InvoiceTTL: time.Hour, PollInterval: time.Second, LateWindow: 72 * time.Hour,
 	}
 	cp, err := cryptopay.NewService(settings, memory.NewCryptoPayStore(f.ledger), []cryptopay.Driver{f.chain},
-		cryptopay.WithClock(func() time.Time { return f.now }))
+		append([]cryptopay.Option{cryptopay.WithClock(func() time.Time { return f.now })}, opts...)...)
 	if err != nil {
 		t.Fatal(err)
 	}

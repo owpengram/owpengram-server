@@ -315,16 +315,19 @@ func (s *Service) Testnet() bool {
 // and Gift Stars options, the payment form checks and the checkout all use
 // this one list. While NOWPayments takes app checkouts, it is shaped by
 // NOWPayments' minimum payment (npPayable: packages below it left out, a
-// minimum package added). @premiumbot sells WalletPackages.
+// minimum package added), and it is NOWPayments' own list (checkoutPkg),
+// whether or not the server wallet is also configured. @premiumbot sells
+// this list through NOWPayments too, and WalletPackages only while the
+// server wallet takes the payments.
 func (s *Service) Packages() []Package {
 	if s == nil {
 		return nil
 	}
-	if st := s.state(); st.settings.Enabled {
-		return s.npPayable(append([]Package(nil), st.settings.Packages...))
-	}
 	if rt := s.npActive(); rt != nil {
 		return s.npPayable(append([]Package(nil), rt.packages...))
+	}
+	if st := s.state(); st.settings.Enabled {
+		return append([]Package(nil), st.settings.Packages...)
 	}
 	return nil
 }
@@ -463,7 +466,13 @@ func (s *Service) quote(ctx context.Context, st *runtimeState, stars int64, coin
 
 // CreateInvoice opens an invoice for one package in one coin: it locks the
 // rate, allocates the next derivation index and derives the address.
+//
+// While NOWPayments takes the payments (CheckoutProvider) nothing is sold
+// for the server wallet's coins: ErrDisabled.
 func (s *Service) CreateInvoice(ctx context.Context, userID, stars int64, coinKey string) (domain.CryptoInvoice, error) {
+	if s.npActive() != nil {
+		return domain.CryptoInvoice{}, ErrDisabled
+	}
 	return s.CreateInvoiceFor(ctx, InvoiceRequest{UserID: userID, Stars: stars, CoinKey: coinKey})
 }
 

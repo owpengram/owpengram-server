@@ -156,6 +156,10 @@ type Service struct {
 	// nil or disabled hides it. cryptoPhotos stores the invoice QR codes.
 	cryptoPay                 cryptoPaySource
 	cryptoPhotos              cryptoPhotoCreator
+	// cryptoNPCheckouts: @premiumbot's open NOWPayments checkouts per user
+	// and package, so tapping a package again reuses its invoice.
+	cryptoNPMu        sync.Mutex
+	cryptoNPCheckouts map[premiumNPKey]premiumNPCheckout
 	starsMonthlyClaim         int64
 	starsMonthlyClaimCooldown time.Duration
 	telegramLogin             *telegramloginapp.Service

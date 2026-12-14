@@ -230,12 +230,28 @@ func (h *Handler) providerHandoff(ctx context.Context, token string) bool {
 	if err != nil {
 		return false
 	}
+	// While NOWPayments takes the checkouts the server wallet is not
+	// offered: an unpaid server-wallet invoice of the checkout (from before
+	// the switch) is left aside, and only a credited one keeps the full page
+	// (it shows the paid state).
 	for _, inv := range invs {
-		if inv.Provider == "" {
+		if inv.Provider == "" && inv.Status.Credited() {
 			return false
 		}
 	}
 	return true
+}
+
+// providerInvoices leaves out the unpaid server-wallet invoices while
+// NOWPayments takes the checkouts (providerHandoff).
+func providerInvoices(invs []domain.CryptoInvoice) []domain.CryptoInvoice {
+	out := make([]domain.CryptoInvoice, 0, len(invs))
+	for _, inv := range invs {
+		if inv.Provider != "" || inv.Status.Credited() {
+			out = append(out, inv)
+		}
+	}
+	return out
 }
 
 func (h *Handler) servePage(w http.ResponseWriter, r *http.Request, page *template.Template) {
@@ -433,6 +449,9 @@ func (h *Handler) state(ctx context.Context, token string) (State, error) {
 		return State{}, err
 	}
 	st.Invoices = len(invs)
+	if st.Provider != "" {
+		invs = providerInvoices(invs)
+	}
 	inv, ok := cryptopay.CheckoutCurrent(invs)
 	if !ok {
 		return st, nil

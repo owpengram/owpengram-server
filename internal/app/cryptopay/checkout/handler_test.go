@@ -244,10 +244,21 @@ func TestNowPaymentsHandoffAndDonePages(t *testing.T) {
 	if w := do(t, h, http.MethodPost, "/pay/"+testToken+"/done", ""); w.Code != http.StatusMethodNotAllowed {
 		t.Fatalf("POST done: %d", w.Code)
 	}
-	// A checkout that already has a server-wallet invoice keeps the full page.
-	svc.invoices = []domain.CryptoInvoice{{ID: 3, Chain: "sepolia", Asset: "ETH", Status: domain.CryptoInvoicePending}}
+	// An unpaid server-wallet invoice from before the switch to NOWPayments
+	// is left aside: the hand-off page, and the state does not show it.
+	svc.invoices = []domain.CryptoInvoice{{ID: 3, Chain: "sepolia", Asset: "ETH", Address: "0x00000000000000000000000000000000000000aa",
+		AmountRaw: "1", Status: domain.CryptoInvoicePending, ExpiresAt: time.Now().Add(time.Hour)}}
+	if p := do(t, h, http.MethodGet, "/pay/"+testToken, ""); !strings.Contains(p.Body.String(), "handoff.js") {
+		t.Fatalf("unpaid wallet invoice: %s", p.Body.String())
+	}
+	var st State
+	if w := do(t, h, http.MethodGet, "/pay/"+testToken+"/state", ""); json.Unmarshal(w.Body.Bytes(), &st) != nil || st.Invoice != nil || len(st.Coins) != 0 {
+		t.Fatalf("state with an unpaid wallet invoice: %s", w.Body.String())
+	}
+	// A credited one keeps the full page (its paid state).
+	svc.invoices[0].Status = domain.CryptoInvoiceCredited
 	if p := do(t, h, http.MethodGet, "/pay/"+testToken, ""); !strings.Contains(p.Body.String(), "checkout.js") {
-		t.Fatalf("wallet invoice: %s", p.Body.String())
+		t.Fatalf("credited wallet invoice: %s", p.Body.String())
 	}
 	// The wallet-only service always serves the full page.
 	if p := do(t, NewHandler(Config{Service: &svc.fakeService}), http.MethodGet, "/pay/"+testToken, ""); !strings.Contains(p.Body.String(), "checkout.js") {
