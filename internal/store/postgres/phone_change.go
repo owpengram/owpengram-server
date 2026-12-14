@@ -85,3 +85,30 @@ func (s *PhoneChangeStore) ChangePhone(ctx context.Context, req domain.PhoneChan
 	committed = true
 	return domain.PhoneChangeResult{User: userFromModel(row), Changed: true}, nil
 }
+
+// SetSignupEmail rewrites users.signup_email of an email-signup account (one
+// that already has one) without touching its stand-in phone. It backs the
+// login-email change on email servers, where the login email is the account
+// identity. found is false for a missing user or a non-email account.
+func (s *PhoneChangeStore) SetSignupEmail(ctx context.Context, userID int64, email string) (domain.User, bool, error) {
+	email = domain.NormalizeEmailForPhone(email)
+	if s == nil || userID == 0 || email == "" {
+		return domain.User{}, false, domain.ErrEmailInvalid
+	}
+	var id int64
+	err := s.db.QueryRow(ctx, `UPDATE users SET signup_email = $2 WHERE id = $1 AND signup_email <> '' RETURNING id`, userID, email).Scan(&id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return domain.User{}, false, nil
+		}
+		if isUniqueConstraint(err, "users_signup_email_lower_unique_idx") {
+			return domain.User{}, false, domain.ErrEmailOccupied
+		}
+		return domain.User{}, false, fmt.Errorf("set signup email: %w", err)
+	}
+	row, err := s.q.GetUserByID(ctx, userID)
+	if err != nil {
+		return domain.User{}, false, fmt.Errorf("reload user after signup email change: %w", err)
+	}
+	return userFromModel(row), true, nil
+}

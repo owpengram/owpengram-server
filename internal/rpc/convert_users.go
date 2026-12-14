@@ -42,10 +42,17 @@ func tgSelfUser(u domain.User) *tg.User {
 	return out
 }
 
+// tgUser converts a user for a viewer other than that user (self uses
+// tgSelfUser). On servers whose identity hides phones (email servers) the
+// phone is only a stand-in and never leaves for anyone but its owner, so it
+// is dropped here as the last line behind the viewer projection.
 func tgUser(u domain.User) *tg.User {
 	u = officialSystemUserPresentation(u)
 	if u.Deleted {
 		return tgDeletedUser(u)
+	}
+	if domain.ServerHidesPhone() {
+		u.Phone = ""
 	}
 	out := &tg.User{
 		ID:            u.ID,

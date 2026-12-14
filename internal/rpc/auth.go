@@ -1253,6 +1253,10 @@ func (r *Router) tgSignInServiceNotification(ctx context.Context, u domain.User,
 	name := strings.TrimSpace(strings.TrimSpace(u.FirstName + " " + u.LastName))
 	if name == "" {
 		name = u.Phone
+		if domain.ServerHidesPhone() {
+			// The stand-in phone is never shown, not even to its owner.
+			name = u.SignupEmail
+		}
 	}
 	if name == "" {
 		name = "there"

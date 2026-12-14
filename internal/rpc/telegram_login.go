@@ -245,6 +245,9 @@ func (r *Router) onMessagesAcceptURLAuth(ctx context.Context, req *tg.MessagesAc
 	if approved.AuthorizedUserID != userID {
 		return nil, telegramLoginOAuthInvalidErr()
 	}
+	if approved.PhoneShared && approved.Email != "" {
+		r.sendEmailSharedNotice(ctx, userID, telegramLoginSiteName(approved), approved.Email, emailSharedWithSite)
+	}
 	return r.telegramLoginAcceptedResult(ctx, approved, deepLink)
 }
 
@@ -253,6 +256,14 @@ func (r *Router) telegramLoginIdentity(self domain.User) domain.TelegramLoginIde
 		UserID: self.ID, Name: strings.TrimSpace(strings.TrimSpace(self.FirstName) + " " + strings.TrimSpace(self.LastName)),
 		GivenName: self.FirstName, FamilyName: self.LastName,
 		PreferredUsername: self.Username, PhoneNumber: self.Phone,
+	}
+	if identityMethod := domain.CurrentIdentityMethod(); identityMethod.Kind.HidesPhone() {
+		// EMAIL_IDENTITY_CONTRACT §5: the stand-in phone never reaches a
+		// site; on email servers the phone consent shares the email.
+		identity.PhoneNumber = ""
+		if identityMethod.Kind.UsesEmail() {
+			identity.Email = self.SignupEmail
+		}
 	}
 	if strings.TrimSpace(r.cfg.PublicBaseURL) != "" && self.Username != "" && self.PhotoID > 0 {
 		identity.Picture = strings.TrimSuffix(r.cfg.PublicBaseURL, "/") + "/_public/avatar/" + url.PathEscape(self.Username) + "/" + strconv.FormatInt(self.PhotoID, 10)

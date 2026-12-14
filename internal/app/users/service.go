@@ -804,6 +804,19 @@ func (s *Service) ResolveUsername(ctx context.Context, currentUserID int64, user
 // privacy allows the current viewer. The evaluator is backed by owner-level
 // privacy/contact snapshots in production, so this adds no per-rule SQL query.
 func (s *Service) ResolvePhone(ctx context.Context, currentUserID int64, phone string) (domain.User, bool, error) {
+	return s.resolvePhone(ctx, currentUserID, phone, false)
+}
+
+// ResolveStandInPhone is ResolvePhone for a shared contact card on a server
+// whose phones are stand-ins: besides an encoded email it also maps a
+// stand-in phone the sender already holds to its account, so the card can
+// carry user_id instead of the number. The same AddedByPhone privacy gate
+// applies. On phone servers it is exactly ResolvePhone.
+func (s *Service) ResolveStandInPhone(ctx context.Context, currentUserID int64, phone string) (domain.User, bool, error) {
+	return s.resolvePhone(ctx, currentUserID, phone, true)
+}
+
+func (s *Service) resolvePhone(ctx context.Context, currentUserID int64, phone string, allowStandIn bool) (domain.User, bool, error) {
 	if _, err := s.loadSelf(ctx, currentUserID); err != nil {
 		return domain.User{}, false, err
 	}
@@ -811,7 +824,27 @@ func (s *Service) ResolvePhone(ctx context.Context, currentUserID int64, phone s
 	if phone == "" {
 		return domain.User{}, false, domain.ErrPhoneNotOccupied
 	}
-	u, found, err := s.users.ByPhone(ctx, phone)
+	var (
+		u     domain.User
+		found bool
+		err   error
+	)
+	if domain.ServerHidesPhone() {
+		// EMAIL_IDENTITY_CONTRACT §2: on email servers the "phone" is an
+		// encoded email matched against users.signup_email; stand-in
+		// phones are never resolvable. Privacy and the not-occupied answer
+		// are the same as for a phone lookup.
+		if allowStandIn && !domain.IsEmailSignupPhone(phone) && domain.CurrentIdentityMethod().IsStandInPhone(phone) {
+			u, found, err = s.users.ByPhone(ctx, phone)
+		} else {
+			u, found, err = s.resolveIdentityEmail(ctx, phone)
+		}
+		if err == nil && found && (u.Deleted || u.Bot) {
+			u, found = domain.User{}, false
+		}
+	} else {
+		u, found, err = s.users.ByPhone(ctx, phone)
+	}
 	if err != nil || !found {
 		return u, found, err
 	}

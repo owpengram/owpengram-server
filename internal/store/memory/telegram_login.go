@@ -418,6 +418,7 @@ func (s *TelegramLoginStore) ApproveTelegramLoginRequest(ctx context.Context, ap
 	request.PreferredUsername = identity.PreferredUsername
 	request.Picture = identity.Picture
 	request.PhoneNumber = identity.PhoneNumber
+	request.Email = identity.Email
 	request.WriteAllowed = approval.WriteAllowed
 	request.PhoneShared = approval.PhoneShared
 	request.ApprovedAt = approval.ApprovedAt

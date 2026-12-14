@@ -890,7 +890,23 @@ func domainInlineContactMessage(msg *tg.InputBotInlineMessageMediaContact) (*dom
 }
 
 func (r *Router) resolveInlineContactMediaForSender(ctx context.Context, userID int64, media *domain.MessageMedia) {
-	if media == nil || media.Kind != domain.MessageMediaKindContact || media.Contact == nil || media.Contact.UserID != 0 {
+	if media == nil || media.Kind != domain.MessageMediaKindContact || media.Contact == nil {
+		return
+	}
+	if domain.ServerHidesPhone() {
+		// A bot-built card is never an own-contact share (no email is
+		// added), but stand-ins are blanked like any other card.
+		identity := domain.CurrentIdentityMethod()
+		media.Contact.Vcard = identity.StripStandInVcardPhones(media.Contact.Vcard)
+		if identity.IsStandInPhone(media.Contact.PhoneNumber) {
+			if media.Contact.UserID == 0 {
+				media.Contact.UserID = r.resolveStandInContactUserID(ctx, userID, media.Contact.PhoneNumber)
+			}
+			media.Contact.PhoneNumber = ""
+			return
+		}
+	}
+	if media.Contact.UserID != 0 {
 		return
 	}
 	media.Contact.UserID = r.messageContactUserID(ctx, userID, media.Contact.PhoneNumber)
@@ -1290,11 +1306,12 @@ func tgBotInlineMediaMessage(in domain.BotInlineResult) tg.BotInlineMessageClass
 		}
 		return msg
 	case in.Media.Kind == domain.MessageMediaKindContact && in.Media.Contact != nil:
+		contact := identityOutputContact(*in.Media.Contact)
 		msg := &tg.BotInlineMessageMediaContact{
-			PhoneNumber: in.Media.Contact.PhoneNumber,
-			FirstName:   in.Media.Contact.FirstName,
-			LastName:    in.Media.Contact.LastName,
-			Vcard:       in.Media.Contact.Vcard,
+			PhoneNumber: contact.PhoneNumber,
+			FirstName:   contact.FirstName,
+			LastName:    contact.LastName,
+			Vcard:       contact.Vcard,
 		}
 		if markup := tgReplyMarkup(in.ReplyMarkup); markup != nil {
 			msg.SetReplyMarkup(markup)

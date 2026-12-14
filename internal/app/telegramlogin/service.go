@@ -783,11 +783,20 @@ func ParseScopes(raw string, algorithm domain.TelegramLoginSigningAlgorithm) ([]
 		if field == "write" {
 			field = string(domain.TelegramLoginScopeBotAccess)
 		}
+		// Email servers: the phone scope carries the email, so the usual
+		// OIDC "email" scope is accepted as the same consent.
+		alias := false
+		if field == "email" && domain.CurrentIdentityMethod().Kind.UsesEmail() {
+			field, alias = string(domain.TelegramLoginScopePhone), true
+		}
 		scope := domain.TelegramLoginScope(field)
 		if !scope.Valid() {
 			return nil, domain.ErrTelegramLoginScopeInvalid
 		}
 		if _, duplicate := set[scope]; duplicate {
+			if alias {
+				continue
+			}
 			return nil, domain.ErrTelegramLoginScopeInvalid
 		}
 		set[scope] = struct{}{}

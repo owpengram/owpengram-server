@@ -52,7 +52,7 @@ func (p *Projector) ForViewerUserIDs(ctx context.Context, userIDsByViewer map[in
 	}
 	if p == nil {
 		for viewerID, ids := range requested {
-			out[viewerID] = sparseBaseUsers(ids, baseByID)
+			out[viewerID] = hidePeerPhones(sparseBaseUsers(ids, baseByID), viewerID)
 		}
 		return out, nil
 	}
@@ -168,7 +168,7 @@ func (p *Projector) ForViewerUserIDs(ctx context.Context, userIDsByViewer map[in
 			user = applyAccountFreezeProjection(user, viewerID, freezes[user.ID])
 			projected[i] = user
 		}
-		out[viewerID] = projected
+		out[viewerID] = hidePeerPhones(projected, viewerID)
 	}
 	return out, nil
 }

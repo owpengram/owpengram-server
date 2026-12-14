@@ -839,6 +839,8 @@ func (s *Service) SendLoginEmailCode(ctx context.Context, userID int64, phone, p
 		return "", 0, domain.ErrEmailInvalid
 	} else if err := s.ensureLoginEmailAvailable(ctx, userID, email); err != nil {
 		return "", 0, err
+	} else if err := s.ensureSignupEmailAvailable(ctx, userID, email); err != nil {
+		return "", 0, err
 	}
 	code, err := randomDigits(s.loginEmailCodeLength)
 	if err != nil {
@@ -1020,6 +1022,9 @@ func (s *Service) VerifyLoginEmail(ctx context.Context, userID int64, phone, pho
 	if err := s.ensureLoginEmailAvailable(ctx, userID, email); err != nil {
 		return "", err
 	}
+	if err := s.ensureSignupEmailAvailable(ctx, userID, email); err != nil {
+		return "", err
+	}
 	claimed, err := s.codes.CompareAndDelete(ctx, key, snapshot.Revision)
 	if err != nil {
 		return "", err
@@ -1028,6 +1033,11 @@ func (s *Service) VerifyLoginEmail(ctx context.Context, userID int64, phone, pho
 		return "", domain.ErrEmailCodeInvalid
 	}
 	if err := s.SetLoginEmail(ctx, userID, email); err != nil {
+		return "", err
+	}
+	// Email servers: the login email of an email-signup account is its
+	// identity, so users.signup_email follows (EMAIL_IDENTITY_CONTRACT §7).
+	if err := s.syncSignupEmail(ctx, userID, email); err != nil {
 		return "", err
 	}
 	return email, nil
@@ -1078,6 +1088,13 @@ func (s *Service) SetLoginEmail(ctx context.Context, userID int64, email string)
 	settings.LoginEmail = email
 	settings.LoginEmailPattern = emailPattern(email)
 	return s.passwords.Save(ctx, userID, settings)
+}
+
+// LoginEmailAvailable reports whether email may become userID's login email
+// (userID 0: an account about to be created) without writing anything. Sign
+// up checks it before creating the user row.
+func (s *Service) LoginEmailAvailable(ctx context.Context, userID int64, email string) error {
+	return s.ensureLoginEmailAvailable(ctx, userID, email)
 }
 
 // ValidLoginEmail exposes the same normalization/shape gate to trusted

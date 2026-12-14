@@ -2302,6 +2302,19 @@ func (c Config) FrozenAccountsBanned() bool {
 	return c.FrozenAccountPolicy != FrozenAccountPolicyReadOnly
 }
 
+// IdentityKind is what identifies a person on this server, derived from the
+// existing email-signup switch (auth presets set the same flag): an email
+// server when EmailSignupEnable, otherwise a phone server.
+func (c Config) IdentityKind() domain.IdentityKind {
+	return domain.IdentityKindFor(c.EmailSignupEnable)
+}
+
+// IdentityMethod is the process-wide identity method (kind + stand-in phone
+// prefixes) configured at startup via domain.ConfigureIdentityMethod.
+func (c Config) IdentityMethod() domain.IdentityMethod {
+	return domain.IdentityMethod{Kind: c.IdentityKind(), StandInPrefixes: c.EmailSignupPhonePrefixes}
+}
+
 func validateEncryptedContainerPolicy(v string) error {
 	switch v {
 	case "", files.EncryptedContainerPolicyFlag, files.EncryptedContainerPolicyBlock, files.EncryptedContainerPolicyOff:

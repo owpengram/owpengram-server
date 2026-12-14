@@ -502,6 +502,10 @@ func signInErr(err error) error {
 		return firstNameInvalidErr()
 	case errors.Is(err, domain.ErrSessionPasswordNeeded):
 		return sessionPasswordNeededErr()
+	case errors.Is(err, domain.ErrEmailOccupied):
+		// Sign up: the verified email is already another account's login
+		// email (checked before the user row is created).
+		return phoneNumberOccupiedErr()
 	default:
 		return internalErr()
 	}

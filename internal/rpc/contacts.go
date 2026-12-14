@@ -1019,7 +1019,11 @@ func normalizeSearchQuery(query string) string {
 
 func validContactInput(phone, firstName, lastName, note string, entities int) bool {
 	if utf8.RuneCountInString(phone) > maxContactPhoneLength {
-		return false
+		// Email servers find people by encoded email (domain.EncodeEmailPhone),
+		// which may be longer than any real phone number.
+		if !domain.ServerHidesPhone() || !domain.IsEmailSignupPhone(phone) || len(phone) > domain.MaxEmailSignupPhoneLen {
+			return false
+		}
 	}
 	if utf8.RuneCountInString(firstName) > maxContactNameLength || utf8.RuneCountInString(lastName) > maxContactNameLength {
 		return false

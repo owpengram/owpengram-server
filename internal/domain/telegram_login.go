@@ -212,6 +212,7 @@ type TelegramLoginRequest struct {
 	PreferredUsername   string
 	Picture             string
 	PhoneNumber         string
+	Email               string // consented email claim on email servers; PhoneNumber stays empty there
 	WriteAllowed        bool
 	PhoneShared         bool
 	CreatedAt           time.Time
@@ -269,7 +270,7 @@ func (r TelegramLoginRequest) Validate() error {
 		return ErrTelegramLoginRequestInvalid
 	}
 	if r.AuthorizedUserID != 0 || r.ProfileName != "" || r.GivenName != "" || r.FamilyName != "" ||
-		r.PreferredUsername != "" || r.Picture != "" || r.PhoneNumber != "" || r.WriteAllowed || r.PhoneShared ||
+		r.PreferredUsername != "" || r.Picture != "" || r.PhoneNumber != "" || r.Email != "" || r.WriteAllowed || r.PhoneShared ||
 		!r.ApprovedAt.IsZero() || !r.DeclinedAt.IsZero() {
 		return ErrTelegramLoginRequestInvalid
 	}
@@ -383,7 +384,12 @@ type TelegramLoginIdentitySnapshot struct {
 	PreferredUsername string
 	Picture           string
 	PhoneNumber       string
+	// Email is the person's identity email on email servers (users.signup_email).
+	Email string
 }
+
+// MaxTelegramLoginEmailLen bounds the email claim (RFC 5321 path limit).
+const MaxTelegramLoginEmailLen = 254
 
 func (s TelegramLoginIdentitySnapshot) Sanitized(includeProfile, includePhone bool) (TelegramLoginIdentitySnapshot, error) {
 	if s.UserID <= 0 {
@@ -401,9 +407,22 @@ func (s TelegramLoginIdentitySnapshot) Sanitized(includeProfile, includePhone bo
 		}
 	}
 	if includePhone {
-		out.PhoneNumber = NormalizePhone(s.PhoneNumber)
-		if !ValidPhone(out.PhoneNumber) {
-			return TelegramLoginIdentitySnapshot{}, ErrPhoneNumberInvalid
+		identity := CurrentIdentityMethod()
+		switch {
+		case identity.Kind.UsesEmail():
+			// The phone consent shares the identity email instead; the
+			// stand-in phone never leaves the server.
+			out.Email = NormalizeEmailForPhone(s.Email)
+			if out.Email == "" || strings.Count(out.Email, "@") != 1 || len(out.Email) > MaxTelegramLoginEmailLen {
+				return TelegramLoginIdentitySnapshot{}, ErrTelegramLoginRequestInvalid
+			}
+		case identity.Kind.HidesPhone():
+			return TelegramLoginIdentitySnapshot{}, ErrTelegramLoginScopeInvalid
+		default:
+			out.PhoneNumber = NormalizePhone(s.PhoneNumber)
+			if !ValidPhone(out.PhoneNumber) {
+				return TelegramLoginIdentitySnapshot{}, ErrPhoneNumberInvalid
+			}
 		}
 	}
 	if !boundedUTF8(out.Name, 255) || !boundedUTF8(out.GivenName, 255) || !boundedUTF8(out.FamilyName, 255) ||

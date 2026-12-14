@@ -475,6 +475,48 @@ func withClientFeatures(cfg domain.AppConfig, newsEnabled, walletEnabled bool) d
 	return domain.AppConfig{Client: cfg.Client, Hash: hash, JSON: bytes.TrimRight(body.Bytes(), "\n")}
 }
 
+// IdentityKey is the app config key naming the server's identity method
+// (release/EMAIL_IDENTITY_CONTRACT.md): "email" on email servers (later
+// "login", "mnemonic"). Phone servers don't send it; clients read its absence
+// as email_signup_enabled ? "email" : "phone".
+const IdentityKey = "owpengram_identity"
+
+// withIdentity adds owpengram_identity and points fragment_prefixes at the
+// stand-in prefixes (email_signup_phone_prefixes) on servers whose identity
+// is not the phone, on top of the code default or an operator's DB row. Phone
+// servers get cfg back unchanged, byte for byte.
+func withIdentity(cfg domain.AppConfig, emailSignupEnable bool, prefixes []string) domain.AppConfig {
+	kind := domain.IdentityKindFor(emailSignupEnable)
+	if !kind.HidesPhone() {
+		return cfg
+	}
+	values := make(map[string]json.RawMessage)
+	if err := json.Unmarshal(cfg.JSON, &values); err != nil {
+		return cfg
+	}
+	kindJSON, err := json.Marshal(string(kind))
+	if err != nil {
+		return cfg
+	}
+	values[IdentityKey] = kindJSON
+	signature := string(kind)
+	if len(prefixes) > 0 {
+		if prefixesJSON, err := json.Marshal(prefixes); err == nil {
+			// WebK calls Array.some on fragment_prefixes: it stays an array.
+			values["fragment_prefixes"] = prefixesJSON
+			signature += "\x00" + string(prefixesJSON)
+		}
+	}
+	var body bytes.Buffer
+	enc := json.NewEncoder(&body)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(values); err != nil {
+		return cfg
+	}
+	hash := cfg.Hash + 8000009 + int(crc32.ChecksumIEEE([]byte(signature))&0x3fffff)
+	return domain.AppConfig{Client: cfg.Client, Hash: hash, JSON: bytes.TrimRight(body.Bytes(), "\n")}
+}
+
 // withPremiumLimits overwrites every two-tier limit key
 // (domain.PremiumLimits.AppConfigValues) with the enforced limits, on top of
 // the code default or an operator's DB row, so the advertised values always
@@ -610,7 +652,7 @@ func (s *Service) loadAppConfig(ctx context.Context) domain.AppConfig {
 	limits := s.advertisedPremiumLimits()
 	s.appConfigOnce.Do(func() {
 		if s.appConfigs == nil {
-			s.appConfigCache = withTermsURLs(withTranslations(withPremiumPromoOrder(withPremiumGating(withMapTiles(withPremiumLimits(withClientFeatures(defaultCfg, s.newsEnabled, s.walletEnabled), limits), s.mapTileURL, s.mapAttribution), s.premiumGating), s.promoHide()), s.translationsAvailable), s.termsURLs)
+			s.appConfigCache = withIdentity(withTermsURLs(withTranslations(withPremiumPromoOrder(withPremiumGating(withMapTiles(withPremiumLimits(withClientFeatures(defaultCfg, s.newsEnabled, s.walletEnabled), limits), s.mapTileURL, s.mapAttribution), s.premiumGating), s.promoHide()), s.translationsAvailable), s.termsURLs), s.emailSignupEnable, s.emailSignupPhonePrefixes)
 			return
 		}
 		cfg, found, err := s.appConfigs.GetAppConfig(ctx, tdesktopClient)
@@ -620,7 +662,7 @@ func (s *Service) loadAppConfig(ctx context.Context) domain.AppConfig {
 		if err != nil || !found || cfg.Hash < defaultAppConfigHash {
 			cfg = defaultCfg
 		}
-		s.appConfigCache = withTermsURLs(withTranslations(withPremiumPromoOrder(withPremiumGating(withMapTiles(withPremiumLimits(withClientFeatures(cfg, s.newsEnabled, s.walletEnabled), limits), s.mapTileURL, s.mapAttribution), s.premiumGating), s.promoHide()), s.translationsAvailable), s.termsURLs)
+		s.appConfigCache = withIdentity(withTermsURLs(withTranslations(withPremiumPromoOrder(withPremiumGating(withMapTiles(withPremiumLimits(withClientFeatures(cfg, s.newsEnabled, s.walletEnabled), limits), s.mapTileURL, s.mapAttribution), s.premiumGating), s.promoHide()), s.translationsAvailable), s.termsURLs), s.emailSignupEnable, s.emailSignupPhonePrefixes)
 	})
 	return s.appConfigCache
 }

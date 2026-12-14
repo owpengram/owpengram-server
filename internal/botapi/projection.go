@@ -336,6 +336,7 @@ func apiMessage(msg domain.Message, users []domain.User, channelLists ...[]domai
 		out["successful_payment"] = payment
 	}
 	media := apiMessageMedia(msg.Media, userByID, channelByID)
+	applyIdentityContactEmail(media, msg)
 	if msg.Body != "" {
 		if apiMediaUsesCaption(media) {
 			out["caption"] = msg.Body
@@ -658,15 +659,23 @@ func apiMessageMedia(media *domain.MessageMedia, users map[int64]domain.User, ch
 		if media.Contact == nil {
 			return nil
 		}
+		phone, vcard := media.Contact.PhoneNumber, media.Contact.Vcard
+		if identity := domain.CurrentIdentityMethod(); identity.Kind.HidesPhone() {
+			// Email servers: bots never get a stand-in phone.
+			if identity.IsStandInPhone(phone) {
+				phone = ""
+			}
+			vcard = identity.StripStandInVcardPhones(vcard)
+		}
 		contact := map[string]any{
-			"phone_number": media.Contact.PhoneNumber,
+			"phone_number": phone,
 			"first_name":   media.Contact.FirstName,
 		}
 		if media.Contact.LastName != "" {
 			contact["last_name"] = media.Contact.LastName
 		}
-		if media.Contact.Vcard != "" {
-			contact["vcard"] = media.Contact.Vcard
+		if vcard != "" {
+			contact["vcard"] = vcard
 		}
 		if media.Contact.UserID != 0 {
 			contact["user_id"] = media.Contact.UserID
@@ -1056,4 +1065,22 @@ func decodeBotAPIFileID(fileID string) (string, bool) {
 		return locationKey, true
 	}
 	return "", false
+}
+
+// applyIdentityContactEmail adds the Bot API "email" field to a Contact on
+// email servers (EMAIL_IDENTITY_CONTRACT §4): only for the sender's own
+// share (contact.user_id == from.id), whose vcard the server built with the
+// sender's email. Bots get the email through no other path.
+func applyIdentityContactEmail(media map[string]any, msg domain.Message) {
+	if !domain.CurrentIdentityMethod().Kind.UsesEmail() || msg.Media == nil || msg.Media.Contact == nil ||
+		msg.From.Type != domain.PeerTypeUser || msg.From.ID == 0 || msg.Media.Contact.UserID != msg.From.ID {
+		return
+	}
+	contact, ok := media["contact"].(map[string]any)
+	if !ok {
+		return
+	}
+	if email := domain.VcardEmail(msg.Media.Contact.Vcard); email != "" {
+		contact["email"] = email
+	}
 }

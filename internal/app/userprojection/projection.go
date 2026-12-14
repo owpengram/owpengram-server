@@ -130,9 +130,16 @@ func New(opts ...Option) *Projector {
 func (p *Projector) ForViewer(ctx context.Context, viewerUserID int64, users []domain.User) ([]domain.User, error) {
 	users = sanitizeDeletedUsers(users)
 	if p == nil {
-		return users, nil
+		if domain.ServerHidesPhone() {
+			users = cloneUsers(users)
+		}
+		return hidePeerPhones(users, viewerUserID), nil
 	}
-	return projectBatch(ctx, p.contacts, p.photos, p.privacy, p.freezes, viewerUserID, users)
+	projected, err := projectBatch(ctx, p.contacts, p.photos, p.privacy, p.freezes, viewerUserID, users)
+	if err != nil {
+		return nil, err
+	}
+	return hidePeerPhones(projected, viewerUserID), nil
 }
 
 // One applies ForViewer to a single user.
@@ -264,7 +271,7 @@ func (p *Projector) ForViewers(ctx context.Context, viewerUserIDs []int64, users
 			cache[u.ID] = pj
 			projected[i] = pj
 		}
-		out[viewer] = projected
+		out[viewer] = hidePeerPhones(projected, viewer)
 	}
 	return out, nil
 }
@@ -389,7 +396,7 @@ func ForViewer(ctx context.Context, contacts store.ContactStore, viewerUserID in
 		cache[u.ID] = projected
 		out[i] = projected
 	}
-	return out, nil
+	return hidePeerPhones(out, viewerUserID), nil
 }
 
 // One applies ForViewer to a single user.
@@ -533,6 +540,25 @@ func projectBatch(ctx context.Context, contacts store.ContactStore, photos Profi
 		out[i] = projected
 	}
 	return out, nil
+}
+
+// hidePeerPhones applies the identity rule of email servers (see
+// domain.IdentityKind.HidesPhone): users.phone is only a compatibility
+// stand-in there, so no user other than the viewer keeps a phone, whatever
+// privacy or the viewer's own contact row say. The viewer's own user keeps
+// its stand-in for client account bookkeeping. On phone servers this is a
+// no-op and returns users unchanged. It edits users in place, so callers pass
+// a slice they own.
+func hidePeerPhones(users []domain.User, viewerUserID int64) []domain.User {
+	if !domain.ServerHidesPhone() {
+		return users
+	}
+	for i := range users {
+		if users[i].ID != viewerUserID || viewerUserID == 0 {
+			users[i].Phone = ""
+		}
+	}
+	return users
 }
 
 func applyAccountFreezeProjection(user domain.User, viewerUserID int64, freeze domain.AccountFreeze) domain.User {

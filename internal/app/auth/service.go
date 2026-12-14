@@ -188,6 +188,13 @@ type loginEmailStore interface {
 	SetLoginEmail(ctx context.Context, userID int64, email string) error
 }
 
+// loginEmailAvailability is the optional loginEmailStore capability
+// (account.Service) that reports whether email may become userID's login
+// email (userID 0: a new account), without writing anything.
+type loginEmailAvailability interface {
+	LoginEmailAvailable(ctx context.Context, userID int64, email string) error
+}
+
 type LoginEmailOptions struct {
 	Enabled      bool
 	RequireSetup bool
@@ -1517,24 +1524,38 @@ func (s *Service) SignUp(ctx context.Context, auth domain.Authorization, phone, 
 	if s.premiumGrantMonths > 0 {
 		newUser.PremiumUntil = int(time.Now().AddDate(0, s.premiumGrantMonths, 0).Unix())
 	}
+	// Email-signup accounts have no phone number of their own to fall back
+	// on — the email they just verified *is* their account identity — so
+	// the "login email" shown in Settings (account_passwords.login_email,
+	// the older recovery-email feature reused for delivery) must be
+	// populated too, or a freshly created account looks like it has none
+	// configured even though it plainly does.
+	loginEmail := ""
+	if rec.VerifiedEmail && strings.TrimSpace(rec.PendingEmail) != "" {
+		loginEmail = rec.PendingEmail
+	} else if newUser.SignupEmail != "" {
+		loginEmail = newUser.SignupEmail
+	}
+	// Check the login email before creating the row: a failure after Create
+	// used to leave an orphan user (row created, auth key never bound) that
+	// still owned the phone/email (EMAIL_IDENTITY_CONTRACT §7).
+	if loginEmail != "" && s.loginEmails != nil {
+		if checker, ok := s.loginEmails.(loginEmailAvailability); ok {
+			if err := checker.LoginEmailAvailable(ctx, 0, loginEmail); err != nil {
+				return domain.User{}, domain.Message{}, err
+			}
+		}
+	}
 	u, err := s.users.Create(ctx, newUser)
 	if err != nil {
 		return domain.User{}, domain.Message{}, err
 	}
-	if rec.VerifiedEmail && strings.TrimSpace(rec.PendingEmail) != "" && s.loginEmails != nil {
-		if err := s.loginEmails.SetLoginEmail(ctx, u.ID, rec.PendingEmail); err != nil {
-			return domain.User{}, domain.Message{}, err
-		}
-	} else if u.SignupEmail != "" && s.loginEmails != nil {
-		// Email-signup accounts have no phone number of their own to fall back
-		// on — the email they just verified *is* their account identity — so
-		// the "login email" shown in Settings (account_passwords.login_email,
-		// the older recovery-email feature reused for delivery) must be
-		// populated too, or a freshly created account looks like it has none
-		// configured even though it plainly does.
-		if err := s.loginEmails.SetLoginEmail(ctx, u.ID, u.SignupEmail); err != nil {
-			return domain.User{}, domain.Message{}, err
-		}
+	if loginEmail != "" && s.loginEmails != nil {
+		// Best effort once the account exists: it is complete without the
+		// login email (its identity is users.phone / users.signup_email), and
+		// failing here would strand the row unbound. Only a race with another
+		// account taking the same address since the check above gets here.
+		_ = s.loginEmails.SetLoginEmail(ctx, u.ID, loginEmail)
 	}
 	if err := s.bind(ctx, auth, u.ID); err != nil {
 		return domain.User{}, domain.Message{}, err
