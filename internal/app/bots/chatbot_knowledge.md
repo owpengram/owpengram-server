@@ -68,7 +68,7 @@
 - Each server has its own key; accounts on different servers share nothing.
 
 ## Bugs and contact
-- Report bugs: https://github.com/owpengram/owpengram-server/issues. For server bugs, include the Version and Build shown in the admin panel.
+- Report bugs as GitHub issues in the repository of the app they are about, wherever issues are open: server https://github.com/owpengram/owpengram-server/issues, desktop https://github.com/owpengram/owpengram-desktop-client/issues, Android https://github.com/owpengram/owpengram-android-client/issues, iPhone https://github.com/owpengram/owpengram-ios/issues, web https://github.com/owpengram/owpengram-web-client/issues. If a repository has issues turned off, use the server repository's issues. Include the app version and platform; for server bugs, the Version and Build shown in the admin panel.
 - Email: hello@owpengram.org
 
 ## Community
