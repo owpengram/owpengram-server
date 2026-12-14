@@ -115,6 +115,7 @@ func (d *WelcomeDeliveryDispatcher) dispatchGroup(ctx context.Context, deliverie
 		d.retry(ctx, deliveries, now, err.Error())
 		return
 	}
+	d.router.applyBotProfileFlagsToOutbound(ctx, updates)
 	sent, sendErr := binder.PushToUserTransientCompatible(
 		ctx, delivery.TargetUserID, tlprofile.SemanticTypeUpdateNewEphemeralMessage,
 		proto.MessageFromServer, updates, d.router.cfg.OutboundPushTimeout,

@@ -463,7 +463,14 @@ func (r *Router) dispatchGeneratedSafely(ctx context.Context, method string, req
 			err = internalErr()
 		}
 	}()
-	return r.dispatcher.Dispatch(ctx, request)
+	result, err = r.dispatcher.Dispatch(ctx, request)
+	if err == nil && result != nil {
+		// Response boundary for bot profile flags: every user vector a result
+		// carries leaves with its bot_inline_* / bot_* profile flags, whichever
+		// builder projected it (see bot_profile_flags_outbound.go).
+		r.applyBotProfileFlagsToOutbound(ctx, result.CanonicalValue())
+	}
+	return result, err
 }
 
 func (r *Router) effectiveAuthKeyID(ctx context.Context, rawAuthKeyID [8]byte, sessionID int64) ([8]byte, error) {

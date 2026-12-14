@@ -103,6 +103,7 @@ func (r *Router) deliverEphemeralPushLocal(ctx context.Context, event store.Ephe
 	default:
 		return
 	}
+	r.applyBotProfileFlagsToOutbound(ctx, updates)
 	if event.TargetBusinessAuthKey != ([8]byte{}) {
 		_, _ = binder.PushToUserAuthKeyTransientCompatible(ctx, event.TargetUserID, event.TargetBusinessAuthKey, semantic, proto.MessageFromServer, updates, r.cfg.OutboundPushTimeout)
 		return

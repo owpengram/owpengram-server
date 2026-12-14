@@ -828,47 +828,7 @@ func (r *Router) tgUsersForViewer(viewerUserID int64, users []domain.User) []tg.
 }
 
 func (r *Router) withBotProfileFlagsForUsers(ctx context.Context, users []tg.UserClass) {
-	if r.deps.Bots == nil || len(users) == 0 {
-		return
-	}
-	botUsers := make(map[int64][]*tg.User)
-	ids := make([]int64, 0)
-	for _, user := range users {
-		u, ok := user.(*tg.User)
-		if !ok || u == nil || !u.Bot || u.ID == 0 {
-			continue
-		}
-		if _, ok := botUsers[u.ID]; !ok {
-			ids = append(ids, u.ID)
-		}
-		botUsers[u.ID] = append(botUsers[u.ID], u)
-	}
-	if len(ids) == 0 {
-		return
-	}
-	if batch, ok := r.deps.Bots.(botProfileBatchResolver); ok {
-		if profiles, err := batch.BotInfos(ctx, ids); err == nil {
-			for id, items := range botUsers {
-				profile, found := profiles[id]
-				if !found {
-					continue
-				}
-				for _, u := range items {
-					applyBotProfileFlags(u, profile)
-				}
-			}
-			return
-		}
-	}
-	for id, items := range botUsers {
-		profile, found, err := r.deps.Bots.BotInfo(ctx, id)
-		if err != nil || !found {
-			continue
-		}
-		for _, u := range items {
-			applyBotProfileFlags(u, profile)
-		}
-	}
+	r.applyBotProfileFlagsToUserSets(ctx, users)
 }
 
 func (r *Router) withBotProfileFlags(ctx context.Context, out *tg.User) *tg.User {
@@ -902,10 +862,7 @@ func applyBotProfileFlags(out *tg.User, profile domain.BotProfile) {
 	if profile.HasMainApp {
 		out.SetBotHasMainApp(true)
 	}
-	// The built-in @BotFather/@PremiumBot mini apps are first-party: flagging
-	// them as attach-menu bots makes clients ask for the third-party mini app
-	// Terms of Use before every first launch (tweb, Android).
-	if profile.HasAttachMenu && profile.BotUserID != domain.BotFatherUserID && profile.BotUserID != domain.PremiumBotUserID {
+	if botProfileAttachMenu(profile) {
 		out.SetBotAttachMenu(true)
 	}
 }

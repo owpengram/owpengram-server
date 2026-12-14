@@ -112,6 +112,8 @@ func (r *Router) BuildOutboxUpdates(ctx context.Context, requests []OutboxUpdate
 	// viewer-specific update has been built so one outbox claim never turns into
 	// a registry query per event/session.
 	r.applyUsernamesToUpdatesBatch(ctx, out)
+	// Same for bot profile flags: one batched profile read per outbox claim.
+	r.applyBotProfileFlagsToUpdatesBatch(ctx, out)
 	return out, nil
 }
 

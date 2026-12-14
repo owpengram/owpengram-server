@@ -12,6 +12,7 @@ func (r *Router) pushUserMessage(ctx context.Context, userID int64, logMessage s
 	if r.deps.Sessions == nil || userID == 0 || msg == nil {
 		return 0
 	}
+	r.applyBotProfileFlagsToOutbound(ctx, msg)
 	sessionID, _ := SessionIDFrom(ctx)
 	if timeout := r.cfg.OutboundPushTimeout; timeout > 0 {
 		authKeyID := rawAuthKeyIDForOrigin(ctx)
@@ -41,6 +42,7 @@ func (r *Router) pushUserMessageTransient(ctx context.Context, userID int64, log
 		return 0
 	}
 	if transient, ok := r.deps.Sessions.(TransientSessionBinder); ok {
+		r.applyBotProfileFlagsToOutbound(ctx, msg)
 		sessionID, _ := SessionIDFrom(ctx)
 		authKeyID := rawAuthKeyIDForOrigin(ctx)
 		sent, err := transient.PushToUserTransientExceptAuthKeySession(ctx, userID, authKeyID, sessionID, proto.MessageFromServer, msg, r.cfg.OutboundPushTimeout)
@@ -60,6 +62,7 @@ func (r *Router) pushCurrentSessionMessage(ctx context.Context, logMessage strin
 	if !ok {
 		return
 	}
+	r.applyBotProfileFlagsToOutbound(ctx, msg)
 	if err := r.deps.Sessions.PushToSessionForAuthKey(ctx, rawAuthKeyIDForOrigin(ctx), sessionID, proto.MessageFromServer, msg); err != nil {
 		r.log.Debug(logMessage, zap.Int64("session_id", sessionID), zap.Error(err))
 	}
