@@ -31,6 +31,8 @@ const (
 	premiumPromoMaxVideoSize = int64(64 << 20)
 	premiumPromoMaxThumbSize = int64(4 << 20)
 	premiumPromoMaxTotalSize = int64(512 << 20)
+	// photoStrippedSize is an inline blur preview, usually a few hundred bytes.
+	premiumPromoMaxStrippedSize = 4 << 10
 )
 
 // PremiumPromoSeedStats reports the startup import outcome. Videos is the
@@ -298,6 +300,10 @@ func parsePremiumPromoSeed(root string, raw []byte) ([]premiumPromoSeedVideo, er
 			return nil, fmt.Errorf("videos[%d] thumbnail: %w", i, err)
 		}
 		thumbType := premiumPromoThumbType(w, h)
+		stripped, err := premiumPromoStrippedThumb(i, dj.Thumbs)
+		if err != nil {
+			return nil, err
+		}
 		attributes := seedDocumentAttributes(dj.Attributes)
 		document := domain.Document{
 			ID:            dj.ID,
@@ -316,6 +322,11 @@ func parsePremiumPromoSeed(root string, raw []byte) ([]premiumPromoSeedVideo, er
 				Size: int(thumbInfo.Size()),
 			}},
 		}
+		// The downloadable JPEG stays Thumbs[0]: the import and the catalog
+		// check address its blob through that slot.
+		if stripped != nil {
+			document.Thumbs = append(document.Thumbs, *stripped)
+		}
 		out = append(out, premiumPromoSeedVideo{
 			section:   section,
 			document:  document,
@@ -327,6 +338,35 @@ func parsePremiumPromoSeed(root string, raw []byte) ([]premiumPromoSeedVideo, er
 		if totalSize > premiumPromoMaxTotalSize {
 			return nil, fmt.Errorf("premium promo source bytes %d exceed limit %d", totalSize, premiumPromoMaxTotalSize)
 		}
+	}
+	return out, nil
+}
+
+// premiumPromoStrippedThumb returns the optional inline photoStrippedSize of a
+// promo video. Clients need it: Desktop sizes the phone frame from its aspect
+// ratio (without it the frame is square and the video is squashed into it),
+// and Android, iOS and Web blur it as the placeholder while the video loads.
+// Other thumbnail entries of the manifest stay ignored, as before: the
+// downloadable thumbnail comes from thumbs/<id>.jpg.
+func premiumPromoStrippedThumb(index int, thumbs []seedThumbJSON) (*domain.PhotoSize, error) {
+	var out *domain.PhotoSize
+	for j, thumb := range thumbs {
+		if thumb.Type != "PhotoStrippedSize" {
+			continue
+		}
+		if out != nil {
+			return nil, fmt.Errorf("videos[%d].thumbs[%d] is a second PhotoStrippedSize", index, j)
+		}
+		if thumb.SizeType != "" && thumb.SizeType != "i" {
+			return nil, fmt.Errorf("videos[%d].thumbs[%d] PhotoStrippedSize type = %q, want i", index, j, thumb.SizeType)
+		}
+		raw, err := hex.DecodeString(thumb.Bytes)
+		// 0x01, height, width, then the JPEG scan that clients put behind
+		// their fixed header.
+		if err != nil || len(raw) < 4 || raw[0] != 0x01 || raw[1] == 0 || raw[2] == 0 || len(raw) > premiumPromoMaxStrippedSize {
+			return nil, fmt.Errorf("videos[%d].thumbs[%d] PhotoStrippedSize bytes are not a stripped JPEG of at most %d bytes", index, j, premiumPromoMaxStrippedSize)
+		}
+		out = &domain.PhotoSize{Kind: domain.PhotoSizeKindStripped, Type: "i", Bytes: raw}
 	}
 	return out, nil
 }

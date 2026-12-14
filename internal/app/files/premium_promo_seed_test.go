@@ -186,6 +186,70 @@ func TestSeedPremiumPromoMissingAndInvalidSources(t *testing.T) {
 	})
 }
 
+func TestSeedPremiumPromoStrippedThumb(t *testing.T) {
+	ctx := context.Background()
+	newService := func(t *testing.T) *Service {
+		t.Helper()
+		blobs, err := NewLocalFS(t.TempDir())
+		if err != nil {
+			t.Fatalf("NewLocalFS: %v", err)
+		}
+		return NewService(newFakeMediaStore(), blobs, 2, WithVideoThumbnailer(nil), WithGIFTranscoder(nil))
+	}
+	setThumbs := func(t *testing.T, root string, thumbs ...map[string]any) {
+		t.Helper()
+		rewritePremiumPromoManifest(t, root, func(m map[string]any) {
+			list := make([]any, 0, len(thumbs))
+			for _, thumb := range thumbs {
+				list = append(list, thumb)
+			}
+			m["videos"].([]any)[0].(map[string]any)["thumbs"] = list
+		})
+	}
+	stripped := map[string]any{"_": "PhotoStrippedSize", "type": "i", "bytes": "01281affd8"}
+
+	t.Run("stripped thumbnail follows the downloadable one", func(t *testing.T) {
+		root, _, _ := writePremiumPromoFixture(t)
+		// Exported PhotoSize entries stay ignored; thumbs/<id>.jpg is the source.
+		setThumbs(t, root, map[string]any{"_": "PhotoSize", "type": "x", "w": 800, "h": 1200, "size": 1}, stripped)
+		svc := newService(t)
+		if _, err := svc.SeedPremiumPromo(ctx, root); err != nil {
+			t.Fatalf("SeedPremiumPromo: %v", err)
+		}
+		catalog, found, err := svc.PremiumPromo(ctx)
+		if err != nil || !found {
+			t.Fatalf("PremiumPromo found=%v err=%v", found, err)
+		}
+		thumbs := catalog.Videos[0].Thumbs
+		if len(thumbs) != 2 || thumbs[0].Kind != domain.PhotoSizeKindDefault || thumbs[0].Type != "m" {
+			t.Fatalf("thumbs = %+v, want the JPEG first", thumbs)
+		}
+		if thumbs[1].Kind != domain.PhotoSizeKindStripped || thumbs[1].Type != "i" || !bytes.Equal(thumbs[1].Bytes, []byte{0x01, 0x28, 0x1a, 0xff, 0xd8}) {
+			t.Fatalf("stripped thumb = %+v", thumbs[1])
+		}
+		again, err := svc.SeedPremiumPromo(ctx, root)
+		if err != nil || !again.Skipped {
+			t.Fatalf("unchanged reseed stats=%+v err=%v, want skipped", again, err)
+		}
+	})
+
+	for name, thumbs := range map[string][]map[string]any{
+		"not hex":         {{"_": "PhotoStrippedSize", "type": "i", "bytes": "zz"}},
+		"wrong marker":    {{"_": "PhotoStrippedSize", "type": "i", "bytes": "02281aff"}},
+		"zero dimension":  {{"_": "PhotoStrippedSize", "type": "i", "bytes": "0100" + "1aff"}},
+		"wrong size type": {{"_": "PhotoStrippedSize", "type": "m", "bytes": "01281aff"}},
+		"two of them":     {stripped, stripped},
+	} {
+		t.Run("rejects "+name, func(t *testing.T) {
+			root, _, _ := writePremiumPromoFixture(t)
+			setThumbs(t, root, thumbs...)
+			if _, err := newService(t).SeedPremiumPromo(ctx, root); err == nil {
+				t.Fatal("bad stripped thumbnail was accepted")
+			}
+		})
+	}
+}
+
 func TestSeedPremiumPromoFromRealExport(t *testing.T) {
 	root := os.Getenv("TELESRV_REAL_PREMIUM_PROMO_SEED_DIR")
 	if root == "" {
