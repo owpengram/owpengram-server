@@ -33,6 +33,8 @@ import (
 	"time"
 
 	"go.uber.org/zap"
+
+	"telesrv/internal/app/cryptopay/nowpayments"
 )
 
 // ErrBelowProviderMinimum: NOWPayments refused the invoice because its
@@ -45,6 +47,11 @@ const (
 	npMinTick        = time.Minute
 	npMinMaxCoins    = 400
 	npMinCallTimeout = 10 * time.Second
+	// npPayoutGuess is the payout currency named in the minimum query when
+	// NOWPayments cannot work it out itself ("not convertable to false"):
+	// USDT on Tron, its most common payout. It only affects which small
+	// packages are hidden, never a payment.
+	npPayoutGuess = "usdttrc20"
 )
 
 // npMinimum is one measurement of NOWPayments' minimum payment.
@@ -154,7 +161,8 @@ func (s *Service) npMeasureMinimum(ctx context.Context, rt *npRuntime) *npMinimu
 	failures := 0
 	var firstErr error
 	var perCoin []npCoinMinimum
-	defer func() { s.logPerCoinMinimums(perCoin) }()
+	var unpayable []string
+	defer func() { s.logPerCoinMinimums(perCoin, unpayable) }()
 	for _, coin := range coins {
 		if ctx.Err() != nil {
 			out.failed = true
@@ -163,6 +171,17 @@ func (s *Service) npMeasureMinimum(ctx context.Context, rt *npRuntime) *npMinimu
 		cctx, cancel := context.WithTimeout(ctx, npMinCallTimeout)
 		m, err := rt.client.MinAmount(cctx, coin)
 		cancel()
+		if nowpayments.IsNotConvertible(err) {
+			cctx, cancel := context.WithTimeout(ctx, npMinCallTimeout)
+			m, err = rt.client.MinAmountTo(cctx, coin, npPayoutGuess)
+			cancel()
+		}
+		if nowpayments.IsNotConvertible(err) {
+			// The coin cannot be paid with now: it does not lower the floor
+			// and is not a measuring failure.
+			unpayable = append(unpayable, strings.ToUpper(strings.TrimSpace(coin)))
+			continue
+		}
 		cents, ok := int64(0), false
 		if err == nil {
 			cents, ok = usdCentsCeil(m.FiatEquivalent.String())
@@ -206,7 +225,11 @@ type npCoinMinimum struct {
 // logPerCoinMinimums writes one line with every measured coin's minimum,
 // cheapest first, so the operator can pick package prices that enough coins
 // can pay.
-func (s *Service) logPerCoinMinimums(in []npCoinMinimum) {
+func (s *Service) logPerCoinMinimums(in []npCoinMinimum, unpayable []string) {
+	if len(unpayable) > 0 {
+		sort.Strings(unpayable)
+		s.log.Info("cryptopay: NOWPayments coins not convertible to the payout now", zap.Int("coins", len(unpayable)), zap.String("list", strings.Join(unpayable, " ")))
+	}
 	if len(in) == 0 {
 		return
 	}

@@ -320,3 +320,30 @@ func TestMerchantCoinsFieldNames(t *testing.T) {
 		}
 	}
 }
+
+// TestMinAmountToAndNotConvertible: the payout currency goes into the query
+// only when named, and "not convertable" is recognised as "cannot pay".
+func TestMinAmountToAndNotConvertible(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.URL.Query().Get("currency_to") == "" {
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = io.WriteString(w, `{"status":false,"statusCode":400,"code":"BAD_REQUEST","message":"Currency btc is not convertable to false now"}`)
+			return
+		}
+		_, _ = io.WriteString(w, `{"currency_from":"btc","currency_to":"usdttrc20","min_amount":0.0001,"fiat_equivalent":"9.5"}`)
+	}))
+	defer srv.Close()
+	c := nowpayments.NewClient(srv.URL+"/", "k", srv.Client())
+	_, err := c.MinAmount(context.Background(), "btc")
+	if !nowpayments.IsNotConvertible(err) {
+		t.Fatalf("err = %v, want not convertible", err)
+	}
+	m, err := c.MinAmountTo(context.Background(), "btc", "usdttrc20")
+	if err != nil || m.FiatEquivalent.String() != "9.5" {
+		t.Fatalf("MinAmountTo = %+v, %v", m, err)
+	}
+	if nowpayments.IsNotConvertible(errors.New("Currency btc is not convertable")) {
+		t.Fatal("a plain error is not an API answer")
+	}
+}

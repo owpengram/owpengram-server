@@ -230,16 +230,26 @@ type MinAmount struct {
 	FiatEquivalent Text `json:"fiat_equivalent"`
 }
 
-// MinAmount is GET /v1/min-amount?currency_from=<coin>&fiat_equivalent=usd.
-// currency_to is left out on purpose: NOWPayments then computes the
-// minimum for the payout currency set in the account's Payment Settings
-// (the way it routes the payment), whatever that is on this server.
+// MinAmount is GET /v1/min-amount?currency_from=<coin>&fiat_equivalent=usd
+// without currency_to. The docs say NOWPayments then uses the account's
+// payout currency, but the live API answers most coins with "Currency X is
+// not convertable to false now"; MinAmountTo names the payout currency.
 func (c *Client) MinAmount(ctx context.Context, currencyFrom string) (MinAmount, error) {
+	return c.MinAmountTo(ctx, currencyFrom, "")
+}
+
+// MinAmountTo is GET /v1/min-amount for paying in currencyFrom with the
+// payout in currencyTo (empty = left out).
+func (c *Client) MinAmountTo(ctx context.Context, currencyFrom, currencyTo string) (MinAmount, error) {
 	currencyFrom = strings.ToLower(strings.TrimSpace(currencyFrom))
-	if currencyFrom == "" || strings.ContainsAny(currencyFrom, "/?#&= ") {
+	currencyTo = strings.ToLower(strings.TrimSpace(currencyTo))
+	if currencyFrom == "" || strings.ContainsAny(currencyFrom, "/?#&= ") || strings.ContainsAny(currencyTo, "/?#&= ") {
 		return MinAmount{}, errors.New("NOWPayments: bad currency")
 	}
 	q := url.Values{"currency_from": {currencyFrom}, "fiat_equivalent": {"usd"}}
+	if currencyTo != "" {
+		q.Set("currency_to", currencyTo)
+	}
 	var out MinAmount
 	if err := c.do(ctx, http.MethodGet, "/v1/min-amount?"+q.Encode(), true, nil, &out); err != nil {
 		return MinAmount{}, err
@@ -248,6 +258,19 @@ func (c *Client) MinAmount(ctx context.Context, currencyFrom string) (MinAmount,
 		return MinAmount{}, errors.New("NOWPayments API: the min-amount answer has no fiat_equivalent")
 	}
 	return out, nil
+}
+
+// IsNotConvertible reports whether err is NOWPayments saying a coin cannot
+// be converted to the payout currency right now ("Currency X is not
+// convertable to Y now"): the coin cannot pay, which is not a failure to
+// measure it.
+func IsNotConvertible(err error) bool {
+	var e *APIError
+	if !errors.As(err, &e) {
+		return false
+	}
+	m := strings.ToLower(e.Message)
+	return strings.Contains(m, "not convertable") || strings.Contains(m, "not convertible")
 }
 
 // IsBelowMinimum reports whether err is NOWPayments refusing a payment for
