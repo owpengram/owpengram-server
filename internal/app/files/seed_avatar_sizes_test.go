@@ -18,6 +18,7 @@ func TestSeedAvatarSizesAreRenderedAndFitOneDownloadPart(t *testing.T) {
 		"chatbot":   chatBotAvatarPNG,
 		"gifbot":    gifBotAvatarPNG,
 		"premium":   premiumBotAvatarPNG,
+		"venue":     venueBotAvatarPNG,
 		"stickers":  stickersBotAvatarPNG,
 		"verify":    verifyBotAvatarPNG,
 		"system":    officialSystemAvatarPNG,

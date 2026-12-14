@@ -1315,6 +1315,11 @@ func run(logger *zap.Logger) error {
 	} else if seeded {
 		logger.Info("@premiumbot avatar seed import complete", zap.Int64("photo_id", domain.PremiumBotUserPhotoID))
 	}
+	if seeded, err := filesService.SeedVenueBotAvatar(ctx); err != nil {
+		return fmt.Errorf("seed venue bot avatar: %w", err)
+	} else if seeded {
+		logger.Info("@geo avatar seed import complete", zap.Int64("photo_id", domain.VenueBotUserPhotoID))
+	}
 	if stats, err := filesService.SeedFreezeEmoji(ctx); err != nil {
 		return fmt.Errorf("seed freeze emoji: %w", err)
 	} else if stats.Imported {

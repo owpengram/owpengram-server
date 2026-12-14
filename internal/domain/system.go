@@ -43,8 +43,11 @@ const (
 	ChatBotAccessHash int64 = 6332902371644871201
 	// ChatBotUserPhotoID/AccessHash 是 @ChatBot 头像 photo 的固定 id，
 	// 与 files.Service.SeedChatBotAvatar 种子写入的行保持一致。
-	ChatBotUserPhotoID         int64 = 12500000070001
-	ChatBotUserPhotoAccessHash int64 = 8748578814399338333
+	// A new avatar image gets a new id (clients cache photos by id) and the
+	// previous one is dropped from the bot's photo history at seed time.
+	ChatBotUserPhotoID         int64 = 12500000070002
+	ChatBotUserPhotoAccessHash int64 = 1222393867143498883
+	ChatBotUserLegacyPhotoID   int64 = 12500000070001
 
 	// VerifyBotUserID is the built-in @verifybot: it collects official platform
 	// verification applications and reports decisions back to the applicant. The
@@ -108,8 +111,11 @@ const (
 	PremiumBotAccessHash int64 = 8117747505266431888
 	// PremiumBotUserPhotoID/AccessHash are the fixed id of @premiumbot's
 	// avatar photo, matching the row files.Service.SeedPremiumBotAvatar seeds.
-	PremiumBotUserPhotoID         int64 = 12500000170001
-	PremiumBotUserPhotoAccessHash int64 = 6289147520938461773
+	// New image -> new id (clients cache photos by id); the previous one is
+	// dropped from the bot's photo history at seed time.
+	PremiumBotUserPhotoID         int64 = 12500000170002
+	PremiumBotUserPhotoAccessHash int64 = 4273915417078033088
+	PremiumBotUserLegacyPhotoID   int64 = 12500000170001
 
 	// VenueBotUserID is the built-in @geo venue search bot: clients' location
 	// pickers (iOS "nearby places" / place search, the story location sticker)
@@ -127,6 +133,10 @@ const (
 	// 4-character floor for collectible ones, so no ordinary account can ever
 	// have held it before the seed migration claims it.
 	VenueBotUsername = "geo"
+	// VenueBotUserPhotoID/AccessHash are the fixed id of @geo's avatar
+	// photo, matching the row files.Service.SeedVenueBotAvatar seeds.
+	VenueBotUserPhotoID         int64 = 12500000190001
+	VenueBotUserPhotoAccessHash int64 = 3126312853897352447
 )
 
 // officialSystemUserPhotoDCID/Stripped 由 files.Service.SeedOfficialSystemAvatar
@@ -265,6 +275,23 @@ var (
 func SetPremiumBotAvatar(dcID int, stripped []byte) {
 	premiumBotPhotoDCID = dcID
 	premiumBotPhotoStripped = stripped
+}
+
+// venueBotPhotoDCID/Stripped are written once at startup by
+// files.Service.SeedVenueBotAvatar via SetVenueBotAvatar; before that,
+// VenueBotUser() carries no photo (PhotoID==0), same as every other
+// not-yet-seeded built-in account.
+var (
+	venueBotPhotoDCID     int
+	venueBotPhotoStripped []byte
+)
+
+// SetVenueBotAvatar records the DC and inline thumbnail bytes for @geo's
+// avatar. Should only be called once, at startup, after the avatar seed
+// completes.
+func SetVenueBotAvatar(dcID int, stripped []byte) {
+	venueBotPhotoDCID = dcID
+	venueBotPhotoStripped = stripped
 }
 
 // OfficialSystemUser 返回第一阶段内置的官方系统账号。
@@ -454,7 +481,7 @@ func PremiumBotUser() User {
 
 // VenueBotUser returns the built-in @geo venue search bot.
 func VenueBotUser() User {
-	return User{
+	u := User{
 		ID:             VenueBotUserID,
 		AccessHash:     VenueBotAccessHash,
 		FirstName:      "Places",
@@ -463,6 +490,12 @@ func VenueBotUser() User {
 		Bot:            true,
 		BotInfoVersion: 1,
 	}
+	if venueBotPhotoDCID != 0 {
+		u.PhotoID = VenueBotUserPhotoID
+		u.PhotoDCID = venueBotPhotoDCID
+		u.PhotoStripped = venueBotPhotoStripped
+	}
+	return u
 }
 
 // SystemUserByID 返回内置系统账号；非系统账号返回 ok=false。

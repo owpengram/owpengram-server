@@ -48,6 +48,9 @@ func (s *Service) SeedPremiumBotAvatar(ctx context.Context) (bool, error) {
 	if !ok {
 		return false, fmt.Errorf("premium bot avatar photo %d not found after seeding", photoID)
 	}
+	if _, err := s.DeleteProfilePhotos(ctx, domain.PeerTypeUser, domain.PremiumBotUserID, []int64{domain.PremiumBotUserLegacyPhotoID}); err != nil {
+		return false, err
+	}
 	domain.SetPremiumBotAvatar(photo.DCID, domain.StrippedFromSizes(photo.Sizes))
 	return wrote, nil
 }
