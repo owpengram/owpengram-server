@@ -347,7 +347,7 @@ WHERE user_id=$1 RETURNING balance`, form.BuyerUserID, form.AmountStars).Scan(&b
 premium_recipient_user_id,premium_months)
 VALUES($1,'user',$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
 			form.BuyerUserID, s.botID, -form.AmountStars, string(domain.StarsReasonPremium),
-			"Telegram Premium", domain.PremiumPurchaseDescription(form.Kind, form.Months, form.RecipientUserID),
+			domain.PremiumStarsTitle(), domain.PremiumPurchaseDescription(form.Kind, form.Months, form.RecipientUserID),
 			req.Date, intentID, form.RecipientUserID, form.Months).Scan(&starsTransactionID); err != nil {
 			return domain.PremiumPaymentForm{}, domain.PremiumEntitlement{}, domain.User{}, domain.StarsBalance{}, fmt.Errorf("insert premium stars transaction: %w", err)
 		}
@@ -692,8 +692,8 @@ RETURNING balance,granted`, buyerID, amount).Scan(&balance, &granted); err != ni
 			var refundTransactionID int64
 			if err := tx.QueryRow(ctx, `INSERT INTO stars_transactions
 (user_id,peer_type,peer_id,amount,reason,title,description,date,premium_recipient_user_id,premium_months)
-VALUES($1,'user',$2,$3,$4,'Telegram Premium refund',$5,$6,$7,$8) RETURNING id`,
-				buyerID, s.botID, amount, string(domain.StarsReasonPremium), req.Reason,
+VALUES($1,'user',$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
+				buyerID, s.botID, amount, string(domain.StarsReasonPremium), domain.PremiumStarsRefundTitle(), req.Reason,
 				req.Date, recipientID, months).Scan(&refundTransactionID); err != nil {
 				return err
 			}

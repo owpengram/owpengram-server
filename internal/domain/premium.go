@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"unicode/utf16"
 	"unicode/utf8"
+
+	"telesrv/internal/branding"
 )
 
 // PremiumPromoCatalog is the immutable, domain-only media catalog returned by
@@ -340,6 +342,33 @@ var (
 	ErrPremiumPaymentNotFound     = errors.New("premium: payment not found")
 	ErrPremiumAlreadyRefunded     = errors.New("premium: payment already refunded")
 )
+
+// Stars-ledger titles of a Premium purchase and of its refund, named after
+// this server's own Premium (branding.PremiumName), never Telegram's.
+func PremiumStarsTitle() string       { return branding.PremiumName() }
+func PremiumStarsRefundTitle() string { return branding.PremiumName() + " refund" }
+
+// Titles that earlier builds stored for those rows, before they were branded.
+const (
+	legacyPremiumStarsTitle       = "Telegram Premium"
+	legacyPremiumStarsRefundTitle = "Telegram Premium refund"
+)
+
+// StarsTransactionDisplayTitle is the title a client is shown for a stored
+// Stars-ledger row: a Premium row still carrying an old unbranded title gets
+// the server's own Premium name instead; every other title is unchanged.
+func StarsTransactionDisplayTitle(reason StarsTransactionReason, title string) string {
+	if reason != StarsReasonPremium {
+		return title
+	}
+	switch title {
+	case legacyPremiumStarsTitle:
+		return PremiumStarsTitle()
+	case legacyPremiumStarsRefundTitle:
+		return PremiumStarsRefundTitle()
+	}
+	return title
+}
 
 func PremiumPurchaseDescription(kind PremiumPurchaseKind, months int, recipientID int64) string {
 	if kind == PremiumPurchaseGift {

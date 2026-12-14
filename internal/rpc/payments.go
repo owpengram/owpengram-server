@@ -412,8 +412,8 @@ func tgStarsTransactions(in []domain.StarsTransaction) []tg.StarsTransaction {
 			Date:   t.Date,
 			Peer:   tgStarsTransactionPeer(t),
 		}
-		if t.Title != "" {
-			item.SetTitle(t.Title)
+		if title := domain.StarsTransactionDisplayTitle(t.Reason, t.Title); title != "" {
+			item.SetTitle(title)
 		}
 		if t.Description != "" {
 			item.SetDescription(t.Description)

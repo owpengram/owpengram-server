@@ -1,8 +1,11 @@
 package domain
 
 import (
+	"strings"
 	"testing"
 	"time"
+
+	"telesrv/internal/branding"
 )
 
 func TestPremiumActiveAt(t *testing.T) {
@@ -89,5 +92,30 @@ func TestPinnedDialogsLimitTiers(t *testing.T) {
 		if got := PinnedDialogsLimit(tc.folderID, tc.premium); got != tc.want {
 			t.Errorf("PinnedDialogsLimit(%d, %v) = %d, want %d", tc.folderID, tc.premium, got, tc.want)
 		}
+	}
+}
+
+func TestStarsTransactionDisplayTitle(t *testing.T) {
+	premium := branding.PremiumName()
+	cases := []struct {
+		reason StarsTransactionReason
+		title  string
+		want   string
+	}{
+		{StarsReasonPremium, "Telegram Premium", premium},
+		{StarsReasonPremium, "Telegram Premium refund", premium + " refund"},
+		{StarsReasonPremium, PremiumStarsTitle(), premium},
+		{StarsReasonPremium, PremiumStarsRefundTitle(), premium + " refund"},
+		{StarsReasonPremium, "", ""},
+		{StarsReasonGift, "Telegram Premium", "Telegram Premium"},
+		{StarsReasonMonthlyClaim, "Monthly Stars claim", "Monthly Stars claim"},
+	}
+	for _, tc := range cases {
+		if got := StarsTransactionDisplayTitle(tc.reason, tc.title); got != tc.want {
+			t.Errorf("StarsTransactionDisplayTitle(%q, %q) = %q, want %q", tc.reason, tc.title, got, tc.want)
+		}
+	}
+	if strings.Contains(premium, "Telegram") {
+		t.Fatalf("default Premium name %q names Telegram", premium)
 	}
 }
