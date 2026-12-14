@@ -28,6 +28,7 @@ import (
 	"context"
 	"errors"
 	"math/big"
+	"sort"
 	"strings"
 	"time"
 
@@ -152,6 +153,8 @@ func (s *Service) npMeasureMinimum(ctx context.Context, rt *npRuntime) *npMinimu
 	}
 	failures := 0
 	var firstErr error
+	var perCoin []npCoinMinimum
+	defer func() { s.logPerCoinMinimums(perCoin) }()
 	for _, coin := range coins {
 		if ctx.Err() != nil {
 			out.failed = true
@@ -175,6 +178,7 @@ func (s *Service) npMeasureMinimum(ctx context.Context, rt *npRuntime) *npMinimu
 			continue
 		}
 		out.coins++
+		perCoin = append(perCoin, npCoinMinimum{coin: strings.ToUpper(strings.TrimSpace(coin)), cents: cents})
 		if out.cents == 0 || cents < out.cents {
 			out.cents, out.coin = cents, strings.ToUpper(strings.TrimSpace(coin))
 		}
@@ -191,6 +195,32 @@ func (s *Service) npMeasureMinimum(ctx context.Context, rt *npRuntime) *npMinimu
 			zap.String("coin", out.coin), zap.Int("coins", out.coins))
 	}
 	return out
+}
+
+// npCoinMinimum is one coin's measured minimum payment in USD cents.
+type npCoinMinimum struct {
+	coin  string
+	cents int64
+}
+
+// logPerCoinMinimums writes one line with every measured coin's minimum,
+// cheapest first, so the operator can pick package prices that enough coins
+// can pay.
+func (s *Service) logPerCoinMinimums(in []npCoinMinimum) {
+	if len(in) == 0 {
+		return
+	}
+	sort.Slice(in, func(i, j int) bool {
+		if in[i].cents != in[j].cents {
+			return in[i].cents < in[j].cents
+		}
+		return in[i].coin < in[j].coin
+	})
+	parts := make([]string, 0, len(in))
+	for _, c := range in {
+		parts = append(parts, c.coin+"="+FormatUSD(c.cents))
+	}
+	s.log.Info("cryptopay: NOWPayments minimum payment per coin", zap.Int("coins", len(in)), zap.String("minimums", strings.Join(parts, " ")))
 }
 
 // usdCentsCeil is a positive USD amount ("2.1834") in cents, rounded up.
