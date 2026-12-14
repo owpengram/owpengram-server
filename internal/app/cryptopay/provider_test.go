@@ -747,7 +747,7 @@ func TestNowPaymentsMinimumPayment(t *testing.T) {
 	if err != nil || v.MinimumUSD != "$5.50" || v.MinimumCoin != "ETH" || v.MinimumCoinUSD != "$5.00" || v.MinimumMargin != "1.10" ||
 		!strings.Contains(v.MinimumRule, "popular") || v.MinimumPackage != "1200 Stars = $5.60 (added)" ||
 		!strings.Contains(v.Packages[0], "minimum payment $5.50") || !strings.Contains(v.Packages[1], "1200 Stars = $5.60 (added") ||
-		!strings.Contains(v.Packages[2], "100 Stars = $0.51 (not offered") || !strings.Contains(v.Packages[10], "1500 Stars = $7.00") || strings.Contains(v.Packages[10], "not offered") {
+		!strings.Contains(v.Packages[2], "100 Stars = $0.51 (not offered") || !strings.Contains(v.Packages[9], "1500 Stars = $7.00") || strings.Contains(v.Packages[9], "not offered") {
 		t.Fatalf("view = %+v, %v", v, err)
 	}
 	// The minimum package is a real package: a checkout and its NOWPayments
