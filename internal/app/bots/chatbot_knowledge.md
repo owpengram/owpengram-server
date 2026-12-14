@@ -75,6 +75,7 @@
 - Website: https://owpengram.org
 - GitHub: https://github.com/owpengram
 - Telegram channel: https://t.me/owpengram
+- Telegram community chat: https://t.me/+sVB6Ymv70jEwNTAy
 - X: https://x.com/owpengram
 - YouTube: https://www.youtube.com/@owpengram
 - TikTok: https://www.tiktok.com/@owpengram
