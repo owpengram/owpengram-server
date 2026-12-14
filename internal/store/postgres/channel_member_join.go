@@ -235,6 +235,9 @@ WHERE id = $1`, channelID, channel.CreatorUserID, adminsDelta); err != nil {
 			return domain.CreateChannelResult{}, err
 		}
 	}
+	if err := dropLeftMemberHistoryBoundaryTx(ctx, tx, channelID, userID); err != nil {
+		return domain.CreateChannelResult{}, err
+	}
 	recipients, err := s.listActiveChannelMemberIDs(ctx, tx, channelID, 0)
 	if err != nil {
 		return domain.CreateChannelResult{}, err
@@ -272,6 +275,38 @@ WHERE id = $1`, channelID, channel.CreatorUserID, adminsDelta); err != nil {
 	committed = true
 	recipients = append(recipients, userID)
 	return domain.CreateChannelResult{Channel: channel, Members: members, Message: msg, Event: event, Recipients: recipients}, nil
+}
+
+// dropLeftMemberHistoryBoundaryTx forgets the leaver's own read boundary
+// (available_min_id and its "clear history" anchor). Leaving ends the
+// participant, as on Telegram where the participant record goes away: the
+// public preview and a later re-join must not keep hiding posts the member
+// once cleared. A re-join recomputes the prehistory boundary from the
+// channel's current setting. available_min_pts is left alone; it only fences
+// the difference cursor and every re-join raises it to the current pts.
+func dropLeftMemberHistoryBoundaryTx(ctx context.Context, tx pgx.Tx, channelID, userID int64) error {
+	if _, err := tx.Exec(ctx, `
+UPDATE channel_members
+SET available_min_id = 0,
+    history_clear_anchor_id = 0,
+    history_clear_anchor_date = 0,
+    updated_at = now()
+WHERE channel_id = $1 AND user_id = $2
+  AND status = 'left'
+  AND (available_min_id <> 0 OR history_clear_anchor_id <> 0)`, channelID, userID); err != nil {
+		return fmt.Errorf("drop left member history boundary: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `
+UPDATE user_channel_member_index
+SET available_min_id = 0,
+    history_clear_anchor_id = 0,
+    history_clear_updated_at = 0,
+    updated_at = now()
+WHERE user_id = $1 AND channel_id = $2
+  AND (available_min_id <> 0 OR history_clear_anchor_id <> 0)`, userID, channelID); err != nil {
+		return fmt.Errorf("drop left member history boundary index: %w", err)
+	}
+	return nil
 }
 
 func (s *ChannelStore) futureCreatorAfterLeave(ctx context.Context, db sqlcgen.DBTX, channelID, userID int64) (domain.ChannelMember, error) {

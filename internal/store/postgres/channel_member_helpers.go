@@ -458,10 +458,16 @@ func publicPreviewMember(channel domain.Channel, userID int64, existing domain.C
 		ReadOutboxMaxID: channel.TopMessageID,
 	}
 	if found {
+		// A left row only remembers a past membership. Its available_min_id is
+		// either that membership's own "clear history" boundary or a prehistory
+		// boundary from joining while history was hidden; neither belongs to the
+		// public preview (a non-participant has no boundary, and the current
+		// prehistory setting is already applied above). Inheriting it hid every
+		// post up to the old boundary, e.g. a personal channel opened from a
+		// profile showed only the newest post.
 		member.InviterUserID = existing.InviterUserID
 		member.JoinedAt = existing.JoinedAt
 		member.LeftAt = existing.LeftAt
-		member.AvailableMinID = maxInt(member.AvailableMinID, existing.AvailableMinID)
 		member.AvailableMinPts = maxInt(member.AvailableMinPts, existing.AvailableMinPts)
 		member.ReadInboxMaxID = maxInt(member.ReadInboxMaxID, existing.ReadInboxMaxID)
 		member.ReadOutboxMaxID = maxInt(member.ReadOutboxMaxID, existing.ReadOutboxMaxID)

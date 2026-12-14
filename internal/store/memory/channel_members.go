@@ -249,6 +249,11 @@ func (s *ChannelStore) LeaveChannel(_ context.Context, channelID, userID int64, 
 	}
 	member.Status = domain.ChannelMemberLeft
 	member.LeftAt = date
+	// Leaving ends the participant (postgres dropLeftMemberHistoryBoundaryTx):
+	// its own history boundary is not kept for the preview or a re-join.
+	member.AvailableMinID = 0
+	member.HistoryClearAnchorID = 0
+	member.HistoryClearAnchorDate = 0
 	s.members[channelID][userID] = member
 	members = append([]domain.ChannelMember{member}, members...)
 	s.clearChannelMentionsForUserLocked(channelID, userID)
@@ -1199,10 +1204,11 @@ func publicPreviewMember(channel domain.Channel, userID int64, existing domain.C
 		ReadOutboxMaxID: channel.TopMessageID,
 	}
 	if found {
+		// Same as postgres: a past membership's history boundary is not part of
+		// the public preview.
 		member.InviterUserID = existing.InviterUserID
 		member.JoinedAt = existing.JoinedAt
 		member.LeftAt = existing.LeftAt
-		member.AvailableMinID = maxInt(member.AvailableMinID, existing.AvailableMinID)
 		member.AvailableMinPts = maxInt(member.AvailableMinPts, existing.AvailableMinPts)
 		member.ReadInboxMaxID = maxInt(member.ReadInboxMaxID, existing.ReadInboxMaxID)
 		member.ReadOutboxMaxID = maxInt(member.ReadOutboxMaxID, existing.ReadOutboxMaxID)
