@@ -453,11 +453,13 @@ func tgStarsTransactions(in []domain.StarsTransaction) []tg.StarsTransaction {
 	return out
 }
 
-// tgStarsTransactionPeer picks the counterparty constructor: grant/topup go
-// through Fragment (the off-platform top-up rail), Premium and crypto
-// purchases through the Premium bot, a real peer through tgPeer, and
-// anything else falls back to Unsupported (the Peer field is required, never
-// nil).
+// tgStarsTransactionPeer picks the counterparty constructor: server-issued
+// Stars (grant, top-up, monthly claim, donation deposit) come from the
+// server's own service account (777000), Premium and crypto purchases from
+// the Premium bot, a real peer through tgPeer, and anything else falls back to
+// Unsupported (the Peer field is required, never nil). Fragment is never used:
+// it exists only on Telegram's own servers, so "Fragment" rows would be false
+// here.
 //
 // A crypto purchase (our own checkout: server wallet or NOWPayments) is
 // mapped at read time, so rows already stored render the same way. Every
@@ -468,7 +470,7 @@ func tgStarsTransactions(in []domain.StarsTransaction) []tg.StarsTransaction {
 func tgStarsTransactionPeer(t domain.StarsTransaction) tg.StarsTransactionPeerClass {
 	switch t.Reason {
 	case domain.StarsReasonGrant, domain.StarsReasonTopup, domain.StarsReasonMonthlyClaim, domain.StarsReasonDonationDeposit:
-		return &tg.StarsTransactionPeerFragment{}
+		return &tg.StarsTransactionPeer{Peer: &tg.PeerUser{UserID: domain.OfficialSystemUserID}}
 	case domain.StarsReasonPremium, domain.StarsReasonCryptoPurchase:
 		return &tg.StarsTransactionPeerPremiumBot{}
 	}
@@ -485,17 +487,35 @@ func tgStarsTransactionPeer(t domain.StarsTransaction) tg.StarsTransactionPeerCl
 func starsTransactionUserIDs(in []domain.StarsTransaction) []int64 {
 	seen := make(map[int64]struct{}, len(in))
 	ids := make([]int64, 0, len(in))
+	add := func(id int64) {
+		if _, ok := seen[id]; ok {
+			return
+		}
+		seen[id] = struct{}{}
+		ids = append(ids, id)
+	}
 	for _, t := range in {
+		if starsTransactionFromSystemUser(t.Reason) {
+			add(domain.OfficialSystemUserID)
+			continue
+		}
 		if t.Peer.Type != domain.PeerTypeUser || t.Peer.ID == 0 {
 			continue
 		}
-		if _, ok := seen[t.Peer.ID]; ok {
-			continue
-		}
-		seen[t.Peer.ID] = struct{}{}
-		ids = append(ids, t.Peer.ID)
+		add(t.Peer.ID)
 	}
 	return ids
+}
+
+// starsTransactionFromSystemUser reports whether tgStarsTransactionPeer shows
+// the row as coming from the service account, whose user object must then be
+// sent along with the history.
+func starsTransactionFromSystemUser(reason domain.StarsTransactionReason) bool {
+	switch reason {
+	case domain.StarsReasonGrant, domain.StarsReasonTopup, domain.StarsReasonMonthlyClaim, domain.StarsReasonDonationDeposit:
+		return true
+	}
+	return false
 }
 
 // starsErr maps a Stars ledger domain error to a client-recognizable tgerr.

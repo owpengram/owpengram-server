@@ -249,8 +249,21 @@ func TestCryptoPurchaseStarsTransactionPeerIsPremiumBot(t *testing.T) {
 			t.Fatalf("crypto purchase (peer %+v) rendered as %T", peer, got)
 		}
 	}
-	if _, ok := tgStarsTransactionPeer(domain.StarsTransaction{Reason: domain.StarsReasonGrant}).(*tg.StarsTransactionPeerFragment); !ok {
-		t.Fatal("grant mapping changed")
+	// Server-issued Stars come from the service account, never "Fragment"
+	// (Fragment exists only on Telegram's servers), and the service user is
+	// listed so clients can render the row.
+	for _, reason := range []domain.StarsTransactionReason{domain.StarsReasonGrant, domain.StarsReasonTopup, domain.StarsReasonMonthlyClaim, domain.StarsReasonDonationDeposit} {
+		txn := domain.StarsTransaction{Reason: reason, Amount: 1000}
+		got, ok := tgStarsTransactionPeer(txn).(*tg.StarsTransactionPeer)
+		if !ok {
+			t.Fatalf("%s rendered as %T, want the service account peer", reason, tgStarsTransactionPeer(txn))
+		}
+		if u, ok := got.Peer.(*tg.PeerUser); !ok || u.UserID != domain.OfficialSystemUserID {
+			t.Fatalf("%s peer = %+v, want user %d", reason, got.Peer, domain.OfficialSystemUserID)
+		}
+		if ids := starsTransactionUserIDs([]domain.StarsTransaction{txn}); len(ids) != 1 || ids[0] != domain.OfficialSystemUserID {
+			t.Fatalf("%s user ids = %v, want [%d]", reason, ids, domain.OfficialSystemUserID)
+		}
 	}
 }
 

@@ -263,13 +263,7 @@ func (r *Router) botStarsWalletTransactions(ctx context.Context, req *tg.Payment
 	// Counterparties are payers, so the viewer needs their user objects or the
 	// history renders as bare ids.
 	if len(page.Transactions) > 0 {
-		userIDs := make([]int64, 0, len(page.Transactions))
-		for _, txn := range page.Transactions {
-			if txn.Peer.Type == domain.PeerTypeUser {
-				userIDs = append(userIDs, txn.Peer.ID)
-			}
-		}
-		out.Users = tgUsersForViewer(userID, r.domainUsersForIDs(ctx, userID, uniqueInt64(userIDs)))
+		out.Users = tgUsersForViewer(userID, r.domainUsersForIDs(ctx, userID, starsTransactionUserIDs(page.Transactions)))
 	}
 	return out, true, nil
 }
