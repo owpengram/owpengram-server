@@ -890,16 +890,16 @@ type ProviderView struct {
 	// Provider is the selected one ("hotwallet" or "nowpayments").
 	Provider string `json:"provider"`
 	// Active: app checkouts are being paid through NOWPayments right now.
-	Active            bool       `json:"active"`
-	Sandbox           bool       `json:"sandbox"`
-	APIBaseURL        string     `json:"api_base_url"`
-	APIKeySet         bool       `json:"api_key_set"`
-	APIKeyHint        string     `json:"api_key_hint,omitempty"`
-	IPNSecretSet      bool       `json:"ipn_secret_set"`
-	IPNSecretHint     string     `json:"ipn_secret_hint,omitempty"`
-	IPNCallbackURL    string     `json:"ipn_callback_url"`
-	ReturnURLExample  string     `json:"return_url_example"`
-	Packages          []string   `json:"packages"`
+	Active           bool     `json:"active"`
+	Sandbox          bool     `json:"sandbox"`
+	APIBaseURL       string   `json:"api_base_url"`
+	APIKeySet        bool     `json:"api_key_set"`
+	APIKeyHint       string   `json:"api_key_hint,omitempty"`
+	IPNSecretSet     bool     `json:"ipn_secret_set"`
+	IPNSecretHint    string   `json:"ipn_secret_hint,omitempty"`
+	IPNCallbackURL   string   `json:"ipn_callback_url"`
+	ReturnURLExample string   `json:"return_url_example"`
+	Packages         []string `json:"packages"`
 	// MinimumUSD is NOWPayments' smallest payment ("$2.19", with any coin
 	// enabled on the account) as last measured, "" = not known;
 	// MinimumCoin the coin it is for. Packages below it are not offered.
