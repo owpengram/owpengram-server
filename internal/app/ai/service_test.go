@@ -404,3 +404,26 @@ func TestCustomToneCRUDAndSave(t *testing.T) {
 		t.Fatalf("GetTone after delete err = %v, want ErrAIComposeToneNotFound", err)
 	}
 }
+
+// @ChatBot sends its knowledge base in the instruction: long instructions up
+// to MaxAITextGenerationInstructionLength reach the provider, longer ones are
+// rejected before any provider call.
+func TestGenerateTextStreamInstructionLengthLimit(t *testing.T) {
+	provider := &fakeStreamingProvider{chunks: []string{"ok"}, final: "ok"}
+	svc := NewService(memory.NewAIComposeStore(), WithProvider(provider))
+	long := strings.Repeat("k", domain.MaxAITextGenerationInstructionLength)
+	if _, err := svc.GenerateTextStream(context.Background(), domain.AITextGenerationRequest{
+		UserID:      1001,
+		Text:        domain.AIComposeText{Text: "hello"},
+		Instruction: long,
+	}, nil); err != nil {
+		t.Fatalf("GenerateTextStream with a %d-rune instruction: %v", len(long), err)
+	}
+	if _, err := svc.GenerateTextStream(context.Background(), domain.AITextGenerationRequest{
+		UserID:      1001,
+		Text:        domain.AIComposeText{Text: "hello"},
+		Instruction: long + "k",
+	}, nil); !errors.Is(err, domain.ErrAIComposeInvalid) {
+		t.Fatalf("GenerateTextStream over the limit err = %v, want ErrAIComposeInvalid", err)
+	}
+}

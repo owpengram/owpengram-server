@@ -356,14 +356,15 @@ type chatBotDraftPush struct {
 	userID    int64
 	randomID  int64
 	text      string
+	entities  []domain.MessageEntity
 }
 
 type chatBotHookRecorder struct {
 	drafts []chatBotDraftPush
 }
 
-func (h *chatBotHookRecorder) PushBotTextDraft(_ context.Context, botUserID, userID, randomID int64, text string) {
-	h.drafts = append(h.drafts, chatBotDraftPush{botUserID: botUserID, userID: userID, randomID: randomID, text: text})
+func (h *chatBotHookRecorder) PushBotTextDraft(_ context.Context, botUserID, userID, randomID int64, text string, entities []domain.MessageEntity) {
+	h.drafts = append(h.drafts, chatBotDraftPush{botUserID: botUserID, userID: userID, randomID: randomID, text: text, entities: entities})
 }
 
 func TestChatBotTellsFreeAccountsItIsPremium(t *testing.T) {

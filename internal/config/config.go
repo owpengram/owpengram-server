@@ -585,6 +585,13 @@ type Config struct {
 	// the owner decided; free accounts get AICOMPOSE_FLOOD_PREMIUM, which
 	// every client turns into a Premium upsell.
 	AIPremiumOnly bool
+	// ChatBotKnowledgeFile (TELESRV_CHATBOT_KNOWLEDGE_FILE) is an optional
+	// UTF-8 text file with the operator's own @ChatBot knowledge (about this
+	// server, its rules, contacts). ChatBotKnowledgeMode
+	// (TELESRV_CHATBOT_KNOWLEDGE_MODE) is "append" (default: after the
+	// built-in OwpenGram knowledge) or "replace" (instead of it).
+	ChatBotKnowledgeFile string
+	ChatBotKnowledgeMode string
 	// TranslationChatPremiumOnly (TELESRV_TRANSLATION_CHAT_PREMIUM_ONLY,
 	// default true) keeps whole-chat translation (translateText with several
 	// message ids) for Premium accounts, except in channels with
@@ -1486,6 +1493,8 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		AIRateWindow:                      envDurationOr("TELESRV_AI_RATE_WINDOW", time.Minute),
 		AIPrivacyLogContent:               envBoolOr("TELESRV_AI_LOG_CONTENT", false),
 		AIPremiumOnly:                     envBoolOr("TELESRV_AI_PREMIUM_ONLY", true),
+		ChatBotKnowledgeFile:              strings.TrimSpace(envOr("TELESRV_CHATBOT_KNOWLEDGE_FILE", "")),
+		ChatBotKnowledgeMode:              strings.ToLower(strings.TrimSpace(envOr("TELESRV_CHATBOT_KNOWLEDGE_MODE", "append"))),
 		TranslationChatPremiumOnly:        envBoolOr("TELESRV_TRANSLATION_CHAT_PREMIUM_ONLY", true),
 		TranslationEnabled:                envBoolOr("TELESRV_TRANSLATION_ENABLED", true),
 		TranslationProviders:              envListOr("TELESRV_TRANSLATION_PROVIDERS", []string{}),
@@ -1795,6 +1804,11 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 	}
 	if err := validateBlobStorageConfig(cfg); err != nil {
 		return Config{}, err
+	}
+	switch cfg.ChatBotKnowledgeMode {
+	case "", "append", "replace":
+	default:
+		return Config{}, fmt.Errorf("TELESRV_CHATBOT_KNOWLEDGE_MODE must be \"append\" or \"replace\", got %q", cfg.ChatBotKnowledgeMode)
 	}
 	switch cfg.PostgresMode {
 	case PostgresModeEmbedded, PostgresModeExternal:

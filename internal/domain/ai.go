@@ -15,6 +15,11 @@ const (
 	AIComposeToneExamplesNum       = 3
 )
 
+// MaxAITextGenerationInstructionLength caps the system prompt of a text
+// generation request (@ChatBot carries its knowledge base in it, Business AI
+// the owner's quick replies). Runes, not tokens.
+const MaxAITextGenerationInstructionLength = 32000
+
 var (
 	ErrAIComposeDisabled            = errors.New("ai compose disabled")
 	ErrAIComposeInvalid             = errors.New("ai compose invalid")

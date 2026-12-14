@@ -21,7 +21,9 @@ func serviceBotReplyEntities(text string, explicit []domain.MessageEntity) []dom
 	out := append([]domain.MessageEntity(nil), explicit...)
 	occupied := make([]serviceBotEntitySpan, 0, len(out)+8)
 	for _, entity := range out {
-		if entity.Length <= 0 {
+		// Style entities (bold, italic, blockquote...) may contain a URL or
+		// a command; only entities that own their text block auto-detection.
+		if entity.Length <= 0 || serviceBotStyleEntity(entity.Type) {
 			continue
 		}
 		occupied = append(occupied, serviceBotEntitySpan{start: entity.Offset, end: entity.Offset + entity.Length})
@@ -52,6 +54,15 @@ func serviceBotReplyEntities(text string, explicit []domain.MessageEntity) []dom
 		return out[i].Length < out[j].Length
 	})
 	return out
+}
+
+func serviceBotStyleEntity(t domain.MessageEntityType) bool {
+	switch t {
+	case domain.MessageEntityBold, domain.MessageEntityItalic, domain.MessageEntityUnderline,
+		domain.MessageEntityStrike, domain.MessageEntitySpoiler, domain.MessageEntityBlockquote:
+		return true
+	}
+	return false
 }
 
 func serviceBotURLByteSpans(text string) []serviceBotEntitySpan {

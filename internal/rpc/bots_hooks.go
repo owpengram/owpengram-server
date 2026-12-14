@@ -84,7 +84,7 @@ func (r *Router) PushStickerSetsChanged(ctx context.Context, userID int64, kind 
 // PushBotTextDraft 推送内置 service bot 的流式文本草稿。草稿是 TDesktop 专用的
 // transient typing action，不写 message/dialog/pts/outbox；最终可恢复事实仍由随后
 // 入库的普通 bot message 承担。
-func (r *Router) PushBotTextDraft(ctx context.Context, botUserID, userID, randomID int64, text string) {
+func (r *Router) PushBotTextDraft(ctx context.Context, botUserID, userID, randomID int64, text string, entities []domain.MessageEntity) {
 	if botUserID == 0 || userID == 0 || randomID == 0 || text == "" {
 		return
 	}
@@ -93,7 +93,7 @@ func (r *Router) PushBotTextDraft(ctx context.Context, botUserID, userID, random
 			UserID: botUserID,
 			Action: &tg.SendMessageTextDraftAction{
 				RandomID: randomID,
-				Text:     tg.TextWithEntities{Text: text},
+				Text:     tg.TextWithEntities{Text: text, Entities: tgMessageEntities(entities)},
 			},
 		},
 		Date: int(r.clock.Now().Unix()),

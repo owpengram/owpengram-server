@@ -122,8 +122,9 @@ type RouterHooks interface {
 // TextDraftPusher 推送 @ChatBot AI 流式回复的 transient 文本草稿，由 rpc 层转换为
 // UpdateUserTyping/sendMessageTextDraftAction。它独立于普通 bot hooks，避免 BotFather
 // 和 @Stickers 的测试/依赖被 AI 对话能力污染。
+// entities 是草稿已渲染的 Markdown 格式（UTF-16 偏移）。
 type TextDraftPusher interface {
-	PushBotTextDraft(ctx context.Context, botUserID, userID, randomID int64, text string)
+	PushBotTextDraft(ctx context.Context, botUserID, userID, randomID int64, text string, entities []domain.MessageEntity)
 }
 
 // replyLockStripes 是回复串行化条带数：同一用户的 BotFather 回复落同一条带、
@@ -165,7 +166,12 @@ type Service struct {
 	log                       *zap.Logger
 	now                       func() time.Time
 	chatBotStreamThrottle     time.Duration
-	publicBaseURL             string
+	// chatBotKnowledge is the operator's extra @ChatBot knowledge
+	// (TELESRV_CHATBOT_KNOWLEDGE_FILE); chatBotKnowledgeReplace drops the
+	// built-in OwpenGram knowledge in its favour. See WithChatBotKnowledge.
+	chatBotKnowledge        string
+	chatBotKnowledgeReplace bool
+	publicBaseURL           string
 	// premiumMiniAppURL is the @premiumbot mini app ("Open app" button); empty
 	// hides the button. See WithPremiumMiniAppURL.
 	premiumMiniAppURL string
@@ -411,6 +417,16 @@ func WithAIChatStreamThrottle(d time.Duration) Option {
 		if d >= 0 {
 			s.chatBotStreamThrottle = d
 		}
+	}
+}
+
+// WithChatBotKnowledge adds the operator's knowledge (already loaded with
+// LoadChatBotKnowledgeFile) to @ChatBot's system prompt. replace drops the
+// built-in OwpenGram knowledge instead of appending to it.
+func WithChatBotKnowledge(knowledge string, replace bool) Option {
+	return func(s *Service) {
+		s.chatBotKnowledge = strings.TrimSpace(knowledge)
+		s.chatBotKnowledgeReplace = replace && s.chatBotKnowledge != ""
 	}
 }
 

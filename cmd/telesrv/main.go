@@ -1528,8 +1528,15 @@ func run(logger *zap.Logger) error {
 	if err != nil {
 		return err
 	}
+	// The operator's @ChatBot knowledge (TELESRV_CHATBOT_KNOWLEDGE_FILE): a
+	// missing or oversized file stops startup, like any other bad setting.
+	chatBotKnowledge, err := botsapp.LoadChatBotKnowledgeFile(cfg.ChatBotKnowledgeFile)
+	if err != nil {
+		return err
+	}
 	botsService := botsapp.NewService(userStore, botStore, messageStore,
 		venueSearchOption,
+		botsapp.WithChatBotKnowledge(chatBotKnowledge, cfg.ChatBotKnowledgeMode == botsapp.ChatBotKnowledgeModeReplace),
 		botsapp.WithLogger(logger.Named("bots")),
 		botsapp.WithBlockChecker(contactStore),
 		botsapp.WithPublicChannelUsernameResolver(channelStore),

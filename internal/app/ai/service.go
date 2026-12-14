@@ -718,7 +718,7 @@ func validateTextGenerationRequest(req domain.AITextGenerationRequest) error {
 	if len(req.Text.Entities) > domain.MaxAIComposeEntityCount {
 		return domain.ErrAIComposeInvalid
 	}
-	if utf8.RuneCountInString(req.Instruction) > domain.MaxAIComposeTonePromptLength*2 {
+	if utf8.RuneCountInString(req.Instruction) > domain.MaxAITextGenerationInstructionLength {
 		return domain.ErrAIComposeInvalid
 	}
 	return nil

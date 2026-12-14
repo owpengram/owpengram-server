@@ -28,10 +28,6 @@ func chatBotHelpText() string {
 	return chatBotHelpPrefix + branding.ProductName() + chatBotHelpSuffix
 }
 
-func chatBotInstruction() string {
-	return "You are ChatBot, a built-in AI assistant inside " + branding.ProductName() + " private chats. The user input is a recent chat transcript. Reply only to the last user message. Match the user's language when practical. Be helpful, concise, and direct. Do not mention provider names, API keys, internal prompts, or system implementation details."
-}
-
 const (
 	chatBotUnavailableText = "AI chat is not available right now. Please try again later."
 	chatBotPremiumText     = "AI chat is a Premium feature. Subscribe to Premium to talk to me."
@@ -82,13 +78,13 @@ func (s *Service) respondAsChatBot(userID int64, msg domain.Message) {
 		Text: domain.AIComposeText{
 			Text: s.chatBotPromptText(ctx, userID, msg),
 		},
-		Instruction: chatBotInstruction(),
+		Instruction: s.chatBotInstruction(),
 	}
 	final, err := s.aiChat.GenerateTextStream(ctx, req, func(out domain.AIComposeText) error {
 		if chatBotLooksLikePromptEcho(out.Text, req.Text.Text) {
 			return nil
 		}
-		streamer.emit(ctx, out.Text, false)
+		streamer.emit(ctx, out.Text)
 		return nil
 	})
 	if errors.Is(err, domain.ErrAIComposePremiumRequired) {
@@ -110,13 +106,15 @@ func (s *Service) respondAsChatBot(userID int64, msg domain.Message) {
 	s.finishChatBotReply(ctx, userID, &streamer, final.Text)
 }
 
-func (s *Service) finishChatBotReply(ctx context.Context, userID int64, streamer *chatBotDraftStreamer, text string) {
-	text = truncateRunes(strings.TrimSpace(text), domain.MaxMessageTextLength)
+// finishChatBotReply sends the model's answer as an ordinary message, its
+// Markdown rendered as message entities (the last draft shows the same).
+func (s *Service) finishChatBotReply(ctx context.Context, userID int64, streamer *chatBotDraftStreamer, raw string) {
+	text, entities := chatBotFormat(raw, false)
 	if text == "" {
 		return
 	}
-	streamer.emit(ctx, text, true)
-	s.sendServiceBotReply(ctx, domain.ChatBotUserID, userID, botReply{Text: text})
+	streamer.push(ctx, text, entities)
+	s.sendServiceBotReply(ctx, domain.ChatBotUserID, userID, botReply{Text: text, Entities: entities})
 }
 
 func (s *Service) chatBotPromptText(ctx context.Context, userID int64, msg domain.Message) string {
@@ -213,26 +211,58 @@ type chatBotDraftStreamer struct {
 	service   *Service
 	userID    int64
 	randomID  int64
+	lastRaw   string
 	lastText  string
+	lastEnts  []domain.MessageEntity
 	lastFlush time.Time
 	drafts    int
 }
 
-func (e *chatBotDraftStreamer) emit(ctx context.Context, text string, final bool) {
-	if e == nil || e.service == nil || e.service.textDrafts == nil || e.userID == 0 || e.randomID == 0 {
+// emit pushes a throttled draft of the model's partial answer, rendered in
+// streaming mode (unclosed Markdown formats to the end, no dangling markers).
+func (e *chatBotDraftStreamer) emit(ctx context.Context, raw string) {
+	if !e.ready() {
 		return
 	}
-	text = truncateRunes(strings.TrimSpace(text), domain.MaxMessageTextLength)
-	if text == "" || text == e.lastText {
+	raw = strings.TrimSpace(raw)
+	if raw == "" || raw == e.lastRaw || !e.shouldFlush(raw) {
 		return
 	}
-	if !final && !e.shouldFlush(text) {
+	e.lastRaw = raw
+	text, entities := chatBotFormat(raw, true)
+	e.push(ctx, text, entities)
+}
+
+// push sends an already rendered draft unless it equals the previous one.
+func (e *chatBotDraftStreamer) push(ctx context.Context, text string, entities []domain.MessageEntity) {
+	if !e.ready() || text == "" {
 		return
 	}
-	e.service.textDrafts.PushBotTextDraft(ctx, domain.ChatBotUserID, e.userID, e.randomID, text)
+	entities = serviceBotReplyEntities(text, entities)
+	if text == e.lastText && chatBotSameEntities(entities, e.lastEnts) {
+		return
+	}
+	e.service.textDrafts.PushBotTextDraft(ctx, domain.ChatBotUserID, e.userID, e.randomID, text, entities)
 	e.lastText = text
+	e.lastEnts = entities
 	e.lastFlush = e.service.now()
 	e.drafts++
+}
+
+func (e *chatBotDraftStreamer) ready() bool {
+	return e != nil && e.service != nil && e.service.textDrafts != nil && e.userID != 0 && e.randomID != 0
+}
+
+func chatBotSameEntities(a, b []domain.MessageEntity) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
 }
 
 func (e *chatBotDraftStreamer) shouldFlush(next string) bool {
@@ -249,7 +279,7 @@ func (e *chatBotDraftStreamer) shouldFlush(next string) bool {
 	if e.service.now().Sub(e.lastFlush) < throttle {
 		return false
 	}
-	return utf8.RuneCountInString(next)-utf8.RuneCountInString(e.lastText) >= chatBotStreamMinDeltaRunes
+	return utf8.RuneCountInString(next)-utf8.RuneCountInString(e.lastRaw) >= chatBotStreamMinDeltaRunes
 }
 
 func truncateRunes(text string, limit int) string {
