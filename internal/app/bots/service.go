@@ -154,12 +154,12 @@ type Service struct {
 	venueRatePerMin int
 	// cryptoPay is @premiumbot's "Buy Stars" with crypto (premiumbot_crypto.go);
 	// nil or disabled hides it. cryptoPhotos stores the invoice QR codes.
-	cryptoPay                 cryptoPaySource
-	cryptoPhotos              cryptoPhotoCreator
+	cryptoPay    cryptoPaySource
+	cryptoPhotos cryptoPhotoCreator
 	// cryptoNPCheckouts: @premiumbot's open NOWPayments checkouts per user
 	// and package, so tapping a package again reuses its invoice.
-	cryptoNPMu        sync.Mutex
-	cryptoNPCheckouts map[premiumNPKey]premiumNPCheckout
+	cryptoNPMu                sync.Mutex
+	cryptoNPCheckouts         map[premiumNPKey]premiumNPCheckout
 	starsMonthlyClaim         int64
 	starsMonthlyClaimCooldown time.Duration
 	telegramLogin             *telegramloginapp.Service
