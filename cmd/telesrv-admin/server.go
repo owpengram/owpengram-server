@@ -770,6 +770,8 @@ func (s *server) handleAccountsAPI(w http.ResponseWriter, r *http.Request) {
 		Verified: query.Get("verified") == "1",
 		Frozen:   query.Get("frozen") == "1",
 		HasEmail: query.Get("has_email") == "1",
+		// * stand-in phones on an email server are never searchable
+		HidePhones: s.accountIdentity() == "email",
 	}
 	rows := []AccountRow{}
 	hasMore := false
