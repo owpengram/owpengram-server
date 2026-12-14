@@ -53,6 +53,12 @@ type npFake struct {
 	payments map[string]map[string]any
 	gets     int
 	down     bool
+	// mins: GET /v1/min-amount's fiat_equivalent per coin (a coin not
+	// listed answers 400); minGets counts those calls. belowMin: POST
+	// /v1/invoice answers NOWPayments' below-minimum refusal.
+	mins     map[string]string
+	minGets  int
+	belowMin bool
 }
 
 func newNPFake(t *testing.T) *npFake {
@@ -81,6 +87,19 @@ func (f *npFake) serve(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.WriteString(w, `{"message":"OK"}`)
 	case r.URL.Path == "/v1/merchant/coins":
 		_, _ = io.WriteString(w, `{"currencies":["btc","eth"]}`)
+	case r.Method == http.MethodGet && r.URL.Path == "/v1/min-amount":
+		f.minGets++
+		coin := r.URL.Query().Get("currency_from")
+		fiat, ok := f.mins[coin]
+		if !ok || r.URL.Query().Get("fiat_equivalent") != "usd" || r.URL.Query().Has("currency_to") {
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = io.WriteString(w, `{"message":"currency not supported"}`)
+			return
+		}
+		_, _ = io.WriteString(w, `{"currency_from":"`+coin+`","currency_to":"usdttrc20","min_amount":0.001,"fiat_equivalent":`+fiat+`}`)
+	case r.Method == http.MethodPost && r.URL.Path == "/v1/invoice" && f.belowMin:
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = io.WriteString(w, `{"statusCode":400,"code":"AMOUNT_MINIMAL_ERROR","message":"Crypto amount 0.0001 is less than minimal"}`)
 	case r.Method == http.MethodPost && r.URL.Path == "/v1/invoice":
 		var req map[string]any
 		_ = json.NewDecoder(r.Body).Decode(&req)
@@ -204,7 +223,7 @@ func (h *npHarness) balance(t *testing.T) int64 {
 
 func npPayment(inv domain.CryptoInvoice, status string) map[string]any {
 	return map[string]any{"payment_status": status, "invoice_id": json.Number(inv.ProviderInvoiceID),
-		"order_id": fmt.Sprintf("owpg-%d", inv.ID), "price_amount": json.Number("1.99"), "price_currency": "usd",
+		"order_id": fmt.Sprintf("owpg-%d", inv.ID), "price_amount": json.Number(fmt.Sprintf("%d.%02d", inv.USDCents/100, inv.USDCents%100)), "price_currency": "usd",
 		"pay_currency": "btc", "pay_amount": json.Number("0.00002"), "actually_paid": json.Number("0.00002"),
 		"outcome_amount": json.Number("1.95"), "outcome_currency": "usdttrc20", "parent_payment_id": nil}
 }
@@ -224,7 +243,7 @@ func TestNowPaymentsCheckoutCreditsExactlyOnce(t *testing.T) {
 	}
 	token, inv := h.checkout(t)
 	if inv.Provider != "nowpayments" || !inv.ProviderSandbox || inv.ProviderInvoiceID == "" || !strings.HasPrefix(inv.ProviderURL, "https://") ||
-		inv.USDCents != 199 || inv.Status != domain.CryptoInvoicePending {
+		inv.USDCents != 51 || inv.Status != domain.CryptoInvoicePending {
 		t.Fatalf("invoice %+v", inv)
 	}
 	if len(h.api.invoices) != 1 {
@@ -232,7 +251,7 @@ func TestNowPaymentsCheckoutCreditsExactlyOnce(t *testing.T) {
 	}
 	req := h.api.invoices[0]
 	back := npBase + "/pay/" + token + "/done"
-	if req["price_amount"] != 1.99 || req["price_currency"] != "usd" || req["order_id"] != fmt.Sprintf("owpg-%d", inv.ID) ||
+	if req["price_amount"] != 0.51 || req["price_currency"] != "usd" || req["order_id"] != fmt.Sprintf("owpg-%d", inv.ID) ||
 		req["ipn_callback_url"] != npBase+"/pay/nowpayments/ipn" || req["success_url"] != back || req["cancel_url"] != back ||
 		req["partially_paid_url"] != back || req["pay_currency"] != nil {
 		t.Fatalf("invoice request %v", req)
@@ -643,5 +662,83 @@ func TestNowPaymentsExtraPaymentFlaggedNotCredited(t *testing.T) {
 		if pp.PaymentID == "5003" && pp.Resolution != domain.CryptoExtraPaymentResolved {
 			t.Fatalf("IPN reset the decision: %+v", pp)
 		}
+	}
+}
+
+func (f *npFake) setMins(mins map[string]string, belowMin bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.mins, f.belowMin = mins, belowMin
+}
+
+func (f *npFake) minAmountCalls() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.minGets
+}
+
+// While NOWPayments takes checkouts, the packages below its smallest
+// minimum payment (over every coin enabled on the account) are not offered
+// anywhere; until every coin has an answer nothing is hidden; and an invoice
+// NOWPayments refuses as too small is a clear error, not a broken checkout.
+func TestNowPaymentsMinimumPayment(t *testing.T) {
+	h := newNPHarness(t, fakeSealer{}, nil, nil)
+	ctx := context.Background()
+	h.selectNowPayments(t)
+	if got := h.svc.Packages(); len(got) != 15 || got[0].USDCents != 51 {
+		t.Fatalf("packages before any check = %+v", got)
+	}
+
+	// eth cannot be priced: it may be the cheapest coin, so nothing is hidden.
+	h.api.setMins(map[string]string{"btc": "12.4871"}, false)
+	cryptopay.RefreshNowPaymentsMinimum(ctx, h.svc)
+	if got := h.svc.Packages(); len(got) != 15 {
+		t.Fatalf("packages after an incomplete check = %d", len(got))
+	}
+	if v, _ := h.svc.ProviderView(ctx); v.MinimumUSD != "" {
+		t.Fatalf("minimum after an incomplete check = %q", v.MinimumUSD)
+	}
+
+	// Retried after npMinRetry; every coin priced: the floor is eth's
+	// $2.1834, rounded up to $2.19.
+	h.api.setMins(map[string]string{"btc": "12.4871", "eth": "2.1834"}, false)
+	h.now = h.now.Add(16 * time.Minute)
+	cryptopay.RefreshNowPaymentsMinimum(ctx, h.svc)
+	got := h.svc.Packages()
+	if len(got) != 11 || got[0] != (cryptopay.Package{Stars: 500, USDCents: 237}) {
+		t.Fatalf("packages above the minimum = %+v", got)
+	}
+	v, err := h.svc.ProviderView(ctx)
+	if err != nil || v.MinimumUSD != "$2.19" || v.MinimumCoin != "ETH" || len(v.Packages) != 15 ||
+		!strings.Contains(v.Packages[0], "not offered") || strings.Contains(v.Packages[4], "not offered") {
+		t.Fatalf("view = %+v, %v", v, err)
+	}
+	// A hidden package cannot be bought either.
+	if _, _, err := h.svc.OpenCheckout(ctx, cryptopay.CheckoutRequest{UserID: userID, Stars: 100, FormID: 9}); !errors.Is(err, cryptopay.ErrUnknownPackage) {
+		t.Fatalf("checkout of a hidden package: %v", err)
+	}
+	// Measured again only after npMinRefresh.
+	calls := h.api.minAmountCalls()
+	h.now = h.now.Add(time.Hour)
+	cryptopay.RefreshNowPaymentsMinimum(ctx, h.svc)
+	if h.api.minAmountCalls() != calls {
+		t.Fatal("measured again before the refresh interval")
+	}
+	// A failed refresh keeps the last complete measurement.
+	h.api.setMins(map[string]string{"btc": "12.4871"}, false)
+	h.now = h.now.Add(6 * time.Hour)
+	cryptopay.RefreshNowPaymentsMinimum(ctx, h.svc)
+	if h.api.minAmountCalls() == calls || len(h.svc.Packages()) != 11 {
+		t.Fatalf("after a failed refresh: calls=%d packages=%d", h.api.minAmountCalls(), len(h.svc.Packages()))
+	}
+
+	// NOWPayments refusing the invoice as too small: a clear error.
+	h.api.setMins(map[string]string{"btc": "12.4871", "eth": "2.1834"}, true)
+	token, _, err := h.svc.OpenCheckout(ctx, cryptopay.CheckoutRequest{UserID: userID, Stars: 500, FormID: 10})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.svc.CheckoutInvoice(ctx, token, cryptopay.CheckoutCoinNowPayments); !errors.Is(err, cryptopay.ErrBelowProviderMinimum) {
+		t.Fatalf("below-minimum invoice: %v", err)
 	}
 }

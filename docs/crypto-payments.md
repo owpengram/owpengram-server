@@ -61,14 +61,14 @@ setup.
 | Confirmations | 3 |
 | Explorer | `https://sepolia.etherscan.io` |
 | Tokens | None (native test ETH only) |
-| Packages | Placeholder: `100:1.99,500:8.99,1000:16.99,2500:39.99` |
+| Packages | Telegram's 15 packages at a quarter of its USD prices, from `100:0.51` to `150000:699.75` |
 | Rate | Placeholder: `ETH:3000` |
 | Invoice lifetime | `1h` |
 | Poll interval | `5s` |
 | Late payments | `72h` after expiry |
 
-The panel marks the placeholders. A mainnet chain refuses the placeholder
-rates.
+The panel marks the placeholder rate. A mainnet chain refuses the
+placeholder rates; the default packages are real prices.
 
 **Back up right away.** Either of these is enough to recover the coins:
 

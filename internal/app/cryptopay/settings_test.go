@@ -1,6 +1,7 @@
 package cryptopay_test
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -35,7 +36,7 @@ func TestParseSettingsSepoliaDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !s.Enabled || !s.Testnet() || len(s.Chains) != 1 || len(s.Packages) != 4 || len(s.Coins) != 1 {
+	if !s.Enabled || !s.Testnet() || len(s.Chains) != 1 || len(s.Packages) != 15 || len(s.Coins) != 1 {
 		t.Fatalf("settings = %+v", s)
 	}
 	if s.InvoiceTTL != time.Hour || s.PollInterval != 5*time.Second || s.LateWindow != 72*time.Hour || s.Account != 0 {
@@ -45,7 +46,7 @@ func TestParseSettingsSepoliaDefaults(t *testing.T) {
 	if c.NetworkID != 11155111 || c.Confirmations != 3 || !strings.HasPrefix(c.RPCURL, "https://") || c.ExplorerURL != "https://sepolia.etherscan.io" {
 		t.Fatalf("chain = %+v", c)
 	}
-	if s.Packages[1] != (cryptopay.Package{Stars: 500, USDCents: 899}) {
+	if s.Packages[4] != (cryptopay.Package{Stars: 500, USDCents: 237}) {
 		t.Fatalf("packages = %+v", s.Packages)
 	}
 	if s.KeyRoot == nil || s.KeyRoot.Depth != 4 || !strings.HasPrefix(s.KeyID, "evm:") || strings.Contains(s.KeyID, "xpub") {
@@ -74,8 +75,8 @@ func TestParseSettingsTokensAndOverrides(t *testing.T) {
 }
 
 // With nothing saved in the admin panel, the built-in defaults are a working
-// Sepolia testnet setup with the placeholder prices (what .env used to set
-// as TELESRV_CRYPTOPAY_CHAINS/_PACKAGES/_RATES).
+// Sepolia testnet setup: the default packages (Telegram's fifteen at a
+// quarter of its USD prices) and the placeholder coin rate.
 func TestParseSettingsBuiltInDefaultsOnly(t *testing.T) {
 	s, err := cryptopay.ParseSettings(cryptopay.RawSettings{Enabled: true, WalletXPub: accountXPub(t)})
 	if err != nil {
@@ -84,7 +85,12 @@ func TestParseSettingsBuiltInDefaultsOnly(t *testing.T) {
 	if len(s.Chains) != 1 || s.Chains[0].Key != "sepolia" || s.Chains[0].Confirmations != 3 || !s.Testnet() {
 		t.Fatalf("chains = %+v", s.Chains)
 	}
-	want := []cryptopay.Package{{Stars: 100, USDCents: 199}, {Stars: 500, USDCents: 899}, {Stars: 1000, USDCents: 1699}, {Stars: 2500, USDCents: 3999}}
+	want := []cryptopay.Package{
+		{Stars: 100, USDCents: 51}, {Stars: 150, USDCents: 75}, {Stars: 250, USDCents: 121}, {Stars: 350, USDCents: 167},
+		{Stars: 500, USDCents: 237}, {Stars: 750, USDCents: 350}, {Stars: 1000, USDCents: 470}, {Stars: 1500, USDCents: 700},
+		{Stars: 2500, USDCents: 1175}, {Stars: 5000, USDCents: 2325}, {Stars: 10000, USDCents: 4675}, {Stars: 25000, USDCents: 11725},
+		{Stars: 50000, USDCents: 23225}, {Stars: 100000, USDCents: 46475}, {Stars: 150000, USDCents: 69975},
+	}
 	if len(s.Packages) != len(want) {
 		t.Fatalf("packages = %+v", s.Packages)
 	}
@@ -96,8 +102,42 @@ func TestParseSettingsBuiltInDefaultsOnly(t *testing.T) {
 	if len(s.Coins) != 1 || s.Coins[0].Asset.Key() != "sepolia:ETH" || s.Coins[0].RateUSD.RatString() != "3000" {
 		t.Fatalf("coins = %+v", s.Coins)
 	}
-	if pk, rt := cryptopay.PricesArePlaceholders(cryptopay.RawSettings{}); !pk || !rt {
-		t.Fatal("empty prices are not reported as placeholders")
+	if !cryptopay.RatesArePlaceholders(cryptopay.RawSettings{}) {
+		t.Fatal("empty rates are not reported as placeholders")
+	}
+}
+
+// The default packages are real prices: a mainnet chain with real coin
+// rates takes them as they are, while the placeholder rates are still
+// refused there.
+func TestDefaultPackagesAreNotPlaceholders(t *testing.T) {
+	raw := cryptopay.RawSettings{Enabled: true, WalletXPub: accountXPub(t), Chains: "base", RPCURL: "https://base.example/rpc"}
+	if _, err := cryptopay.ParseSettings(raw); err == nil || !strings.Contains(err.Error(), "placeholders") {
+		t.Fatalf("mainnet with the placeholder rates: %v", err)
+	}
+	raw.Rates = "ETH:3100.25"
+	s, err := cryptopay.ParseSettings(raw)
+	if err != nil {
+		t.Fatalf("mainnet with the default packages and real rates: %v", err)
+	}
+	if len(s.Packages) != 15 || s.Packages[0] != (cryptopay.Package{Stars: 100, USDCents: 51}) {
+		t.Fatalf("packages = %+v", s.Packages)
+	}
+	if cryptopay.RatesArePlaceholders(raw) {
+		t.Fatal("real rates reported as placeholders")
+	}
+	if err := cryptopay.ValidatePricing("", ""); err != nil {
+		t.Fatalf("the defaults do not validate: %v", err)
+	}
+	many := make([]string, 0, cryptopay.MaxPackages+1)
+	for i := 1; i <= cryptopay.MaxPackages+1; i++ {
+		many = append(many, fmt.Sprintf("%d:1", i*10))
+	}
+	if _, err := cryptopay.ParsePackages(strings.Join(many[:cryptopay.MaxPackages], ",")); err != nil {
+		t.Fatalf("%d packages: %v", cryptopay.MaxPackages, err)
+	}
+	if _, err := cryptopay.ParsePackages(strings.Join(many, ",")); err == nil {
+		t.Fatalf("%d packages accepted", cryptopay.MaxPackages+1)
 	}
 }
 

@@ -146,10 +146,10 @@ type SettingsView struct {
 	LateWindow    SettingValue `json:"late_window"`
 	AutoSweepTo   SettingValue `json:"auto_sweep_to"`
 	AutoSweepMin  SettingValue `json:"auto_sweep_min"`
-	// PlaceholderPrices: the packages and/or USD rates in effect are the
-	// built-in placeholders.
-	PlaceholderPackages bool `json:"placeholder_packages"`
-	PlaceholderRates    bool `json:"placeholder_rates"`
+	// PlaceholderRates: the USD rates in effect are the built-in testnet
+	// placeholders (a mainnet chain refuses them). The default Stars
+	// packages are real prices, so there is no packages flag any more.
+	PlaceholderRates bool `json:"placeholder_rates"`
 
 	// ServerWallet: the server's own wallet exists (it is the receiving
 	// key).
@@ -493,14 +493,8 @@ func (s *Service) checkLocked(ctx context.Context, ch SettingsChange, hotXPub st
 	if raw.AutoSweepTo != "" && hotXPub == "" && containsAny(changed, "auto_sweep_to", "auto_sweep_min") {
 		out.Warnings = append(out.Warnings, "auto-sweep only moves the server wallet's funds; it does nothing until crypto payments are enabled (which creates the server wallet)")
 	}
-	if settings.Enabled {
-		defPackages, defRates := PricesArePlaceholders(raw)
-		switch {
-		case defPackages && !settings.Testnet():
-			out.Warnings = append(out.Warnings, "the Stars packages are the built-in placeholder prices ("+DefaultPackages+"): set your own prices before selling on a mainnet chain")
-		case defPackages || defRates:
-			out.Warnings = append(out.Warnings, "the prices in effect are the built-in testnet placeholders; set your own packages and real USD rates before enabling a mainnet chain")
-		}
+	if settings.Enabled && RatesArePlaceholders(raw) {
+		out.Warnings = append(out.Warnings, "the coin rates in effect are the built-in testnet placeholders ("+DefaultRates+"); set real USD rates before enabling a mainnet chain")
 	}
 	return out, nil
 }
@@ -623,7 +617,7 @@ func (s *Service) SettingsView(ctx context.Context) (SettingsView, error) {
 	v.AutoSweepTo = stringValue(o.AutoSweepTo, "", nil)
 	v.AutoSweepMin = stringValue(o.AutoSweepMin, "", nil)
 	merged := MergeOverride(o, hot)
-	v.PlaceholderPackages, v.PlaceholderRates = PricesArePlaceholders(merged)
+	v.PlaceholderRates = RatesArePlaceholders(merged)
 	if !active.Enabled {
 		raw := merged
 		raw.Enabled = true

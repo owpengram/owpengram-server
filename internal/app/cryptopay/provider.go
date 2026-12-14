@@ -212,7 +212,7 @@ func (s *Service) CoinsLabel() string {
 
 func (s *Service) checkoutPkg(stars int64) (Package, bool) {
 	if rt := s.npActive(); rt != nil {
-		for _, p := range rt.packages {
+		for _, p := range s.npPayable(rt.packages) {
 			if p.Stars == stars {
 				return p, true
 			}
@@ -467,6 +467,11 @@ func (s *Service) npCreateRemote(ctx context.Context, rt *npRuntime, token strin
 	defer cancel()
 	remote, err := s.npClientFor(rt, inv.ProviderSandbox).CreateInvoice(cctx, req)
 	if err != nil {
+		if nowpayments.IsBelowMinimum(err) {
+			s.log.Warn("cryptopay: NOWPayments refused the invoice: below its minimum payment", zap.Int64("invoice_id", inv.ID),
+				zap.String("usd", FormatUSD(inv.USDCents)), zap.Error(err))
+			return domain.CryptoInvoice{}, ErrBelowProviderMinimum
+		}
 		s.log.Warn("cryptopay: NOWPayments invoice could not be created", zap.Int64("invoice_id", inv.ID), zap.Error(err))
 		return domain.CryptoInvoice{}, ErrProviderUnavailable
 	}
@@ -895,6 +900,11 @@ type ProviderView struct {
 	IPNCallbackURL    string     `json:"ipn_callback_url"`
 	ReturnURLExample  string     `json:"return_url_example"`
 	Packages          []string   `json:"packages"`
+	// MinimumUSD is NOWPayments' smallest payment ("$2.19", with any coin
+	// enabled on the account) as last measured, "" = not known;
+	// MinimumCoin the coin it is for. Packages below it are not offered.
+	MinimumUSD        string     `json:"minimum_usd,omitempty"`
+	MinimumCoin       string     `json:"minimum_coin,omitempty"`
 	Problems          []string   `json:"problems"`
 	Version           int64      `json:"version"`
 	UpdatedBy         string     `json:"updated_by,omitempty"`
@@ -994,8 +1004,19 @@ func (s *Service) ProviderView(ctx context.Context) (ProviderView, error) {
 		v.Problems = append(v.Problems, strings.Split(perr, "; ")...)
 	}
 	if rt := s.np.Load(); rt != nil {
+		var min *npMinimum
+		if s.npActive() == rt {
+			min = s.npMinimumFor(rt)
+		}
+		if min != nil {
+			v.MinimumUSD, v.MinimumCoin = FormatUSD(min.cents), min.coin
+		}
 		for _, p := range rt.packages {
-			v.Packages = append(v.Packages, fmt.Sprintf("%d Stars = %s", p.Stars, p.USD()))
+			line := fmt.Sprintf("%d Stars = %s", p.Stars, p.USD())
+			if min != nil && p.USDCents < min.cents {
+				line += fmt.Sprintf(" (not offered: below NOWPayments' minimum payment of %s, %s)", FormatUSD(min.cents), min.coin)
+			}
+			v.Packages = append(v.Packages, line)
 		}
 	}
 	if ps := s.providerStore(); ps != nil {
@@ -1169,9 +1190,6 @@ func (s *Service) checkProviderLocked(ctx context.Context, ch ProviderChange) (P
 		raw := MergeOverride(s.override, "")
 		if _, err := ParsePackages(orDefault(raw.Packages, DefaultPackages)); err != nil {
 			return ProviderCheck{}, err
-		}
-		if defPkgs, _ := PricesArePlaceholders(raw); defPkgs && !next.NowPaymentsSandbox {
-			out.Warnings = append(out.Warnings, "the Stars packages are the built-in placeholder prices ("+DefaultPackages+"): set your own in Advanced before selling")
 		}
 	}
 	if out.apiKey != "" && (next.Provider == ProviderNowPayments || containsAny(out.Changed, "api_key", "sandbox")) {

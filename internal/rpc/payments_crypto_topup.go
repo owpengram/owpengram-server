@@ -388,6 +388,14 @@ func (r *Router) cryptoProviderVerification(ctx context.Context, token string, u
 	}
 	inv, err := p.CheckoutInvoice(ctx, token, cryptopay.CheckoutCoinNowPayments)
 	if err != nil {
+		if errors.Is(err, cryptopay.ErrBelowProviderMinimum) {
+			// NOWPayments refused the price. The apps print an unknown
+			// error's text, so it says what to do.
+			return nil, tgerr.New(400, "PAYMENT_BELOW_MINIMUM_CHOOSE_BIGGER_PACKAGE")
+		}
+		if errors.Is(err, cryptopay.ErrCheckoutPackageGone) {
+			return nil, starsFormAmountMismatchErr()
+		}
 		if r.log != nil {
 			r.log.Warn("crypto top-up: NOWPayments invoice for the payment form", zap.Int64("user_id", userID), zap.Error(err))
 		}

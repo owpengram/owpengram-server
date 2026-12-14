@@ -241,3 +241,47 @@ func TestClientAgainstFakeAPI(t *testing.T) {
 		t.Fatal("no key must not call the API")
 	}
 }
+
+// GET /v1/min-amount asks for the coin against the account's payout
+// currency (no currency_to) with the USD equivalent, with the API key; a
+// below-minimum refusal is recognized by its code or its message.
+func TestMinAmountAndBelowMinimum(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/v1/min-amount" {
+			q := r.URL.Query()
+			if r.Header.Get("x-api-key") != "k" || q.Get("currency_from") != "ltc" || q.Get("fiat_equivalent") != "usd" || q.Has("currency_to") {
+				w.WriteHeader(http.StatusBadRequest)
+				_, _ = io.WriteString(w, `{"message":"bad request"}`)
+				return
+			}
+			_, _ = io.WriteString(w, `{"currency_from":"ltc","currency_to":"usdttrc20","min_amount":0.0251,"fiat_equivalent":2.1834}`)
+			return
+		}
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = io.WriteString(w, `{"statusCode":400,"code":"AMOUNT_MINIMAL_ERROR","message":"Crypto amount 0.0012 is less than minimal"}`)
+	}))
+	defer srv.Close()
+	c := nowpayments.NewClient(srv.URL, "k", srv.Client())
+	m, err := c.MinAmount(context.Background(), " LTC ")
+	if err != nil || m.FiatEquivalent != "2.1834" || m.CurrencyTo != "usdttrc20" || m.MinAmount != "0.0251" {
+		t.Fatalf("min amount = %+v, %v", m, err)
+	}
+	if _, err := c.MinAmount(context.Background(), "a&b=c"); err == nil {
+		t.Fatal("a bad currency was sent")
+	}
+	_, err = c.CreateInvoice(context.Background(), nowpayments.InvoiceRequest{PriceAmount: "0.51", PriceCurrency: "usd"})
+	if !nowpayments.IsBelowMinimum(err) {
+		t.Fatalf("below minimum not recognized: %v", err)
+	}
+	for _, e := range []error{
+		nil, errors.New("less than minimal"),
+		&nowpayments.APIError{HTTPStatus: 400, Code: "INVALID_REQUEST_PARAMS", Message: "price_amount must be a number"},
+	} {
+		if nowpayments.IsBelowMinimum(e) {
+			t.Fatalf("%v taken for a below-minimum refusal", e)
+		}
+	}
+	if !nowpayments.IsBelowMinimum(&nowpayments.APIError{HTTPStatus: 400, Message: "Crypto amount 10 is less than minimal"}) {
+		t.Fatal("the message alone is not recognized")
+	}
+}

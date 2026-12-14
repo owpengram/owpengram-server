@@ -187,7 +187,7 @@ func TestEnableWithServerWalletUsesBuiltInDefaults(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := h.svc.Settings()
-	if h.wallet.created != 1 || !s.Enabled || !s.Testnet() || s.Chains[0].Key != "sepolia" || len(s.Packages) != 4 || len(check.Warnings) == 0 {
+	if h.wallet.created != 1 || !s.Enabled || !s.Testnet() || s.Chains[0].Key != "sepolia" || len(s.Packages) != 15 || len(check.Warnings) == 0 {
 		t.Fatalf("enabled: created=%d settings=%+v warnings=%v", h.wallet.created, s, check.Warnings)
 	}
 	if check.KeyID == "" || check.KeyID != s.KeyID || !h.svc.HasServerWallet() {

@@ -25,6 +25,7 @@ func (s *Service) Run(ctx context.Context) {
 	defer s.running.Store(false)
 	go s.dispatchLoop(ctx)
 	go s.npLoop(ctx)
+	go s.npMinimumLoop(ctx)
 	for {
 		st := s.state()
 		if !st.settings.Enabled {

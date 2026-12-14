@@ -160,6 +160,9 @@ type Service struct {
 	npWake       chan struct{}
 	npCheckMu    sync.Mutex
 	npLastCheck  map[int64]time.Time
+	// npMin is NOWPayments' last measured minimum payment
+	// (provider_minimum.go).
+	npMin atomic.Pointer[npMinimum]
 }
 
 // runtimeState is one immutable configuration of the receiver.
@@ -308,16 +311,19 @@ func (s *Service) Testnet() bool {
 	return s != nil && s.state().settings.Enabled && s.state().settings.Testnet()
 }
 
-// Packages returns the Stars packages.
+// Packages returns the Stars packages on sale: every place that offers or
+// sells packages (the apps' Top Up and Gift Stars options, the checkout,
+// @premiumbot) uses this list. While NOWPayments takes app checkouts, the
+// packages below its minimum payment are left out (npPayable).
 func (s *Service) Packages() []Package {
 	if s == nil {
 		return nil
 	}
 	if st := s.state(); st.settings.Enabled {
-		return append([]Package(nil), st.settings.Packages...)
+		return s.npPayable(append([]Package(nil), st.settings.Packages...))
 	}
 	if rt := s.npActive(); rt != nil {
-		return append([]Package(nil), rt.packages...)
+		return s.npPayable(append([]Package(nil), rt.packages...))
 	}
 	return nil
 }

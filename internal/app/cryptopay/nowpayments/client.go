@@ -186,6 +186,48 @@ func (c *Client) MerchantCoins(ctx context.Context) ([]string, error) {
 	return out.Currencies, nil
 }
 
+// MinAmount is the answer of GET /v1/min-amount: the smallest payment in
+// CurrencyFrom that NOWPayments accepts for the account's payout
+// (CurrencyTo), and its USD value (FiatEquivalent).
+type MinAmount struct {
+	CurrencyFrom   Text `json:"currency_from"`
+	CurrencyTo     Text `json:"currency_to"`
+	MinAmount      Text `json:"min_amount"`
+	FiatEquivalent Text `json:"fiat_equivalent"`
+}
+
+// MinAmount is GET /v1/min-amount?currency_from=<coin>&fiat_equivalent=usd.
+// currency_to is left out on purpose: NOWPayments then computes the
+// minimum for the payout currency set in the account's Payment Settings
+// (the way it routes the payment), whatever that is on this server.
+func (c *Client) MinAmount(ctx context.Context, currencyFrom string) (MinAmount, error) {
+	currencyFrom = strings.ToLower(strings.TrimSpace(currencyFrom))
+	if currencyFrom == "" || strings.ContainsAny(currencyFrom, "/?#&= ") {
+		return MinAmount{}, errors.New("NOWPayments: bad currency")
+	}
+	q := url.Values{"currency_from": {currencyFrom}, "fiat_equivalent": {"usd"}}
+	var out MinAmount
+	if err := c.do(ctx, http.MethodGet, "/v1/min-amount?"+q.Encode(), true, nil, &out); err != nil {
+		return MinAmount{}, err
+	}
+	if out.FiatEquivalent == "" {
+		return MinAmount{}, errors.New("NOWPayments API: the min-amount answer has no fiat_equivalent")
+	}
+	return out, nil
+}
+
+// IsBelowMinimum reports whether err is NOWPayments refusing a payment for
+// being below the coin's minimum (HTTP 400 AMOUNT_MINIMAL_ERROR, "Crypto
+// amount ... is less than minimal"; the hosted invoice page checks the same
+// message).
+func IsBelowMinimum(err error) bool {
+	var e *APIError
+	if !errors.As(err, &e) {
+		return false
+	}
+	return strings.EqualFold(e.Code, "AMOUNT_MINIMAL_ERROR") || strings.Contains(strings.ToLower(e.Message), "less than minimal")
+}
+
 // InvoiceRequest is POST /v1/invoice. PriceAmount is a decimal number
 // ("4.99"); no pay_currency, so the buyer picks the coin on the invoice page.
 type InvoiceRequest struct {

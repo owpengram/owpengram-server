@@ -402,6 +402,8 @@ func (h *Handler) writeErr(w http.ResponseWriter, err error) {
 		writeJSON(w, http.StatusConflict, apiError{"PACKAGE_GONE", cryptopay.ErrCheckoutPackageGone.Error()})
 	case errors.Is(err, cryptopay.ErrChainUnavailable):
 		writeJSON(w, http.StatusServiceUnavailable, apiError{"CHAIN_UNAVAILABLE", "The network is not reachable right now. Try again in a minute."})
+	case errors.Is(err, cryptopay.ErrBelowProviderMinimum):
+		writeJSON(w, http.StatusConflict, apiError{"BELOW_MINIMUM", "This package costs less than the smallest payment the payment service accepts. Close the page and choose a bigger package."})
 	case errors.Is(err, cryptopay.ErrProviderUnavailable):
 		writeJSON(w, http.StatusServiceUnavailable, apiError{"PROVIDER_UNAVAILABLE", "The payment service is not reachable right now. Try again in a minute."})
 	default:

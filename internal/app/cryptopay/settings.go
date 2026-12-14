@@ -45,10 +45,16 @@ type RawSettings struct {
 // Ethereum Sepolia testnet.
 const DefaultChains = "sepolia"
 
-// DefaultPackages are PLACEHOLDER prices, used when the admin panel sets no
-// packages. Fine for a testnet; the owner replaces them with their own
-// before taking real money.
-const DefaultPackages = "100:1.99,500:8.99,1000:16.99,2500:39.99"
+// DefaultPackages are the Stars packages used when the admin panel sets
+// none: Telegram's own fifteen Top Up packages at a quarter of the USD
+// prices Telegram shows (rounded to cents). They are real default prices,
+// not placeholders: a server sells at them on mainnet unless its owner sets
+// their own.
+const DefaultPackages = "100:0.51,150:0.75,250:1.21,350:1.67,500:2.37,750:3.50,1000:4.70,1500:7.00," +
+	"2500:11.75,5000:23.25,10000:46.75,25000:117.25,50000:232.25,100000:464.75,150000:699.75"
+
+// MaxPackages is how many Stars packages the list may hold.
+const MaxPackages = 20
 
 // DefaultRates is a PLACEHOLDER testnet rate (USD per whole coin), used when
 // the admin panel sets no rates: Sepolia ETH has no market price, so any
@@ -117,7 +123,7 @@ type Package struct {
 	USDCents int64
 }
 
-// USD formats the price as "$8.99".
+// USD formats the price as "$2.37".
 func (p Package) USD() string { return FormatUSD(p.USDCents) }
 
 // Asset identifies one payable coin on one chain.
@@ -262,7 +268,8 @@ var (
 //
 // Empty fields mean the built-in defaults (DefaultChains, DefaultPackages,
 // DefaultRates, the chain presets, DefaultInvoiceTTL, ...); the default
-// rates are testnet placeholders and are refused for a mainnet chain.
+// rates are testnet placeholders and are refused for a mainnet chain (the
+// default packages are real prices).
 func ParseSettings(raw RawSettings) (Settings, error) {
 	return parseSettings(raw, true)
 }
@@ -476,10 +483,11 @@ func ValidatePricing(packages, rates string) error {
 	return nil
 }
 
-// PricesArePlaceholders reports whether raw uses the built-in placeholder
-// packages and/or rates.
-func PricesArePlaceholders(raw RawSettings) (packages, rates bool) {
-	return placeholderList(raw.Packages, DefaultPackages), placeholderList(raw.Rates, DefaultRates)
+// RatesArePlaceholders reports whether raw uses the built-in placeholder
+// coin rates (DefaultRates), which a mainnet chain refuses. The default
+// Stars packages are real prices and never placeholders.
+func RatesArePlaceholders(raw RawSettings) bool {
+	return placeholderList(raw.Rates, DefaultRates)
 }
 
 // placeholderList: v is empty (the default applies) or exactly the built-in
@@ -673,7 +681,7 @@ func ParsePackages(raw string) ([]Package, error) {
 		stars, usd, ok := strings.Cut(item, ":")
 		n, err := strconv.ParseInt(strings.TrimSpace(stars), 10, 64)
 		if !ok || err != nil || n <= 0 || n > 1_000_000_000 {
-			return nil, fmt.Errorf("Stars packages: %q must be stars:usd (e.g. 500:8.99)", item)
+			return nil, fmt.Errorf("Stars packages: %q must be stars:usd (e.g. 500:2.37)", item)
 		}
 		cents, err := parseUSDCents(strings.TrimSpace(usd))
 		if err != nil || cents <= 0 {
@@ -685,8 +693,8 @@ func ParsePackages(raw string) ([]Package, error) {
 		seen[n] = true
 		out = append(out, Package{Stars: n, USDCents: cents})
 	}
-	if len(out) > 8 {
-		return nil, errors.New("Stars packages: at most 8 packages")
+	if len(out) > MaxPackages {
+		return nil, fmt.Errorf("Stars packages: at most %d packages", MaxPackages)
 	}
 	return out, nil
 }
