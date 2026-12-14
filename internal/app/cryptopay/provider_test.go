@@ -763,10 +763,6 @@ func TestNowPaymentsMinimumPayment(t *testing.T) {
 	if err != nil || inv.Stars != 1200 || inv.USDCents != 560 || h.lastInvoicePrice(t) != 5.6 {
 		t.Fatalf("invoice of the minimum package: %+v, %v, price %v", inv, err, h.lastInvoicePrice(t))
 	}
-	pending, _, err := h.svc.OpenCheckout(ctx, cryptopay.CheckoutRequest{UserID: userID, Stars: 1200, FormID: 11})
-	if err != nil {
-		t.Fatal(err)
-	}
 	// Measured again only after npMinRefresh.
 	calls := h.api.minAmountCalls()
 	h.now = h.now.Add(time.Hour)
@@ -774,14 +770,18 @@ func TestNowPaymentsMinimumPayment(t *testing.T) {
 	if h.api.minAmountCalls() != calls {
 		t.Fatal("measured again before the refresh interval")
 	}
+	// A form issued for the minimum package just before the floor changes.
+	pending, _, err := h.svc.OpenCheckout(ctx, cryptopay.CheckoutRequest{UserID: userID, Stars: 1200, FormID: 11})
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	// A minimum package colliding with a standard one: USDTERC20's $10.53
 	// x 1.10 = $11.59 -> 2466 Stars -> 2500, which is the 2500 Stars =
 	// $11.75 package already: nothing is added.
 	h.api.setCoins("usdterc20", "btc", "quack")
 	h.api.setMins(map[string]string{"usdterc20": "10.53", "btc": "10.33", "quack": "7.58"}, false)
-	h.now = h.now.Add(6 * time.Hour)
-	cryptopay.RefreshNowPaymentsMinimum(ctx, h.svc)
+	cryptopay.ForceNowPaymentsMinimum(ctx, h.svc)
 	if got := stars(h.svc.Packages()); fmt.Sprint(got) != "[2500 5000 10000 25000 50000 100000 150000]" {
 		t.Fatalf("packages without a minimum package = %v", got)
 	}
@@ -789,9 +789,13 @@ func TestNowPaymentsMinimumPayment(t *testing.T) {
 		t.Fatalf("view = %+v", v)
 	}
 	// The form issued for the old minimum package fails cleanly: its
-	// package is gone, nothing is charged at another price.
+	// package is gone, nothing is charged at another price; a new form for
+	// it is refused too.
 	if _, err := h.svc.CheckoutInvoice(ctx, pending, cryptopay.CheckoutCoinNowPayments); !errors.Is(err, cryptopay.ErrCheckoutPackageGone) {
 		t.Fatalf("checkout of a package no longer offered: %v", err)
+	}
+	if _, _, err := h.svc.OpenCheckout(ctx, cryptopay.CheckoutRequest{UserID: userID, Stars: 1200, FormID: 13}); !errors.Is(err, cryptopay.ErrUnknownPackage) {
+		t.Fatalf("new checkout of a package no longer offered: %v", err)
 	}
 
 	// No popular coin measured: the cheapest coin's minimum, with the
