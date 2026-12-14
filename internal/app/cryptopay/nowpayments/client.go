@@ -241,6 +241,14 @@ func (c *Client) MinAmount(ctx context.Context, currencyFrom string) (MinAmount,
 // MinAmountTo is GET /v1/min-amount for paying in currencyFrom with the
 // payout in currencyTo (empty = left out).
 func (c *Client) MinAmountTo(ctx context.Context, currencyFrom, currencyTo string) (MinAmount, error) {
+	return c.MinAmountFor(ctx, currencyFrom, currencyTo, false)
+}
+
+// MinAmountFor is MinAmountTo for invoices whose network and service fees
+// the buyer pays (feePaidByUser: is_fee_paid_by_user=true, the same switch
+// as InvoiceRequest.IsFeePaidByUser), so the minimum is the one those
+// invoices get.
+func (c *Client) MinAmountFor(ctx context.Context, currencyFrom, currencyTo string, feePaidByUser bool) (MinAmount, error) {
 	currencyFrom = strings.ToLower(strings.TrimSpace(currencyFrom))
 	currencyTo = strings.ToLower(strings.TrimSpace(currencyTo))
 	if currencyFrom == "" || strings.ContainsAny(currencyFrom, "/?#&= ") || strings.ContainsAny(currencyTo, "/?#&= ") {
@@ -249,6 +257,9 @@ func (c *Client) MinAmountTo(ctx context.Context, currencyFrom, currencyTo strin
 	q := url.Values{"currency_from": {currencyFrom}, "fiat_equivalent": {"usd"}}
 	if currencyTo != "" {
 		q.Set("currency_to", currencyTo)
+	}
+	if feePaidByUser {
+		q.Set("is_fee_paid_by_user", "true")
 	}
 	var out MinAmount
 	if err := c.do(ctx, http.MethodGet, "/v1/min-amount?"+q.Encode(), true, nil, &out); err != nil {
@@ -296,6 +307,10 @@ type InvoiceRequest struct {
 	SuccessURL       string      `json:"success_url,omitempty"`
 	CancelURL        string      `json:"cancel_url,omitempty"`
 	PartiallyPaidURL string      `json:"partially_paid_url,omitempty"`
+	// IsFeePaidByUser: the buyer pays NOWPayments' network and service fees
+	// on top of the price, so the payout is the price less nothing but the
+	// conversion.
+	IsFeePaidByUser bool `json:"is_fee_paid_by_user,omitempty"`
 }
 
 // Invoice is the answer of POST /v1/invoice.

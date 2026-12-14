@@ -12,10 +12,12 @@
 // payments.sendPaymentForm then checks them against the account and form.
 //
 //	GET  /pay/<token>          the page
-//	GET  /pay/<token>/done     NOWPayments' return page (see below)
+//	GET  /pay/<token>/done     NOWPayments' return page (see below); its
+//	                           ?NP_id=<payment id> is checked with the API
+//	                           and settles the invoice (no IPN needed)
 //	GET  /pay/<token>/state    JSON: package, coins, current invoice
 //	POST /pay/<token>/invoice  {"coin":"sepolia:ETH"}: the invoice in a coin
-//	POST /pay/<token>/check    look at the chain now
+//	POST /pay/<token>/check    look at the chain now (?NP_id= as above)
 //	GET  /pay/static/<file>    the page's script and style
 //	POST /pay/nowpayments/ipn  NOWPayments' signed payment notifications
 //
@@ -46,6 +48,7 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"time"
 
 	"go.uber.org/zap"
 
@@ -84,6 +87,57 @@ type ProviderService interface {
 }
 
 var _ ProviderService = (*cryptopay.Service)(nil)
+
+// ProviderReturnService takes the payment id NOWPayments appends to the
+// return URLs (?NP_id=<payment id>): the receiver reads the payment from
+// the API and settles the checkout's invoice when it is one of its payments
+// (cryptopay.Service.CheckoutProviderReturn). Without it a payment whose IPN
+// never arrives is not found.
+type ProviderReturnService interface {
+	CheckoutProviderReturn(ctx context.Context, token, paymentID string) (domain.CryptoInvoice, error)
+}
+
+var _ ProviderReturnService = (*cryptopay.Service)(nil)
+
+// providerReturnParam is the query parameter NOWPayments adds to the
+// success, cancel and partially-paid URLs.
+const providerReturnParam = "NP_id"
+
+// providerReturnTimeout bounds one return-URL payment check.
+const providerReturnTimeout = 30 * time.Second
+
+// returnPaymentID is the payment id the request's return URL carries ("" =
+// none).
+func returnPaymentID(r *http.Request) string {
+	return strings.TrimSpace(r.URL.Query().Get(providerReturnParam))
+}
+
+// providerReturn checks the payment id npID from a return URL
+// (synchronously; errors are logged, never shown: the page's state says
+// what happened).
+func (h *Handler) providerReturn(ctx context.Context, token, npID string) {
+	rs, ok := h.cfg.Service.(ProviderReturnService)
+	if npID == "" || !ok {
+		return
+	}
+	if _, err := rs.CheckoutProviderReturn(ctx, token, npID); err != nil && !errors.Is(err, domain.ErrCryptoCheckoutNotFound) {
+		h.cfg.Logger.Info("checkout: NOWPayments return URL payment check", zap.String("payment_id", npID), zap.Error(err))
+	}
+}
+
+// providerReturnAsync is providerReturn for a page load: the page is served
+// at once and polls its state, which shows the credit once it settles.
+func (h *Handler) providerReturnAsync(r *http.Request, token string) {
+	npID := returnPaymentID(r)
+	if _, ok := h.cfg.Service.(ProviderReturnService); npID == "" || !ok {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), providerReturnTimeout)
+	go func() {
+		defer cancel()
+		h.providerReturn(ctx, token, npID)
+	}()
+}
 
 // maxIPNBody bounds an IPN body.
 const maxIPNBody = 64 << 10
@@ -177,12 +231,14 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	switch {
 	case action == "" && (r.Method == http.MethodGet || r.Method == http.MethodHead):
+		h.providerReturnAsync(r, token)
 		page := h.page
 		if h.providerHandoff(r.Context(), token) {
 			page = h.handoff
 		}
 		h.servePage(w, r, page)
 	case action == "done" && (r.Method == http.MethodGet || r.Method == http.MethodHead):
+		h.providerReturnAsync(r, token)
 		h.servePage(w, r, h.done)
 	case action == "state" && r.Method == http.MethodGet:
 		h.serveState(w, r, token)
@@ -529,6 +585,12 @@ func (h *Handler) serveInvoice(w http.ResponseWriter, r *http.Request, token str
 }
 
 func (h *Handler) serveCheck(w http.ResponseWriter, r *http.Request, token string) {
+	// The done page forwards NOWPayments' NP_id (the payment id) here.
+	if npID := returnPaymentID(r); npID != "" {
+		ctx, cancel := context.WithTimeout(r.Context(), providerReturnTimeout)
+		h.providerReturn(ctx, token, npID)
+		cancel()
+	}
 	if _, err := h.cfg.Service.CheckoutCheckNow(r.Context(), token); err != nil &&
 		!errors.Is(err, cryptopay.ErrChainUnavailable) && !errors.Is(err, domain.ErrCryptoInvoiceNotFound) && !errors.Is(err, cryptopay.ErrDisabled) {
 		h.writeErr(w, err)

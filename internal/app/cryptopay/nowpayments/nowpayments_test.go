@@ -347,3 +347,46 @@ func TestMinAmountToAndNotConvertible(t *testing.T) {
 		t.Fatal("a plain error is not an API answer")
 	}
 }
+
+// TestFeePaidByUser: the invoice and the minimum query carry
+// is_fee_paid_by_user only when the buyer pays the fees.
+func TestFeePaidByUser(t *testing.T) {
+	var invoices []map[string]any
+	var minQueries []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/v1/invoice":
+			var req map[string]any
+			_ = json.NewDecoder(r.Body).Decode(&req)
+			invoices = append(invoices, req)
+			_, _ = io.WriteString(w, `{"id":"1","invoice_url":"https://nowpayments.example/payment/?iid=1"}`)
+		case "/v1/min-amount":
+			minQueries = append(minQueries, r.URL.RawQuery)
+			_, _ = io.WriteString(w, `{"currency_from":"btc","currency_to":"usdtsol","min_amount":0.0001,"fiat_equivalent":"9.5"}`)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+	c := nowpayments.NewClient(srv.URL, "k", srv.Client())
+	ctx := context.Background()
+	for _, fee := range []bool{true, false} {
+		if _, err := c.CreateInvoice(ctx, nowpayments.InvoiceRequest{PriceAmount: "4.99", PriceCurrency: "usd", IsFeePaidByUser: fee}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := c.MinAmountFor(ctx, "btc", "usdtsol", fee); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(invoices) != 2 || invoices[0]["is_fee_paid_by_user"] != true {
+		t.Fatalf("invoice with the fee paid by the buyer: %v", invoices)
+	}
+	if _, ok := invoices[1]["is_fee_paid_by_user"]; ok {
+		t.Fatalf("invoice with the fee paid by the merchant: %v", invoices[1])
+	}
+	if len(minQueries) != 2 || !strings.Contains(minQueries[0], "is_fee_paid_by_user=true") || !strings.Contains(minQueries[0], "currency_to=usdtsol") ||
+		strings.Contains(minQueries[1], "is_fee_paid_by_user") {
+		t.Fatalf("min-amount queries: %q", minQueries)
+	}
+}

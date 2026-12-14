@@ -19,9 +19,22 @@ package cryptopay
 //	  record the payment, read it back with GET /v1/payment/{id}, and credit
 //	  the Stars exactly once (the same CreditInvoice as the wallet path) when
 //	  a full (non-repeated) payment is "finished" for the invoice's USD price
+//	the buyer's return to /pay/<token>/done?NP_id=<payment id> (NOWPayments
+//	  appends the id to the success/cancel/partially_paid URL): the payment
+//	  is read with GET /v1/payment/{id}, must carry the order id of one of
+//	  the checkout's invoices, and is recorded and settled like a read-back
+//	  IPN (CheckoutProviderReturn)
 //	a poller re-reads every known, unsettled payment (a missed IPN loses
 //	  nothing once NOWPayments told us the payment id), and expires
 //	  invoices nobody paid
+//
+// The payment id is learnt only from the IPN, the return URL, or the admin's
+// "Check NOWPayments payment" (ReconcileProviderPayment, id from the
+// NOWPayments dashboard). The poller cannot discover a payment of an invoice
+// on its own: the API's only payment list (GET /v1/payment/?invoiceId=...)
+// needs a JWT from POST /v1/auth with the account's email and password,
+// which the server deliberately does not hold; there is no API-key-only
+// lookup by invoice or order id.
 //
 // Only "finished" credits. confirming/confirmed/sending are in progress
 // (NOWPayments can still end them as partially_paid or failed);
@@ -110,6 +123,18 @@ type npRuntime struct {
 	packages   []Package
 	invoiceTTL time.Duration
 	base       string // checkout origin
+	// feePaidByUser: invoices ask the buyer to pay NOWPayments' fees
+	// (is_fee_paid_by_user), and the minimum is measured that way.
+	feePaidByUser bool
+	payout        string // the payout currency setting ("" = npDefaultPayout)
+}
+
+// payoutCurrency is the payout currency the minimum payment is measured for.
+func (r *npRuntime) payoutCurrency() string {
+	if r == nil || r.payout == "" {
+		return npDefaultPayout
+	}
+	return r.payout
 }
 
 func (r *npRuntime) usable() bool {
@@ -299,7 +324,8 @@ func (s *Service) openProviderSecretsLocked(o domain.CryptoPayProviderSettings) 
 func (s *Service) rebuildProviderLocked() []string {
 	o := s.provider
 	rt := &npRuntime{selected: o.Provider == ProviderNowPayments, apiKey: s.npKey, ipnSecret: s.npSecret,
-		sandbox: o.NowPaymentsSandbox, base: s.checkoutBase}
+		sandbox: o.NowPaymentsSandbox, base: s.checkoutBase,
+		feePaidByUser: !o.NowPaymentsMerchantPaysFee, payout: o.NowPaymentsPayoutCurrency}
 	rt.client = nowpayments.NewClient(s.npBase(rt.sandbox), rt.apiKey, s.npHTTP)
 	problems := append([]string(nil), s.npOpenErrs...)
 	raw := MergeOverride(s.override, "")
@@ -462,6 +488,7 @@ func (s *Service) npCreateRemote(ctx context.Context, rt *npRuntime, token strin
 		SuccessURL:       back,
 		CancelURL:        back,
 		PartiallyPaidURL: back,
+		IsFeePaidByUser:  rt.feePaidByUser,
 	}
 	cctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
@@ -483,7 +510,11 @@ func (s *Service) npCreateRemote(ctx context.Context, rt *npRuntime, token strin
 	if err != nil {
 		return domain.CryptoInvoice{}, err
 	}
-	s.log.Info("cryptopay: NOWPayments invoice opened", zap.Int64("invoice_id", inv.ID), zap.String("np_invoice_id", remote.ID.String()))
+	// The callback and return URLs as sent (the token, a bearer key, left
+	// out), so a missing IPN can be told apart from a wrong URL in the logs.
+	s.log.Info("cryptopay: NOWPayments invoice opened", zap.Int64("invoice_id", inv.ID), zap.String("np_invoice_id", remote.ID.String()),
+		zap.String("order_id", req.OrderID), zap.Bool("sandbox", inv.ProviderSandbox), zap.String("api", s.npClientFor(rt, inv.ProviderSandbox).BaseURL()),
+		zap.String("ipn_callback_url", req.IPNCallbackURL), zap.Bool("fee_paid_by_user", req.IsFeePaidByUser), zap.String("return_url", strings.Replace(back, token, "<token>", 1)))
 	return updated, nil
 }
 
@@ -584,16 +615,154 @@ func (s *Service) npFetch(ctx context.Context, rt *npRuntime, inv domain.CryptoI
 	if err != nil {
 		return nowpayments.Payment{}, err
 	}
-	if p.PaymentID.String() != paymentID {
-		return nowpayments.Payment{}, fmt.Errorf("asked for payment %s, got %s", paymentID, p.PaymentID.String())
-	}
-	if id, ok := parseNPOrderID(p.OrderID.String()); !ok || id != inv.ID {
-		return nowpayments.Payment{}, fmt.Errorf("payment %s belongs to order %q, not to invoice %d", paymentID, p.OrderID.String(), inv.ID)
-	}
-	if inv.ProviderInvoiceID != "" && p.InvoiceID != "" && p.InvoiceID.String() != inv.ProviderInvoiceID {
-		return nowpayments.Payment{}, fmt.Errorf("payment %s belongs to NOWPayments invoice %s, not %s", paymentID, p.InvoiceID.String(), inv.ProviderInvoiceID)
+	if err := npPaymentOf(inv, p, paymentID); err != nil {
+		return nowpayments.Payment{}, err
 	}
 	return p, nil
+}
+
+// npPaymentOf checks that p, read from the API as payment paymentID,
+// belongs to inv: its order id is inv's and its NOWPayments invoice id (when
+// both are known) is inv's.
+func npPaymentOf(inv domain.CryptoInvoice, p nowpayments.Payment, paymentID string) error {
+	if p.PaymentID.String() != paymentID {
+		return fmt.Errorf("asked for payment %s, got %s", paymentID, p.PaymentID.String())
+	}
+	if id, ok := parseNPOrderID(p.OrderID.String()); !ok || id != inv.ID {
+		return fmt.Errorf("payment %s belongs to order %q, not to invoice %d", paymentID, p.OrderID.String(), inv.ID)
+	}
+	if inv.ProviderInvoiceID != "" && p.InvoiceID != "" && p.InvoiceID.String() != inv.ProviderInvoiceID {
+		return fmt.Errorf("payment %s belongs to NOWPayments invoice %s, not %s", paymentID, p.InvoiceID.String(), inv.ProviderInvoiceID)
+	}
+	return nil
+}
+
+// ErrForeignProviderPayment: the payment id the provider's return URL
+// carried (NP_id) is not a payment of one of the checkout's invoices.
+var ErrForeignProviderPayment = errors.New("the payment does not belong to this checkout")
+
+// validNPPaymentID: NOWPayments payment ids are decimal numbers.
+func validNPPaymentID(v string) bool {
+	if v == "" || len(v) > 32 {
+		return false
+	}
+	for _, r := range v {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+// CheckoutProviderReturn takes the payment id NOWPayments appends to the
+// return URLs it was given (success/cancel/partially_paid URL
+// /pay/<token>/done?NP_id=<payment id>). The id is never trusted as such: the
+// payment is read with GET /v1/payment/{id} (the API key), must carry the
+// order id of one of this checkout's NOWPayments invoices (and that
+// invoice's NOWPayments invoice id when both are known), and is then
+// recorded as verified and settled exactly like a read-back IPN. Once
+// recorded, the poller follows it like any other known payment.
+//
+// This matters because NOWPayments offers no API-key-only way to list an
+// invoice's payments (GET /v1/payment/ needs a JWT from the account's email
+// and password, which the server does not hold), so a payment whose IPN
+// never arrives is only known through this return URL or the admin's
+// "Check NOWPayments payment" (ReconcileProviderPayment) with its id.
+//
+// A payment already recorded as verified and final costs no API call;
+// otherwise a checkout reads the API at most every npCheckNowMin (a throttled
+// call returns the current invoice and no error).
+func (s *Service) CheckoutProviderReturn(ctx context.Context, token, paymentID string) (domain.CryptoInvoice, error) {
+	paymentID = strings.TrimSpace(paymentID)
+	if !validNPPaymentID(paymentID) {
+		return domain.CryptoInvoice{}, ErrForeignProviderPayment
+	}
+	ps := s.providerStore()
+	if ps == nil {
+		return domain.CryptoInvoice{}, errors.New("cryptopay: the store has no provider support")
+	}
+	// Any age: a buyer coming back late from a real payment still counts.
+	c, err := s.checkoutByToken(ctx, token, true)
+	if err != nil {
+		return domain.CryptoInvoice{}, err
+	}
+	all, err := s.CheckoutInvoices(ctx, c)
+	if err != nil {
+		return domain.CryptoInvoice{}, err
+	}
+	var invs []domain.CryptoInvoice
+	for _, inv := range all {
+		if inv.Provider == ProviderNowPayments {
+			invs = append(invs, inv)
+		}
+	}
+	if len(invs) == 0 {
+		return domain.CryptoInvoice{}, domain.ErrCryptoInvoiceNotFound
+	}
+	latest := invs[len(invs)-1]
+	// Known already (IPN, poller or an earlier return): settle from the
+	// record, no API call.
+	for _, inv := range invs {
+		known, err := ps.ListProviderPayments(ctx, inv.ID)
+		if err != nil {
+			return inv, err
+		}
+		for _, k := range known {
+			if k.PaymentID == paymentID && k.Verified && nowpayments.Final(k.Status) {
+				return s.npSettle(ctx, inv)
+			}
+		}
+	}
+	s.npCheckMu.Lock()
+	if s.npLastReturn == nil {
+		s.npLastReturn = map[string]time.Time{}
+	}
+	now := s.now()
+	throttled := now.Sub(s.npLastReturn[c.ID]) < npCheckNowMin
+	if !throttled {
+		s.npLastReturn[c.ID] = now
+		for id, t := range s.npLastReturn {
+			if now.Sub(t) > time.Hour {
+				delete(s.npLastReturn, id)
+			}
+		}
+	}
+	s.npCheckMu.Unlock()
+	if throttled {
+		return latest, nil
+	}
+	rt := s.np.Load()
+	if rt == nil || rt.apiKey == "" {
+		return latest, errors.New("no NOWPayments API key")
+	}
+	cctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	p, err := s.npClientFor(rt, latest.ProviderSandbox).GetPayment(cctx, paymentID)
+	if err != nil {
+		var apiErr *nowpayments.APIError
+		if errors.As(err, &apiErr) && apiErr.NotFound() {
+			s.log.Warn("cryptopay: NOWPayments return URL names an unknown payment", zap.String("checkout_id", c.ID), zap.String("payment_id", paymentID))
+			return latest, ErrForeignProviderPayment
+		}
+		s.log.Warn("cryptopay: NOWPayments return URL: the payment could not be read", zap.String("checkout_id", c.ID),
+			zap.String("payment_id", paymentID), zap.Error(err))
+		return latest, ErrProviderUnavailable
+	}
+	id, _ := parseNPOrderID(p.OrderID.String())
+	for _, inv := range invs {
+		if inv.ID != id {
+			continue
+		}
+		if err := npPaymentOf(inv, p, paymentID); err != nil {
+			break
+		}
+		s.log.Info("cryptopay: NOWPayments payment found through the return URL", zap.Int64("invoice_id", inv.ID),
+			zap.String("payment_id", paymentID), zap.String("status", p.PaymentStatus.String()))
+		return s.npApplyPayment(ctx, rt, inv, p, true)
+	}
+	s.log.Warn("cryptopay: NOWPayments return URL names a payment of another order (ignored)", zap.String("checkout_id", c.ID),
+		zap.String("payment_id", paymentID), zap.String("order_id", p.OrderID.String()), zap.String("np_invoice_id", p.InvoiceID.String()))
+	return latest, ErrForeignProviderPayment
 }
 
 func (s *Service) npRecord(ctx context.Context, inv domain.CryptoInvoice, p nowpayments.Payment, verified bool) (domain.CryptoProviderPayment, error) {
@@ -809,7 +978,9 @@ func (s *Service) npPoll(ctx context.Context) {
 }
 
 // npPollInvoice reads the invoice's unsettled payments from the API (all of
-// them when force, else those due) and settles it.
+// them when force, else those due) and settles it. An invoice with no known
+// payment makes no API call (see the file comment: the API cannot list an
+// invoice's payments with the API key alone); it only expires.
 func (s *Service) npPollInvoice(ctx context.Context, rt *npRuntime, inv domain.CryptoInvoice, force bool) (domain.CryptoInvoice, error) {
 	ps := s.providerStore()
 	payments, err := ps.ListProviderPayments(ctx, inv.ID)
@@ -890,16 +1061,23 @@ type ProviderView struct {
 	// Provider is the selected one ("hotwallet" or "nowpayments").
 	Provider string `json:"provider"`
 	// Active: app checkouts are being paid through NOWPayments right now.
-	Active           bool     `json:"active"`
-	Sandbox          bool     `json:"sandbox"`
-	APIBaseURL       string   `json:"api_base_url"`
-	APIKeySet        bool     `json:"api_key_set"`
-	APIKeyHint       string   `json:"api_key_hint,omitempty"`
-	IPNSecretSet     bool     `json:"ipn_secret_set"`
-	IPNSecretHint    string   `json:"ipn_secret_hint,omitempty"`
-	IPNCallbackURL   string   `json:"ipn_callback_url"`
-	ReturnURLExample string   `json:"return_url_example"`
-	Packages         []string `json:"packages"`
+	Active           bool   `json:"active"`
+	Sandbox          bool   `json:"sandbox"`
+	APIBaseURL       string `json:"api_base_url"`
+	APIKeySet        bool   `json:"api_key_set"`
+	APIKeyHint       string `json:"api_key_hint,omitempty"`
+	IPNSecretSet     bool   `json:"ipn_secret_set"`
+	IPNSecretHint    string `json:"ipn_secret_hint,omitempty"`
+	IPNCallbackURL   string `json:"ipn_callback_url"`
+	ReturnURLExample string `json:"return_url_example"`
+	// FeePaidByUser: the buyer pays NOWPayments' fees on top of the price
+	// (the default). PayoutCurrency is the payout currency the minimum is
+	// measured for (PayoutCurrencySet: chosen in the panel, else the
+	// default).
+	FeePaidByUser     bool     `json:"fee_paid_by_user"`
+	PayoutCurrency    string   `json:"payout_currency"`
+	PayoutCurrencySet bool     `json:"payout_currency_set"`
+	Packages          []string `json:"packages"`
 	// MinimumUSD is the floor of the package list ("$11.59") while
 	// NOWPayments takes checkouts: MinimumCoin's minimum payment
 	// (MinimumCoinUSD) times MinimumMargin, set by MinimumRule (which also
@@ -925,12 +1103,17 @@ type ProviderView struct {
 // ProviderChange is what the admin panel changes. Empty APIKey/IPNSecret
 // keep the stored ones; Clear removes both.
 type ProviderChange struct {
-	Provider        string `json:"provider,omitempty"` // "" = keep
-	APIKey          string `json:"api_key,omitempty"`
-	IPNSecret       string `json:"ipn_secret,omitempty"`
-	ClearSecrets    bool   `json:"clear_credentials,omitempty"`
-	Sandbox         *bool  `json:"sandbox,omitempty"`
-	ExpectedVersion int64  `json:"expected_version"`
+	Provider     string `json:"provider,omitempty"` // "" = keep
+	APIKey       string `json:"api_key,omitempty"`
+	IPNSecret    string `json:"ipn_secret,omitempty"`
+	ClearSecrets bool   `json:"clear_credentials,omitempty"`
+	Sandbox      *bool  `json:"sandbox,omitempty"`
+	// FeePaidByUser: the buyer pays NOWPayments' fees (nil = keep).
+	FeePaidByUser *bool `json:"fee_paid_by_user,omitempty"`
+	// PayoutCurrency: the account's payout currency, a NOWPayments ticker
+	// ("usdtsol"); nil = keep, "" = the default.
+	PayoutCurrency  *string `json:"payout_currency,omitempty"`
+	ExpectedVersion int64   `json:"expected_version"`
 }
 
 // Redacted is the change without the credentials (for the audit log): a
@@ -996,7 +1179,12 @@ func (s *Service) ProviderView(ctx context.Context) (ProviderView, error) {
 		APIBaseURL: s.npBase(o.NowPaymentsSandbox), APIKeySet: keySet, IPNSecretSet: secretSet,
 		APIKeyHint: o.NowPaymentsAPIKeyHint, IPNSecretHint: o.NowPaymentsIPNSecretHint,
 		Version: o.Version, UpdatedBy: o.UpdatedBy, Problems: []string{}, Packages: []string{},
-		CredentialsSealed: len(o.NowPaymentsAPIKeySealed) > 0 || len(o.NowPaymentsIPNSecretSealed) > 0}
+		CredentialsSealed: len(o.NowPaymentsAPIKeySealed) > 0 || len(o.NowPaymentsIPNSecretSealed) > 0,
+		FeePaidByUser:     !o.NowPaymentsMerchantPaysFee, PayoutCurrency: npDefaultPayout,
+		PayoutCurrencySet: o.NowPaymentsPayoutCurrency != ""}
+	if v.PayoutCurrencySet {
+		v.PayoutCurrency = o.NowPaymentsPayoutCurrency
+	}
 	if v.Provider == "" {
 		v.Provider = ProviderHotWallet
 	}
@@ -1172,6 +1360,20 @@ func (s *Service) checkProviderLocked(ctx context.Context, ch ProviderChange) (P
 		next.NowPaymentsSandbox = *ch.Sandbox
 		out.Changed = append(out.Changed, "sandbox")
 	}
+	if ch.FeePaidByUser != nil && *ch.FeePaidByUser == cur.NowPaymentsMerchantPaysFee {
+		next.NowPaymentsMerchantPaysFee = !*ch.FeePaidByUser
+		out.Changed = append(out.Changed, "fee_paid_by_user")
+	}
+	if ch.PayoutCurrency != nil {
+		pc, err := normPayoutCurrency(*ch.PayoutCurrency)
+		if err != nil {
+			return ProviderCheck{}, err
+		}
+		if pc != cur.NowPaymentsPayoutCurrency {
+			next.NowPaymentsPayoutCurrency = pc
+			out.Changed = append(out.Changed, "payout_currency")
+		}
+	}
 	if ch.ClearSecrets {
 		out.apiKey, out.secret = "", ""
 		next.NowPaymentsAPIKeySealed, next.NowPaymentsIPNSecretSealed = nil, nil
@@ -1231,6 +1433,21 @@ func (s *Service) checkProviderLocked(ctx context.Context, ch ProviderChange) (P
 	}
 	out.Settings = next
 	return out, nil
+}
+
+// normPayoutCurrency checks a NOWPayments payout ticker ("usdtsol"; "" = the
+// default).
+func normPayoutCurrency(v string) (string, error) {
+	v = strings.ToLower(strings.TrimSpace(v))
+	if len(v) > 20 {
+		return "", errors.New("the payout currency is not a NOWPayments ticker (like usdtsol or usdttrc20)")
+	}
+	for _, r := range v {
+		if (r < 'a' || r > 'z') && (r < '0' || r > '9') {
+			return "", errors.New("the payout currency is not a NOWPayments ticker (like usdtsol or usdttrc20)")
+		}
+	}
+	return v, nil
 }
 
 func sandboxHint(sandbox bool) string {
@@ -1293,7 +1510,8 @@ func (s *Service) ApplyProviderSettings(ctx context.Context, ch ProviderChange, 
 	}
 	s.log.Info("cryptopay: payment provider settings changed in the admin panel", zap.String("actor", actor),
 		zap.Int64("version", saved.Version), zap.Strings("changed", check.Changed), zap.String("provider", saved.Provider),
-		zap.Bool("sandbox", saved.NowPaymentsSandbox))
+		zap.Bool("sandbox", saved.NowPaymentsSandbox), zap.Bool("fee_paid_by_user", !saved.NowPaymentsMerchantPaysFee),
+		zap.String("payout_currency", saved.NowPaymentsPayoutCurrency))
 	return check, nil
 }
 

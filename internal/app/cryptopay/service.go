@@ -160,6 +160,9 @@ type Service struct {
 	npWake       chan struct{}
 	npCheckMu    sync.Mutex
 	npLastCheck  map[int64]time.Time
+	// npLastReturn: when a checkout's return URL last read a payment from
+	// the API (CheckoutProviderReturn), by checkout id; under npCheckMu.
+	npLastReturn map[string]time.Time
 	// npMin is NOWPayments' latest minimum payment check, npMinGood the
 	// last one that set a floor, npMinSleep waits between its calls (nil =
 	// a real timer; the tests replace it) (provider_minimum.go).

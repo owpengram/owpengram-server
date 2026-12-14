@@ -28,3 +28,6 @@ func SetNowPaymentsMinimumSleep(s *Service, sleep func(time.Duration)) {
 		return ctx.Err() == nil
 	}
 }
+
+// PollNowPayments runs one pass of the NOWPayments poller (npLoop).
+func PollNowPayments(ctx context.Context, s *Service) { s.npPoll(ctx) }

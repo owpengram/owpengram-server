@@ -10,6 +10,11 @@
 
   var token = location.pathname.split('/')[2] || '';
   var base = '/pay/' + encodeURIComponent(token);
+  // NOWPayments appends the payment id to its return URL; the server reads
+  // that payment from NOWPayments (it never trusts the id) and credits it
+  // even if NOWPayments' notification never arrives.
+  var npMatch = /[?&]NP_id=(\d{1,32})(?:&|$)/.exec(location.search || '');
+  var check = '/check' + (npMatch ? '?NP_id=' + npMatch[1] : '');
   var body = document.body;
   var bot = body.getAttribute('data-bot') || '';
   var starsName = body.getAttribute('data-stars') || 'Stars';
@@ -117,7 +122,7 @@
 
   function refresh() {
     polls++;
-    var req = polls % 4 === 0 ? api('POST', '/check') : api('GET', '/state');
+    var req = polls % 4 === 0 ? api('POST', check) : api('GET', '/state');
     return req.then(render).catch(function (e) {
       if (e.code === 'CHECKOUT_NOT_FOUND') {
         stop();
@@ -138,7 +143,7 @@
     $('error').hidden = false;
     return;
   }
-  api('POST', '/check').then(render).catch(function () { return refresh(); });
+  api('POST', check).then(render).catch(function () { return refresh(); });
   timer = setInterval(function () {
     if (!document.hidden) { refresh(); }
   }, 3000);

@@ -52,6 +52,7 @@ import (
 	"net"
 	"net/http"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -81,11 +82,12 @@ const (
 	// payout were about $9.5-10.5 (highest: USDTERC20 $10.53, so a measured
 	// floor of $11.59); this is that plus the margin, rounded up.
 	npDefaultFloorCents = 1200
-	// npPayoutGuess is the payout currency named in the minimum query when
-	// NOWPayments cannot work it out itself ("not convertable to false"):
-	// USDT on Tron, its most common payout. It only affects which small
-	// packages are hidden, never a payment.
-	npPayoutGuess = "usdttrc20"
+	// npDefaultPayout is the payout currency named in the minimum query when
+	// NOWPayments cannot work it out itself ("not convertable to false") and
+	// the admin panel names none: USDT on Solana, the account's payout. The
+	// API offers no API-key call that tells the payout wallet. It only
+	// affects which small packages are hidden, never a payment.
+	npDefaultPayout = "usdtsol"
 	// npMinPackageStep rounds the added minimum package up to whole 50s of
 	// Stars.
 	npMinPackageStep = 50
@@ -231,7 +233,8 @@ func npMinKey(rt *npRuntime) string {
 	if rt == nil || rt.client == nil {
 		return ""
 	}
-	return rt.client.BaseURL() + "\x00" + rt.apiKey
+	// The fee switch and the payout change the minimums: measure again.
+	return rt.client.BaseURL() + "\x00" + rt.apiKey + "\x00" + strconv.FormatBool(rt.feePaidByUser) + "\x00" + rt.payoutCurrency()
 }
 
 // npFloorInForce is the floor the package list is shaped by while rt takes
@@ -418,13 +421,13 @@ func (s *Service) npMeasureMinimum(ctx context.Context, rt *npRuntime, prev *npM
 		var m nowpayments.MinAmount
 		err := s.npMinCall(ctx, &first, func(cctx context.Context) error {
 			var err error
-			m, err = rt.client.MinAmount(cctx, coin)
+			m, err = rt.client.MinAmountFor(cctx, coin, "", rt.feePaidByUser)
 			return err
 		})
 		if nowpayments.IsNotConvertible(err) {
 			err = s.npMinCall(ctx, &first, func(cctx context.Context) error {
 				var err error
-				m, err = rt.client.MinAmountTo(cctx, coin, npPayoutGuess)
+				m, err = rt.client.MinAmountFor(cctx, coin, rt.payoutCurrency(), rt.feePaidByUser)
 				return err
 			})
 		}

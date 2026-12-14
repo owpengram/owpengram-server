@@ -265,3 +265,69 @@ func TestNowPaymentsHandoffAndDonePages(t *testing.T) {
 		t.Fatalf("wallet-only: %s", p.Body.String())
 	}
 }
+
+// fakeReturnService also takes NOWPayments' return-URL payment id.
+type fakeReturnService struct {
+	fakeProviderService
+	returns chan string
+}
+
+func (f *fakeReturnService) CheckoutProviderReturn(_ context.Context, token, paymentID string) (domain.CryptoInvoice, error) {
+	f.returns <- token + " " + paymentID
+	return domain.CryptoInvoice{}, nil
+}
+
+// NOWPayments' return URL carries the payment id (NP_id): the done page
+// load and the page's check hand it to the receiver, which checks it with
+// the API.
+func TestNowPaymentsReturnURLPaymentID(t *testing.T) {
+	svc := &fakeReturnService{fakeProviderService: fakeProviderService{fakeService: fakeService{checkout: domain.CryptoCheckout{ID: "x", UserID: 5, Stars: 100, USDCents: 199}}},
+		returns: make(chan string, 8)}
+	h := NewHandler(Config{Service: svc})
+	next := func(what string) string {
+		t.Helper()
+		select {
+		case got := <-svc.returns:
+			return got
+		case <-time.After(5 * time.Second):
+			t.Fatalf("%s: the payment id was not handed over", what)
+			return ""
+		}
+	}
+	if w := do(t, h, http.MethodGet, "/pay/"+testToken+"/done?NP_id=4420245229", ""); w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "done.js") {
+		t.Fatalf("done page: %d", w.Code)
+	}
+	if got := next("done page"); got != testToken+" 4420245229" {
+		t.Fatalf("done page handed %q", got)
+	}
+	if w := do(t, h, http.MethodGet, "/pay/"+testToken+"?NP_id=77", ""); w.Code != http.StatusOK {
+		t.Fatalf("hand-off page: %d", w.Code)
+	}
+	if got := next("hand-off page"); got != testToken+" 77" {
+		t.Fatalf("hand-off page handed %q", got)
+	}
+	// The check is synchronous: handed over before the state is answered.
+	if w := do(t, h, http.MethodPost, "/pay/"+testToken+"/check?NP_id=4420245229", ""); w.Code != http.StatusOK {
+		t.Fatalf("check: %d %s", w.Code, w.Body.String())
+	}
+	select {
+	case got := <-svc.returns:
+		if got != testToken+" 4420245229" {
+			t.Fatalf("check handed %q", got)
+		}
+	default:
+		t.Fatal("check: the payment id was not handed over before the answer")
+	}
+	// Without NP_id nothing is handed over.
+	do(t, h, http.MethodGet, "/pay/"+testToken+"/done", "")
+	do(t, h, http.MethodPost, "/pay/"+testToken+"/check", "")
+	select {
+	case got := <-svc.returns:
+		t.Fatalf("handed %q without NP_id", got)
+	case <-time.After(200 * time.Millisecond):
+	}
+	djs := do(t, h, http.MethodGet, "/pay/static/done.js", "")
+	if !strings.Contains(djs.Body.String(), "NP_id") {
+		t.Fatal("done.js does not forward NP_id")
+	}
+}

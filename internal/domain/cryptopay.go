@@ -260,6 +260,14 @@ type CryptoPayProviderSettings struct {
 	NowPaymentsAPIKeyHint      string
 	NowPaymentsIPNSecretHint   string
 	NowPaymentsSandbox         bool
+	// NowPaymentsMerchantPaysFee: NOWPayments' network and service fees come
+	// out of the payout (false, the default: the buyer pays them on top, the
+	// invoice's is_fee_paid_by_user).
+	NowPaymentsMerchantPaysFee bool
+	// NowPaymentsPayoutCurrency is the account's payout currency (a
+	// NOWPayments ticker such as "usdtsol"; "" = the default), used to
+	// measure the minimum payment.
+	NowPaymentsPayoutCurrency string
 	// Version increments on every save (optimistic locking); 0 = never saved.
 	Version   int64
 	UpdatedBy string

@@ -36,6 +36,8 @@ export function CryptoProviderSection({ onChanged }: { onChanged?: () => void })
   const [error, setError] = useState("");
   const [provider, setProvider] = useState("");
   const [sandbox, setSandbox] = useState<boolean | null>(null);
+  const [feeByUser, setFeeByUser] = useState<boolean | null>(null);
+  const [payout, setPayout] = useState<string | null>(null);
   const [apiKey, setApiKey] = useState("");
   const [ipnSecret, setIpnSecret] = useState("");
   const [clear, setClear] = useState(false);
@@ -54,6 +56,8 @@ export function CryptoProviderSection({ onChanged }: { onChanged?: () => void })
       setView(v);
       setProvider(v.provider);
       setSandbox(v.sandbox);
+      setFeeByUser(v.fee_paid_by_user);
+      setPayout(v.payout_currency_set ? v.payout_currency : "");
     } catch (err) {
       setError(errorMessage(err));
     }
@@ -67,9 +71,14 @@ export function CryptoProviderSection({ onChanged }: { onChanged?: () => void })
   }
 
   const sb = sandbox ?? view.sandbox;
+  const fee = feeByUser ?? view.fee_paid_by_user;
+  const storedPayout = view.payout_currency_set ? view.payout_currency : "";
+  const payoutValue = (payout ?? storedPayout).trim().toLowerCase();
   const changes: string[] = [];
   if (provider !== view.provider) changes.push(provider === "nowpayments" ? "use NOWPayments" : "use the server wallet");
   if (sb !== view.sandbox) changes.push(sb ? "sandbox on" : "sandbox off");
+  if (fee !== view.fee_paid_by_user) changes.push(fee ? "fees paid by the buyer" : "fees paid by you");
+  if (payoutValue !== storedPayout) changes.push(`payout ${payoutValue || "default"}`);
   if (apiKey.trim()) changes.push("new API key");
   if (ipnSecret.trim()) changes.push("new IPN secret");
   if (clear) changes.push("remove the credentials");
@@ -167,6 +176,28 @@ export function CryptoProviderSection({ onChanged }: { onChanged?: () => void })
         </div>
         <div className="wallet-dest">
           <label className="form-field">
+            <span>Fees paid by buyer</span>
+            <select value={fee ? "buyer" : "merchant"} onChange={(e) => setFeeByUser(e.target.value === "buyer")}>
+              <option value="buyer">Yes: the buyer pays NOWPayments' network and service fees on top of the price</option>
+              <option value="merchant">No: the fees come out of your payout</option>
+            </select>
+          </label>
+          <label className="form-field">
+            <span>
+              Payout currency <span className="muted-cell">(as in the NOWPayments dashboard; empty = {view.payout_currency_set ? "the default" : view.payout_currency})</span>
+            </span>
+            <input
+              className="mono"
+              value={payout ?? storedPayout}
+              onChange={(e) => setPayout(e.target.value)}
+              placeholder="usdtsol"
+              autoComplete="off"
+              spellCheck={false}
+            />
+          </label>
+        </div>
+        <div className="wallet-dest">
+          <label className="form-field">
             <span>API key {view.api_key_set && <span className="muted-cell">(empty = keep the stored one)</span>}</span>
             <input
               className="mono"
@@ -211,6 +242,8 @@ export function CryptoProviderSection({ onChanged }: { onChanged?: () => void })
               expected_version: view.version,
               provider: provider === view.provider ? undefined : provider,
               sandbox: sb === view.sandbox ? undefined : sb,
+              fee_paid_by_user: fee === view.fee_paid_by_user ? undefined : fee,
+              payout_currency: payoutValue === storedPayout ? undefined : payoutValue,
               api_key: apiKey.trim() || undefined,
               ipn_secret: ipnSecret.trim() || undefined,
               clear_credentials: clear || undefined

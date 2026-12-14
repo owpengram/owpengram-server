@@ -63,6 +63,8 @@ type npFake struct {
 	minFail map[string]int
 	// coins: the account's enabled coins (nil = btc and eth).
 	coins []string
+	// minFee: each min-amount call's is_fee_paid_by_user ("" = absent).
+	minFee []string
 }
 
 func newNPFake(t *testing.T) *npFake {
@@ -97,6 +99,7 @@ func (f *npFake) serve(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(map[string]any{"currencies": coins})
 	case r.Method == http.MethodGet && r.URL.Path == "/v1/min-amount":
 		f.minGets++
+		f.minFee = append(f.minFee, r.URL.Query().Get("is_fee_paid_by_user"))
 		coin := r.URL.Query().Get("currency_from")
 		if f.minFail[coin] > 0 {
 			f.minFail[coin]--

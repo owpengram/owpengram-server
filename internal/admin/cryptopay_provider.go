@@ -87,7 +87,8 @@ func providerDetails(c cryptopay.ProviderCheck) map[string]any {
 		provider = cryptopay.ProviderHotWallet
 	}
 	out := map[string]any{"changed": changed, "warnings": warnings, "provider": provider,
-		"sandbox": c.Settings.NowPaymentsSandbox, "version": c.Settings.Version}
+		"sandbox": c.Settings.NowPaymentsSandbox, "fee_paid_by_user": !c.Settings.NowPaymentsMerchantPaysFee,
+		"payout_currency": c.Settings.NowPaymentsPayoutCurrency, "version": c.Settings.Version}
 	if c.Test != nil {
 		out["test"] = *c.Test
 	}

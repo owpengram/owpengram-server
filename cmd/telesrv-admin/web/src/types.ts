@@ -1591,6 +1591,11 @@ export type CryptoProviderView = {
   ipn_secret_hint?: string;
   ipn_callback_url: string;
   return_url_example: string;
+  // The buyer pays NOWPayments' fees on top of the price (is_fee_paid_by_user).
+  fee_paid_by_user: boolean;
+  // The payout currency the minimum payment is measured for.
+  payout_currency: string;
+  payout_currency_set: boolean;
   packages: string[];
   problems: string[];
   version: number;

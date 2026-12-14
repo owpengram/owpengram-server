@@ -13,18 +13,20 @@ import (
 	"telesrv/internal/store"
 )
 
-// Hosted payment provider path of the crypto receiver (migration
-// 20261216200000_cryptopay_nowpayments).
+// Hosted payment provider path of the crypto receiver (migrations
+// 20261216200000_cryptopay_nowpayments, 20261217200000_cryptopay_nowpayments_fees).
 
 var _ store.CryptoPayProviderStore = (*CryptoPayStore)(nil)
 
 const cryptoProviderSettingsColumns = `provider, nowpayments_api_key_sealed, nowpayments_ipn_secret_sealed, nowpayments_key_check,
-	nowpayments_api_key_hint, nowpayments_ipn_secret_hint, nowpayments_sandbox, version, updated_by, updated_at`
+	nowpayments_api_key_hint, nowpayments_ipn_secret_hint, nowpayments_sandbox, nowpayments_merchant_pays_fee,
+	nowpayments_payout_currency, version, updated_by, updated_at`
 
 func scanCryptoProviderSettings(row pgx.Row) (domain.CryptoPayProviderSettings, error) {
 	var o domain.CryptoPayProviderSettings
 	err := row.Scan(&o.Provider, &o.NowPaymentsAPIKeySealed, &o.NowPaymentsIPNSecretSealed, &o.NowPaymentsKeyCheck,
-		&o.NowPaymentsAPIKeyHint, &o.NowPaymentsIPNSecretHint, &o.NowPaymentsSandbox, &o.Version, &o.UpdatedBy, &o.UpdatedAt)
+		&o.NowPaymentsAPIKeyHint, &o.NowPaymentsIPNSecretHint, &o.NowPaymentsSandbox, &o.NowPaymentsMerchantPaysFee,
+		&o.NowPaymentsPayoutCurrency, &o.Version, &o.UpdatedBy, &o.UpdatedAt)
 	return o, err
 }
 
@@ -50,8 +52,9 @@ func (s *CryptoPayStore) SaveProviderSettings(ctx context.Context, o domain.Cryp
 	if expectedVersion == 0 {
 		saved, err = scanCryptoProviderSettings(s.db.QueryRow(ctx, `
 INSERT INTO cryptopay_provider_settings (id, provider, nowpayments_api_key_sealed, nowpayments_ipn_secret_sealed,
-	nowpayments_key_check, nowpayments_api_key_hint, nowpayments_ipn_secret_hint, nowpayments_sandbox, version, updated_by, updated_at)
-VALUES (1, $1, $2, $3, $4, $5, $6, $7, 1, $8, $9)
+	nowpayments_key_check, nowpayments_api_key_hint, nowpayments_ipn_secret_hint, nowpayments_sandbox,
+	nowpayments_merchant_pays_fee, nowpayments_payout_currency, version, updated_by, updated_at)
+VALUES (1, $1, $2, $3, $4, $5, $6, $7, $10, $11, 1, $8, $9)
 ON CONFLICT (id) DO UPDATE SET provider = EXCLUDED.provider,
 	nowpayments_api_key_sealed = EXCLUDED.nowpayments_api_key_sealed,
 	nowpayments_ipn_secret_sealed = EXCLUDED.nowpayments_ipn_secret_sealed,
@@ -59,20 +62,25 @@ ON CONFLICT (id) DO UPDATE SET provider = EXCLUDED.provider,
 	nowpayments_api_key_hint = EXCLUDED.nowpayments_api_key_hint,
 	nowpayments_ipn_secret_hint = EXCLUDED.nowpayments_ipn_secret_hint,
 	nowpayments_sandbox = EXCLUDED.nowpayments_sandbox,
+	nowpayments_merchant_pays_fee = EXCLUDED.nowpayments_merchant_pays_fee,
+	nowpayments_payout_currency = EXCLUDED.nowpayments_payout_currency,
 	version = 1, updated_by = EXCLUDED.updated_by, updated_at = EXCLUDED.updated_at
 WHERE cryptopay_provider_settings.version = 0
 RETURNING `+cryptoProviderSettingsColumns,
 			o.Provider, o.NowPaymentsAPIKeySealed, o.NowPaymentsIPNSecretSealed, o.NowPaymentsKeyCheck,
-			o.NowPaymentsAPIKeyHint, o.NowPaymentsIPNSecretHint, o.NowPaymentsSandbox, o.UpdatedBy, o.UpdatedAt))
+			o.NowPaymentsAPIKeyHint, o.NowPaymentsIPNSecretHint, o.NowPaymentsSandbox, o.UpdatedBy, o.UpdatedAt,
+			o.NowPaymentsMerchantPaysFee, o.NowPaymentsPayoutCurrency))
 	} else {
 		saved, err = scanCryptoProviderSettings(s.db.QueryRow(ctx, `
 UPDATE cryptopay_provider_settings SET provider = $1, nowpayments_api_key_sealed = $2, nowpayments_ipn_secret_sealed = $3,
 	nowpayments_key_check = $4, nowpayments_api_key_hint = $5, nowpayments_ipn_secret_hint = $6, nowpayments_sandbox = $7,
+	nowpayments_merchant_pays_fee = $11, nowpayments_payout_currency = $12,
 	version = version + 1, updated_by = $8, updated_at = $9
 WHERE id = 1 AND version = $10
 RETURNING `+cryptoProviderSettingsColumns,
 			o.Provider, o.NowPaymentsAPIKeySealed, o.NowPaymentsIPNSecretSealed, o.NowPaymentsKeyCheck,
-			o.NowPaymentsAPIKeyHint, o.NowPaymentsIPNSecretHint, o.NowPaymentsSandbox, o.UpdatedBy, o.UpdatedAt, expectedVersion))
+			o.NowPaymentsAPIKeyHint, o.NowPaymentsIPNSecretHint, o.NowPaymentsSandbox, o.UpdatedBy, o.UpdatedAt, expectedVersion,
+			o.NowPaymentsMerchantPaysFee, o.NowPaymentsPayoutCurrency))
 	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		return domain.CryptoPayProviderSettings{}, domain.ErrCryptoPaySettingsConflict
