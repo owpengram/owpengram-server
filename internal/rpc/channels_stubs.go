@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync/atomic"
 	"github.com/owpengram/owpengram-td/tg"
 	"github.com/owpengram/owpengram-td/tgerr"
 	"go.uber.org/zap"
@@ -604,8 +605,22 @@ func inputChannelRef(input tg.InputChannelClass) (channelInputRef, bool) {
 	}
 }
 
+// channelAccessHashMismatchLog is set by New. Diagnostic: every refused
+// channel access_hash (answered CHANNEL_PRIVATE) is logged with the channel
+// id, since the edge's RPC error line carries no peer ids.
+var channelAccessHashMismatchLog atomic.Pointer[zap.Logger]
+
 func inputChannelAccessHashMatches(ref channelInputRef, channel domain.Channel) bool {
-	return !ref.CheckAccessHash || ref.AccessHash == channel.AccessHash
+	if !ref.CheckAccessHash || ref.AccessHash == channel.AccessHash {
+		return true
+	}
+	if l := channelAccessHashMismatchLog.Load(); l != nil {
+		l.Info("channel access_hash mismatch",
+			zap.Int64("channel_id", ref.ID),
+			zap.Bool("client_hash_zero", ref.AccessHash == 0),
+			zap.Bool("stored_hash_zero", channel.AccessHash == 0))
+	}
+	return false
 }
 
 func (r *Router) optionalChannelIDFromInput(ctx context.Context, userID int64, input tg.InputChannelClass) (int64, error) {

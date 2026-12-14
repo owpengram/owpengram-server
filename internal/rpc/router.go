@@ -296,6 +296,9 @@ type authUserCacheEntry struct {
 
 // New 创建 Router，由各业务域自行注册其 RPC handler（registerHelp/Auth/Users/Updates）。
 func New(cfg Config, deps Deps, log *zap.Logger, clk clock.Clock) *Router {
+	if log != nil {
+		channelAccessHashMismatchLog.Store(log)
+	}
 	assertNoTypedNilDeps(deps)
 	appLinks, err := links.NewAppLinkBuilder(cfg.PublicAppScheme, cfg.PublicAppLinkBase)
 	if err != nil {
