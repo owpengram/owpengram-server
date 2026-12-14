@@ -6,6 +6,7 @@ import (
 
 	"github.com/owpengram/owpengram-td/tg"
 	"github.com/owpengram/owpengram-td/tlprofile"
+	"go.uber.org/zap"
 
 	"telesrv/internal/compat/tdesktop"
 	"telesrv/internal/domain"
@@ -646,6 +647,23 @@ func (r *Router) registerMessages(d *tlprofile.Dispatcher) {
 			}
 			history = r.enrichChannelHistory(ctx, userID, history)
 			r.trackChannelInterest(ctx, userID, filter.Peer.ID)
+			// TEMP diagnostic (2026-12-14): personal channel opened from a
+			// profile shows only its newest post on tdesktop. Remove once found.
+			if r.log != nil {
+				firstID, lastID := 0, 0
+				if n := len(history.Messages); n > 0 {
+					firstID, lastID = history.Messages[0].ID, history.Messages[n-1].ID
+				}
+				r.log.Info("diag channel getHistory",
+					zap.Int64("user_id", userID), zap.Int64("channel_id", filter.Peer.ID),
+					zap.Int("offset_id", filter.OffsetID), zap.Int("offset_date", filter.OffsetDate),
+					zap.Int("add_offset", filter.AddOffset), zap.Int("limit", filter.Limit),
+					zap.Int("max_id", filter.MaxID), zap.Int("min_id", filter.MinID),
+					zap.Bool("hash_set", filter.Hash != 0), zap.Bool("not_modified", filter.Hash != 0 && history.Hash == filter.Hash),
+					zap.Int("returned", len(history.Messages)), zap.Int("count", history.Count),
+					zap.Int("first_id", firstID), zap.Int("last_id", lastID),
+					zap.String("self_status", string(history.Self.Status)), zap.Int("self_available_min_id", history.Self.AvailableMinID))
+			}
 			if filter.Hash != 0 && history.Hash == filter.Hash {
 				return &tg.MessagesMessagesNotModified{Count: history.Count}, nil
 			}
