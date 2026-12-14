@@ -900,11 +900,13 @@ type ProviderView struct {
 	IPNCallbackURL   string   `json:"ipn_callback_url"`
 	ReturnURLExample string   `json:"return_url_example"`
 	Packages         []string `json:"packages"`
-	// MinimumUSD is the floor of the package list ("$11.59"), "" = not
-	// measured: MinimumCoin's minimum payment (MinimumCoinUSD) times
-	// MinimumMargin, set by MinimumRule. Packages below it are not
-	// offered; MinimumPackage is the first package offered (an added one
-	// is marked "added"). Packages lists them all, the floor first.
+	// MinimumUSD is the floor of the package list ("$11.59") while
+	// NOWPayments takes checkouts: MinimumCoin's minimum payment
+	// (MinimumCoinUSD) times MinimumMargin, set by MinimumRule (which also
+	// says when the floor is the built-in default, an earlier check's, or
+	// some coins were not checked). Packages below it are not offered;
+	// MinimumPackage is the first package offered (an added one is marked
+	// "added"). Packages lists them all, the floor first.
 	MinimumUSD        string     `json:"minimum_usd,omitempty"`
 	MinimumCoin       string     `json:"minimum_coin,omitempty"`
 	MinimumCoinUSD    string     `json:"minimum_coin_usd,omitempty"`
@@ -1012,16 +1014,21 @@ func (s *Service) ProviderView(ctx context.Context) (ProviderView, error) {
 	if rt := s.np.Load(); rt != nil {
 		var min *npMinimum
 		if s.npActive() == rt {
-			min = s.npMinimumFor(rt)
+			min = s.npFloorInForce(rt)
 		}
 		var added *Package
 		if min != nil {
 			_, added = npShapePackages(rt.packages, min.cents)
-			v.MinimumUSD, v.MinimumCoin, v.MinimumCoinUSD = FormatUSD(min.cents), min.coin, FormatUSD(min.coinCents)
-			v.MinimumMargin, v.MinimumRule = npMinMargin.FloatString(2), min.rule()
+			v.MinimumUSD = FormatUSD(min.cents)
+			v.MinimumCoin, v.MinimumCoinUSD, v.MinimumMargin = min.coinText()
+			v.MinimumRule = min.rule()
 			v.MinimumPackage = npMinimumPackageText(rt.packages, min.cents, added)
-			v.Packages = append(v.Packages, fmt.Sprintf("minimum payment %s = %s %s × %s (%s); first package offered: %s",
-				v.MinimumUSD, min.coin, v.MinimumCoinUSD, v.MinimumMargin, v.MinimumRule, v.MinimumPackage))
+			how := v.MinimumRule
+			if !min.builtin {
+				how = fmt.Sprintf("%s %s × %s (%s)", v.MinimumCoin, v.MinimumCoinUSD, v.MinimumMargin, v.MinimumRule)
+			}
+			v.Packages = append(v.Packages, fmt.Sprintf("minimum payment %s = %s; first package offered: %s",
+				v.MinimumUSD, how, v.MinimumPackage))
 		}
 		if added != nil {
 			v.Packages = append(v.Packages, fmt.Sprintf("%d Stars = %s (added: the minimum package)", added.Stars, added.USD()))

@@ -160,9 +160,12 @@ type Service struct {
 	npWake       chan struct{}
 	npCheckMu    sync.Mutex
 	npLastCheck  map[int64]time.Time
-	// npMin is NOWPayments' last measured minimum payment
-	// (provider_minimum.go).
-	npMin atomic.Pointer[npMinimum]
+	// npMin is NOWPayments' latest minimum payment check, npMinGood the
+	// last one that set a floor, npMinSleep waits between its calls (nil =
+	// a real timer; the tests replace it) (provider_minimum.go).
+	npMin      atomic.Pointer[npMinimum]
+	npMinGood  atomic.Pointer[npMinimum]
+	npMinSleep func(ctx context.Context, d time.Duration) bool
 }
 
 // runtimeState is one immutable configuration of the receiver.

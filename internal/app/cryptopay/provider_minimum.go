@@ -11,10 +11,14 @@ package cryptopay
 // package below every coin's minimum cannot be paid at all.
 //
 // While NOWPayments takes app checkouts, npMinimumLoop asks
-// GET /v1/min-amount for every coin enabled on the account
-// (GET /v1/merchant/coins), with currency_to left out (NOWPayments then
-// uses the account's payout currency, the way it routes the payment) and
-// fiat_equivalent=usd, every npMinRefresh.
+// GET /v1/min-amount, with currency_to left out (NOWPayments then uses the
+// account's payout currency, the way it routes the payment) and
+// fiat_equivalent=usd, every npMinRefresh, for what the floor needs: the
+// popular coins (npPopularCoins) enabled on the account
+// (GET /v1/merchant/coins), at most 17 calls; only without any popular coin
+// enabled every enabled coin. The calls are spaced (npMinCallGap) and a
+// 5xx, 429 or timeout is retried (npMinRetries, backing off): hundreds of
+// calls in a row made NOWPayments answer 502 Bad Gateway.
 //
 // The floor is the HIGHEST minimum among the popular coins (npPopularCoins)
 // that the account has enabled and that were measured, times npMinMargin
@@ -31,14 +35,22 @@ package cryptopay
 // checks, the checkout and its NOWPayments invoice, the admin view. A form
 // issued before the list changed fails as an amount mismatch.
 //
-// The check fails open: until it has an answer for every coin (the API
-// down, a key change, a coin it cannot price), nothing is hidden.
+// The check never fails open (a package below NOWPayments' minimum cannot
+// be paid at all):
+//   - a coin that could not be checked does not cancel the floor: the
+//     floor is set by the coins measured (a popular coin missing this time
+//     counts with its last measured minimum), it is checked again after
+//     npMinRetry, and the next complete check replaces it;
+//   - with nothing measured (a restart, the API down, every call failed)
+//     the floor is the last one measured, else npDefaultFloorCents.
 
 import (
 	"context"
 	"errors"
 	"fmt"
 	"math/big"
+	"net"
+	"net/http"
 	"sort"
 	"strings"
 	"time"
@@ -58,6 +70,17 @@ const (
 	npMinTick        = time.Minute
 	npMinMaxCoins    = 400
 	npMinCallTimeout = 10 * time.Second
+	// npMinCallGap spaces the minimum calls; npMinRetries retries a 5xx,
+	// 429 or timeout, waiting npMinBackoff, then twice that.
+	npMinCallGap = 250 * time.Millisecond
+	npMinRetries = 2
+	npMinBackoff = 2 * time.Second
+	// npDefaultFloorCents is the floor before anything was measured (just
+	// after a restart, or while NOWPayments cannot be asked): $12.00. On
+	// 2026-12-14 NOWPayments' minimums for the popular coins with USDT-TRC20
+	// payout were about $9.5-10.5 (highest: USDTERC20 $10.53, so a measured
+	// floor of $11.59); this is that plus the margin, rounded up.
+	npDefaultFloorCents = 1200
 	// npPayoutGuess is the payout currency named in the minimum query when
 	// NOWPayments cannot work it out itself ("not convertable to false"):
 	// USDT on Tron, its most common payout. It only affects which small
@@ -80,7 +103,8 @@ var npPopularCoins = map[string]bool{
 	"trx": true, "ltc": true, "sol": true, "bnbbsc": true, "doge": true,
 }
 
-// npMinimum is one measurement of NOWPayments' minimum payment.
+// npMinimum is one measurement of NOWPayments' minimum payment, or the
+// floor in force (npFloorInForce).
 type npMinimum struct {
 	key       string // the configuration measured (API base and key; memory only)
 	cents     int64  // the floor in USD cents, margin included; 0 = unknown
@@ -88,16 +112,42 @@ type npMinimum struct {
 	coinCents int64  // that coin's minimum, without the margin
 	popular   bool   // set by the popular coins (else: the cheapest coin)
 	coins     int    // coins measured
+	perCoin   []npCoinMinimum
+	missing   []string // coins that could not be checked (partial check)
 	checkedAt time.Time
-	failed    bool
+	// measuredAt: when the floor was measured (checkedAt is the last check).
+	measuredAt time.Time
+	// failed: check again after npMinRetry (nothing measured, or partial).
+	failed bool
+	// stale: the floor is an earlier check's (this one measured nothing);
+	// builtin: npDefaultFloorCents (nothing measured yet).
+	stale, builtin bool
 }
 
 // rule describes how the floor was set, for the admin view and the log.
 func (m *npMinimum) rule() string {
-	if m.popular {
-		return "highest popular-coin minimum"
+	if m.builtin {
+		return fmt.Sprintf("built-in default %s (not measured yet)", FormatUSD(npDefaultFloorCents))
 	}
-	return "cheapest coin (no popular coin measured)"
+	r := "cheapest coin (no popular coin measured)"
+	if m.popular {
+		r = "highest popular-coin minimum"
+	}
+	if len(m.missing) > 0 {
+		r += "; not checked this time: " + strings.Join(m.missing, " ")
+	}
+	if m.stale {
+		r += "; measured " + m.measuredAt.UTC().Format("2006-01-02 15:04") + " UTC (the latest check measured nothing)"
+	}
+	return r
+}
+
+// coinText is the coin that set the floor and its minimum, for the view.
+func (m *npMinimum) coinText() (coin, usd, margin string) {
+	if m.builtin {
+		return "", "", ""
+	}
+	return m.coin, FormatUSD(m.coinCents), npMinMargin.FloatString(2)
 }
 
 // npFloor sets the floor from the measured minimums: the highest popular
@@ -184,28 +234,79 @@ func npMinKey(rt *npRuntime) string {
 	return rt.client.BaseURL() + "\x00" + rt.apiKey
 }
 
-// npMinimumFor is the floor measured for rt, or nil when there is none.
-func (s *Service) npMinimumFor(rt *npRuntime) *npMinimum {
+// npFloorInForce is the floor the package list is shaped by while rt takes
+// app checkouts: the latest check's for rt, else the last good check (of
+// any configuration: the minimums are NOWPayments'), else
+// npDefaultFloorCents. nil only without rt.
+func (s *Service) npFloorInForce(rt *npRuntime) *npMinimum {
 	if rt == nil {
 		return nil
 	}
-	m := s.npMin.Load()
-	if m == nil || m.cents <= 0 || m.key != npMinKey(rt) {
-		return nil
+	if m := s.npMin.Load(); m != nil && m.cents > 0 && m.key == npMinKey(rt) {
+		return m
 	}
-	return m
+	if g := s.npMinGood.Load(); g != nil && g.cents > 0 {
+		c := *g
+		c.stale = true
+		return &c
+	}
+	return &npMinimum{cents: npDefaultFloorCents, builtin: true}
 }
 
 // npPayable is the package list app checkouts sell while NOWPayments takes
-// them: shaped by its minimum payment (npShapePackages) once measured, else
-// pkgs as they are.
+// them: shaped by the floor in force (npShapePackages).
 func (s *Service) npPayable(pkgs []Package) []Package {
-	m := s.npMinimumFor(s.npActive())
+	m := s.npFloorInForce(s.npActive())
 	if m == nil {
 		return pkgs
 	}
 	out, _ := npShapePackages(pkgs, m.cents)
 	return out
+}
+
+// npWait waits d between minimum calls; false when ctx ended.
+func (s *Service) npWait(ctx context.Context, d time.Duration) bool {
+	if s.npMinSleep != nil {
+		return s.npMinSleep(ctx, d)
+	}
+	t := time.NewTimer(d)
+	defer t.Stop()
+	select {
+	case <-ctx.Done():
+		return false
+	case <-t.C:
+		return true
+	}
+}
+
+// npTransient: worth asking again (a 5xx, 429 or timeout).
+func npTransient(err error) bool {
+	var apiErr *nowpayments.APIError
+	if errors.As(err, &apiErr) {
+		return apiErr.HTTPStatus >= 500 || apiErr.HTTPStatus == http.StatusTooManyRequests
+	}
+	var netErr net.Error
+	return errors.Is(err, context.DeadlineExceeded) || (errors.As(err, &netErr) && netErr.Timeout())
+}
+
+// npMinCall makes one minimum-check call, spaced by npMinCallGap from the
+// last one, retrying a transient failure npMinRetries times with backoff.
+func (s *Service) npMinCall(ctx context.Context, first *bool, call func(context.Context) error) error {
+	if !*first && !s.npWait(ctx, npMinCallGap) {
+		return ctx.Err()
+	}
+	*first = false
+	for attempt := 0; ; attempt++ {
+		cctx, cancel := context.WithTimeout(ctx, npMinCallTimeout)
+		err := call(cctx)
+		cancel()
+		if err == nil || attempt >= npMinRetries || !npTransient(err) || ctx.Err() != nil {
+			return err
+		}
+		if !s.npWait(ctx, npMinBackoff<<attempt) {
+			return ctx.Err()
+		}
+	}
 }
 
 // npMinimumLoop keeps the minimum payment measured while NOWPayments takes
@@ -225,7 +326,7 @@ func (s *Service) npMinimumLoop(ctx context.Context) {
 
 // npRefreshMinimum measures the minimum payment again when it is due: never
 // measured for this configuration, older than npMinRefresh, or npMinRetry
-// after a failed measurement (which keeps the last complete one).
+// after a check that failed or missed coins.
 func (s *Service) npRefreshMinimum(ctx context.Context) {
 	rt := s.npActive()
 	if rt == nil {
@@ -242,53 +343,95 @@ func (s *Service) npRefreshMinimum(ctx context.Context) {
 			return
 		}
 	}
-	next := s.npMeasureMinimum(ctx, rt)
+	if prev != nil && prev.key != key {
+		prev = nil
+	}
+	next := s.npMeasureMinimum(ctx, rt, prev)
 	if ctx.Err() != nil {
 		return
 	}
 	next.key, next.checkedAt = key, s.now()
-	if next.failed && prev != nil && prev.key == key {
-		next.cents, next.coin, next.coins = prev.cents, prev.coin, prev.coins
+	if next.cents > 0 {
+		next.measuredAt = next.checkedAt
+		s.npMin.Store(next)
+		s.npMinGood.Store(next)
+		return
+	}
+	if prev != nil && prev.cents > 0 {
+		// Nothing measured: the last check's floor stays, checked again
+		// after npMinRetry.
+		keep := *prev
+		keep.checkedAt, keep.failed, keep.stale = next.checkedAt, true, true
+		next = &keep
 	}
 	s.npMin.Store(next)
+	in := s.npFloorInForce(rt)
+	s.log.Warn("cryptopay: NOWPayments minimum payment: nothing measured; the floor stays", zap.String("floor_usd", FormatUSD(in.cents)),
+		zap.String("rule", in.rule()))
 }
 
-func (s *Service) npMeasureMinimum(ctx context.Context, rt *npRuntime) *npMinimum {
+// npMeasureMinimum checks the minimums the floor needs (see the top of the
+// file). prev is the last check of this configuration (nil = none): a
+// popular coin missing now counts with its minimum from there.
+func (s *Service) npMeasureMinimum(ctx context.Context, rt *npRuntime, prev *npMinimum) *npMinimum {
 	out := &npMinimum{}
-	cctx, cancel := context.WithTimeout(ctx, npMinCallTimeout)
-	coins, err := rt.client.MerchantCoins(cctx)
-	cancel()
+	first := true
+	var coins []string
+	err := s.npMinCall(ctx, &first, func(cctx context.Context) error {
+		var err error
+		coins, err = rt.client.MerchantCoins(cctx)
+		return err
+	})
 	if err != nil {
-		s.log.Warn("cryptopay: NOWPayments minimum payment: the coin list could not be read; no package is hidden", zap.Error(err))
+		s.log.Warn("cryptopay: NOWPayments minimum payment: the coin list could not be read", zap.Error(err))
 		out.failed = true
 		return out
 	}
-	if len(coins) > npMinMaxCoins {
-		s.log.Info("cryptopay: NOWPayments minimum payment: only the first coins are checked", zap.Int("coins", len(coins)), zap.Int("checked", npMinMaxCoins))
-		coins = coins[:npMinMaxCoins]
+	// The popular coins enabled, else (fallback) every coin enabled.
+	seen := map[string]bool{}
+	var targets []string
+	for _, c := range coins {
+		c = strings.ToLower(strings.TrimSpace(c))
+		if npPopularCoins[c] && !seen[c] {
+			seen[c] = true
+			targets = append(targets, c)
+		}
 	}
-	failures := 0
+	fallback := len(targets) == 0
+	if fallback {
+		targets = coins
+		if len(targets) > npMinMaxCoins {
+			s.log.Info("cryptopay: NOWPayments minimum payment: only the first coins are checked", zap.Int("coins", len(targets)), zap.Int("checked", npMinMaxCoins))
+			targets = targets[:npMinMaxCoins]
+		}
+	}
 	var firstErr error
 	var perCoin []npCoinMinimum
-	var unpayable []string
+	var unpayable, missing []string
 	defer func() { s.logPerCoinMinimums(perCoin, unpayable) }()
-	for _, coin := range coins {
+	for _, coin := range targets {
 		if ctx.Err() != nil {
 			out.failed = true
 			return out
 		}
-		cctx, cancel := context.WithTimeout(ctx, npMinCallTimeout)
-		m, err := rt.client.MinAmount(cctx, coin)
-		cancel()
+		name := strings.ToUpper(strings.TrimSpace(coin))
+		var m nowpayments.MinAmount
+		err := s.npMinCall(ctx, &first, func(cctx context.Context) error {
+			var err error
+			m, err = rt.client.MinAmount(cctx, coin)
+			return err
+		})
 		if nowpayments.IsNotConvertible(err) {
-			cctx, cancel := context.WithTimeout(ctx, npMinCallTimeout)
-			m, err = rt.client.MinAmountTo(cctx, coin, npPayoutGuess)
-			cancel()
+			err = s.npMinCall(ctx, &first, func(cctx context.Context) error {
+				var err error
+				m, err = rt.client.MinAmountTo(cctx, coin, npPayoutGuess)
+				return err
+			})
 		}
 		if nowpayments.IsNotConvertible(err) {
-			// The coin cannot be paid with now: it does not lower the floor
-			// and is not a measuring failure.
-			unpayable = append(unpayable, strings.ToUpper(strings.TrimSpace(coin)))
+			// The coin cannot be paid with now: it does not set the floor and
+			// is not a measuring failure.
+			unpayable = append(unpayable, name)
 			continue
 		}
 		cents, ok := int64(0), false
@@ -301,24 +444,38 @@ func (s *Service) npMeasureMinimum(ctx context.Context, rt *npRuntime) *npMinimu
 			}
 		}
 		if err != nil {
-			failures++
+			if ctx.Err() != nil {
+				out.failed = true
+				return out
+			}
+			missing = append(missing, name)
 			if firstErr == nil {
 				firstErr = err
 			}
 			continue
 		}
 		out.coins++
-		perCoin = append(perCoin, npCoinMinimum{coin: strings.ToUpper(strings.TrimSpace(coin)), cents: cents, fiat: fiat})
+		perCoin = append(perCoin, npCoinMinimum{coin: name, cents: cents, fiat: fiat})
 	}
-	if failures > 0 {
-		// A coin that could not be priced may be the cheapest one.
-		s.log.Warn("cryptopay: NOWPayments minimum payment: some coins could not be checked; no package is hidden",
-			zap.Int("failed", failures), zap.Int("coins", len(coins)), zap.Error(firstErr))
-		out.failed = true
-		return out
+	out.perCoin = append([]npCoinMinimum(nil), perCoin...)
+	if len(missing) > 0 {
+		out.failed, out.missing = true, missing
+		// A popular coin missing now counts with its last measured minimum.
+		if !fallback && prev != nil {
+			for _, name := range missing {
+				for _, c := range prev.perCoin {
+					if c.coin == name {
+						out.perCoin = append(out.perCoin, c)
+					}
+				}
+			}
+		}
+		s.log.Warn("cryptopay: NOWPayments minimum payment: some coins could not be checked; the floor is set by the others",
+			zap.Strings("missing", missing), zap.Int("measured", len(perCoin)), zap.Int("checked", len(targets)), zap.Error(firstErr))
 	}
-	floor, by, popular, ok := npFloor(perCoin)
+	floor, by, popular, ok := npFloor(out.perCoin)
 	if !ok {
+		out.failed = true
 		return out
 	}
 	out.cents, out.coin, out.coinCents, out.popular = floor, by.coin, by.cents, popular
@@ -326,7 +483,7 @@ func (s *Service) npMeasureMinimum(ctx context.Context, rt *npRuntime) *npMinimu
 	s.log.Info("cryptopay: NOWPayments minimum payment", zap.String("floor_usd", FormatUSD(out.cents)),
 		zap.String("coin", out.coin), zap.String("coin_min_usd", FormatUSD(out.coinCents)), zap.String("margin", npMinMargin.FloatString(2)),
 		zap.String("rule", out.rule()), zap.String("minimum_package", npMinimumPackageText(rt.packages, out.cents, added)),
-		zap.Int("coins", out.coins))
+		zap.Int("coins", out.coins), zap.Int("checked", len(targets)), zap.Strings("missing", missing))
 	return out
 }
 

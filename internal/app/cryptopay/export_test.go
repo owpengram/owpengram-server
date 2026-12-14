@@ -19,3 +19,12 @@ func ForceNowPaymentsMinimum(ctx context.Context, s *Service) {
 	}
 	s.npRefreshMinimum(ctx)
 }
+
+// SetNowPaymentsMinimumSleep replaces the waits between the minimum calls
+// (spacing and backoff): sleep gets each wait instead of waiting.
+func SetNowPaymentsMinimumSleep(s *Service, sleep func(time.Duration)) {
+	s.npMinSleep = func(ctx context.Context, d time.Duration) bool {
+		sleep(d)
+		return ctx.Err() == nil
+	}
+}

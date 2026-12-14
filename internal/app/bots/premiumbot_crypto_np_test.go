@@ -142,14 +142,19 @@ func TestPremiumBotBuyStarsThroughNowPayments(t *testing.T) {
 	assertPremiumKeyboard(t, page)
 	all := botTexts(page)
 	if !strings.Contains(page.Body, "NOWPayments") || strings.Contains(all, "Sepolia") || strings.Contains(all, "ETH ·") ||
-		len(rowTexts(page)) != len(f.cp.Packages())+1 || len(f.cp.Packages()) != 15 {
+		len(rowTexts(page)) != len(f.cp.Packages())+1 || len(f.cp.Packages()) != 7 {
 		t.Fatalf("packages page: %s", all)
 	}
-	// The apps' list (the default packages), not the server wallet's.
-	if _, ok := premiumFindButton(page, "500 Stars · $2.37"); !ok {
-		t.Fatalf("no 500 Stars · $2.37 in %s", all)
+	// The apps' list (the default packages, NOWPayments' minimum applied:
+	// not measured here, so the built-in $12.00 floor and its minimum
+	// package), not the server wallet's.
+	if _, ok := premiumFindButton(page, "2500 Stars"); ok {
+		t.Fatalf("a package below the floor offered: %s", all)
 	}
-	answer, _ := f.press(t, page, "500 Stars · $2.37")
+	if _, ok := premiumFindButton(page, "2600 Stars · $12.09"); !ok {
+		t.Fatalf("no 2600 Stars · $12.09 in %s", all)
+	}
+	answer, _ := f.press(t, page, "2600 Stars · $12.09")
 	if answer.Message != premiumInvoiceSentText {
 		t.Fatalf("answer = %+v", answer)
 	}
@@ -157,7 +162,7 @@ func TestPremiumBotBuyStarsThroughNowPayments(t *testing.T) {
 	invMsg := msgs[len(msgs)-1]
 	assertPremiumKeyboard(t, invMsg)
 	body := botTexts(invMsg)
-	for _, want := range []string{"Invoice #1", "500 Stars for $2.37", "NOWPayments", "Waiting for payment"} {
+	for _, want := range []string{"Invoice #1", "2600 Stars for $12.09", "NOWPayments", "Waiting for payment"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("invoice lacks %q: %s", want, body)
 		}
@@ -165,11 +170,11 @@ func TestPremiumBotBuyStarsThroughNowPayments(t *testing.T) {
 	if strings.Contains(body, "Sepolia") || strings.Contains(body, "0x") || !invMsg.Media.IsZero() {
 		t.Fatalf("server-wallet details in the invoice: %s", body)
 	}
-	pay, ok := premiumFindButton(invMsg, "Pay $2.37")
+	pay, ok := premiumFindButton(invMsg, "Pay $12.09")
 	if !ok || pay.Type != domain.MarkupButtonURL || pay.URL != "https://nowpayments.example/payment/?iid=5101" {
 		t.Fatalf("pay button = %+v", pay)
 	}
-	if api.invoiceCount() != 1 || api.invoices[0]["price_amount"] != 2.37 {
+	if api.invoiceCount() != 1 || api.invoices[0]["price_amount"] != 12.09 {
 		t.Fatalf("NOWPayments invoices = %v", api.invoices)
 	}
 	inv, _, _ := f.cp.Invoice(ctx, 1)
@@ -178,7 +183,7 @@ func TestPremiumBotBuyStarsThroughNowPayments(t *testing.T) {
 	}
 
 	// The same package again: the open invoice, not a second one.
-	answer, _ = f.press(t, page, "500 Stars · $2.37")
+	answer, _ = f.press(t, page, "2600 Stars · $12.09")
 	msgs = f.botMessages(t)
 	if answer.Message != premiumInvoiceSentText || api.invoiceCount() != 1 || !strings.Contains(msgs[len(msgs)-1].Body, "Invoice #1") {
 		t.Fatalf("second tap: answer %+v, invoices %d, %q", answer, api.invoiceCount(), msgs[len(msgs)-1].Body)
@@ -186,11 +191,11 @@ func TestPremiumBotBuyStarsThroughNowPayments(t *testing.T) {
 	invMsg = msgs[len(msgs)-1]
 	// A coin button from before the switch, and the receiver itself, never
 	// sell the server wallet's coins.
-	stale := f.pressData(t, page, premiumCBCryptoCoin+"500:sepolia:ETH")
+	stale := f.pressData(t, page, premiumCBCryptoCoin+"2600:sepolia:ETH")
 	if !strings.Contains(stale.Message, "no longer available") {
 		t.Fatalf("stale coin button: %+v", stale)
 	}
-	if _, err := f.cp.CreateInvoice(ctx, f.userID, 500, "sepolia:ETH"); !errors.Is(err, cryptopay.ErrDisabled) {
+	if _, err := f.cp.CreateInvoice(ctx, f.userID, 100, "sepolia:ETH"); !errors.Is(err, cryptopay.ErrDisabled) {
 		t.Fatalf("server-wallet invoice while NOWPayments is active: %v", err)
 	}
 	if api.invoiceCount() != 1 {
@@ -201,7 +206,7 @@ func TestPremiumBotBuyStarsThroughNowPayments(t *testing.T) {
 	// message and a notification show it; a repeated IPN changes nothing.
 	inv, _, _ = f.cp.Invoice(ctx, 1)
 	payment := map[string]any{"payment_id": json.Number("77"), "payment_status": "finished", "invoice_id": json.Number(inv.ProviderInvoiceID),
-		"order_id": fmt.Sprintf("owpg-%d", inv.ID), "price_amount": json.Number("2.37"), "price_currency": "usd",
+		"order_id": fmt.Sprintf("owpg-%d", inv.ID), "price_amount": json.Number("12.09"), "price_currency": "usd",
 		"pay_currency": "btc", "pay_amount": json.Number("0.00003"), "actually_paid": json.Number("0.00003"),
 		"outcome_amount": json.Number("2.30"), "outcome_currency": "usdttrc20", "parent_payment_id": nil}
 	api.mu.Lock()
@@ -219,23 +224,23 @@ func TestPremiumBotBuyStarsThroughNowPayments(t *testing.T) {
 		}
 	}
 	bal, _ := f.ledger.GetBalance(ctx, f.userID)
-	if bal.Balance != 500 {
+	if bal.Balance != 2600 {
 		t.Fatalf("balance = %d", bal.Balance)
 	}
 	invMsg = f.reload(t, invMsg)
-	if !strings.Contains(invMsg.Body, "✅ 500 Stars credited") {
+	if !strings.Contains(invMsg.Body, "✅ 2600 Stars credited") {
 		t.Fatalf("credited invoice: %q", invMsg.Body)
 	}
 	if _, ok := premiumFindButton(invMsg, "Pay"); ok {
 		t.Fatal("credited invoice still offers Pay")
 	}
 	msgs = f.botMessages(t)
-	if len(msgs) != before+1 || !strings.Contains(msgs[len(msgs)-1].Body, "($2.37) is confirmed") {
+	if len(msgs) != before+1 || !strings.Contains(msgs[len(msgs)-1].Body, "($12.09) is confirmed") {
 		t.Fatalf("credit notification: %d -> %d %q", before, len(msgs), msgs[len(msgs)-1].Body)
 	}
 
 	// Paid: the next tap opens a new invoice.
-	if answer, _ = f.press(t, page, "500 Stars · $2.37"); answer.Message != premiumInvoiceSentText || api.invoiceCount() != 2 {
+	if answer, _ = f.press(t, page, "2600 Stars · $12.09"); answer.Message != premiumInvoiceSentText || api.invoiceCount() != 2 {
 		t.Fatalf("after the credit: answer %+v, invoices %d", answer, api.invoiceCount())
 	}
 }

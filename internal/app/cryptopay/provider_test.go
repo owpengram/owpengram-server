@@ -59,6 +59,8 @@ type npFake struct {
 	mins     map[string]string
 	minGets  int
 	belowMin bool
+	// minFail: the next min-amount calls per coin that answer 502.
+	minFail map[string]int
 	// coins: the account's enabled coins (nil = btc and eth).
 	coins []string
 }
@@ -96,6 +98,11 @@ func (f *npFake) serve(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodGet && r.URL.Path == "/v1/min-amount":
 		f.minGets++
 		coin := r.URL.Query().Get("currency_from")
+		if f.minFail[coin] > 0 {
+			f.minFail[coin]--
+			w.WriteHeader(http.StatusBadGateway)
+			return
+		}
 		fiat, ok := f.mins[coin]
 		if !ok || r.URL.Query().Get("fiat_equivalent") != "usd" || r.URL.Query().Has("currency_to") {
 			w.WriteHeader(http.StatusBadRequest)
@@ -141,6 +148,7 @@ type npHarness struct {
 	api    *npFake
 	notify *recorder
 	now    time.Time
+	sleeps []time.Duration // the minimum check's waits
 }
 
 func newNPHarness(t *testing.T, sealer cryptopay.SecretSealer, st *memory.CryptoPayStore, api *npFake) *npHarness {
@@ -160,6 +168,7 @@ func newNPHarness(t *testing.T, sealer cryptopay.SecretSealer, st *memory.Crypto
 		t.Fatal(err)
 	}
 	h.svc.SetNotifier(h.notify)
+	cryptopay.SetNowPaymentsMinimumSleep(h.svc, func(d time.Duration) { h.sleeps = append(h.sleeps, d) })
 	if sealer != nil {
 		h.svc.SetSecretSealer(sealer)
 	}
@@ -168,7 +177,22 @@ func newNPHarness(t *testing.T, sealer cryptopay.SecretSealer, st *memory.Crypto
 	return h
 }
 
+// selectNowPayments selects NOWPayments and measures a low minimum (BTC and
+// ETH $0.20), so every package is offered.
 func (h *npHarness) selectNowPayments(t *testing.T) {
+	t.Helper()
+	h.selectNowPaymentsUnmeasured(t)
+	h.api.mu.Lock()
+	if h.api.mins == nil {
+		h.api.mins = map[string]string{"btc": "0.20", "eth": "0.20"}
+	}
+	h.api.mu.Unlock()
+	cryptopay.RefreshNowPaymentsMinimum(context.Background(), h.svc)
+}
+
+// selectNowPaymentsUnmeasured selects NOWPayments without measuring its
+// minimum (the built-in default floor applies).
+func (h *npHarness) selectNowPaymentsUnmeasured(t *testing.T) {
 	t.Helper()
 	sb := true
 	v, err := h.svc.ProviderView(context.Background())
@@ -677,6 +701,18 @@ func (f *npFake) setMins(mins map[string]string, belowMin bool) {
 	f.mins, f.belowMin = mins, belowMin
 }
 
+func (f *npFake) failMins(fails map[string]int) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.minFail = fails
+}
+
+func (f *npFake) setDown(down bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.down = down
+}
+
 func (f *npFake) minAmountCalls() int {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -699,46 +735,77 @@ func (h *npHarness) lastInvoicePrice(t *testing.T) any {
 	return h.api.invoices[len(h.api.invoices)-1]["price_amount"]
 }
 
+func npStars(pkgs []cryptopay.Package) []int64 {
+	out := make([]int64, 0, len(pkgs))
+	for _, p := range pkgs {
+		out = append(out, p.Stars)
+	}
+	return out
+}
+
 // While NOWPayments takes checkouts, the package list is shaped by its
 // minimum payment: the floor is the highest minimum among the popular coins
 // enabled and measured, times 1.10, rounded up to the cent (the cheapest
 // coin's without any popular one); packages below it are left out, and a
-// minimum package at the next package's per-Star price fills the gap. Until
-// every coin has an answer nothing is hidden. An invoice NOWPayments
+// minimum package at the next package's per-Star price fills the gap. It
+// never fails open: before anything is measured (or with nothing measured)
+// the floor is the built-in $12.00 or the last one measured, and a coin
+// that could not be checked does not cancel it. An invoice NOWPayments
 // refuses as too small is a clear error, not a broken checkout.
 func TestNowPaymentsMinimumPayment(t *testing.T) {
 	h := newNPHarness(t, fakeSealer{}, nil, nil)
 	ctx := context.Background()
-	h.selectNowPayments(t)
-	if got := h.svc.Packages(); len(got) != 15 || got[0].USDCents != 51 {
+	h.selectNowPaymentsUnmeasured(t)
+	stars := npStars
+	// Nothing measured yet: the built-in $12.00 hides 2500 Stars ($11.75)
+	// and below; the minimum package at 5000 Stars' price ($23.25):
+	// 12.00 / 0.465c = 2580.6 -> 2600 Stars = $12.09.
+	if got := h.svc.Packages(); fmt.Sprint(stars(got)) != "[2600 5000 10000 25000 50000 100000 150000]" || got[0] != (cryptopay.Package{Stars: 2600, USDCents: 1209}) {
 		t.Fatalf("packages before any check = %+v", got)
 	}
-	stars := func(pkgs []cryptopay.Package) []int64 {
-		out := make([]int64, 0, len(pkgs))
-		for _, p := range pkgs {
-			out = append(out, p.Stars)
-		}
-		return out
+	if v, _ := h.svc.ProviderView(ctx); v.MinimumUSD != "$12.00" || v.MinimumCoin != "" || !strings.Contains(v.MinimumRule, "built-in default") ||
+		v.MinimumPackage != "2600 Stars = $12.09 (added)" || !strings.Contains(v.Packages[0], "minimum payment $12.00 = built-in default") {
+		t.Fatalf("view before any check = %+v", v)
+	}
+	if _, _, err := h.svc.OpenCheckout(ctx, cryptopay.CheckoutRequest{UserID: userID, Stars: 100, FormID: 8}); !errors.Is(err, cryptopay.ErrUnknownPackage) {
+		t.Fatalf("checkout below the default floor: %v", err)
 	}
 
-	// Fail-open: eth cannot be priced, so nothing is hidden.
-	h.api.setMins(map[string]string{"btc": "12.4871"}, false)
+	// NOWPayments answering 502 to everything: retried with backoff, then
+	// the floor stays the default.
+	h.api.setDown(true)
 	cryptopay.RefreshNowPaymentsMinimum(ctx, h.svc)
-	if got := h.svc.Packages(); len(got) != 15 {
-		t.Fatalf("packages after an incomplete check = %d", len(got))
-	}
-	if v, _ := h.svc.ProviderView(ctx); v.MinimumUSD != "" || v.MinimumPackage != "" {
-		t.Fatalf("minimum after an incomplete check = %q %q", v.MinimumUSD, v.MinimumPackage)
+	h.api.setDown(false)
+	if fmt.Sprint(h.sleeps) != "[2s 4s]" || len(h.svc.Packages()) != 7 {
+		t.Fatalf("all down: waits %v, packages %v", h.sleeps, stars(h.svc.Packages()))
 	}
 
-	// Popular-max floor with the margin, and a gap: the cheap junk coin and
-	// the niche XMR do not count; ETH's $5.00 x 1.10 = $5.50 hides 100..1000
-	// Stars, and the next package (1500 Stars = $7.00) prices the minimum
-	// package: 5.50 / (7.00/1500) = 1178.6 -> 1200 Stars = $5.60.
-	h.api.setCoins("btc", "eth", "quack", "xmr")
-	h.api.setMins(map[string]string{"btc": "4.80", "eth": "5.00", "quack": "1.00", "xmr": "13.70"}, false)
+	// A partial check: ETH cannot be priced, BTC sets the floor alone
+	// ($12.4871 x 1.10 = $13.74 -> 3000 Stars = $13.95), ETH is named.
+	h.api.setMins(map[string]string{"btc": "12.4871"}, false)
 	h.now = h.now.Add(16 * time.Minute)
 	cryptopay.RefreshNowPaymentsMinimum(ctx, h.svc)
+	if got := h.svc.Packages(); got[0] != (cryptopay.Package{Stars: 3000, USDCents: 1395}) || len(got) != 7 {
+		t.Fatalf("packages after a partial check = %+v", got)
+	}
+	if v, _ := h.svc.ProviderView(ctx); v.MinimumUSD != "$13.74" || v.MinimumCoin != "BTC" || !strings.Contains(v.MinimumRule, "not checked this time: ETH") {
+		t.Fatalf("view after a partial check = %+v", v)
+	}
+
+	// Popular-max floor with the margin, and a gap: only the popular coins
+	// are asked (the cheap junk coin and the niche XMR do not count); ETH's
+	// $5.00 x 1.10 = $5.50 hides 100..1000 Stars, and the next package
+	// (1500 Stars = $7.00) prices the minimum package: 5.50 / (7.00/1500) =
+	// 1178.6 -> 1200 Stars = $5.60. The partial check is retried after
+	// npMinRetry; the complete one replaces it.
+	h.api.setCoins("btc", "eth", "quack", "xmr")
+	h.api.setMins(map[string]string{"btc": "4.80", "eth": "5.00", "quack": "1.00", "xmr": "13.70"}, false)
+	calls0 := h.api.minAmountCalls()
+	h.now = h.now.Add(16 * time.Minute)
+	cryptopay.RefreshNowPaymentsMinimum(ctx, h.svc)
+	if n := h.api.minAmountCalls() - calls0; n != 2 {
+		t.Fatalf("min-amount calls = %d, want 2 (the popular coins only)", n)
+	}
 	got := h.svc.Packages()
 	if fmt.Sprint(stars(got)) != "[1200 1500 2500 5000 10000 25000 50000 100000 150000]" || got[0] != (cryptopay.Package{Stars: 1200, USDCents: 560}) {
 		t.Fatalf("packages with a minimum package = %+v", got)
@@ -812,13 +879,24 @@ func TestNowPaymentsMinimumPayment(t *testing.T) {
 		t.Fatalf("view = %+v", v)
 	}
 
-	// A failed refresh keeps the last complete measurement.
+	// A non-popular coin failing does not cancel the floor.
 	h.api.setMins(map[string]string{"quack": "7.58"}, false)
 	calls = h.api.minAmountCalls()
 	h.now = h.now.Add(6 * time.Hour)
 	cryptopay.RefreshNowPaymentsMinimum(ctx, h.svc)
 	if h.api.minAmountCalls() == calls || len(h.svc.Packages()) != 8 {
-		t.Fatalf("after a failed refresh: calls=%d packages=%d", h.api.minAmountCalls(), len(h.svc.Packages()))
+		t.Fatalf("after a partial refresh: calls=%d packages=%d", h.api.minAmountCalls(), len(h.svc.Packages()))
+	}
+	// Nothing measured at all: the last floor stays, marked as such.
+	h.api.setDown(true)
+	h.now = h.now.Add(16 * time.Minute)
+	cryptopay.RefreshNowPaymentsMinimum(ctx, h.svc)
+	h.api.setDown(false)
+	if got := h.svc.Packages(); len(got) != 8 || got[0] != (cryptopay.Package{Stars: 1800, USDCents: 846}) {
+		t.Fatalf("packages after a check that measured nothing = %+v", got)
+	}
+	if v, _ := h.svc.ProviderView(ctx); v.MinimumUSD != "$8.34" || !strings.Contains(v.MinimumRule, "the latest check measured nothing") {
+		t.Fatalf("view after a check that measured nothing = %+v", v)
 	}
 
 	// NOWPayments refusing the invoice as too small: a clear error.
@@ -829,5 +907,53 @@ func TestNowPaymentsMinimumPayment(t *testing.T) {
 	}
 	if _, err := h.svc.CheckoutInvoice(ctx, token, cryptopay.CheckoutCoinNowPayments); !errors.Is(err, cryptopay.ErrBelowProviderMinimum) {
 		t.Fatalf("below-minimum invoice: %v", err)
+	}
+}
+
+// The minimum calls are spaced, a 5xx is retried with backoff, and a popular
+// coin that still could not be checked counts with its last minimum until a
+// complete check (after npMinRetry) replaces it.
+func TestNowPaymentsMinimumRetriesAndPartialChecks(t *testing.T) {
+	h := newNPHarness(t, fakeSealer{}, nil, nil)
+	ctx := context.Background()
+	h.selectNowPaymentsUnmeasured(t)
+	h.api.setCoins("btc", "eth", "usdttrc20", "xmr")
+	h.api.setMins(map[string]string{"btc": "9.00", "eth": "10.00", "usdttrc20": "9.43", "xmr": "13.70"}, false)
+	h.api.failMins(map[string]int{"btc": 2})
+	cryptopay.RefreshNowPaymentsMinimum(ctx, h.svc)
+	// coins list, btc 502 (wait 2s) 502 (wait 4s) ok, eth, usdttrc20; XMR
+	// is not asked.
+	if n := h.api.minAmountCalls(); n != 5 {
+		t.Fatalf("min-amount calls = %d", n)
+	}
+	if fmt.Sprint(h.sleeps) != "[250ms 2s 4s 250ms 250ms]" {
+		t.Fatalf("waits = %v", h.sleeps)
+	}
+	// $10.00 x 1.10 = $11.00 hides 1500 Stars; 2500 Stars' price makes
+	// 2350 Stars = $11.05.
+	if got := h.svc.Packages(); got[0] != (cryptopay.Package{Stars: 2350, USDCents: 1105}) {
+		t.Fatalf("packages = %+v", got)
+	}
+	v, _ := h.svc.ProviderView(ctx)
+	if v.MinimumUSD != "$11.00" || v.MinimumCoin != "ETH" || strings.Contains(v.MinimumRule, "not checked") {
+		t.Fatalf("view = %+v", v)
+	}
+
+	// ETH keeps failing: it counts with its last minimum ($10.00), named.
+	h.api.failMins(map[string]int{"eth": 3})
+	h.now = h.now.Add(6*time.Hour + time.Minute)
+	cryptopay.RefreshNowPaymentsMinimum(ctx, h.svc)
+	v, _ = h.svc.ProviderView(ctx)
+	if v.MinimumUSD != "$11.00" || v.MinimumCoin != "ETH" || !strings.Contains(v.MinimumRule, "not checked this time: ETH") {
+		t.Fatalf("view after a partial check = %+v", v)
+	}
+	// Checked again after npMinRetry, completely: it replaces the partial one.
+	h.api.setMins(map[string]string{"btc": "9.00", "eth": "9.50", "usdttrc20": "9.43"}, false)
+	calls := h.api.minAmountCalls()
+	h.now = h.now.Add(16 * time.Minute)
+	cryptopay.RefreshNowPaymentsMinimum(ctx, h.svc)
+	v, _ = h.svc.ProviderView(ctx)
+	if h.api.minAmountCalls() != calls+3 || v.MinimumUSD != "$10.45" || v.MinimumCoin != "ETH" || strings.Contains(v.MinimumRule, "not checked") {
+		t.Fatalf("view after the complete check = %+v (calls %d)", v, h.api.minAmountCalls()-calls)
 	}
 }
