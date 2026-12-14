@@ -311,10 +311,11 @@ func (s *Service) Testnet() bool {
 	return s != nil && s.state().settings.Enabled && s.state().settings.Testnet()
 }
 
-// Packages returns the Stars packages on sale: every place that offers or
-// sells packages (the apps' Top Up and Gift Stars options, the checkout,
-// @premiumbot) uses this list. While NOWPayments takes app checkouts, the
-// packages below its minimum payment are left out (npPayable).
+// Packages returns the Stars packages app checkouts sell: the apps' Top Up
+// and Gift Stars options, the payment form checks and the checkout all use
+// this one list. While NOWPayments takes app checkouts, it is shaped by
+// NOWPayments' minimum payment (npPayable: packages below it left out, a
+// minimum package added). @premiumbot sells WalletPackages.
 func (s *Service) Packages() []Package {
 	if s == nil {
 		return nil
@@ -324,6 +325,19 @@ func (s *Service) Packages() []Package {
 	}
 	if rt := s.npActive(); rt != nil {
 		return s.npPayable(append([]Package(nil), rt.packages...))
+	}
+	return nil
+}
+
+// WalletPackages returns the Stars packages sold for the server wallet's own
+// coins (Quote, CreateInvoice: @premiumbot's "Buy Stars"): the configured
+// packages as they are. NOWPayments' minimum payment does not apply there.
+func (s *Service) WalletPackages() []Package {
+	if s == nil {
+		return nil
+	}
+	if st := s.state(); st.settings.Enabled {
+		return append([]Package(nil), st.settings.Packages...)
 	}
 	return nil
 }

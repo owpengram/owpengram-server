@@ -33,7 +33,9 @@ const (
 type cryptoPaySource interface {
 	Enabled() bool
 	Testnet() bool
-	Packages() []cryptopay.Package
+	// WalletPackages: the packages Quote/CreateInvoice sell (the server
+	// wallet's coins, never NOWPayments).
+	WalletPackages() []cryptopay.Package
 	Coins() []cryptopay.Coin
 	InvoiceTTL() time.Duration
 	Quote(ctx context.Context, stars int64, coinKey string) (cryptopay.Quote, error)
@@ -62,7 +64,7 @@ func (s *Service) SetCryptoPay(cp cryptoPaySource, photos cryptoPhotoCreator) {
 }
 
 func (s *Service) cryptoPayOpen() bool {
-	return s.cryptoPay != nil && s.cryptoPay.Enabled() && len(s.cryptoPay.Packages()) > 0 && len(s.cryptoPay.Coins()) > 0
+	return s.cryptoPay != nil && s.cryptoPay.Enabled() && len(s.cryptoPay.WalletPackages()) > 0 && len(s.cryptoPay.Coins()) > 0
 }
 
 const cryptoTestnetNote = "🧪 Testnet: pay with test coins only. They have no real value."
@@ -83,8 +85,8 @@ func (s *Service) premiumCryptoPackagesPage() botReply {
 		t.plain("\n\n")
 		t.italic(cryptoTestnetNote)
 	}
-	rows := make([][]domain.MarkupButton, 0, len(s.cryptoPay.Packages())+1)
-	for _, p := range s.cryptoPay.Packages() {
+	rows := make([][]domain.MarkupButton, 0, len(s.cryptoPay.WalletPackages())+1)
+	for _, p := range s.cryptoPay.WalletPackages() {
 		rows = append(rows, []domain.MarkupButton{premiumCallbackButton(
 			fmt.Sprintf("⭐ %d %s · %s", p.Stars, premiumStarsShort(), p.USD()),
 			premiumCBCryptoPackage+strconv.FormatInt(p.Stars, 10),
@@ -95,7 +97,7 @@ func (s *Service) premiumCryptoPackagesPage() botReply {
 }
 
 func (s *Service) cryptoPackage(stars int64) (cryptopay.Package, bool) {
-	for _, p := range s.cryptoPay.Packages() {
+	for _, p := range s.cryptoPay.WalletPackages() {
 		if p.Stars == stars {
 			return p, true
 		}
