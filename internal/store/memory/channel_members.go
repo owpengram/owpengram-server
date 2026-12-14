@@ -1077,10 +1077,19 @@ func (s *ChannelStore) channelForMemberLocked(userID, channelID int64) (domain.C
 	return channel, err
 }
 
+// missingChannelErr distinguishes a deleted channel row (ChannelDeletedError,
+// which still matches ErrChannelInvalid) from an id that never existed.
+func missingChannelErr(channel domain.Channel, ok bool) error {
+	if ok && channel.Deleted {
+		return domain.NewChannelDeletedError(cloneChannel(channel))
+	}
+	return domain.ErrChannelInvalid
+}
+
 func (s *ChannelStore) channelAndMemberLocked(userID, channelID int64) (domain.Channel, domain.ChannelMember, error) {
 	channel, ok := s.channels[channelID]
 	if !ok || channel.Deleted {
-		return domain.Channel{}, domain.ChannelMember{}, domain.ErrChannelInvalid
+		return domain.Channel{}, domain.ChannelMember{}, missingChannelErr(channel, ok)
 	}
 	member, ok := s.members[channelID][userID]
 	if !ok || member.Status == domain.ChannelMemberLeft {
@@ -1099,7 +1108,7 @@ func (s *ChannelStore) channelAndMemberOrLinkedGuestLocked(userID, channelID int
 	}
 	target, ok := s.channels[channelID]
 	if !ok || target.Deleted {
-		return domain.Channel{}, domain.ChannelMember{}, domain.ErrChannelInvalid
+		return domain.Channel{}, domain.ChannelMember{}, missingChannelErr(target, ok)
 	}
 	guest, allowed, guestErr := s.linkedDiscussionGuestLocked(userID, target)
 	if guestErr != nil {

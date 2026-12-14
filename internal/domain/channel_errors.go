@@ -50,6 +50,42 @@ var (
 	ErrChannelsAdminPublicTooMuch = errors.New("channels admin public too much")
 )
 
+// ErrChannelDeleted matches every ChannelDeletedError (errors.Is).
+var ErrChannelDeleted = errors.New("channel deleted")
+
+// ChannelDeletedError is returned by channel lookups when the channel row
+// exists but was deleted. It also matches ErrChannelInvalid, so store and app
+// code that treats "invalid" as "gone" keeps working unchanged. The RPC layer
+// answers it like Telegram does for a deleted channel: CHANNEL_PRIVATE on
+// per-channel methods and channelForbidden where a chat object is returned.
+// Channel carries the deleted row (id, access hash, title, kind) for that.
+type ChannelDeletedError struct {
+	Channel Channel
+}
+
+func (e *ChannelDeletedError) Error() string { return "channel deleted" }
+
+// Is makes errors.Is(err, ErrChannelDeleted) and errors.Is(err,
+// ErrChannelInvalid) both true.
+func (e *ChannelDeletedError) Is(target error) bool {
+	return target == ErrChannelDeleted || target == ErrChannelInvalid
+}
+
+// NewChannelDeletedError wraps a deleted channel row.
+func NewChannelDeletedError(channel Channel) error {
+	channel.Deleted = true
+	return &ChannelDeletedError{Channel: channel}
+}
+
+// DeletedChannelFromError returns the deleted channel row carried by err.
+func DeletedChannelFromError(err error) (Channel, bool) {
+	var deleted *ChannelDeletedError
+	if !errors.As(err, &deleted) || deleted == nil || deleted.Channel.ID == 0 {
+		return Channel{}, false
+	}
+	return deleted.Channel, true
+}
+
 // SlowModeWaitError carries the remaining wait seconds for a channel slow mode violation.
 type SlowModeWaitError struct {
 	Seconds int

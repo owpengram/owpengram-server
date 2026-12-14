@@ -523,11 +523,19 @@ func channelMessageVisibleToViewer(channel domain.Channel, member domain.Channel
 }
 
 func getChannelByID(ctx context.Context, db sqlcgen.DBTX, channelID int64) (domain.Channel, error) {
-	ch, err := scanChannel(db.QueryRow(ctx, `SELECT `+channelColumns+` FROM channels c WHERE c.id = $1 AND NOT c.deleted`, channelID))
+	ch, err := scanChannel(db.QueryRow(ctx, `SELECT `+channelColumns+` FROM channels c WHERE c.id = $1`, channelID))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return domain.Channel{}, domain.ErrChannelInvalid
 	}
-	return ch, err
+	if err != nil {
+		return domain.Channel{}, err
+	}
+	if ch.Deleted {
+		// Still errors.Is(ErrChannelInvalid) for internal callers; the RPC
+		// layer answers CHANNEL_PRIVATE / channelForbidden like Telegram.
+		return domain.Channel{}, domain.NewChannelDeletedError(ch)
+	}
+	return ch, nil
 }
 
 // channelByID 是 getChannelByID 的缓存读穿版本，仅在连接池句柄上消费缓存(事务内绕过)。

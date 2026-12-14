@@ -255,7 +255,7 @@ func (s *ChannelStore) GetChannelByID(_ context.Context, channelID int64) (domai
 	defer s.mu.RUnlock()
 	channel, ok := s.channels[channelID]
 	if !ok || channel.Deleted {
-		return domain.Channel{}, domain.ErrChannelInvalid
+		return domain.Channel{}, missingChannelErr(channel, ok)
 	}
 	return cloneChannel(channel), nil
 }

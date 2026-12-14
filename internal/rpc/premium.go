@@ -359,6 +359,8 @@ func premiumBoostErr(err error) error {
 		return tgerr400("BOOST_NOT_MODIFIED")
 	case errors.Is(err, domain.ErrChannelAdminRequired):
 		return tgerr400("CHAT_ADMIN_REQUIRED")
+	case errors.Is(err, domain.ErrChannelDeleted):
+		return tgerr400("CHANNEL_PRIVATE")
 	case errors.Is(err, domain.ErrChannelInvalid):
 		return tgerr400("CHANNEL_INVALID")
 	case errors.Is(err, domain.ErrChannelPrivate):

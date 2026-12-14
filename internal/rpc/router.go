@@ -212,6 +212,7 @@ type Router struct {
 	userFullProjectionCache      *userFullProjectionCache
 	peerSettingsProjectionCache  *peerSettingsProjectionCache
 	channelFullProjectionCache   *channelFullProjectionCache
+	deletedChannelTombstones     deletedChannelTombstoneLimiter
 	peerIdentityCache            *peerIdentityCache
 	availableReactionDocuments   availableReactionDocumentMapCache
 	emojiStickers                *emojiStickerIndex

@@ -645,7 +645,7 @@ func (r *Router) channelIDFromInput(ctx context.Context, userID int64, input tg.
 	// 完整 GetChannel 投影放大的主源头。返回契约不变（仅 ID + 越权校验）。
 	view, err := r.deps.Channels.ResolveChannel(ctx, userID, ref.ID)
 	if err != nil {
-		return 0, channelInvalidErr(err)
+		return 0, r.channelLookupErr(ctx, userID, ref, err)
 	}
 	if !inputChannelAccessHashMatches(ref, view.Channel) {
 		return 0, channelInvalidErr(domain.ErrChannelPrivate)
@@ -667,7 +667,7 @@ func (r *Router) channelView(ctx context.Context, input tg.InputChannelClass) (i
 	}
 	view, err := r.deps.Channels.GetChannel(ctx, userID, ref.ID)
 	if err != nil {
-		return 0, domain.ChannelView{}, channelInvalidErr(err)
+		return 0, domain.ChannelView{}, r.channelLookupErr(ctx, userID, ref, err)
 	}
 	if !inputChannelAccessHashMatches(ref, view.Channel) {
 		return 0, domain.ChannelView{}, channelInvalidErr(domain.ErrChannelPrivate)
@@ -739,6 +739,10 @@ func channelInvalidErr(err error) error {
 		return frozenMethodInvalidErr()
 	case errors.Is(err, domain.ErrChannelTitleInvalid):
 		return tgerr400("CHAT_TITLE_EMPTY")
+	case errors.Is(err, domain.ErrChannelDeleted):
+		// Telegram answers CHANNEL_PRIVATE for a deleted channel. Clients
+		// drop/disable the dialog on it; on CHANNEL_INVALID Android retries.
+		return tgerr400("CHANNEL_PRIVATE")
 	case errors.Is(err, domain.ErrChannelInvalid):
 		return tgerr400("CHANNEL_INVALID")
 	case errors.Is(err, domain.ErrChannelPrivate):

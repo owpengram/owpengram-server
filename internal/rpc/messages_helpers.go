@@ -529,7 +529,7 @@ func (r *Router) validateInputPeerChannelAccess(ctx context.Context, userID int6
 	// 这类高频入口为一次纯 access check 触发完整 GetChannel 投影。
 	view, err := r.deps.Channels.ResolveChannel(ctx, userID, channelID)
 	if err != nil {
-		return channelInvalidErr(err)
+		return r.channelLookupErr(ctx, userID, ref, err)
 	}
 	if !inputChannelAccessHashMatches(ref, view.Channel) {
 		return channelInvalidErr(domain.ErrChannelPrivate)
