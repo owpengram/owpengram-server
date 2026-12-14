@@ -285,3 +285,38 @@ func TestMinAmountAndBelowMinimum(t *testing.T) {
 		t.Fatal("the message alone is not recognized")
 	}
 }
+
+// TestMerchantCoinsFieldNames: the Postman docs name the list
+// "selectedCurrencies", the Node SDK "currencies"; both are read, and an
+// answer with neither is an error rather than "no coins enabled".
+func TestMerchantCoinsFieldNames(t *testing.T) {
+	cases := []struct {
+		body    string
+		want    int
+		wantErr bool
+	}{
+		{`{"selectedCurrencies":["BTC","ETH","TRX"]}`, 3, false},
+		{`{"currencies":["btc","usdttrc20"]}`, 2, false},
+		{`{"selectedCurrencies":["BTC"],"currencies":["btc","ltc"]}`, 2, false},
+		{`{"selectedCurrencies":[]}`, 0, false},
+		{`{"somethingElse":["btc"]}`, 0, true},
+	}
+	for _, tc := range cases {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = io.WriteString(w, tc.body)
+		}))
+		c := nowpayments.NewClient(srv.URL+"/", "k", srv.Client())
+		coins, err := c.MerchantCoins(context.Background())
+		srv.Close()
+		if tc.wantErr {
+			if err == nil || !strings.Contains(err.Error(), "somethingElse") {
+				t.Fatalf("%s: err = %v, want an error naming the keys", tc.body, err)
+			}
+			continue
+		}
+		if err != nil || len(coins) != tc.want {
+			t.Fatalf("%s: coins = %v, %v; want %d", tc.body, coins, err, tc.want)
+		}
+	}
+}

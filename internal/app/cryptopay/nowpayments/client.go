@@ -20,6 +20,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"sort"
 	"strings"
 	"time"
 )
@@ -176,14 +177,47 @@ func (c *Client) Status(ctx context.Context) error {
 
 // MerchantCoins is GET /v1/merchant/coins: the coins enabled in the
 // account's coin settings (an authenticated call, so it checks the key).
+//
+// The official Postman collection documents the list as "selectedCurrencies";
+// the official Node SDK reads "currencies". Both are accepted. A body with
+// neither list is an error naming the keys it did have (never their values),
+// so a changed format shows up instead of reading as "no coins enabled".
 func (c *Client) MerchantCoins(ctx context.Context) ([]string, error) {
-	var out struct {
-		Currencies []string `json:"currencies"`
-	}
+	var out map[string]json.RawMessage
 	if err := c.do(ctx, http.MethodGet, "/v1/merchant/coins", true, nil, &out); err != nil {
 		return nil, err
 	}
-	return out.Currencies, nil
+	found := false
+	var coins []string
+	seen := map[string]bool{}
+	for _, field := range []string{"selectedCurrencies", "currencies"} {
+		raw, ok := out[field]
+		if !ok {
+			continue
+		}
+		found = true
+		var list []string
+		if err := json.Unmarshal(raw, &list); err != nil {
+			return nil, fmt.Errorf("NOWPayments API: merchant coins %q is not a list of strings", field)
+		}
+		for _, coin := range list {
+			key := strings.ToLower(strings.TrimSpace(coin))
+			if key == "" || seen[key] {
+				continue
+			}
+			seen[key] = true
+			coins = append(coins, coin)
+		}
+	}
+	if !found {
+		keys := make([]string, 0, len(out))
+		for k := range out {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		return nil, fmt.Errorf("NOWPayments API: merchant coins answer has no coin list (keys: %s)", strings.Join(keys, ", "))
+	}
+	return coins, nil
 }
 
 // MinAmount is the answer of GET /v1/min-amount: the smallest payment in
