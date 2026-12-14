@@ -4,10 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"sync/atomic"
 	"github.com/owpengram/owpengram-td/tg"
 	"github.com/owpengram/owpengram-td/tgerr"
 	"go.uber.org/zap"
+	"sync/atomic"
 	"telesrv/internal/domain"
 )
 
