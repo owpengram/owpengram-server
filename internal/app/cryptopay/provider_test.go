@@ -26,7 +26,29 @@ const (
 	npBase       = "https://web.example.test"
 )
 
-// fakeSealer stands in for the server wallet's sealing (hotwallet.Manager).
+// userID is the buying account of the tests.
+const userID = 42
+
+// recorder is a Notifier that records what it is told.
+type recorder struct {
+	mu       sync.Mutex
+	changed  []domain.CryptoInvoice
+	credited []domain.CryptoInvoice
+}
+
+func (r *recorder) CryptoInvoiceChanged(_ context.Context, inv domain.CryptoInvoice) {
+	r.mu.Lock()
+	r.changed = append(r.changed, inv)
+	r.mu.Unlock()
+}
+
+func (r *recorder) CryptoInvoiceCredited(_ context.Context, inv domain.CryptoInvoice) {
+	r.mu.Lock()
+	r.credited = append(r.credited, inv)
+	r.mu.Unlock()
+}
+
+// fakeSealer stands in for the credentials key (credkey.Vault).
 type fakeSealer struct{ broken bool }
 
 func (f fakeSealer) SealSecret(label, plaintext string) ([]byte, string, error) {
@@ -164,12 +186,8 @@ func newNPHarness(t *testing.T, sealer cryptopay.SecretSealer, st *memory.Crypto
 	if h.api == nil {
 		h.api = newNPFake(t)
 	}
-	var err error
-	h.svc, err = cryptopay.NewService(cryptopay.Settings{}, h.store, nil,
+	h.svc = cryptopay.NewService(h.store,
 		cryptopay.WithClock(func() time.Time { return h.now }), cryptopay.WithNowPaymentsAPI(h.api.srv.URL, h.api.srv.Client()))
-	if err != nil {
-		t.Fatal(err)
-	}
 	h.svc.SetNotifier(h.notify)
 	cryptopay.SetNowPaymentsMinimumSleep(h.svc, func(d time.Duration) { h.sleeps = append(h.sleeps, d) })
 	if sealer != nil {
@@ -268,8 +286,8 @@ func TestNowPaymentsCheckoutCreditsExactlyOnce(t *testing.T) {
 		t.Fatal("nothing configured: crypto payments must be off")
 	}
 	h.selectNowPayments(t)
-	if !h.svc.Enabled() || h.svc.CheckoutProvider() != "nowpayments" || !h.svc.Testnet() || len(h.svc.Coins()) != 0 {
-		t.Fatalf("enabled=%v provider=%q testnet=%v coins=%d", h.svc.Enabled(), h.svc.CheckoutProvider(), h.svc.Testnet(), len(h.svc.Coins()))
+	if !h.svc.Enabled() || h.svc.CheckoutProvider() != "nowpayments" || !h.svc.Testnet() {
+		t.Fatalf("enabled=%v provider=%q testnet=%v", h.svc.Enabled(), h.svc.CheckoutProvider(), h.svc.Testnet())
 	}
 	if len(h.svc.Packages()) == 0 || !strings.Contains(h.svc.CoinsLabel(), "NOWPayments") {
 		t.Fatalf("packages=%v label=%q", h.svc.Packages(), h.svc.CoinsLabel())
@@ -486,12 +504,12 @@ func TestNowPaymentsConfigNeverFatal(t *testing.T) {
 	ctx := context.Background()
 	stars := memory.NewStarsStore()
 	st := memory.NewCryptoPayStore(stars)
-	// Stored by a server whose wallet key was lost since.
+	// Stored by a server whose credentials key was lost since.
 	if _, err := st.SaveProviderSettings(ctx, domain.CryptoPayProviderSettings{Provider: "nowpayments",
 		NowPaymentsAPIKeySealed: []byte("garbage"), NowPaymentsIPNSecretSealed: []byte("garbage"), NowPaymentsKeyCheck: "other"}, 0); err != nil {
 		t.Fatal(err)
 	}
-	for name, sealer := range map[string]cryptopay.SecretSealer{"no wallet key": nil, "wrong wallet key": fakeSealer{broken: true}, "garbage": fakeSealer{}} {
+	for name, sealer := range map[string]cryptopay.SecretSealer{"no credentials key": nil, "wrong credentials key": fakeSealer{broken: true}, "garbage": fakeSealer{}} {
 		h := newNPHarness(t, sealer, st, nil)
 		if h.svc.Enabled() || h.svc.CheckoutProvider() != "" {
 			t.Fatalf("%s: provider active with unreadable credentials", name)
@@ -548,15 +566,28 @@ func TestNowPaymentsProviderSettingsChecks(t *testing.T) {
 		t.Fatal("the view leaks a credential")
 	}
 	// A stale version is refused.
-	if _, err := h.svc.ApplyProviderSettings(ctx, cryptopay.ProviderChange{Provider: "hotwallet", ExpectedVersion: 0}, "ops"); !errors.Is(err, domain.ErrCryptoPaySettingsConflict) {
+	if _, err := h.svc.ApplyProviderSettings(ctx, cryptopay.ProviderChange{Provider: cryptopay.ProviderOff, ExpectedVersion: 0}, "ops"); !errors.Is(err, domain.ErrCryptoPaySettingsConflict) {
 		t.Fatalf("stale version: %v", err)
 	}
-	// Back to the server wallet: off (it is not enabled here).
-	if _, err := h.svc.ApplyProviderSettings(ctx, cryptopay.ProviderChange{Provider: "hotwallet", ExpectedVersion: v.Version}, "ops"); err != nil {
+	// Off: crypto payments stop, the credentials stay.
+	if _, err := h.svc.ApplyProviderSettings(ctx, cryptopay.ProviderChange{Provider: cryptopay.ProviderOff, ExpectedVersion: v.Version}, "ops"); err != nil {
 		t.Fatal(err)
 	}
-	if h.svc.Enabled() || h.svc.CheckoutProvider() != "" {
+	if h.svc.Enabled() || h.svc.CheckoutProvider() != "" || len(h.svc.Packages()) != 0 {
 		t.Fatal("still on NOWPayments")
+	}
+	if v, _ := h.svc.ProviderView(ctx); v.Provider != cryptopay.ProviderOff || v.Active || !v.APIKeySet || !v.IPNSecretSet {
+		t.Fatalf("view when off: %+v", v)
+	}
+	// A legacy "hotwallet" (the removed server wallet) also means off; an
+	// unknown provider is refused.
+	v, _ = h.svc.ProviderView(ctx)
+	if _, err := h.svc.ApplyProviderSettings(ctx, cryptopay.ProviderChange{Provider: "hotwallet", ExpectedVersion: v.Version}, "ops"); err != nil || h.svc.Enabled() {
+		t.Fatalf("hotwallet: %v", err)
+	}
+	v, _ = h.svc.ProviderView(ctx)
+	if _, err := h.svc.ApplyProviderSettings(ctx, cryptopay.ProviderChange{Provider: "coinbase", ExpectedVersion: v.Version}, "ops"); err == nil {
+		t.Fatal("unknown provider accepted")
 	}
 	// The audit copy of a change carries no credential.
 	red, _ := json.Marshal(cryptopay.ProviderChange{APIKey: npTestKey, IPNSecret: npTestSecret}.Redacted())

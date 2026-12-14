@@ -553,3 +553,20 @@ func usdCentsCeil(v string) (int64, bool) {
 	}
 	return c.Int64(), true
 }
+
+// npMinimumNote is the minimum payment in one short line, for the admin
+// view.
+func npMinimumNote(m *npMinimum) string {
+	if m == nil || m.cents <= 0 {
+		return ""
+	}
+	if m.builtin {
+		return fmt.Sprintf("Minimum payment %s (built-in default until NOWPayments is measured); smaller packages are not offered.", FormatUSD(m.cents))
+	}
+	coin, usd, margin := m.coinText()
+	note := fmt.Sprintf("Minimum payment %s (NOWPayments' %s minimum %s × %s); smaller packages are not offered.", FormatUSD(m.cents), coin, usd, margin)
+	if m.stale {
+		note += " Measured " + m.measuredAt.UTC().Format("Jan 2 15:04") + " UTC."
+	}
+	return note
+}

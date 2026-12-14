@@ -38,9 +38,9 @@ import (
 	clienttelemetryapp "telesrv/internal/app/clienttelemetry"
 	communitiesapp "telesrv/internal/app/communities"
 	"telesrv/internal/app/contacts"
+	"telesrv/internal/app/cryptopay"
 	cryptocheckout "telesrv/internal/app/cryptopay/checkout"
-	"telesrv/internal/app/cryptopay/hotwallet"
-	cryptowallet "telesrv/internal/app/cryptopay/wallet"
+	"telesrv/internal/app/cryptopay/credkey"
 	"telesrv/internal/app/dialogs"
 	ephemeralapp "telesrv/internal/app/ephemeral"
 	filesapp "telesrv/internal/app/files"
@@ -1722,15 +1722,11 @@ func run(logger *zap.Logger) error {
 	// leave them off, with an ERROR line and the reason in the admin panel.
 	// The service starts off; LoadOverride applies the admin panel's
 	// settings (the only place they are configured).
-	cryptoPayService, err := newCryptoPayService(cryptoPayStore, logger.Named("cryptopay"))
-	if err != nil {
-		return fmt.Errorf("init crypto payments: %w", err)
-	}
-	// The server's own wallet (created by "Enable crypto payments" in the
-	// admin panel; its key in TELESRV_CRYPTOPAY_WALLET_KEY, written to the
-	// config file on first use) is the receiving key.
-	cryptoHotWallet := hotwallet.NewManager(cryptoPayStore, cfg.CryptoPayWalletKey, cfg.ConfigFile, logger.Named("cryptopay-wallet"))
-	cryptoPayService.SetServerWallet(cryptoHotWallet)
+	cryptoPayService := cryptopay.NewService(cryptoPayStore, cryptopay.WithLogger(logger.Named("cryptopay")))
+	// The NOWPayments credentials are stored sealed with the credentials key
+	// (TELESRV_CRYPTOPAY_WALLET_KEY, written to the config file when they are
+	// first saved). A missing or bad key only keeps them from opening.
+	cryptoPayService.SetSecretSealer(credkey.NewVault(cfg.CryptoPayWalletKey, cfg.ConfigFile, logger.Named("cryptopay")))
 	cryptoPayService.SetStartupProblems(cfg.CryptoPayProblems...)
 	// The NOWPayments IPN callback and return URLs are built on the checkout
 	// origin (the same one the payment form opens; see rpc cryptoCheckoutURL).
@@ -1740,10 +1736,8 @@ func run(logger *zap.Logger) error {
 	}
 	cryptoPayService.SetCheckoutBaseURL(cryptoCheckoutBase)
 	_ = cryptoPayService.LoadOverride(ctx)
-	cryptoWallet := cryptowallet.New(cryptoPayService, cryptoPayStore, cryptowallet.WithLogger(logger.Named("cryptopay-wallet")),
-		cryptowallet.WithServerWallet(cryptoHotWallet))
 	cryptoPayService.AddNotifier(botsService)
-	botsService.SetCryptoPay(cryptoPayService, filesService)
+	botsService.SetCryptoPay(cryptoPayService)
 	// Passkey:凭据持久化走 postgres;一次性挑战走进程内内存(短 TTL,与 QR 登录 token
 	// 同属进程内一次性凭据,不跨实例)。
 	passkeyStore := postgres.NewPasskeyStore(pool)
@@ -2225,7 +2219,6 @@ func run(logger *zap.Logger) error {
 		Premium:                premiumService,
 		Stars:                  starsService,
 		CryptoPay:              cryptoPayService,
-		CryptoWallet:           cryptoWallet,
 		UserNotifier:           router,
 		UserModerationNotifier: router,
 		FreezeNotifier:         router,
@@ -2369,7 +2362,6 @@ func run(logger *zap.Logger) error {
 	go router.RunPresenceSweeper(ctx, time.Minute)
 	go serverstats.NewCollector(pool, logger.Named("serverstats")).Run(ctx)
 	go cryptoPayService.Run(ctx)
-	go cryptoWallet.RunAutoSweep(ctx)
 	go activeSessions.RunPendingSweeper(ctx, time.Minute)
 	go router.RunPremiumSweeper(ctx, cfg.PremiumSweepInterval, cfg.PremiumSweepBatch)
 	go router.RunAccountLifecycle(ctx, time.Minute, 500)

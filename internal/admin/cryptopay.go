@@ -22,10 +22,11 @@ const (
 	ActionCryptoPayResolve = "cryptopay.resolve"
 )
 
-// CryptoPayService is the operator-facing slice of the crypto payment
-// receiver (app/cryptopay.Service satisfies it as-is).
+// CryptoPayService is the operator-facing slice of crypto payments
+// (app/cryptopay.Service satisfies it as-is). Credit and resolve work while
+// crypto payments are off too (e.g. an invoice of the removed server
+// wallet).
 type CryptoPayService interface {
-	Enabled() bool
 	Invoice(ctx context.Context, id int64) (domain.CryptoInvoice, bool, error)
 	AdminCredit(ctx context.Context, id int64, actor, note string) (domain.CryptoCreditResult, error)
 	AdminResolve(ctx context.Context, id int64, actor, note string) (domain.CryptoInvoice, error)
@@ -45,8 +46,8 @@ func (s *Service) cryptoPayInvoiceCommand(ctx context.Context, req CryptoPayInvo
 	if strings.TrimSpace(req.Reason) == "" {
 		return domain.CryptoInvoice{}, fmt.Errorf("reason is required")
 	}
-	if s == nil || s.cryptoPay == nil || !s.cryptoPay.Enabled() {
-		return domain.CryptoInvoice{}, fmt.Errorf("crypto payments are not enabled (admin panel: Economy > Crypto payments)")
+	if s == nil || s.cryptoPay == nil {
+		return domain.CryptoInvoice{}, fmt.Errorf("crypto payments are not available on this server")
 	}
 	inv, found, err := s.cryptoPay.Invoice(ctx, req.InvoiceID)
 	if err != nil {

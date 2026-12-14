@@ -11,14 +11,14 @@ import (
 	"telesrv/internal/domain"
 )
 
-// Hosted payment provider (app/cryptopay provider.go, NOWPayments): which
-// path app checkouts use, the provider's credentials, and the operator's
-// tools for a payment whose notification never arrived. The API key and the
+// Crypto payments through NOWPayments (app/cryptopay provider.go): on/off,
+// the credentials and settings, and the operator's tools for a payment
+// whose notification never arrived. The API key and the
 // IPN secret never reach the audit row or a command result: the audit row
 // holds the change with them masked.
 const (
-	// ActionCryptoPayProvider changes the payment provider settings
-	// (provider, NOWPayments API key / IPN secret, sandbox).
+	// ActionCryptoPayProvider changes the NOWPayments settings (on/off, API
+	// key / IPN secret, sandbox, fees, payout currency).
 	ActionCryptoPayProvider = "cryptopay.set_provider"
 	// ActionCryptoPayProviderReconcile reads a NOWPayments payment by id
 	// and settles its invoice (a missed IPN).
@@ -84,7 +84,7 @@ func providerDetails(c cryptopay.ProviderCheck) map[string]any {
 	}
 	provider := c.Settings.Provider
 	if provider == "" {
-		provider = cryptopay.ProviderHotWallet
+		provider = cryptopay.ProviderOff
 	}
 	out := map[string]any{"changed": changed, "warnings": warnings, "provider": provider,
 		"sandbox": c.Settings.NowPaymentsSandbox, "fee_paid_by_user": !c.Settings.NowPaymentsMerchantPaysFee,

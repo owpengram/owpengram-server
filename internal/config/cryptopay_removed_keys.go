@@ -6,15 +6,15 @@ import (
 )
 
 // removedCryptoPayEnvKeys are the crypto payment settings that used to live
-// in .env. They moved to the admin panel (Economy > Crypto payments,
-// Advanced), and the watch-only xpub mode is gone (the receiving key is the
-// server wallet's). Nothing reads them any more; a server whose .env still
-// has them starts normally and logs one warning (removedCryptoPayEnvWarning).
+// in .env, all for the server's own receiver (chains, RPC, xpub, rates,
+// timing), which was removed: crypto payments go through NOWPayments only.
+// Nothing reads them any more; a server whose .env still has them starts
+// normally and logs one warning (removedCryptoPayEnvWarning).
 // They are kept out of knownEnvKeys (deprecatedEnvKeys), so no "did you
 // mean" hint suggests one and they are not reported as unknown keys too.
 //
-// Only TELESRV_CRYPTOPAY_WALLET_KEY and TELESRV_CRYPTOPAY_CHECKOUT_BASE_URL
-// remain .env settings.
+// Only TELESRV_CRYPTOPAY_WALLET_KEY (now the NOWPayments credentials key)
+// and TELESRV_CRYPTOPAY_CHECKOUT_BASE_URL remain .env settings.
 var removedCryptoPayEnvKeys = []string{
 	"TELESRV_CRYPTOPAY_ENABLED",
 	"TELESRV_CRYPTOPAY_CHAINS",

@@ -12,7 +12,7 @@ import (
 )
 
 func (fakeService) CryptoPayProvider(context.Context) (cryptopay.ProviderView, error) {
-	return cryptopay.ProviderView{Provider: cryptopay.ProviderHotWallet}, nil
+	return cryptopay.ProviderView{Provider: cryptopay.ProviderOff}, nil
 }
 
 func (fakeService) SetCryptoPayProvider(_ context.Context, req admin.CryptoPayProviderRequest) (admin.CommandResult, error) {
@@ -66,7 +66,7 @@ func TestAdminAPICryptoPayProviderRoutes(t *testing.T) {
 		return rec
 	}
 	if rec := call(http.MethodGet, "/v1/cryptopay/provider", "master", ""); rec.Code != http.StatusOK ||
-		!strings.Contains(rec.Body.String(), `"provider":"hotwallet"`) || rec.Header().Get("Cache-Control") != "no-store" {
+		!strings.Contains(rec.Body.String(), `"provider":"off"`) || rec.Header().Get("Cache-Control") != "no-store" {
 		t.Fatalf("view status=%d body=%s", rec.Code, rec.Body.String())
 	}
 	body := `{"command_id":"p-1","actor":"ops","reason":"switch","dry_run":false,"provider":"nowpayments","api_key":"k-placeholder","ipn_secret":"s-placeholder","sandbox":true,"expected_version":3}`

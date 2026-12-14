@@ -30,10 +30,6 @@ func (f *fakeCryptoTopup) Testnet() bool { return true }
 func (f *fakeCryptoTopup) Packages() []cryptopay.Package {
 	return []cryptopay.Package{{Stars: 100, USDCents: 199}, {Stars: 500, USDCents: 899}}
 }
-func (f *fakeCryptoTopup) Coins() []cryptopay.Coin {
-	return []cryptopay.Coin{{Asset: cryptopay.Asset{Chain: "sepolia", Symbol: "ETH", Decimals: 18},
-		Chain: cryptopay.ChainConfig{Key: "sepolia", Name: "Sepolia", Testnet: true}}}
-}
 func (f *fakeCryptoTopup) OpenCheckout(_ context.Context, req cryptopay.CheckoutRequest) (string, domain.CryptoCheckout, error) {
 	if !f.enabled {
 		return "", domain.CryptoCheckout{}, cryptopay.ErrDisabled

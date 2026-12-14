@@ -17,7 +17,6 @@ import (
 
 	"telesrv/internal/admin"
 	"telesrv/internal/app/cryptopay"
-	"telesrv/internal/app/cryptopay/wallet"
 	"telesrv/internal/app/giftpack"
 	"telesrv/internal/domain"
 )
@@ -50,14 +49,10 @@ type Service interface {
 	GrantStarsAll(ctx context.Context, req admin.GrantStarsAllRequest) (admin.CommandResult, error)
 	CreditCryptoInvoice(ctx context.Context, req admin.CryptoPayInvoiceRequest) (admin.CommandResult, error)
 	ResolveCryptoInvoice(ctx context.Context, req admin.CryptoPayInvoiceRequest) (admin.CommandResult, error)
-	// Admin wallet (see internal/admin/cryptopay_wallet.go).
-	CryptoPaySettings(ctx context.Context) (cryptopay.SettingsView, error)
+	// Crypto payment settings: the Stars packages (see
+	// internal/admin/cryptopay_settings.go).
 	SetCryptoPaySettings(ctx context.Context, req admin.CryptoPaySettingsRequest) (admin.CommandResult, error)
-	CryptoWallet(ctx context.Context, refresh bool) (wallet.View, error)
-	EnableCryptoPay(ctx context.Context, req admin.CryptoPayEnableRequest) (admin.CommandResult, error)
-	WithdrawCrypto(ctx context.Context, req admin.CryptoWithdrawRequest) (admin.CommandResult, error)
-	RevealRecoveryPhrase(ctx context.Context, meta admin.CommandMeta) (admin.CommandResult, string, error)
-	// Hosted payment provider (see internal/admin/cryptopay_provider.go).
+	// NOWPayments (see internal/admin/cryptopay_provider.go).
 	CryptoPayProvider(ctx context.Context) (cryptopay.ProviderView, error)
 	SetCryptoPayProvider(ctx context.Context, req admin.CryptoPayProviderRequest) (admin.CommandResult, error)
 	TestCryptoPayProvider(ctx context.Context, req admin.CryptoPayProviderTestRequest) (cryptopay.ProviderTestResult, error)
@@ -246,12 +241,7 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("POST /v1/premium/refund", s.authorized(PermissionPremiumManage, s.handleRefundPremium))
 	mux.HandleFunc("POST /v1/cryptopay/credit", s.authorized(PermissionPremiumManage, s.handleCreditCryptoInvoice))
 	mux.HandleFunc("POST /v1/cryptopay/resolve", s.authorized(PermissionPremiumManage, s.handleResolveCryptoInvoice))
-	mux.HandleFunc("GET /v1/cryptopay/settings", s.authorized(PermissionPremiumManage, s.handleCryptoPaySettings))
 	mux.HandleFunc("POST /v1/cryptopay/settings/set", s.authorized(PermissionPremiumManage, s.handleSetCryptoPaySettings))
-	mux.HandleFunc("GET /v1/cryptopay/wallet", s.authorized(PermissionPremiumManage, s.handleCryptoWallet))
-	mux.HandleFunc("POST /v1/cryptopay/enable", s.authorized(PermissionPremiumManage, s.handleEnableCryptoPay))
-	mux.HandleFunc("POST /v1/cryptopay/withdraw", s.authorized(PermissionPremiumManage, s.handleWithdrawCrypto))
-	mux.HandleFunc("POST /v1/cryptopay/recovery-phrase", s.authorized(PermissionPremiumManage, s.handleRevealRecoveryPhrase))
 	mux.HandleFunc("GET /v1/cryptopay/provider", s.authorized(PermissionPremiumManage, s.handleCryptoPayProvider))
 	mux.HandleFunc("POST /v1/cryptopay/provider/set", s.authorized(PermissionPremiumManage, s.handleSetCryptoPayProvider))
 	mux.HandleFunc("POST /v1/cryptopay/provider/test", s.authorized(PermissionPremiumManage, s.handleTestCryptoPayProvider))
@@ -463,74 +453,12 @@ func (s *Server) handleResolveCryptoInvoice(w http.ResponseWriter, r *http.Reque
 	writeCommandResult(w, result, err)
 }
 
-func (s *Server) handleCryptoPaySettings(w http.ResponseWriter, r *http.Request) {
-	view, err := s.svc.CryptoPaySettings(r.Context())
-	if err != nil {
-		writeError(w, http.StatusServiceUnavailable, err.Error())
-		return
-	}
-	writeJSON(w, http.StatusOK, view)
-}
-
 func (s *Server) handleSetCryptoPaySettings(w http.ResponseWriter, r *http.Request) {
 	var req admin.CryptoPaySettingsRequest
 	if !decodeJSON(w, r, &req) {
 		return
 	}
 	result, err := s.svc.SetCryptoPaySettings(r.Context(), req)
-	writeCommandResult(w, result, err)
-}
-
-func (s *Server) handleCryptoWallet(w http.ResponseWriter, r *http.Request) {
-	view, err := s.svc.CryptoWallet(r.Context(), r.URL.Query().Get("refresh") == "1")
-	if err != nil {
-		writeError(w, http.StatusServiceUnavailable, err.Error())
-		return
-	}
-	writeJSON(w, http.StatusOK, view)
-}
-
-func (s *Server) handleEnableCryptoPay(w http.ResponseWriter, r *http.Request) {
-	var req admin.CryptoPayEnableRequest
-	if !decodeJSON(w, r, &req) {
-		return
-	}
-	result, err := s.svc.EnableCryptoPay(r.Context(), req)
-	writeCommandResult(w, result, err)
-}
-
-// RecoveryPhraseResponse is the answer of /v1/cryptopay/recovery-phrase:
-// the command result, and the phrase only for a confirmed command that ran
-// now (never for a dry run or a replayed command id).
-type RecoveryPhraseResponse struct {
-	Result         admin.CommandResult `json:"result"`
-	RecoveryPhrase string              `json:"recovery_phrase,omitempty"`
-}
-
-func (s *Server) handleRevealRecoveryPhrase(w http.ResponseWriter, r *http.Request) {
-	var req admin.CommandMeta
-	if !decodeJSON(w, r, &req) {
-		return
-	}
-	result, phrase, err := s.svc.RevealRecoveryPhrase(r.Context(), req)
-	w.Header().Set("Cache-Control", "no-store")
-	status := http.StatusOK
-	if err != nil {
-		status = http.StatusBadRequest
-		phrase = ""
-		if result.CommandID == "" {
-			result = admin.CommandResult{Status: "failed", Message: "command failed", Error: err.Error()}
-		}
-	}
-	writeJSON(w, status, RecoveryPhraseResponse{Result: result, RecoveryPhrase: phrase})
-}
-
-func (s *Server) handleWithdrawCrypto(w http.ResponseWriter, r *http.Request) {
-	var req admin.CryptoWithdrawRequest
-	if !decodeJSON(w, r, &req) {
-		return
-	}
-	result, err := s.svc.WithdrawCrypto(r.Context(), req)
 	writeCommandResult(w, result, err)
 }
 

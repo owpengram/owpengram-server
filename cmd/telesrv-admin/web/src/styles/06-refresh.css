@@ -2106,157 +2106,9 @@
   border-radius: 6px;
 }
 
-/* --- Crypto payments: wallet page (CryptoWallet.tsx) ----------------------- */
-
-.wallet-warning {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 10px 12px;
-  color: var(--warn);
-  background: var(--warn-tint);
-  border: 1px solid var(--warn-border);
-  border-radius: var(--radius-sm);
-}
-
-.wallet-warning svg {
-  flex: none;
-  margin-top: 2px;
-}
-
-.mnemonic-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-  margin: 12px 0;
-  padding: 0;
-  list-style: none;
-  user-select: none;
-}
-
-.mnemonic-grid li {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  padding: 6px 8px;
-  background: var(--panel-subtle);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-}
-
-.mnemonic-grid li span {
-  min-width: 18px;
-  color: var(--muted);
-  font-size: 12px;
-  text-align: right;
-}
-
-.mnemonic-grid li strong {
-  font-family: var(--mono, ui-monospace, monospace);
-  font-weight: 600;
-}
-
-.wallet-summary {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 8px;
-  margin: 10px 0;
-}
-
-.wallet-summary .summary-item strong {
-  overflow-wrap: anywhere;
-}
-
-.wallet-settings td {
-  vertical-align: top;
-  white-space: normal;
-}
-
-.wallet-settings td .cell-sub {
-  max-width: 360px;
-}
-
-.wallet-settings td .mono {
-  overflow-wrap: anywhere;
-}
-
-.wallet-change {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-
-.wallet-change input {
-  flex: 1;
-  min-width: 220px;
-}
-
-.wallet-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.wallet-chain {
-  margin-top: 22px;
-}
-
-.wallet-withdraw {
-  margin-top: 14px;
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-}
-
-.wallet-withdraw h3 {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 0 6px;
-  font-size: 15px;
-}
-
-.wallet-dest {
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
-}
-
-.wallet-dest .form-field {
-  flex: 1;
-}
-
+/* Red text for a failed check (CryptoSettings connection test, server settings). */
 .danger-text {
   color: var(--danger);
-}
-
-.wallet-advanced {
-  min-width: 0;
-  margin-top: 22px;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-}
-
-.wallet-advanced > summary {
-  cursor: pointer;
-  list-style-position: inside;
-}
-
-.wallet-advanced[open] > summary {
-  margin-bottom: 10px;
-}
-
-@media (max-width: 720px) {
-  .mnemonic-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .wallet-dest {
-    flex-direction: column;
-    align-items: stretch;
-  }
 }
 
 /* --- Shared settings blocks (components/settingsUi.tsx) -------------------- */
@@ -2659,7 +2511,7 @@
   justify-content: flex-start;
 }
 
-/* --- Crypto payments (CryptoPaymentsPage, CryptoWallet, CryptoProvider) ----- */
+/* --- Crypto payments (CryptoPaymentsPage, CryptoSettings) ------------------- */
 
 .crypto-page {
   display: grid;
@@ -2689,21 +2541,6 @@
   line-height: 1.55;
 }
 
-.crypto-footnote {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 0;
-  color: var(--muted);
-  font-size: 12.5px;
-  line-height: 1.55;
-}
-
-.crypto-footnote svg {
-  flex: none;
-  margin-top: 3px;
-}
-
 .crypto-steps {
   display: grid;
   gap: 6px;
@@ -2718,45 +2555,7 @@
   color: var(--heading);
 }
 
-.crypto-chain {
-  display: grid;
-  gap: 12px;
-  padding-top: 16px;
-  margin-top: 4px;
-  border-top: 1px solid var(--line);
-}
-
-.section-head + .crypto-chain {
-  padding-top: 0;
-  margin-top: 0;
-  border-top: 0;
-}
-
-.crypto-chain-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.crypto-chain-head h3 {
-  margin: 0;
-  color: var(--heading);
-  font-size: 14px;
-}
-
-.crypto-chain-head span {
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.crypto-chain-head > div {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-/* A panel inside a card: withdraw form, connection test result. */
+/* A panel inside a card: the connection test result. */
 .crypto-inset {
   display: grid;
   gap: 10px;
@@ -2788,99 +2587,15 @@
   font-size: 12.5px;
 }
 
-.crypto-inline-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 10px;
-}
-
-.crypto-inline-form .form-field {
-  flex: 1 1 320px;
-  min-width: 0;
-}
-
-.crypto-inline-form .form-field input {
-  width: 100%;
-}
-
 .unit-input select[aria-label="Sandbox outcome"] {
   flex: 1 1 0;
   width: 0;
-}
-
-/* Advanced settings: name and hint, value in effect, change control. */
-.crypto-setting-group {
-  display: grid;
-}
-
-.crypto-setting-group h4 {
-  margin: 8px 0 4px;
-  color: var(--muted);
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.crypto-setting {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(220px, 300px);
-  align-items: start;
-  gap: 18px;
-  padding: 12px 0;
-  border-top: 1px solid var(--line);
-}
-
-.crypto-setting.dirty .crypto-setting-text strong {
-  color: var(--brand-strong);
-}
-
-.crypto-setting-text,
-.crypto-setting-value,
-.crypto-setting-change {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-}
-
-.crypto-setting-text strong {
-  color: var(--heading);
-  font-size: 13px;
-}
-
-.crypto-setting-text span {
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-.crypto-setting-value .mono {
-  overflow-wrap: anywhere;
-  color: var(--text);
-  font-size: 12.5px;
-}
-
-.crypto-setting-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.crypto-setting-change select,
-.crypto-setting-change input {
-  width: 100%;
 }
 
 @media (max-width: 900px) {
   .fact {
     grid-template-columns: minmax(0, 1fr);
     gap: 4px;
-  }
-
-  .crypto-setting {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
   }
 
   .crypto-inset-head span {
@@ -2900,4 +2615,49 @@
 
 .crypto-status .cell-sub {
   white-space: normal;
+}
+
+/* Stars packages: a compact table; packages below the minimum are dimmed. */
+.crypto-packages {
+  width: 100%;
+  max-width: 560px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.crypto-packages th {
+  padding: 6px 10px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+
+.crypto-packages td {
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.crypto-packages th:nth-child(2),
+.crypto-packages th:nth-child(3),
+.crypto-packages td:nth-child(2),
+.crypto-packages td:nth-child(3) {
+  text-align: right;
+}
+
+.crypto-packages tr:last-child td {
+  border-bottom: 0;
+}
+
+.crypto-packages tr.off td:not(:last-child) {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.crypto-packages-input {
+  width: 100%;
+  min-height: 64px;
+  resize: vertical;
 }

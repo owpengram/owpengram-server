@@ -78,15 +78,6 @@ func TestCryptoPayProviderStorePostgres(t *testing.T) {
 	if inv.Provider != "nowpayments" || !inv.ProviderSandbox || inv.ProviderInvoiceID != "" {
 		t.Fatalf("created = %+v", inv)
 	}
-	if open, err := st.CountOpenInvoicesByKey(ctx, now); err != nil {
-		t.Fatal(err)
-	} else {
-		for _, o := range open {
-			if o.KeyID == keyID {
-				t.Fatalf("provider invoices counted as wallet deposit addresses: %+v", o)
-			}
-		}
-	}
 
 	remoteID := "45226" + suffix
 	inv, err = st.SetInvoiceProvider(ctx, inv.ID, remoteID, "https://nowpayments.io/payment/?iid="+remoteID)

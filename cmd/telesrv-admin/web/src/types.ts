@@ -1462,148 +1462,21 @@ export type PublicBranding = {
   has_icon: boolean;
 };
 
-// --- Crypto payments: admin wallet (internal/app/cryptopay) ---------------
+// --- Crypto payments through NOWPayments (internal/app/cryptopay) ---------
 
 // One crypto payment setting: the value in effect, whether it was saved in
-// the admin panel or is the built-in default, and that default ("" when it
-// depends on the chain).
+// the admin panel or is the built-in default, and that default.
 export type CryptoSettingValue = { value: string; source: "panel" | "default"; default: string };
 
-export type CryptoAssetView = { symbol: string; contract?: string; decimals: number };
+// One Stars package of the settings table. offered: on sale (not below the
+// minimum payment); added: the minimum package the server adds.
+export type CryptoPackageRow = { stars: number; usd: string; offered: boolean; added: boolean };
 
-export type CryptoChainView = {
-  key: string;
-  name: string;
-  network_id: number;
-  testnet: boolean;
-  kind: string;
-  rpc_url: string;
-  confirmations: number;
-  explorer_url: string;
-  native: CryptoAssetView;
-  tokens: CryptoAssetView[];
-};
-
-export type CryptoPaySettingsView = {
-  active: boolean;
-  testnet: boolean;
-  enabled: CryptoSettingValue;
-  chains: CryptoSettingValue;
-  rpc_url: CryptoSettingValue;
-  confirmations: CryptoSettingValue;
-  explorer_url: CryptoSettingValue;
-  tokens: CryptoSettingValue;
-  packages: CryptoSettingValue;
-  rates: CryptoSettingValue;
-  invoice_ttl: CryptoSettingValue;
-  poll_interval: CryptoSettingValue;
-  late_window: CryptoSettingValue;
-  auto_sweep_to: CryptoSettingValue;
-  auto_sweep_min: CryptoSettingValue;
-  placeholder_packages: boolean;
-  placeholder_rates: boolean;
-  server_wallet: boolean;
-  enable_problems: string[] | null;
-  wallet_ready: boolean;
-  wallet_error?: string;
-  key_id?: string;
-  key_path?: string;
-  account: number;
-  address0?: string;
-  chain_list: CryptoChainView[] | null;
-  known_chains: { key: string; name: string; network_id: number; testnet: boolean; default_rpc: boolean; confirmations: number }[] | null;
-  open_invoices: { chain: string; key_id: string; current_key: boolean; count: number }[] | null;
-  version: number;
-  updated_by?: string;
-  updated_at?: string;
-  apply_error?: string;
-};
-
-export type CryptoAssetBalance = { symbol: string; contract?: string; decimals: number; raw: string; amount: string };
-
-export type CryptoAddressView = {
-  index: number;
-  address: string;
-  key_id: string;
-  current_key: boolean;
-  invoices: number;
-  open_invoices: number;
-  last_invoice_at: string;
-  address_url?: string;
-  balances: CryptoAssetBalance[] | null;
-  error?: string;
-};
-
-export type CryptoChainWallet = {
-  chain: CryptoChainView;
-  addresses: CryptoAddressView[];
-  totals: CryptoAssetBalance[] | null;
-  sweepable: CryptoAssetBalance[] | null;
-  truncated?: boolean;
-  error?: string;
-};
-
-export type CryptoPendingView = {
-  invoice_id: number;
-  chain: string;
-  asset: string;
-  address: string;
-  tx_hash: string;
-  amount: string;
-  confirmations: number;
-  required: number;
-  invoice_status: string;
-  tx_url?: string;
-  first_seen_at: string;
-};
-
-export type CryptoWalletView = {
-  ready: boolean;
-  error?: string;
-  active: boolean;
-  testnet: boolean;
-  key_id?: string;
-  key_path?: string;
-  account: number;
-  chains: CryptoChainWallet[];
-  pending: CryptoPendingView[];
-  fetched_at: string;
-  server_wallet?: CryptoServerWalletInfo;
-  sweeps: CryptoSweepView[] | null;
-  auto_sweep_to?: string;
-  auto_sweep_min?: string;
-};
-
-export type CryptoServerWalletInfo = {
-  exists: boolean;
-  key_id?: string;
-  account: number;
-  created_by?: string;
-  created_at?: string;
-  key_ready: boolean;
-  key_problem?: string;
-  env_file?: string;
-};
-
-export type CryptoSweepView = {
-  id: number;
-  kind: "manual" | "auto" | string;
-  actor: string;
-  chain: string;
-  destination: string;
-  amounts: string;
-  fee: string;
-  tx_hashes: string[] | null;
-  sent: number;
-  failed: number;
-  created_at: string;
-};
-
-// Hosted payment provider (NOWPayments) section of the crypto wallet page.
-// The API key and IPN secret are never sent back: only whether they are set
-// and a masked hint.
+// Crypto payments settings (NOWPayments). provider "nowpayments" = on,
+// "off" = off. The API key and IPN secret are never sent back: only whether
+// they are set and a masked hint.
 export type CryptoProviderView = {
-  provider: "hotwallet" | "nowpayments" | string;
+  provider: "nowpayments" | "off" | string;
   active: boolean;
   sandbox: boolean;
   api_base_url: string;
@@ -1619,6 +1492,12 @@ export type CryptoProviderView = {
   payout_currency: string;
   payout_currency_set: boolean;
   packages: string[];
+  minimum_usd?: string;
+  minimum_note?: string;
+  package_rows: CryptoPackageRow[] | null;
+  packages_setting: CryptoSettingValue;
+  settings_version: number;
+  apply_error?: string;
   problems: string[];
   version: number;
   updated_by?: string;

@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"telesrv/internal/app/cryptopay"
-	"telesrv/internal/app/cryptopay/hdkey"
 	"telesrv/internal/app/cryptopay/nowpayments"
 	"telesrv/internal/domain"
 )
@@ -22,13 +21,12 @@ type fakeService struct {
 	invoices []domain.CryptoInvoice
 	created  []string
 	checks   int
+	provider string // "" = crypto payments off
+	ipnBody  []byte
+	ipnSig   string
+	ipnErr   error
 }
 
-func (f *fakeService) Enabled() bool { return true }
-func (f *fakeService) Coins() []cryptopay.Coin {
-	return []cryptopay.Coin{{Asset: cryptopay.Asset{Chain: "sepolia", Symbol: "ETH", Decimals: 18},
-		Chain: cryptopay.ChainConfig{Key: "sepolia", Name: "Sepolia", Testnet: true}}}
-}
 func (f *fakeService) Checkout(_ context.Context, token string) (domain.CryptoCheckout, error) {
 	if token != testToken {
 		return domain.CryptoCheckout{}, domain.ErrCryptoCheckoutNotFound
@@ -39,12 +37,15 @@ func (f *fakeService) CheckoutInvoices(context.Context, domain.CryptoCheckout) (
 	return f.invoices, nil
 }
 func (f *fakeService) CheckoutInvoice(_ context.Context, token, coin string) (domain.CryptoInvoice, error) {
-	if coin != "sepolia:ETH" {
+	if f.provider == "" {
+		return domain.CryptoInvoice{}, cryptopay.ErrDisabled
+	}
+	if coin != cryptopay.CheckoutCoinNowPayments {
 		return domain.CryptoInvoice{}, cryptopay.ErrUnknownCoin
 	}
 	f.created = append(f.created, coin)
-	inv := domain.CryptoInvoice{ID: 7, Chain: "sepolia", Asset: "ETH", Decimals: 18, Address: "0x00000000000000000000000000000000000000aa",
-		Stars: 100, USDCents: 199, AmountRaw: "663333333333334", ReceivedRaw: "0", Confirmations: 3,
+	inv := domain.CryptoInvoice{ID: 7, Provider: "nowpayments", ProviderURL: "https://nowpayments.example/payment/?iid=1",
+		Chain: "nowpayments", Asset: "USD", Address: "nowpayments:1", Stars: 100, USDCents: 199,
 		Status: domain.CryptoInvoicePending, ExpiresAt: time.Now().Add(time.Hour)}
 	f.invoices = append(f.invoices, inv)
 	return inv, nil
@@ -58,9 +59,10 @@ func (f *fakeService) CheckoutCheckNow(context.Context, string) (domain.CryptoIn
 	f.invoices[0].StarsCredited = 100
 	return f.invoices[0], nil
 }
-func (f *fakeService) View(_ context.Context, inv domain.CryptoInvoice) (cryptopay.InvoiceView, error) {
-	return cryptopay.InvoiceView{Invoice: inv, ChainName: "Sepolia", Testnet: true, Received: "0",
-		PaymentURI: "ethereum:" + inv.Address + "@11155111?value=663333333333334", Required: inv.Confirmations}, nil
+func (f *fakeService) CheckoutProvider() string { return f.provider }
+func (f *fakeService) HandleNowPaymentsIPN(_ context.Context, body []byte, sig string) error {
+	f.ipnBody, f.ipnSig = body, sig
+	return f.ipnErr
 }
 
 func do(t *testing.T, h http.Handler, method, path, body string) *httptest.ResponseRecorder {
@@ -76,12 +78,15 @@ func do(t *testing.T, h http.Handler, method, path, body string) *httptest.Respo
 	return w
 }
 
+// The full page: crypto payments off (it says so), then a NOWPayments
+// invoice opened from the page itself.
 func TestCheckoutPageFlow(t *testing.T) {
 	svc := &fakeService{checkout: domain.CryptoCheckout{ID: "x", UserID: 5, Stars: 100, USDCents: 199}}
 	h := NewHandler(Config{Service: svc, FrameAncestors: []string{"https://web.example.test"}})
 
 	page := do(t, h, http.MethodGet, "/pay/"+testToken, "")
-	if page.Code != http.StatusOK || !strings.Contains(page.Body.String(), "/pay/static/checkout.js?v=") {
+	if page.Code != http.StatusOK || !strings.Contains(page.Body.String(), "/pay/static/checkout.js?v=") ||
+		!strings.Contains(page.Body.String(), "turned off") {
 		t.Fatalf("page: %d %s", page.Code, page.Body.String())
 	}
 	csp := page.Header().Get("Content-Security-Policy")
@@ -98,24 +103,29 @@ func TestCheckoutPageFlow(t *testing.T) {
 	if res.Code != http.StatusOK || json.Unmarshal(res.Body.Bytes(), &st) != nil {
 		t.Fatalf("state: %d %s", res.Code, res.Body.String())
 	}
-	if st.Stars != 100 || st.USD != "$1.99" || st.Invoice != nil || st.Paid || len(st.Coins) != 1 || st.Coins[0].Key != "sepolia:ETH" {
+	if st.Stars != 100 || st.USD != "$1.99" || st.Invoice != nil || st.Paid || st.Provider != "" {
 		t.Fatalf("state: %+v", st)
 	}
+	// Off: no invoice can be made.
+	if res := do(t, h, http.MethodPost, "/pay/"+testToken+"/invoice", `{"coin":"nowpayments"}`); res.Code != http.StatusServiceUnavailable ||
+		!strings.Contains(res.Body.String(), "DISABLED") {
+		t.Fatalf("invoice while off: %d %s", res.Code, res.Body.String())
+	}
 
-	if res := do(t, h, http.MethodPost, "/pay/"+testToken+"/invoice", `{"coin":"tron:TRX"}`); res.Code != http.StatusBadRequest {
+	svc.provider = cryptopay.ProviderNowPayments
+	if res := do(t, h, http.MethodPost, "/pay/"+testToken+"/invoice", `{"coin":"sepolia:ETH"}`); res.Code != http.StatusBadRequest {
 		t.Fatalf("unknown coin: %d", res.Code)
 	}
-	if res := do(t, h, http.MethodPost, "/pay/"+testToken+"/invoice", `{"coin":"sepolia:ETH","x":1}`); res.Code != http.StatusBadRequest {
+	if res := do(t, h, http.MethodPost, "/pay/"+testToken+"/invoice", `{"coin":"nowpayments","x":1}`); res.Code != http.StatusBadRequest {
 		t.Fatalf("unknown field: %d", res.Code)
 	}
-	res = do(t, h, http.MethodPost, "/pay/"+testToken+"/invoice", `{"coin":"sepolia:ETH"}`)
+	res = do(t, h, http.MethodPost, "/pay/"+testToken+"/invoice", `{"coin":"nowpayments"}`)
 	st = State{}
 	if res.Code != http.StatusOK || json.Unmarshal(res.Body.Bytes(), &st) != nil || st.Invoice == nil {
 		t.Fatalf("invoice: %d %s", res.Code, res.Body.String())
 	}
-	inv := st.Invoice
-	if inv.Amount != "0.000663333333333334" || inv.Address != hdkey.ChecksumAddress("0x00000000000000000000000000000000000000aa") || !strings.HasPrefix(inv.QR, "data:image/svg+xml;base64,") ||
-		!inv.Testnet || inv.Chain != "Sepolia" || inv.Received != "" || inv.Status != "pending" || st.Paid {
+	if inv := st.Invoice; inv.Amount != "$1.99" || inv.PayURL != "https://nowpayments.example/payment/?iid=1" || inv.Status != "pending" || st.Paid ||
+		st.Provider != "nowpayments" {
 		t.Fatalf("invoice view: %+v", inv)
 	}
 
@@ -156,19 +166,15 @@ func TestCheckoutRejectsBadTokensAndMethods(t *testing.T) {
 // fakeProviderService is a Service whose checkouts go to NOWPayments.
 type fakeProviderService struct {
 	fakeService
-	ipnBody []byte
-	ipnSig  string
-	ipnErr  error
 }
 
-func (f *fakeProviderService) CheckoutProvider() string { return cryptopay.ProviderNowPayments }
-func (f *fakeProviderService) HandleNowPaymentsIPN(_ context.Context, body []byte, sig string) error {
-	f.ipnBody, f.ipnSig = body, sig
-	return f.ipnErr
+func newFakeProviderService() *fakeProviderService {
+	return &fakeProviderService{fakeService: fakeService{checkout: domain.CryptoCheckout{ID: "x", UserID: 5, Stars: 100, USDCents: 199},
+		provider: cryptopay.ProviderNowPayments}}
 }
 
 func TestNowPaymentsIPNRoute(t *testing.T) {
-	svc := &fakeProviderService{fakeService: fakeService{checkout: domain.CryptoCheckout{ID: "x", UserID: 5, Stars: 100, USDCents: 199}}}
+	svc := newFakeProviderService()
 	h := NewHandler(Config{Service: svc})
 	r := httptest.NewRequest(http.MethodPost, "/pay/nowpayments/ipn", strings.NewReader(`{"payment_id":1}`))
 	r.Header.Set("x-nowpayments-sig", "abc")
@@ -192,24 +198,24 @@ func TestNowPaymentsIPNRoute(t *testing.T) {
 	if w := do(t, h, http.MethodPost, "/pay/nowpayments/ipn", strings.Repeat("x", maxIPNBody+1)); w.Code != http.StatusBadRequest {
 		t.Fatalf("oversized: %d", w.Code)
 	}
-	// The wallet-only service has no IPN endpoint.
-	if w := do(t, NewHandler(Config{Service: &svc.fakeService}), http.MethodPost, "/pay/nowpayments/ipn", `{}`); w.Code != http.StatusNotFound {
-		t.Fatalf("wallet-only: %d", w.Code)
+	// No service: no IPN endpoint.
+	if w := do(t, NewHandler(Config{}), http.MethodPost, "/pay/nowpayments/ipn", `{}`); w.Code != http.StatusNotFound {
+		t.Fatalf("no service: %d", w.Code)
 	}
-	// State says where the checkout is paid and offers no coins.
+	// State says where the checkout is paid.
 	w = do(t, h, http.MethodGet, "/pay/"+testToken+"/state", "")
 	var st State
-	if err := json.Unmarshal(w.Body.Bytes(), &st); err != nil || st.Provider != "nowpayments" || len(st.Coins) != 0 {
+	if err := json.Unmarshal(w.Body.Bytes(), &st); err != nil || st.Provider != "nowpayments" {
 		t.Fatalf("state %s: %+v %v", w.Body.String(), st, err)
 	}
-	// A provider invoice shows its hosted page, no address.
+	// A provider invoice shows its hosted page.
 	svc.invoices = []domain.CryptoInvoice{{ID: 9, Provider: "nowpayments", ProviderURL: "https://nowpayments.example/payment/?iid=1",
 		ProviderSandbox: true, Chain: "nowpayments", Asset: "USD", Address: "nowpayments:1", Stars: 100, USDCents: 199,
 		Status: domain.CryptoInvoicePending, ExpiresAt: time.Now().Add(time.Hour)}}
 	w = do(t, h, http.MethodGet, "/pay/"+testToken+"/state", "")
 	st = State{}
 	if err := json.Unmarshal(w.Body.Bytes(), &st); err != nil || st.Invoice == nil || st.Invoice.PayURL != svc.invoices[0].ProviderURL ||
-		st.Invoice.Address != "" || st.Invoice.QR != "" || st.Invoice.Amount != "$1.99" || !st.Invoice.Testnet {
+		st.Invoice.Amount != "$1.99" || !st.Invoice.Testnet {
 		t.Fatalf("provider invoice state %s", w.Body.String())
 	}
 }
@@ -217,7 +223,7 @@ func TestNowPaymentsIPNRoute(t *testing.T) {
 // With NOWPayments the app's form page only hands the credentials over (no
 // UI); NOWPayments returns to the done page, which tells the app.
 func TestNowPaymentsHandoffAndDonePages(t *testing.T) {
-	svc := &fakeProviderService{fakeService: fakeService{checkout: domain.CryptoCheckout{ID: "x", UserID: 5, Stars: 100, USDCents: 199}}}
+	svc := newFakeProviderService()
 	h := NewHandler(Config{Service: svc, FrameAncestors: []string{"https://web.example.test"}})
 	page := do(t, h, http.MethodGet, "/pay/"+testToken, "")
 	body := page.Body.String()
@@ -244,25 +250,35 @@ func TestNowPaymentsHandoffAndDonePages(t *testing.T) {
 	if w := do(t, h, http.MethodPost, "/pay/"+testToken+"/done", ""); w.Code != http.StatusMethodNotAllowed {
 		t.Fatalf("POST done: %d", w.Code)
 	}
-	// An unpaid server-wallet invoice from before the switch to NOWPayments
-	// is left aside: the hand-off page, and the state does not show it.
+	// An unpaid invoice of the removed server wallet is left aside: the
+	// hand-off page, and the state does not show it.
 	svc.invoices = []domain.CryptoInvoice{{ID: 3, Chain: "sepolia", Asset: "ETH", Address: "0x00000000000000000000000000000000000000aa",
 		AmountRaw: "1", Status: domain.CryptoInvoicePending, ExpiresAt: time.Now().Add(time.Hour)}}
 	if p := do(t, h, http.MethodGet, "/pay/"+testToken, ""); !strings.Contains(p.Body.String(), "handoff.js") {
 		t.Fatalf("unpaid wallet invoice: %s", p.Body.String())
 	}
 	var st State
-	if w := do(t, h, http.MethodGet, "/pay/"+testToken+"/state", ""); json.Unmarshal(w.Body.Bytes(), &st) != nil || st.Invoice != nil || len(st.Coins) != 0 {
+	if w := do(t, h, http.MethodGet, "/pay/"+testToken+"/state", ""); json.Unmarshal(w.Body.Bytes(), &st) != nil || st.Invoice != nil {
 		t.Fatalf("state with an unpaid wallet invoice: %s", w.Body.String())
 	}
-	// A credited one keeps the full page (its paid state).
+	// A credited one keeps the full page (its paid state, with its
+	// transaction).
 	svc.invoices[0].Status = domain.CryptoInvoiceCredited
+	svc.invoices[0].StarsCredited = 100
+	svc.invoices[0].CreditTxHash = "0xabc"
+	svc.invoices[0].TxURLTemplate = "https://sepolia.etherscan.io/tx/{tx}"
 	if p := do(t, h, http.MethodGet, "/pay/"+testToken, ""); !strings.Contains(p.Body.String(), "checkout.js") {
 		t.Fatalf("credited wallet invoice: %s", p.Body.String())
 	}
-	// The wallet-only service always serves the full page.
-	if p := do(t, NewHandler(Config{Service: &svc.fakeService}), http.MethodGet, "/pay/"+testToken, ""); !strings.Contains(p.Body.String(), "checkout.js") {
-		t.Fatalf("wallet-only: %s", p.Body.String())
+	st = State{}
+	if w := do(t, h, http.MethodGet, "/pay/"+testToken+"/state", ""); json.Unmarshal(w.Body.Bytes(), &st) != nil || !st.Paid || st.Invoice == nil ||
+		st.Invoice.TxURL != "https://sepolia.etherscan.io/tx/0xabc" {
+		t.Fatalf("state with a credited wallet invoice: %s", w.Body.String())
+	}
+	// Crypto payments off: the full page (it says so).
+	svc.provider = ""
+	if p := do(t, h, http.MethodGet, "/pay/"+testToken, ""); !strings.Contains(p.Body.String(), "checkout.js") {
+		t.Fatalf("off: %s", p.Body.String())
 	}
 }
 
@@ -281,8 +297,7 @@ func (f *fakeReturnService) CheckoutProviderReturn(_ context.Context, token, pay
 // load and the page's check hand it to the receiver, which checks it with
 // the API.
 func TestNowPaymentsReturnURLPaymentID(t *testing.T) {
-	svc := &fakeReturnService{fakeProviderService: fakeProviderService{fakeService: fakeService{checkout: domain.CryptoCheckout{ID: "x", UserID: 5, Stars: 100, USDCents: 199}}},
-		returns: make(chan string, 8)}
+	svc := &fakeReturnService{fakeProviderService: *newFakeProviderService(), returns: make(chan string, 8)}
 	h := NewHandler(Config{Service: svc})
 	next := func(what string) string {
 		t.Helper()

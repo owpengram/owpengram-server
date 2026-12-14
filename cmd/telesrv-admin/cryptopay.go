@@ -8,7 +8,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"math/big"
@@ -19,7 +18,6 @@ import (
 
 	"telesrv/internal/admin"
 	"telesrv/internal/app/cryptopay"
-	"telesrv/internal/app/cryptopay/wallet"
 )
 
 const (
@@ -335,25 +333,10 @@ func (s *server) handleCryptoResolveAPI(w http.ResponseWriter, r *http.Request) 
 	s.cryptoInvoiceAction(w, r, "/v1/cryptopay/resolve", "cryptopay-resolve")
 }
 
-// --- admin wallet ------------------------------------------------------------
+// --- settings ----------------------------------------------------------------
 //
-// "Enable crypto payments", runtime receiver settings, balances,
-// withdrawals and the recovery phrase: all live in owpengram-server (it
-// holds the server wallet, the RPC connections and applies the settings);
-// this panel only proxies. The recovery phrase passes through only in the
-// answer to a confirmed "Show recovery phrase" (no-store, never logged).
-
-func (s *server) handleCryptoPaySettingsAPI(w http.ResponseWriter, r *http.Request) {
-	s.proxyAdminJSONNoStore(w, r, "/v1/cryptopay/settings", 1<<20)
-}
-
-func (s *server) handleCryptoWalletAPI(w http.ResponseWriter, r *http.Request) {
-	path := "/v1/cryptopay/wallet"
-	if r.URL.Query().Get("refresh") == "1" {
-		path += "?refresh=1"
-	}
-	s.proxyAdminJSONNoStore(w, r, path, 16<<20)
-}
+// The Stars packages sold for crypto; owpengram-server validates, saves and
+// applies them (this panel only proxies).
 
 type cryptoPaySettingsAPIRequest struct {
 	CommandID string `json:"command_id"`
@@ -373,113 +356,6 @@ func (s *server) handleCryptoPaySettingsActionAPI(w http.ResponseWriter, r *http
 	}
 	result, err := s.callAdminAPI(r.Context(), "/v1/cryptopay/settings/set", req)
 	writeCommandResultAPI(w, result, err)
-}
-
-type cryptoPayEnableAPIRequest struct {
-	CommandID       string `json:"command_id"`
-	Reason          string `json:"reason"`
-	Confirm         bool   `json:"confirm"`
-	ExpectedVersion int64  `json:"expected_version"`
-}
-
-func (s *server) handleCryptoPayEnableAPI(w http.ResponseWriter, r *http.Request) {
-	var body cryptoPayEnableAPIRequest
-	if !decodeAction(w, r, &body) {
-		return
-	}
-	req := admin.CryptoPayEnableRequest{
-		CommandMeta:     s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "cryptopay-enable"),
-		ExpectedVersion: body.ExpectedVersion,
-	}
-	result, err := s.callAdminAPI(r.Context(), "/v1/cryptopay/enable", req)
-	writeCommandResultAPI(w, result, err)
-}
-
-type cryptoWithdrawAPIRequest struct {
-	CommandID string `json:"command_id"`
-	Reason    string `json:"reason"`
-	Confirm   bool   `json:"confirm"`
-	wallet.HotWithdrawRequest
-}
-
-func (s *server) handleCryptoWithdrawAPI(w http.ResponseWriter, r *http.Request) {
-	var body cryptoWithdrawAPIRequest
-	if !decodeAction(w, r, &body) {
-		return
-	}
-	req := admin.CryptoWithdrawRequest{
-		CommandMeta:        s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "cryptopay-withdraw"),
-		HotWithdrawRequest: body.HotWithdrawRequest,
-	}
-	result, err := s.callAdminAPI(r.Context(), "/v1/cryptopay/withdraw", req)
-	writeCommandResultAPI(w, result, err)
-}
-
-type cryptoRecoveryPhraseAPIRequest struct {
-	CommandID string `json:"command_id"`
-	Reason    string `json:"reason"`
-	Confirm   bool   `json:"confirm"`
-}
-
-// handleCryptoRecoveryPhraseAPI is "Show recovery phrase" (reason, dry run,
-// confirm, audited by owpengram-server). The phrase comes back in the
-// result's details only for the confirmed command that ran now.
-func (s *server) handleCryptoRecoveryPhraseAPI(w http.ResponseWriter, r *http.Request) {
-	var body cryptoRecoveryPhraseAPIRequest
-	if !decodeAction(w, r, &body) {
-		return
-	}
-	meta := s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "cryptopay-recovery-phrase")
-	payload, err := json.Marshal(meta)
-	if err != nil {
-		writeAPIError(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-	req, err := http.NewRequestWithContext(r.Context(), http.MethodPost, s.cfg.AdminAPIURL+"/v1/cryptopay/recovery-phrase", bytes.NewReader(payload))
-	if err != nil {
-		writeAPIError(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+s.cfg.AdminAPIToken)
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		writeAPIError(w, http.StatusBadGateway, err.Error())
-		return
-	}
-	defer resp.Body.Close()
-	raw, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
-	if err != nil {
-		writeAPIError(w, http.StatusBadGateway, "invalid admin api response")
-		return
-	}
-	var out struct {
-		Result         admin.CommandResult `json:"result"`
-		RecoveryPhrase string              `json:"recovery_phrase"`
-		Error          string              `json:"error"`
-	}
-	if err := json.Unmarshal(raw, &out); err != nil {
-		writeAPIError(w, http.StatusBadGateway, fmt.Sprintf("admin api: status=%d", resp.StatusCode))
-		return
-	}
-	w.Header().Set("Cache-Control", "no-store")
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		if out.Result.Error == "" {
-			out.Result.Error = out.Error
-		}
-		if out.Result.Error == "" {
-			out.Result.Error = resp.Status
-		}
-		writeCommandResultAPI(w, out.Result, errors.New(out.Result.Error))
-		return
-	}
-	if out.RecoveryPhrase != "" {
-		if out.Result.Details == nil {
-			out.Result.Details = map[string]any{}
-		}
-		out.Result.Details["recovery_phrase"] = out.RecoveryPhrase
-	}
-	writeCommandResultAPI(w, out.Result, nil)
 }
 
 // --- hosted payment provider (NOWPayments) ------------------------------------

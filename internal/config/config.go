@@ -857,19 +857,22 @@ type Config struct {
 	// StarsMonthlyClaimInterval is the cooldown between successful /claim
 	// uses, counted from the previous successful claim.
 	StarsMonthlyClaimInterval time.Duration
-	// Crypto payments (internal/app/cryptopay) are configured in the admin
-	// panel (Economy > Crypto payments), not here: .env only holds the
-	// server wallet's key and the checkout URL below. The retired
-	// TELESRV_CRYPTOPAY_* settings are ignored with a warning
-	// (removedCryptoPayEnvKeys).
+	// Crypto payments (internal/app/cryptopay, through NOWPayments) are
+	// configured in the admin panel (Economy > Crypto payments), not here:
+	// .env only holds the credentials key and the checkout URL below. The
+	// retired TELESRV_CRYPTOPAY_* settings (the removed server wallet's) are
+	// ignored with a warning (removedCryptoPayEnvKeys).
 	//
 	// CryptoPayProblems are crypto payment configuration problems already
 	// dealt with while loading (e.g. an unusable checkout URL); shown in
 	// the admin panel.
 	CryptoPayProblems []string
-	// CryptoPayWalletKey (TELESRV_CRYPTOPAY_WALLET_KEY) encrypts the server
-	// wallet's recovery phrase in the database; generated and written to
-	// ConfigFile when the admin panel creates the wallet.
+	// CryptoPayWalletKey (TELESRV_CRYPTOPAY_WALLET_KEY; the name is kept from
+	// the removed server wallet) is the credentials key: it encrypts the
+	// NOWPayments API key and IPN secret in the database (package
+	// cryptopay/credkey). Generated and written to ConfigFile when the admin
+	// panel first saves them. Missing or invalid is never fatal: the stored
+	// credentials then cannot be opened and crypto payments stay off.
 	CryptoPayWalletKey string
 	// CryptoPayCheckoutBaseURL (TELESRV_CRYPTOPAY_CHECKOUT_BASE_URL) is the
 	// origin the apps' payment form points at: <base>/pay/<token>. See

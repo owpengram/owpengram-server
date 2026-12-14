@@ -8,7 +8,7 @@ import { Alert, Badge, Metric, PageFrame } from "../components/ui";
 import { Disclosure } from "../components/settingsUi";
 import { displayUsername, formatDate, formatQuantity, formatRelative, toNumeric } from "../lib/format";
 import { useDebounced } from "../lib/useDebounced";
-import { CryptoWalletTab } from "./CryptoWallet";
+import { CryptoSettingsTab } from "./CryptoSettings";
 import { permissionPremiumManage, useCan } from "../permissions";
 import type { Navigate } from "../routing";
 import type { CryptoInvoiceRow, CryptoPayTotals } from "../types";
@@ -55,18 +55,19 @@ function shortHash(value: string): string {
   return value.length > 18 ? `${value.slice(0, 10)}…${value.slice(-6)}` : value;
 }
 
-// Crypto payments: invoices (Stars bought with crypto in the apps' Top Up /
-// Gift Stars screens or in @premiumbot), with manual credit/resolve for the
-// ones the watcher could not settle on its own; and, for premium managers,
-// the wallet page: enable, balances, withdrawals, recovery phrase and the
-// advanced settings (CryptoWallet.tsx).
+// Crypto payments (through NOWPayments): invoices (Stars bought with crypto
+// in the apps' Top Up / Gift Stars screens or in @premiumbot), with manual
+// credit/resolve for the ones that could not be settled on their own; and,
+// for premium managers, the settings: on/off, Stars packages, NOWPayments
+// credentials and tools (CryptoSettings.tsx). Invoices of the removed server
+// wallet (Provider "") stay listed as history.
 export function CryptoPaymentsPage({ navigate }: { navigate: Navigate }) {
   const canManage = useCan(permissionPremiumManage);
-  const [tab, setTab] = useState<"invoices" | "wallet">("invoices");
+  const [tab, setTab] = useState<"invoices" | "settings">("invoices");
   const current = canManage ? tab : "invoices";
   const tabs: { key: typeof tab; label: string }[] = [
     { key: "invoices", label: "Invoices" },
-    { key: "wallet", label: "Wallet & settings" }
+    { key: "settings", label: "Settings" }
   ];
   return (
     <PageFrame title="Crypto payments">
@@ -79,7 +80,7 @@ export function CryptoPaymentsPage({ navigate }: { navigate: Navigate }) {
           ))}
         </div>
       )}
-      {current === "invoices" ? <CryptoInvoicesTab navigate={navigate} /> : <CryptoWalletTab />}
+      {current === "invoices" ? <CryptoInvoicesTab navigate={navigate} /> : <CryptoSettingsTab />}
     </PageFrame>
   );
 }
@@ -204,8 +205,8 @@ function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
           </span>
         ) : (
           <span className="cell-lines align-end" title={`Rate ${row.Rate} USD per ${row.Asset}`}>
-            <span><span className="mono">{row.Amount}</span> {row.Asset}</span>
-            <span className="cell-sub">{row.Chain}</span>
+            <Badge>server wallet (removed)</Badge>
+            <span className="cell-sub"><span className="mono">{row.Amount}</span> {row.Asset} · {row.Chain}</span>
           </span>
         )
     },
@@ -365,8 +366,8 @@ function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Invoice, user ID, address, tx or payment id"
-            title="Search by invoice number, user ID, deposit address, transaction hash or NOWPayments id"
+            placeholder="Invoice, user ID or payment id"
+            title="Search by invoice number, user ID, NOWPayments id, or an old server-wallet address or transaction hash"
             aria-label="Search crypto invoices"
           />
         </label>
@@ -386,7 +387,7 @@ function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
         rows={rows}
         rowKey={(row) => row.ID}
         loading={busy && !loaded}
-        empty={query || status ? "No invoices match the search." : "No crypto invoices yet. Turn crypto payments on in the Wallet & settings tab to start."}
+        empty={query || status ? "No invoices match the search." : "No crypto invoices yet. Turn crypto payments on in the Settings tab to start."}
       />
       <div className="table-footer">
         <span>{rows.length > 0 ? `${rows.length} shown` : ""}</span>
@@ -399,8 +400,8 @@ function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
       <section className="section-block settings-panel">
         <Disclosure title="How invoices are settled" hint="What Credit, Resolve and the extra-payment actions do">
           <ul className="crypto-steps">
-            <li>Every server-wallet invoice gets its own deposit address. NOWPayments invoices are paid on NOWPayments' page; partial payments and repeated deposits there wait for your decision.</li>
-            <li><strong>Credit</strong> settles an invoice the watcher could not (underpaid, expired, paid elsewhere) by crediting its Stars once.</li>
+            <li>Invoices are paid on NOWPayments' page; partial payments and repeated deposits wait for your decision. Invoices marked “server wallet (removed)” are history from the server's former own wallet: nothing watches their addresses any more.</li>
+            <li><strong>Credit</strong> settles an invoice that was not credited on its own (partially paid, expired, paid elsewhere) by crediting its Stars once.</li>
             <li><strong>Resolve</strong> marks an invoice handled without Stars, e.g. an overpayment you refunded by hand.</li>
             <li>A second NOWPayments payment for an invoice already credited (the buyer paid twice) is never credited automatically. <strong>Credit extra</strong> adds the Stars once more for that payment; <strong>Resolve extra</strong> marks it handled, e.g. refunded.</li>
           </ul>

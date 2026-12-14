@@ -1,12 +1,12 @@
 package cryptopay
 
-// Hosted payment provider: NOWPayments.
+// The payment processor: NOWPayments.
 //
-// Next to the server wallet (watch-only chain drivers, one deposit address
-// per invoice) app checkouts can be paid through NOWPayments' hosted
-// invoice page instead. The admin panel chooses which (Economy > Crypto
-// payments > Payment provider); the NOWPayments API key and IPN secret are
-// sealed with the server wallet key like the wallet's recovery phrase.
+// Every crypto payment goes through NOWPayments' hosted invoice page: the
+// buyer picks the coin there and NOWPayments pays out to the operator's own
+// wallet. The admin panel turns it on and off (Economy > Crypto payments);
+// the NOWPayments API key and IPN secret are sealed with the credentials
+// key (package credkey, TELESRV_CRYPTOPAY_WALLET_KEY).
 //
 //	checkout page /pay/<token>  --POST /invoice {"coin":"nowpayments"}-->
 //	  our invoice (Provider nowpayments, amount in USD cents)
@@ -17,7 +17,7 @@ package cryptopay
 //	NOWPayments --POST signed IPN--> /pay/nowpayments/ipn
 //	  verify x-nowpayments-sig, map order_id + invoice_id to our invoice,
 //	  record the payment, read it back with GET /v1/payment/{id}, and credit
-//	  the Stars exactly once (the same CreditInvoice as the wallet path) when
+//	  the Stars exactly once (store CreditInvoice, through the ledger) when
 //	  a full (non-repeated) payment is "finished" for the invoice's USD price
 //	the buyer's return to /pay/<token>/done?NP_id=<payment id> (NOWPayments
 //	  appends the id to the success/cancel/partially_paid URL): the payment
@@ -42,9 +42,8 @@ package cryptopay
 // deposits are left to the operator (status underpaid/paid: "needs
 // attention" in the admin list, credited by hand).
 //
-// Like the rest of the receiver, a provider configuration problem never
-// stops the server: the provider is then off, with an ERROR log line and the
-// reason in the admin panel.
+// A configuration problem never stops the server: crypto payments are then
+// off, with an ERROR log line and the reason in the admin panel.
 
 import (
 	"context"
@@ -56,6 +55,7 @@ import (
 	"math/big"
 	"net/http"
 	"net/url"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -70,10 +70,12 @@ import (
 	"telesrv/internal/store"
 )
 
-// Provider names (CryptoPayProviderSettings.Provider).
+// Provider names (CryptoPayProviderSettings.Provider): NOWPayments, or
+// "" = crypto payments off. ProviderOff is how the admin panel names "".
+// (A stored "hotwallet", the removed server wallet, reads as off too.)
 const (
-	ProviderHotWallet   = "hotwallet"
 	ProviderNowPayments = domain.CryptoProviderNowPayments
+	ProviderOff         = "off"
 )
 
 // CheckoutCoinNowPayments is the "coin" the checkout page asks for when the
@@ -106,8 +108,8 @@ var (
 	ErrIPNNotConfigured = errors.New("NOWPayments IPN: not configured on this server")
 )
 
-// SecretSealer seals the provider's credentials with the server wallet key
-// (hotwallet.Manager).
+// SecretSealer seals the provider's credentials with the credentials key
+// (credkey.Vault).
 type SecretSealer interface {
 	SealSecret(label, plaintext string) ([]byte, string, error)
 	OpenSecret(label string, sealed []byte, keyCheck string) (string, error)
@@ -162,7 +164,7 @@ func (s *Service) SetCheckoutBaseURL(base string) {
 }
 
 // SetSecretSealer wires the sealer of the provider credentials (before
-// LoadOverride). SetServerWallet wires it too when the wallet is one.
+// LoadOverride).
 func (s *Service) SetSecretSealer(sealer SecretSealer) {
 	if s == nil {
 		return
@@ -213,8 +215,8 @@ func (s *Service) npActive() *npRuntime {
 	return rt
 }
 
-// CheckoutProvider names the provider app checkouts use ("" = the server
-// wallet's coins).
+// CheckoutProvider names the provider app checkouts use ("" = crypto
+// payments are off).
 func (s *Service) CheckoutProvider() string {
 	if s.npActive() != nil {
 		return ProviderNowPayments
@@ -223,7 +225,7 @@ func (s *Service) CheckoutProvider() string {
 }
 
 // CoinsLabel describes what the checkout accepts, for the payment form's
-// description ("" = list the server wallet's coins).
+// description ("" = crypto payments are off).
 func (s *Service) CoinsLabel() string {
 	rt := s.npActive()
 	if rt == nil {
@@ -242,9 +244,8 @@ func (s *Service) checkoutPkg(stars int64) (Package, bool) {
 				return p, true
 			}
 		}
-		return Package{}, false
 	}
-	return s.state().pkg(stars)
+	return Package{}, false
 }
 
 // loadProviderLocked reads the provider settings at startup (cfgMu held).
@@ -282,15 +283,7 @@ func (s *Service) loadProviderLocked(ctx context.Context) (notes []string) {
 	return notes
 }
 
-func (s *Service) secretSealerLocked() SecretSealer {
-	if s.sealer != nil {
-		return s.sealer
-	}
-	if ss, ok := s.serverWallet.(SecretSealer); ok {
-		return ss
-	}
-	return nil
-}
+func (s *Service) secretSealerLocked() SecretSealer { return s.sealer }
 
 // openProviderSecretsLocked opens the stored NOWPayments credentials.
 func (s *Service) openProviderSecretsLocked(o domain.CryptoPayProviderSettings) (string, string, []string) {
@@ -299,7 +292,7 @@ func (s *Service) openProviderSecretsLocked(o domain.CryptoPayProviderSettings) 
 	}
 	sealer := s.secretSealerLocked()
 	if sealer == nil {
-		return "", "", []string{"the server wallet key is not available, so the NOWPayments credentials cannot be opened"}
+		return "", "", []string{"the credentials key (TELESRV_CRYPTOPAY_WALLET_KEY) is not available, so the NOWPayments credentials cannot be opened"}
 	}
 	var problems []string
 	open := func(label string, sealed []byte, what string) string {
@@ -328,23 +321,21 @@ func (s *Service) rebuildProviderLocked() []string {
 		feePaidByUser: !o.NowPaymentsMerchantPaysFee, payout: o.NowPaymentsPayoutCurrency}
 	rt.client = nowpayments.NewClient(s.npBase(rt.sandbox), rt.apiKey, s.npHTTP)
 	problems := append([]string(nil), s.npOpenErrs...)
-	raw := MergeOverride(s.override, "")
-	pkgs, err := ParsePackages(orDefault(raw.Packages, DefaultPackages))
+	pkgs, err := ParsePackages(orDefault(packagesRaw(s.override), DefaultPackages))
 	if err != nil {
 		problems = append(problems, err.Error())
 	}
 	rt.packages = pkgs
-	// The server wallet's invoice lifetime locks a coin rate; a NOWPayments
-	// invoice is priced in USD and the buyer may take a while on its page,
-	// so ours stays open a day (a payment arriving later still credits: the
-	// poller follows invoices for npPollWindow).
+	// A NOWPayments invoice is priced in USD and the buyer may take a while
+	// on its page, so ours stays open a day (a payment arriving later still
+	// credits: the poller follows invoices for npPollWindow).
 	rt.invoiceTTL = npInvoiceTTL
 	if rt.selected {
 		if rt.apiKey == "" {
-			problems = append(problems, "NOWPayments is selected but its API key is not set")
+			problems = append(problems, "crypto payments are on but the NOWPayments API key is not set")
 		}
 		if rt.ipnSecret == "" {
-			problems = append(problems, "NOWPayments is selected but its IPN secret is not set")
+			problems = append(problems, "crypto payments are on but the NOWPayments IPN secret is not set")
 		}
 		if rt.base == "" {
 			problems = append(problems, "the checkout page has no base URL (TELESRV_CRYPTOPAY_CHECKOUT_BASE_URL), so NOWPayments cannot call back")
@@ -1055,12 +1046,14 @@ func (s *Service) npCheckNow(ctx context.Context, inv domain.CryptoInvoice) (dom
 
 // --- admin -------------------------------------------------------------------
 
-// ProviderView is the payment provider section of the admin panel. The
+// ProviderView is the crypto payments page of the admin panel. The
 // credentials are never shown, only whether they are set and a masked hint.
 type ProviderView struct {
-	// Provider is the selected one ("hotwallet" or "nowpayments").
+	// Provider is "nowpayments" when crypto payments are switched on, else
+	// ProviderOff.
 	Provider string `json:"provider"`
-	// Active: app checkouts are being paid through NOWPayments right now.
+	// Active: payments are being taken through NOWPayments right now
+	// (switched on and working).
 	Active           bool   `json:"active"`
 	Sandbox          bool   `json:"sandbox"`
 	APIBaseURL       string `json:"api_base_url"`
@@ -1085,12 +1078,25 @@ type ProviderView struct {
 	// some coins were not checked). Packages below it are not offered;
 	// MinimumPackage is the first package offered (an added one is marked
 	// "added"). Packages lists them all, the floor first.
-	MinimumUSD        string     `json:"minimum_usd,omitempty"`
-	MinimumCoin       string     `json:"minimum_coin,omitempty"`
-	MinimumCoinUSD    string     `json:"minimum_coin_usd,omitempty"`
-	MinimumMargin     string     `json:"minimum_margin,omitempty"`
-	MinimumRule       string     `json:"minimum_rule,omitempty"`
-	MinimumPackage    string     `json:"minimum_package,omitempty"`
+	MinimumUSD     string `json:"minimum_usd,omitempty"`
+	MinimumCoin    string `json:"minimum_coin,omitempty"`
+	MinimumCoinUSD string `json:"minimum_coin_usd,omitempty"`
+	MinimumMargin  string `json:"minimum_margin,omitempty"`
+	MinimumRule    string `json:"minimum_rule,omitempty"`
+	MinimumPackage string `json:"minimum_package,omitempty"`
+	// MinimumNote explains the minimum payment in one short line ("" = no
+	// floor in force).
+	MinimumNote string `json:"minimum_note,omitempty"`
+	// PackageRows is the package list as a table: every configured package
+	// and the added minimum package, fewest Stars first.
+	PackageRows []PackageRow `json:"package_rows"`
+	// PackagesSetting is the packages setting (SettingsChange.Packages) and
+	// SettingsVersion its version (its ExpectedVersion).
+	PackagesSetting SettingValue `json:"packages_setting"`
+	SettingsVersion int64        `json:"settings_version"`
+	// ApplyError: configuration problems found at startup (the checkout
+	// URL, the saved settings could not be read).
+	ApplyError        string     `json:"apply_error,omitempty"`
 	Problems          []string   `json:"problems"`
 	Version           int64      `json:"version"`
 	UpdatedBy         string     `json:"updated_by,omitempty"`
@@ -1100,10 +1106,22 @@ type ProviderView struct {
 	CredentialsSealed bool       `json:"credentials_sealed"`
 }
 
+// PackageRow is one Stars package of the admin view.
+type PackageRow struct {
+	Stars int64  `json:"stars"`
+	USD   string `json:"usd"`
+	// Offered: on sale (not below the minimum payment). Added: the minimum
+	// package the server adds when the minimum hides smaller ones.
+	Offered bool `json:"offered"`
+	Added   bool `json:"added"`
+}
+
 // ProviderChange is what the admin panel changes. Empty APIKey/IPNSecret
 // keep the stored ones; Clear removes both.
 type ProviderChange struct {
-	Provider     string `json:"provider,omitempty"` // "" = keep
+	// Provider: "nowpayments" switches crypto payments on, "off" (or a
+	// legacy "hotwallet") off; "" = keep.
+	Provider     string `json:"provider,omitempty"`
 	APIKey       string `json:"api_key,omitempty"`
 	IPNSecret    string `json:"ipn_secret,omitempty"`
 	ClearSecrets bool   `json:"clear_credentials,omitempty"`
@@ -1174,6 +1192,7 @@ func (s *Service) ProviderView(ctx context.Context) (ProviderView, error) {
 	s.cfgMu.Lock()
 	o, perr, base := s.provider, s.providerErr, s.checkoutBase
 	keySet, secretSet := s.npKey != "", s.npSecret != ""
+	pkgSetting, settingsVersion, applyErr := s.packagesSettingLocked(), s.override.Version, s.applyErr
 	s.cfgMu.Unlock()
 	v := ProviderView{Provider: o.Provider, Active: s.npActive() != nil, Sandbox: o.NowPaymentsSandbox,
 		APIBaseURL: s.npBase(o.NowPaymentsSandbox), APIKeySet: keySet, IPNSecretSet: secretSet,
@@ -1181,12 +1200,13 @@ func (s *Service) ProviderView(ctx context.Context) (ProviderView, error) {
 		Version: o.Version, UpdatedBy: o.UpdatedBy, Problems: []string{}, Packages: []string{},
 		CredentialsSealed: len(o.NowPaymentsAPIKeySealed) > 0 || len(o.NowPaymentsIPNSecretSealed) > 0,
 		FeePaidByUser:     !o.NowPaymentsMerchantPaysFee, PayoutCurrency: npDefaultPayout,
-		PayoutCurrencySet: o.NowPaymentsPayoutCurrency != ""}
+		PayoutCurrencySet: o.NowPaymentsPayoutCurrency != "",
+		PackageRows:       []PackageRow{}, PackagesSetting: pkgSetting, SettingsVersion: settingsVersion, ApplyError: applyErr}
 	if v.PayoutCurrencySet {
 		v.PayoutCurrency = o.NowPaymentsPayoutCurrency
 	}
-	if v.Provider == "" {
-		v.Provider = ProviderHotWallet
+	if v.Provider != ProviderNowPayments {
+		v.Provider = ProviderOff
 	}
 	if !o.UpdatedAt.IsZero() {
 		t := o.UpdatedAt
@@ -1217,17 +1237,28 @@ func (s *Service) ProviderView(ctx context.Context) (ProviderView, error) {
 			}
 			v.Packages = append(v.Packages, fmt.Sprintf("minimum payment %s = %s; first package offered: %s",
 				v.MinimumUSD, how, v.MinimumPackage))
+			v.MinimumNote = npMinimumNote(min)
 		}
 		if added != nil {
 			v.Packages = append(v.Packages, fmt.Sprintf("%d Stars = %s (added: the minimum package)", added.Stars, added.USD()))
+			v.PackageRows = append(v.PackageRows, PackageRow{Stars: added.Stars, USD: added.USD(), Offered: true, Added: true})
 		}
 		for _, p := range rt.packages {
 			line := fmt.Sprintf("%d Stars = %s", p.Stars, p.USD())
-			if min != nil && p.USDCents < min.cents {
+			below := min != nil && p.USDCents < min.cents
+			if below {
 				line += " (not offered: below the minimum payment)"
 			}
 			v.Packages = append(v.Packages, line)
+			v.PackageRows = append(v.PackageRows, PackageRow{Stars: p.Stars, USD: p.USD(), Offered: !below})
 		}
+		sort.SliceStable(v.PackageRows, func(i, j int) bool {
+			a, b := v.PackageRows[i], v.PackageRows[j]
+			if a.Stars != b.Stars {
+				return a.Stars < b.Stars
+			}
+			return a.Added && !b.Added
+		})
 	}
 	if ps := s.providerStore(); ps != nil {
 		if invs, err := ps.ListProviderInvoicesToPoll(ctx, ProviderNowPayments, s.now().Add(-npPollWindow), 1000); err == nil {
@@ -1316,12 +1347,12 @@ func (s *Service) SettleExtraProviderPayment(ctx context.Context, invoiceID int6
 
 func normProvider(p string) (string, error) {
 	switch strings.ToLower(strings.TrimSpace(p)) {
-	case "", ProviderHotWallet, "wallet", "server_wallet":
+	case "", ProviderOff, "none", "hotwallet", "wallet", "server_wallet":
 		return "", nil
 	case ProviderNowPayments:
 		return ProviderNowPayments, nil
 	}
-	return "", fmt.Errorf("unknown payment provider %q (hotwallet or nowpayments)", p)
+	return "", fmt.Errorf("unknown payment provider %q (nowpayments or off)", p)
 }
 
 // CheckProviderSettings validates a change (the dry run): it tests the
@@ -1403,7 +1434,7 @@ func (s *Service) checkProviderLocked(ctx context.Context, ch ProviderChange) (P
 			missing = append(missing, "the IPN secret")
 		}
 		if len(missing) > 0 {
-			return ProviderCheck{}, fmt.Errorf("NOWPayments needs %s before it can be selected", strings.Join(missing, " and "))
+			return ProviderCheck{}, fmt.Errorf("NOWPayments needs %s before crypto payments can be turned on", strings.Join(missing, " and "))
 		}
 		if s.checkoutBase == "" {
 			return ProviderCheck{}, errors.New("the checkout page has no base URL (TELESRV_CRYPTOPAY_CHECKOUT_BASE_URL), so NOWPayments could not call back")
@@ -1411,8 +1442,7 @@ func (s *Service) checkProviderLocked(ctx context.Context, ch ProviderChange) (P
 		if u, err := url.Parse(s.checkoutBase); err != nil || u.Scheme != "https" {
 			out.Warnings = append(out.Warnings, "the checkout base URL is not https: NOWPayments may refuse the IPN callback URL")
 		}
-		raw := MergeOverride(s.override, "")
-		if _, err := ParsePackages(orDefault(raw.Packages, DefaultPackages)); err != nil {
+		if _, err := ParsePackages(orDefault(packagesRaw(s.override), DefaultPackages)); err != nil {
 			return ProviderCheck{}, err
 		}
 	}
@@ -1471,9 +1501,9 @@ func (s *Service) ApplyProviderSettings(ctx context.Context, ch ProviderChange, 
 	if newKey != "" || newSecret != "" {
 		sealer := s.secretSealerLocked()
 		if sealer == nil {
-			return ProviderCheck{}, errors.New("the server wallet key is not available to seal the credentials")
+			return ProviderCheck{}, errors.New("the credentials key (TELESRV_CRYPTOPAY_WALLET_KEY) is not available to seal the credentials")
 		}
-		// Both are (re)sealed under the current wallet key, so they always
+		// Both are (re)sealed under the current credentials key, so they always
 		// share one key check.
 		key, secret := check.apiKey, check.secret
 		next.NowPaymentsAPIKeySealed, next.NowPaymentsIPNSecretSealed = nil, nil

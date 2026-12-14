@@ -88,8 +88,8 @@ func (npBotSealer) OpenSecret(label string, sealed []byte, _ string) (string, er
 	return v, nil
 }
 
-// selectProvider switches the app checkouts' provider ("nowpayments" in
-// the sandbox, or "hotwallet").
+// selectProvider turns crypto payments on ("nowpayments", in the sandbox)
+// or off (cryptopay.ProviderOff).
 func (f *cryptoBotFixture) selectProvider(t *testing.T, provider string) {
 	t.Helper()
 	ctx := context.Background()
@@ -110,7 +110,7 @@ func (f *cryptoBotFixture) selectProvider(t *testing.T, provider string) {
 func newNPBotFixture(t *testing.T) (*cryptoBotFixture, *npBotFake) {
 	t.Helper()
 	api := newNPBotFake(t)
-	f := newCryptoBotFixture(t, false, cryptopay.WithNowPaymentsAPI(api.srv.URL, api.srv.Client()))
+	f := newCryptoBotFixture(t, cryptopay.WithNowPaymentsAPI(api.srv.URL, api.srv.Client()))
 	f.cp.SetSecretSealer(npBotSealer{})
 	f.cp.SetCheckoutBaseURL("https://web.example.test")
 	f.selectProvider(t, cryptopay.ProviderNowPayments)
@@ -129,10 +129,9 @@ func botTexts(msg domain.Message) string {
 	return b.String()
 }
 
-// While NOWPayments takes the payments, @premiumbot sells the apps' package
-// list through NOWPayments' page: no coin page, never the server wallet's
-// (Sepolia) coins; a second tap reuses the open invoice; the IPN credits it
-// once and the invoice message shows it.
+// @premiumbot sells the apps' package list through NOWPayments' page: no
+// coin page, no deposit address; a second tap reuses the open invoice; the
+// IPN credits it once and the invoice message shows it.
 func TestPremiumBotBuyStarsThroughNowPayments(t *testing.T) {
 	f, api := newNPBotFixture(t)
 	ctx := context.Background()
@@ -147,7 +146,7 @@ func TestPremiumBotBuyStarsThroughNowPayments(t *testing.T) {
 	}
 	// The apps' list (the default packages, NOWPayments' minimum applied:
 	// not measured here, so the built-in $12.00 floor and its minimum
-	// package), not the server wallet's.
+	// package).
 	if _, ok := premiumFindButton(page, "2500 Stars"); ok {
 		t.Fatalf("a package below the floor offered: %s", all)
 	}
@@ -189,14 +188,11 @@ func TestPremiumBotBuyStarsThroughNowPayments(t *testing.T) {
 		t.Fatalf("second tap: answer %+v, invoices %d, %q", answer, api.invoiceCount(), msgs[len(msgs)-1].Body)
 	}
 	invMsg = msgs[len(msgs)-1]
-	// A coin button from before the switch, and the receiver itself, never
-	// sell the server wallet's coins.
+	// A coin button of the removed server wallet (an old message) shows the
+	// current packages.
 	stale := f.pressData(t, page, premiumCBCryptoCoin+"2600:sepolia:ETH")
 	if !strings.Contains(stale.Message, "no longer available") {
 		t.Fatalf("stale coin button: %+v", stale)
-	}
-	if _, err := f.cp.CreateInvoice(ctx, f.userID, 100, "sepolia:ETH"); !errors.Is(err, cryptopay.ErrDisabled) {
-		t.Fatalf("server-wallet invoice while NOWPayments is active: %v", err)
 	}
 	if api.invoiceCount() != 1 {
 		t.Fatalf("invoices after the stale button = %d", api.invoiceCount())
@@ -245,25 +241,23 @@ func TestPremiumBotBuyStarsThroughNowPayments(t *testing.T) {
 	}
 }
 
-// Back on the server wallet, @premiumbot is as before: its own packages and
-// the coin page.
-func TestPremiumBotBuyStarsBackOnServerWallet(t *testing.T) {
-	f, _ := newNPBotFixture(t)
-	f.selectProvider(t, cryptopay.ProviderHotWallet)
-	if f.cp.CheckoutProvider() != "" {
+// Crypto payments turned off: "Buy Stars" is gone and a package button of
+// an old menu says so.
+func TestPremiumBotBuyStarsTurnedOff(t *testing.T) {
+	f, api := newNPBotFixture(t)
+	menu := f.send(t, "/start")
+	_, stars := f.press(t, menu, "Stars")
+	_, page := f.press(t, stars, "Buy Stars")
+	f.selectProvider(t, cryptopay.ProviderOff)
+	if f.cp.CheckoutProvider() != "" || f.cp.Enabled() {
 		t.Fatalf("provider = %q", f.cp.CheckoutProvider())
 	}
-	menu := f.send(t, "/start")
-	_, page := f.press(t, menu, "Stars")
-	_, page = f.press(t, page, "Buy Stars")
-	if strings.Contains(page.Body, "NOWPayments") || len(rowTexts(page)) != 3 {
-		t.Fatalf("packages page: %s", botTexts(page))
+	answer, _ := f.press(t, page, "2600 Stars · $12.09")
+	if !strings.Contains(answer.Message, "not available") || api.invoiceCount() != 0 {
+		t.Fatalf("answer = %+v, invoices %d", answer, api.invoiceCount())
 	}
-	_, page = f.press(t, page, "500 Stars · $8.99")
-	if !strings.Contains(page.Body, "0.002997 ETH") {
-		t.Fatalf("coin page: %s", botTexts(page))
-	}
-	if answer, _ := f.press(t, page, "ETH · Sepolia"); answer.Message != premiumInvoiceSentText {
-		t.Fatalf("answer = %+v", answer)
+	_, stars = f.press(t, f.send(t, "/start"), "Stars")
+	if _, ok := premiumFindButton(stars, "Buy Stars"); ok {
+		t.Fatal("Buy Stars shown while crypto payments are off")
 	}
 }

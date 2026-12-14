@@ -153,9 +153,8 @@ type Service struct {
 	venueLimiter    store.RateLimiter
 	venueRatePerMin int
 	// cryptoPay is @premiumbot's "Buy Stars" with crypto (premiumbot_crypto.go);
-	// nil or disabled hides it. cryptoPhotos stores the invoice QR codes.
-	cryptoPay    cryptoPaySource
-	cryptoPhotos cryptoPhotoCreator
+	// nil or disabled hides it.
+	cryptoPay cryptoPaySource
 	// cryptoNPCheckouts: @premiumbot's open NOWPayments checkouts per user
 	// and package, so tapping a package again reuses its invoice.
 	cryptoNPMu                sync.Mutex

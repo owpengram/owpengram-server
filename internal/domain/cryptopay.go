@@ -6,11 +6,11 @@ import (
 	"time"
 )
 
-// Crypto payments: Stars bought with on-chain coins through the server's own
-// receiver (internal/app/cryptopay). It derives one fresh deposit address
-// per invoice from the server wallet's extended public key (the wallet the
-// admin panel creates, CryptoHotWallet) and watches the chain for transfers
-// to it.
+// Crypto payments: Stars bought with crypto through NOWPayments, a hosted
+// payment processor (internal/app/cryptopay). Invoices with an empty
+// Provider were made by the server's own receiver (its wallet, one deposit
+// address per invoice, chain watchers), which was removed: they stay in the
+// database as history and can still be credited or resolved by hand.
 //
 // Amounts are kept as decimal strings of the coin's base units (wei for ETH,
 // 10^-6 for a 6-decimals token) so no backend ever rounds them through a
@@ -60,8 +60,9 @@ func (s CryptoInvoiceStatus) Credited() bool {
 	return s == CryptoInvoiceCredited || s == CryptoInvoiceOverpaid
 }
 
-// CryptoInvoice is one Stars package priced in one coin, payable to its own
-// deposit address.
+// CryptoInvoice is one Stars package: a NOWPayments invoice (Provider set),
+// or an invoice of the removed server wallet, priced in one coin and payable
+// to its own deposit address (Provider "").
 type CryptoInvoice struct {
 	ID     int64
 	UserID int64 // 0 once the owning account was deleted (anonymised)
@@ -119,12 +120,12 @@ type CryptoInvoice struct {
 
 	StarsCredited int64
 	CreditTxHash  string // transaction that completed the payment ("" for a manual credit without one)
-	CreditedBy    string // "watcher" or "admin:<actor>"
+	CreditedBy    string // "nowpayments", "watcher" (removed server wallet) or "admin:<actor>"
 	Note          string
 	UpdatedAt     time.Time
 
-	// Provider is the hosted payment provider of the invoice ("" = the
-	// server's own wallet; CryptoProviderNowPayments). A provider invoice
+	// Provider is the payment provider of the invoice
+	// (CryptoProviderNowPayments; "" = the removed server wallet). A provider invoice
 	// has Chain = Provider, Asset "USD", Decimals 2 and AmountRaw = the USD
 	// cents: the buyer picks the coin on the provider's page.
 	Provider          string
@@ -244,15 +245,17 @@ type CryptoProviderInvoiceState struct {
 	UpdatedAt         time.Time
 }
 
-// CryptoPayProviderSettings is the admin panel's choice of how app
-// checkouts are paid (one row, cryptopay_provider_settings): the server
-// wallet, or a hosted provider. The provider's API key and IPN secret are
-// stored sealed with the server wallet key (TELESRV_CRYPTOPAY_WALLET_KEY)
-// and are never shown, logged or sent back in full.
+// CryptoPayProviderSettings is the admin panel's crypto payments switch
+// and NOWPayments settings (one row, cryptopay_provider_settings). The API
+// key and IPN secret are stored sealed with the credentials key
+// (TELESRV_CRYPTOPAY_WALLET_KEY) and are never shown, logged or sent back in
+// full.
 type CryptoPayProviderSettings struct {
-	Provider string // "" or "hotwallet" = the server wallet; CryptoProviderNowPayments
+	// Provider: CryptoProviderNowPayments = crypto payments on; "" (or a
+	// legacy "hotwallet", the removed server wallet) = off.
+	Provider string
 	// NowPayments*: the sealed API key and IPN secret (nil = not set), the
-	// wallet key's check digest they were sealed under, their masked hints
+	// credentials key's check digest they were sealed under, their masked hints
 	// ("abcd…wxyz") and the sandbox switch.
 	NowPaymentsAPIKeySealed    []byte
 	NowPaymentsIPNSecretSealed []byte
@@ -321,25 +324,13 @@ type CryptoPayment struct {
 	UpdatedAt     time.Time
 }
 
-// CryptoInvoiceProgress is the watcher's periodic write of an invoice's
-// observed state (never a credit; see CryptoCreditRequest).
-type CryptoInvoiceProgress struct {
-	InvoiceID    int64
-	Status       CryptoInvoiceStatus
-	ReceivedRaw  string
-	ConfirmedRaw string
-	SurplusRaw   string
-	PaidAt       time.Time
-	UpdatedAt    time.Time
-}
-
 // CryptoCreditRequest credits an invoice's Stars through the Stars ledger,
 // atomically with marking the invoice credited. A second request for the
 // same invoice is a no-op (CryptoCreditResult.Credited=false).
 type CryptoCreditRequest struct {
 	InvoiceID    int64
 	TxHash       string // the transaction that completed the payment; "" for a manual credit
-	Actor        string // "watcher" or "admin:<actor>"
+	Actor        string // "nowpayments", "watcher" (removed server wallet) or "admin:<actor>"
 	Status       CryptoInvoiceStatus
 	ReceivedRaw  string
 	ConfirmedRaw string
@@ -376,100 +367,22 @@ var (
 	ErrCryptoInvoiceOwnerGone = errors.New("crypto invoice owner account was deleted")
 )
 
-// CryptoPaySettingsOverride is the crypto payment receiver's configuration
-// as saved in the admin panel (Economy > Crypto payments; one row,
-// cryptopay_settings). It is the only place the receiver is configured: a
-// nil field means the built-in default (internal/app/cryptopay). No key
-// material is stored here: the receiving key is the server wallet's
-// (CryptoHotWallet). The table's old xpub column is no longer read.
+// CryptoPaySettingsOverride is the crypto payment settings saved in the
+// admin panel (Economy > Crypto payments; one row, cryptopay_settings): the
+// Stars packages ("stars:usd,..."; nil = the built-in default). The row's
+// other columns (chains, RPC URLs, rates, timing, auto-sweep, xpub) belonged
+// to the removed server wallet and are no longer read or written.
 type CryptoPaySettingsOverride struct {
-	Enabled       *bool
-	Chains        *string
-	RPCURL        *string
-	Confirmations *string
-	// ExplorerURL and Tokens: the block explorer per chain and the ERC-20
-	// tokens accepted ("chain:SYMBOL:contract:decimals,...").
-	ExplorerURL *string
-	Tokens      *string
-	// Packages and Rates are the Stars packages ("stars:usd,...") and USD
-	// rates ("SYMBOL:usd,...").
 	Packages *string
-	Rates    *string
-	// InvoiceTTL, PollInterval and LateWindow are Go durations: how long an
-	// invoice stays payable, how often each chain is polled, and how long
-	// after expiry a payment is still credited.
-	InvoiceTTL   *string
-	PollInterval *string
-	LateWindow   *string
-	// AutoSweepTo / AutoSweepMin: the server wallet moves its funds to
-	// AutoSweepTo whenever a chain's native balance reaches AutoSweepMin
-	// (whole coins). nil or "" = off.
-	AutoSweepTo  *string
-	AutoSweepMin *string
 	// Version increments on every save (optimistic locking); 0 = never saved.
 	Version   int64
 	UpdatedBy string
 	UpdatedAt time.Time
 }
 
-// CryptoDepositAddress is one deposit address that ever had an invoice.
-type CryptoDepositAddress struct {
-	Chain              string
-	KeyID              string
-	DerivationIndex    int64
-	Address            string
-	Invoices           int64
-	OpenInvoices       int64
-	AddressURLTemplate string
-	FirstInvoiceAt     time.Time
-	LastInvoiceAt      time.Time
-}
-
-// CryptoPendingPayment is an incoming transfer that is seen on chain but not
-// yet confirmed deep enough.
-type CryptoPendingPayment struct {
-	InvoiceID     int64
-	Chain         string
-	Asset         string
-	Decimals      int
-	Address       string
-	TxHash        string
-	AmountRaw     string
-	Confirmations int64
-	Required      int
-	InvoiceStatus CryptoInvoiceStatus
-	TxURLTemplate string
-	FirstSeenAt   time.Time
-}
-
-// CryptoOpenInvoices counts the invoices still payable (pending/underpaid
-// before expiry) or with a payment in flight (seen), per chain and key.
-type CryptoOpenInvoices struct {
-	Chain string
-	KeyID string
-	Count int64
-}
-
 // ErrCryptoPaySettingsConflict: the settings were saved by someone else
 // since they were read.
 var ErrCryptoPaySettingsConflict = errors.New("crypto payment settings were changed meanwhile; reload and try again")
-
-// CryptoHotWallet is the server-held wallet (internal/app/cryptopay/hotwallet):
-// its public key and the recovery phrase sealed with the .env wallet key.
-// SealedSeed is never shown, logged or sent; it is opened only to sign a
-// withdrawal or for the audited "show recovery phrase".
-type CryptoHotWallet struct {
-	KeyID      string
-	XPub       string
-	Account    int
-	SealedSeed []byte
-	KeyCheck   string
-	CreatedBy  string
-	CreatedAt  time.Time
-}
-
-// ErrCryptoHotWalletExists: the server wallet was already created.
-var ErrCryptoHotWalletExists = errors.New("the server crypto wallet already exists")
 
 // CryptoCheckout is one Top Up / gift checkout opened from an app's payment
 // form. ID is the random, opaque part of the checkout page URL.
@@ -488,18 +401,3 @@ type CryptoCheckout struct {
 
 // ErrCryptoCheckoutNotFound: unknown or expired checkout.
 var ErrCryptoCheckoutNotFound = errors.New("crypto checkout not found")
-
-// CryptoSweep records a withdrawal the server signed itself.
-type CryptoSweep struct {
-	ID          int64
-	Kind        string // "manual" | "auto"
-	Actor       string
-	Chain       string
-	Destination string
-	Amounts     string
-	Fee         string
-	TxHashes    string
-	Sent        int
-	Failed      int
-	CreatedAt   time.Time
-}

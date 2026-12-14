@@ -9,11 +9,11 @@ import (
 	"telesrv/internal/domain"
 )
 
-// TestCryptoPayServerWalletStorePostgres covers migration
-// 20261215000000_cryptopay_hot_wallet: the single server wallet row, the
-// app checkouts and their invoices, a gift credited to its recipient, the
-// sweep log, and account deletion removing checkouts.
-func TestCryptoPayServerWalletStorePostgres(t *testing.T) {
+// TestCryptoPayCheckoutStorePostgres covers the app checkouts and their
+// invoices (migration 20261215000000_cryptopay_hot_wallet), a gift credited
+// to its recipient, the panel's packages setting, and account deletion
+// removing checkouts.
+func TestCryptoPayCheckoutStorePostgres(t *testing.T) {
 	pool := testPool(t)
 	ctx := context.Background()
 	st := NewCryptoPayStore(pool)
@@ -23,28 +23,6 @@ func TestCryptoPayServerWalletStorePostgres(t *testing.T) {
 	keyID := "evm:hw-" + suffix
 	chain := "hw-" + suffix
 	now := time.Now().UTC().Truncate(time.Microsecond)
-
-	// Server wallet: one row, written once.
-	_, hadWallet, err := st.GetHotWallet(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !hadWallet {
-		t.Cleanup(func() { _, _ = pool.Exec(ctx, "DELETE FROM cryptopay_wallets WHERE key_id = $1", keyID) })
-		w := domain.CryptoHotWallet{KeyID: keyID, XPub: "xpub6Test" + suffix, Account: 0, SealedSeed: []byte{1, 2, 3}, KeyCheck: "kc", CreatedBy: "ops", CreatedAt: now}
-		if _, err := st.CreateHotWallet(ctx, w); err != nil {
-			t.Fatal(err)
-		}
-		got, ok, err := st.GetHotWallet(ctx)
-		if err != nil || !ok || got.KeyID != keyID || got.XPub != w.XPub || string(got.SealedSeed) != string(w.SealedSeed) || got.KeyCheck != "kc" ||
-			got.CreatedBy != "ops" || !got.CreatedAt.Equal(now) {
-			t.Fatalf("wallet = %+v ok=%v err=%v", got, ok, err)
-		}
-		w.KeyID = keyID + "-2"
-		if _, err := st.CreateHotWallet(ctx, w); !errors.Is(err, domain.ErrCryptoHotWalletExists) {
-			t.Fatalf("second wallet: %v", err)
-		}
-	}
 
 	buyer, err := users.Create(ctx, domain.User{AccessHash: 1, Phone: "+1668" + suffix + "01", FirstName: "Buyer"})
 	if err != nil {
@@ -58,7 +36,6 @@ func TestCryptoPayServerWalletStorePostgres(t *testing.T) {
 		_, _ = pool.Exec(ctx, "DELETE FROM cryptopay_checkouts WHERE user_id IN ($1, $2)", buyer.ID, friend.ID)
 		_, _ = pool.Exec(ctx, "DELETE FROM cryptopay_credits WHERE invoice_id IN (SELECT id FROM cryptopay_invoices WHERE key_id = $1)", keyID)
 		_, _ = pool.Exec(ctx, "DELETE FROM cryptopay_invoices WHERE key_id = $1", keyID)
-		_, _ = pool.Exec(ctx, "DELETE FROM cryptopay_sweeps WHERE chain = $1", chain)
 		for _, id := range []int64{buyer.ID, friend.ID} {
 			_, _ = pool.Exec(ctx, "DELETE FROM stars_transactions WHERE user_id = $1", id)
 			_, _ = pool.Exec(ctx, "DELETE FROM stars_balances WHERE user_id = $1", id)
@@ -123,7 +100,7 @@ func TestCryptoPayServerWalletStorePostgres(t *testing.T) {
 
 	// A gift credits the recipient, from the buyer; the buyer's balance is
 	// untouched.
-	res, err := st.CreditInvoice(ctx, domain.CryptoCreditRequest{InvoiceID: first.ID, TxHash: "0xt" + suffix, Actor: "watcher",
+	res, err := st.CreditInvoice(ctx, domain.CryptoCreditRequest{InvoiceID: first.ID, TxHash: "0xt" + suffix, Actor: "admin:ops",
 		Status: domain.CryptoInvoiceCredited, ReceivedRaw: "2997000000000000", ConfirmedRaw: "2997000000000000", Title: "Stars", Date: now})
 	if err != nil || !res.Credited || res.Invoice.StarsCredited != 500 {
 		t.Fatalf("credit = %+v err=%v", res, err)
@@ -139,31 +116,8 @@ func TestCryptoPayServerWalletStorePostgres(t *testing.T) {
 		t.Fatalf("credit row user = %d err=%v", creditUser, err)
 	}
 
-	// Sweeps, newest first.
-	for i, kind := range []string{"manual", "auto"} {
-		if err := st.RecordSweep(ctx, domain.CryptoSweep{Kind: kind, Actor: "ops", Chain: chain, Destination: "0xdead", Amounts: "1 ETH",
-			Fee: "0.0001 ETH", TxHashes: "0xa,0xb", Sent: 2, CreatedAt: now.Add(time.Duration(i) * time.Minute)}); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := st.RecordSweep(ctx, domain.CryptoSweep{Kind: "bogus", Chain: chain}); err == nil {
-		t.Fatal("unknown sweep kind accepted")
-	}
-	sweeps, err := st.ListSweeps(ctx, 500)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var mine []domain.CryptoSweep
-	for _, sw := range sweeps {
-		if sw.Chain == chain {
-			mine = append(mine, sw)
-		}
-	}
-	if len(mine) != 2 || mine[0].Kind != "auto" || mine[1].Kind != "manual" || mine[1].TxHashes != "0xa,0xb" || mine[1].Sent != 2 {
-		t.Fatalf("sweeps = %+v", mine)
-	}
-
-	// Panel settings: packages, rates and auto-sweep round-trip.
+	// Panel settings: the packages round-trip (the removed server wallet's
+	// columns are left alone).
 	before, err := st.GetSettingsOverride(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -173,18 +127,19 @@ func TestCryptoPayServerWalletStorePostgres(t *testing.T) {
 			_, _ = pool.Exec(ctx, "DELETE FROM cryptopay_settings")
 			return
 		}
-		_, _ = pool.Exec(ctx, `UPDATE cryptopay_settings SET packages=$1, rates=$2, auto_sweep_to=$3, auto_sweep_min=$4, version=$5`,
-			before.Packages, before.Rates, before.AutoSweepTo, before.AutoSweepMin, before.Version)
+		_, _ = pool.Exec(ctx, `UPDATE cryptopay_settings SET packages=$1, version=$2`, before.Packages, before.Version)
 	})
-	pk, rt, to, min := "100:1.99,500:8.99", "ETH:3100", "0x000000000000000000000000000000000000dEaD", "0.5"
+	pk := "100:1.99,500:8.99"
 	next := before
-	next.Packages, next.Rates, next.AutoSweepTo, next.AutoSweepMin, next.UpdatedBy, next.UpdatedAt = &pk, &rt, &to, &min, "ops", now
+	next.Packages, next.UpdatedBy, next.UpdatedAt = &pk, "ops", now
 	if _, err := st.SaveSettingsOverride(ctx, next, before.Version); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := st.SaveSettingsOverride(ctx, next, before.Version); !errors.Is(err, domain.ErrCryptoPaySettingsConflict) {
+		t.Fatalf("stale version: %v", err)
+	}
 	o, err := st.GetSettingsOverride(ctx)
-	if err != nil || o.Version != before.Version+1 || o.Packages == nil || *o.Packages != pk || o.Rates == nil || *o.Rates != rt ||
-		o.AutoSweepTo == nil || *o.AutoSweepTo != to || o.AutoSweepMin == nil || *o.AutoSweepMin != min {
+	if err != nil || o.Version != before.Version+1 || o.Packages == nil || *o.Packages != pk || o.UpdatedBy != "ops" {
 		t.Fatalf("settings = %+v err=%v", o, err)
 	}
 

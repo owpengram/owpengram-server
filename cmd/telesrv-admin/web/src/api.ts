@@ -14,10 +14,8 @@ import type {
   StarsTopResponse,
   StarsLedgerResponse,
   CryptoInvoiceListResponse,
-  CryptoPaySettingsView,
   CryptoProviderTestResult,
   CryptoProviderView,
-  CryptoWalletView,
   AccountRatingDetail,
   StarGiftCatalogListResponse,
   StarGiftCollectiblePreview,
@@ -234,8 +232,6 @@ export const api = {
   premiumPayment: (id: string) => request<PremiumPaymentIntent>(`/api/premium/payments/${encodeURIComponent(id)}`),
   cryptoInvoices: (params: URLSearchParams) =>
     request<CryptoInvoiceListResponse>(`/api/cryptopay/invoices?${params.toString()}`),
-  cryptoPaySettings: () => request<CryptoPaySettingsView>("/api/cryptopay/settings"),
-  cryptoWallet: (refresh = false) => request<CryptoWalletView>(`/api/cryptopay/wallet${refresh ? "?refresh=1" : ""}`),
   cryptoProvider: () => request<CryptoProviderView>("/api/cryptopay/provider"),
   cryptoProviderTest: (body: { api_key?: string; sandbox?: boolean }) =>
     request<CryptoProviderTestResult>("/api/actions/cryptopay-provider-test", { method: "POST", body: JSON.stringify(body) }),

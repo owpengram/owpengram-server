@@ -1,26 +1,23 @@
 package rpc
 
 // Stars bought with crypto from the apps' own "Top Up Balance" and "Gift
-// Stars" screens (app/cryptopay). The store options are the receiver's
-// Stars packages, priced in USD. payments.getPaymentForm opens a checkout
-// (an opaque token bound to the caller, the package and the form id) and
-// answers an ordinary payment form whose URL is the server's checkout page
-// (/pay/<token>): the apps show it in their payment WebView, the user pays
-// an invoice of the receiver there, and once the watcher credits it the page
-// posts payment_form_submit with {"type":"owpengram_crypto","checkout":
-// <token>} as credentials. payments.sendPaymentForm checks them against the
-// caller and the form and answers paymentResult with updateStarsBalance; the
-// Stars themselves were already credited by the watcher (which also pushes
-// updateStarsBalance), so a repeated submit changes nothing.
-//
-// With NOWPayments the order is the card-like one instead: the page hands
-// over the credentials at once (no UI), the user presses Pay, and the
-// submit of the unpaid checkout answers paymentVerificationNeeded with
-// NOWPayments' hosted invoice page. Its return page (/pay/<token>/done)
-// waits for the credit and then tells the app it is done (Desktop and iOS:
-// a t.me navigation; Web: web_app_open_tg_link); Android closes on the
-// payment receipt message (messageActionPaymentSent from @premiumbot,
-// cryptoPaymentReceipt).
+// Stars" screens (app/cryptopay, paid through NOWPayments). The store
+// options are the Stars packages, priced in USD. payments.getPaymentForm
+// opens a checkout (an opaque token bound to the caller, the package and the
+// form id) and answers an ordinary payment form whose URL is the server's
+// checkout page (/pay/<token>). The order is the card-like one: the page
+// hands over the credentials ({"type":"owpengram_crypto","checkout":
+// <token>}) at once (no UI), the user presses Pay, and the submit of the
+// unpaid checkout answers paymentVerificationNeeded with NOWPayments'
+// hosted invoice page. Its return page (/pay/<token>/done) waits for the
+// credit and then tells the app it is done (Desktop and iOS: a t.me
+// navigation; Web: web_app_open_tg_link); Android closes on the payment
+// receipt message (messageActionPaymentSent from @premiumbot,
+// cryptoPaymentReceipt). Once paid, payments.sendPaymentForm checks the
+// credentials against the caller and the form and answers paymentResult
+// with updateStarsBalance; the Stars themselves were already credited
+// (which also pushes updateStarsBalance), so a repeated submit changes
+// nothing.
 //
 // Client requirements (payments.paymentForm): a real bot in bot_id and
 // provider_id, included in users (Android dereferences it); USD with one
@@ -47,13 +44,12 @@ import (
 	"telesrv/internal/domain"
 )
 
-// CryptoTopupService is the crypto payment receiver as the Top Up flow
-// needs it (*cryptopay.Service).
+// CryptoTopupService is crypto payments as the Top Up flow needs them
+// (*cryptopay.Service).
 type CryptoTopupService interface {
 	Enabled() bool
 	Testnet() bool
 	Packages() []cryptopay.Package
-	Coins() []cryptopay.Coin
 	OpenCheckout(ctx context.Context, req cryptopay.CheckoutRequest) (string, domain.CryptoCheckout, error)
 	PaidCheckout(ctx context.Context, token string, userID, formID int64) (cryptopay.CheckoutReceipt, error)
 }
@@ -199,30 +195,13 @@ func (r *Router) cryptoCheckoutURL(token string) string {
 }
 
 func cryptoCoinList(svc CryptoTopupService) string {
-	// A hosted provider (NOWPayments) offers its own coin list.
+	// NOWPayments offers its own coin list on its page.
 	if l, ok := svc.(interface{ CoinsLabel() string }); ok {
 		if label := l.CoinsLabel(); label != "" {
 			return label
 		}
 	}
-	seen := map[string]bool{}
-	var out []string
-	for _, c := range svc.Coins() {
-		label := c.Asset.Symbol
-		if c.Chain.Testnet {
-			label += " (" + c.Chain.Name + " testnet)"
-		} else if c.Chain.Name != "" {
-			label += " on " + c.Chain.Name
-		}
-		if !seen[label] {
-			seen[label] = true
-			out = append(out, label)
-		}
-	}
-	if len(out) == 0 {
-		return "on-chain coins"
-	}
-	return strings.Join(out, ", ")
+	return "many coins via NOWPayments"
 }
 
 func userDisplayName(u domain.User) string {
@@ -367,7 +346,7 @@ func (r *Router) sendCryptoStarsForm(ctx context.Context, req *tg.PaymentsSendPa
 	return &tg.PaymentsPaymentResult{Updates: starsBalanceUpdates(balance, r.clock.Now().Unix())}, nil
 }
 
-// cryptoProviderCheckout is the hosted-provider side of the receiver
+// cryptoProviderCheckout is the NOWPayments side of crypto payments
 // (*cryptopay.Service).
 type cryptoProviderCheckout interface {
 	CheckoutProvider() string
@@ -379,8 +358,8 @@ type cryptoProviderCheckout interface {
 // once, nothing to see): the buyer pays after pressing Pay, on NOWPayments'
 // hosted page, which every app opens as the payment's verification page
 // (payments.paymentVerificationNeeded) and closes when it is done (see
-// checkout's done page and cryptoPaymentReceipt). With the server wallet
-// the page itself takes the payment, so an unpaid submit fails.
+// checkout's done page and cryptoPaymentReceipt). While crypto payments
+// are off an unpaid submit fails.
 func (r *Router) cryptoProviderVerification(ctx context.Context, token string, userID int64) (tg.PaymentsPaymentResultClass, error) {
 	p, ok := r.cryptoTopup().(cryptoProviderCheckout)
 	if !ok || p.CheckoutProvider() != cryptopay.ProviderNowPayments {
