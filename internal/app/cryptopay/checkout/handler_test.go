@@ -213,3 +213,44 @@ func TestNowPaymentsIPNRoute(t *testing.T) {
 		t.Fatalf("provider invoice state %s", w.Body.String())
 	}
 }
+
+// With NOWPayments the app's form page only hands the credentials over (no
+// UI); NOWPayments returns to the done page, which tells the app.
+func TestNowPaymentsHandoffAndDonePages(t *testing.T) {
+	svc := &fakeProviderService{fakeService: fakeService{checkout: domain.CryptoCheckout{ID: "x", UserID: 5, Stars: 100, USDCents: 199}}}
+	h := NewHandler(Config{Service: svc, FrameAncestors: []string{"https://web.example.test"}})
+	page := do(t, h, http.MethodGet, "/pay/"+testToken, "")
+	body := page.Body.String()
+	if page.Code != http.StatusOK || !strings.Contains(body, "/pay/static/handoff.js?v=") || strings.Contains(body, "checkout.js") ||
+		strings.Contains(body, "Continue to payment") {
+		t.Fatalf("hand-off page: %d %s", page.Code, body)
+	}
+	if csp := page.Header().Get("Content-Security-Policy"); !strings.Contains(csp, "frame-ancestors 'self' https://web.example.test") {
+		t.Fatalf("hand-off csp: %q", csp)
+	}
+	js := do(t, h, http.MethodGet, "/pay/static/handoff.js", "")
+	if js.Code != http.StatusOK || !strings.Contains(js.Body.String(), "payment_form_submit") || !strings.Contains(js.Body.String(), "owpengram_crypto") {
+		t.Fatalf("handoff.js: %d", js.Code)
+	}
+	done := do(t, h, http.MethodGet, "/pay/"+testToken+"/done", "")
+	if done.Code != http.StatusOK || !strings.Contains(done.Body.String(), "/pay/static/done.js?v=") ||
+		!strings.Contains(done.Body.String(), `data-bot="premiumbot"`) {
+		t.Fatalf("done page: %d %s", done.Code, done.Body.String())
+	}
+	djs := do(t, h, http.MethodGet, "/pay/static/done.js", "")
+	if djs.Code != http.StatusOK || !strings.Contains(djs.Body.String(), "web_app_open_tg_link") || !strings.Contains(djs.Body.String(), "https://t.me/") {
+		t.Fatalf("done.js: %d", djs.Code)
+	}
+	if w := do(t, h, http.MethodPost, "/pay/"+testToken+"/done", ""); w.Code != http.StatusMethodNotAllowed {
+		t.Fatalf("POST done: %d", w.Code)
+	}
+	// A checkout that already has a server-wallet invoice keeps the full page.
+	svc.invoices = []domain.CryptoInvoice{{ID: 3, Chain: "sepolia", Asset: "ETH", Status: domain.CryptoInvoicePending}}
+	if p := do(t, h, http.MethodGet, "/pay/"+testToken, ""); !strings.Contains(p.Body.String(), "checkout.js") {
+		t.Fatalf("wallet invoice: %s", p.Body.String())
+	}
+	// The wallet-only service always serves the full page.
+	if p := do(t, NewHandler(Config{Service: &svc.fakeService}), http.MethodGet, "/pay/"+testToken, ""); !strings.Contains(p.Body.String(), "checkout.js") {
+		t.Fatalf("wallet-only: %s", p.Body.String())
+	}
+}

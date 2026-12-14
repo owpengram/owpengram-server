@@ -231,7 +231,7 @@ func TestNowPaymentsCheckoutCreditsExactlyOnce(t *testing.T) {
 		t.Fatalf("NOWPayments invoices = %d", len(h.api.invoices))
 	}
 	req := h.api.invoices[0]
-	back := npBase + "/pay/" + token
+	back := npBase + "/pay/" + token + "/done"
 	if req["price_amount"] != 1.99 || req["price_currency"] != "usd" || req["order_id"] != fmt.Sprintf("owpg-%d", inv.ID) ||
 		req["ipn_callback_url"] != npBase+"/pay/nowpayments/ipn" || req["success_url"] != back || req["cancel_url"] != back ||
 		req["partially_paid_url"] != back || req["pay_currency"] != nil {

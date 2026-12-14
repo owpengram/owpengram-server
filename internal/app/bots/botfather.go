@@ -143,6 +143,11 @@ func (s *Service) OnPrivateMessage(ctx context.Context, botUserID int64, msg dom
 	if msg.From.Type != domain.PeerTypeUser || userID == 0 || userID == botUserID {
 		return
 	}
+	if msg.Media != nil && msg.Media.Kind == domain.MessageMediaKindService {
+		// A service message in the bot's chat (e.g. the payment receipt
+		// of a crypto top-up) is not something the user typed.
+		return
+	}
 	switch botUserID {
 	case domain.BotFatherUserID:
 		go s.respondAsBotFather(userID, msg.Body)

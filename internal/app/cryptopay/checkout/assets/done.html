@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>Payment</title>
+<link rel="stylesheet" href="{{static "checkout.css"}}">
+</head>
+<body data-app="{{.App}}" data-stars="{{.StarsName}}" data-bot="{{.Bot}}">
+<main>
+  <section id="paid" class="card paid" hidden>
+    <div class="check" aria-hidden="true">&#10003;</div>
+    <h2>Payment received</h2>
+    <p id="paid-text"></p>
+    <p class="muted small" id="paid-hint" hidden>You can close this page.</p>
+  </section>
+  <section id="wait" class="card">
+    <h2 id="wait-title">Checking your payment&hellip;</h2>
+    <div id="status" class="status">This page updates by itself.</div>
+    <p class="actions"><a id="back" class="button secondary" href="#" hidden>Back to NOWPayments</a></p>
+  </section>
+  <section id="error" class="card error" hidden></section>
+</main>
+<script src="{{static "done.js"}}"></script>
+</body>
+</html>

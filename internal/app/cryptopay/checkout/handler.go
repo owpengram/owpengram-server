@@ -12,6 +12,7 @@
 // payments.sendPaymentForm then checks them against the account and form.
 //
 //	GET  /pay/<token>          the page
+//	GET  /pay/<token>/done     NOWPayments' return page (see below)
 //	GET  /pay/<token>/state    JSON: package, coins, current invoice
 //	POST /pay/<token>/invoice  {"coin":"sepolia:ETH"}: the invoice in a coin
 //	POST /pay/<token>/check    look at the chain now
@@ -19,10 +20,18 @@
 //	POST /pay/nowpayments/ipn  NOWPayments' signed payment notifications
 //
 // When the receiver's app checkouts are paid through NOWPayments
-// (State.Provider "nowpayments"), POST /invoice {"coin":"nowpayments"}
-// opens (or reuses) the checkout's NOWPayments invoice and the page sends
-// the buyer to its hosted page (InvoiceView.PayURL), which returns to
-// /pay/<token> when done; the page then follows the payment as usual.
+// (State.Provider "nowpayments"), GET /pay/<token> is only the hand-off:
+// a blank page that posts the credentials to the app at once (the apps
+// need that step before Pay). The app's Pay then gets
+// payments.paymentVerificationNeeded with NOWPayments' hosted invoice page
+// (rpc sendCryptoStarsForm), which every app opens as the verification
+// page, and NOWPayments returns to /pay/<token>/done. That page waits for
+// the credit and tells the app it is done: Desktop and iOS close their
+// verification page on a t.me navigation, Web K on web_app_open_tg_link,
+// and Android on the payment receipt message from @premiumbot (so on
+// Android the page only waits). The full page (POST /invoice
+// {"coin":"nowpayments"} opening the hosted page from here) stays for a
+// checkout that already has a server-wallet invoice.
 package checkout
 
 import (
@@ -99,6 +108,8 @@ type Config struct {
 type Handler struct {
 	cfg     Config
 	page    *template.Template
+	handoff *template.Template
+	done    *template.Template
 	static  map[string]staticAsset
 	pageCSP string
 }
@@ -118,7 +129,8 @@ func NewHandler(cfg Config) *Handler {
 		cfg.AppName = branding.ProductName()
 	}
 	h := &Handler{cfg: cfg, static: map[string]staticAsset{}}
-	for name, ctype := range map[string]string{"checkout.js": "text/javascript; charset=utf-8", "checkout.css": "text/css; charset=utf-8"} {
+	for name, ctype := range map[string]string{"checkout.js": "text/javascript; charset=utf-8", "checkout.css": "text/css; charset=utf-8",
+		"handoff.js": "text/javascript; charset=utf-8", "done.js": "text/javascript; charset=utf-8"} {
 		body, err := assetsFS.ReadFile("assets/" + name)
 		if err != nil {
 			panic("checkout: embedded asset missing: " + name)
@@ -128,6 +140,10 @@ func NewHandler(cfg Config) *Handler {
 	}
 	h.page = template.Must(template.New("checkout.html").Funcs(template.FuncMap{"static": h.staticURL}).
 		ParseFS(assetsFS, "assets/checkout.html"))
+	h.handoff = template.Must(template.New("handoff.html").Funcs(template.FuncMap{"static": h.staticURL}).
+		ParseFS(assetsFS, "assets/handoff.html"))
+	h.done = template.Must(template.New("done.html").Funcs(template.FuncMap{"static": h.staticURL}).
+		ParseFS(assetsFS, "assets/done.html"))
 	ancestors := "'self'"
 	for _, origin := range cfg.FrameAncestors {
 		ancestors += " " + origin
@@ -161,14 +177,20 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	switch {
 	case action == "" && (r.Method == http.MethodGet || r.Method == http.MethodHead):
-		h.servePage(w, r)
+		page := h.page
+		if h.providerHandoff(r.Context(), token) {
+			page = h.handoff
+		}
+		h.servePage(w, r, page)
+	case action == "done" && (r.Method == http.MethodGet || r.Method == http.MethodHead):
+		h.servePage(w, r, h.done)
 	case action == "state" && r.Method == http.MethodGet:
 		h.serveState(w, r, token)
 	case action == "invoice" && r.Method == http.MethodPost:
 		h.serveInvoice(w, r, token)
 	case action == "check" && r.Method == http.MethodPost:
 		h.serveCheck(w, r, token)
-	case action == "" || action == "state" || action == "invoice" || action == "check":
+	case action == "" || action == "done" || action == "state" || action == "invoice" || action == "check":
 		apiHeaders(w)
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 	default:
@@ -189,9 +211,34 @@ func validToken(token string) bool {
 type pageData struct {
 	App       string
 	StarsName string
+	Bot       string // the payment form's bot (t.me/<Bot> ends an app's verification page)
 }
 
-func (h *Handler) servePage(w http.ResponseWriter, r *http.Request) {
+// providerHandoff: the checkout is paid on NOWPayments after the app's Pay
+// (see the package doc), so its page only hands the credentials over. A
+// checkout that already has a server-wallet invoice keeps the full page.
+func (h *Handler) providerHandoff(ctx context.Context, token string) bool {
+	ps := h.provider()
+	if ps == nil || ps.CheckoutProvider() != cryptopay.ProviderNowPayments {
+		return false
+	}
+	c, err := h.cfg.Service.Checkout(ctx, token)
+	if err != nil {
+		return false
+	}
+	invs, err := h.cfg.Service.CheckoutInvoices(ctx, c)
+	if err != nil {
+		return false
+	}
+	for _, inv := range invs {
+		if inv.Provider == "" {
+			return false
+		}
+	}
+	return true
+}
+
+func (h *Handler) servePage(w http.ResponseWriter, r *http.Request, page *template.Template) {
 	hdr := w.Header()
 	// No X-Frame-Options: it cannot name the web client's origin; CSP
 	// frame-ancestors limits framing to this origin and the web client.
@@ -204,7 +251,7 @@ func (h *Handler) servePage(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodHead {
 		return
 	}
-	if err := h.page.Execute(w, pageData{App: h.cfg.AppName, StarsName: branding.StarsName()}); err != nil {
+	if err := page.Execute(w, pageData{App: h.cfg.AppName, StarsName: branding.StarsName(), Bot: domain.PremiumBotUser().Username}); err != nil {
 		h.cfg.Logger.Warn("checkout page", zap.Error(err))
 	}
 }

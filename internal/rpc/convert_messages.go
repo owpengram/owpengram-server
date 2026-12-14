@@ -156,6 +156,15 @@ func tgMessageServiceAction(msg domain.Message) tg.MessageActionClass {
 		if payment == nil || payment.ChargeID == "" {
 			return &tg.MessageActionEmpty{}
 		}
+		if msg.Out {
+			// The payer's own copy (sent by the payer into the bot's
+			// chat) is messageActionPaymentSent, as on Telegram: "You
+			// transferred <amount> to <bot>". Android's payment form also
+			// closes its verification page with "Stars acquired" when this
+			// arrives from the form's bot (PaymentFormActivity
+			// newMessageCallback).
+			return &tg.MessageActionPaymentSent{Currency: payment.Currency, TotalAmount: payment.TotalAmount}
+		}
 		// messageActionPaymentSentMe is the bot's copy of a settled invoice;
 		// Charge.ID is the Bot API telegram_payment_charge_id.
 		return &tg.MessageActionPaymentSentMe{

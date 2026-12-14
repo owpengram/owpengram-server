@@ -13,6 +13,15 @@ package rpc
 // Stars themselves were already credited by the watcher (which also pushes
 // updateStarsBalance), so a repeated submit changes nothing.
 //
+// With NOWPayments the order is the card-like one instead: the page hands
+// over the credentials at once (no UI), the user presses Pay, and the
+// submit of the unpaid checkout answers paymentVerificationNeeded with
+// NOWPayments' hosted invoice page. Its return page (/pay/<token>/done)
+// waits for the credit and then tells the app it is done (Desktop and iOS:
+// a t.me navigation; Web: web_app_open_tg_link); Android closes on the
+// payment receipt message (messageActionPaymentSent from @premiumbot,
+// cryptoPaymentReceipt).
+//
 // Client requirements (payments.paymentForm): a real bot in bot_id and
 // provider_id, included in users (Android dereferences it); USD with one
 // labeled price; no requested info, shipping or tips; no saved
@@ -22,6 +31,7 @@ package rpc
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/binary"
 	"encoding/json"
 	"errors"
@@ -323,10 +333,8 @@ func (r *Router) sendCryptoStarsForm(ctx context.Context, req *tg.PaymentsSendPa
 		return nil, tgerr.New(400, "PAYMENT_CREDENTIALS_INVALID")
 	}
 	receipt, err := r.cryptoTopup().PaidCheckout(ctx, c.Checkout, userID, req.FormID)
-	if errors.Is(err, cryptopay.ErrCheckoutNotPaid) {
-		return nil, tgerr.New(400, "PAYMENT_FAILED")
-	}
-	if err != nil {
+	paid := err == nil
+	if err != nil && !errors.Is(err, cryptopay.ErrCheckoutNotPaid) {
 		return nil, tgerr.New(400, "PAYMENT_CREDENTIALS_INVALID")
 	}
 	// The purpose the app submits must be the checkout's.
@@ -347,6 +355,9 @@ func (r *Router) sendCryptoStarsForm(ctx context.Context, req *tg.PaymentsSendPa
 		recipientID != receipt.Checkout.RecipientUserID {
 		return nil, starsFormAmountMismatchErr()
 	}
+	if !paid {
+		return r.cryptoProviderVerification(ctx, c.Checkout, userID)
+	}
 	balance := int64(0)
 	if r.deps.Stars != nil {
 		if b, err := r.deps.Stars.GetBalance(ctx, userID); err == nil {
@@ -354,6 +365,47 @@ func (r *Router) sendCryptoStarsForm(ctx context.Context, req *tg.PaymentsSendPa
 		}
 	}
 	return &tg.PaymentsPaymentResult{Updates: starsBalanceUpdates(balance, r.clock.Now().Unix())}, nil
+}
+
+// cryptoProviderCheckout is the hosted-provider side of the receiver
+// (*cryptopay.Service).
+type cryptoProviderCheckout interface {
+	CheckoutProvider() string
+	CheckoutInvoice(ctx context.Context, token, coinKey string) (domain.CryptoInvoice, error)
+}
+
+// cryptoProviderVerification answers the submit of a checkout not paid yet.
+// With NOWPayments the form's own page only hands over the credentials (at
+// once, nothing to see): the buyer pays after pressing Pay, on NOWPayments'
+// hosted page, which every app opens as the payment's verification page
+// (payments.paymentVerificationNeeded) and closes when it is done (see
+// checkout's done page and cryptoPaymentReceipt). With the server wallet
+// the page itself takes the payment, so an unpaid submit fails.
+func (r *Router) cryptoProviderVerification(ctx context.Context, token string, userID int64) (tg.PaymentsPaymentResultClass, error) {
+	p, ok := r.cryptoTopup().(cryptoProviderCheckout)
+	if !ok || p.CheckoutProvider() != cryptopay.ProviderNowPayments {
+		return nil, tgerr.New(400, "PAYMENT_FAILED")
+	}
+	inv, err := p.CheckoutInvoice(ctx, token, cryptopay.CheckoutCoinNowPayments)
+	if err != nil {
+		if r.log != nil {
+			r.log.Warn("crypto top-up: NOWPayments invoice for the payment form", zap.Int64("user_id", userID), zap.Error(err))
+		}
+		return nil, tgerr.New(400, "PAYMENT_FAILED")
+	}
+	if inv.Status.Credited() {
+		balance := int64(0)
+		if r.deps.Stars != nil {
+			if b, err := r.deps.Stars.GetBalance(ctx, userID); err == nil {
+				balance = b.Balance
+			}
+		}
+		return &tg.PaymentsPaymentResult{Updates: starsBalanceUpdates(balance, r.clock.Now().Unix())}, nil
+	}
+	if !strings.HasPrefix(inv.ProviderURL, "https://") {
+		return nil, tgerr.New(400, "PAYMENT_FAILED")
+	}
+	return &tg.PaymentsPaymentVerificationNeeded{URL: inv.ProviderURL}, nil
 }
 
 // starsGiftRecipientID resolves a gift recipient without the availability
@@ -393,4 +445,41 @@ func (r *Router) CryptoInvoiceCredited(ctx context.Context, inv domain.CryptoInv
 		return
 	}
 	r.pushUserUpdates(ctx, target, starsBalanceUpdates(bal.Balance, r.clock.Now().Unix()))
+	if inv.Provider != "" {
+		r.cryptoPaymentReceipt(ctx, inv)
+	}
+}
+
+// cryptoPaymentReceipt posts the buyer's payment receipt into the chat with
+// @premiumbot (the payment form's bot) once a hosted-provider checkout is
+// credited: messageActionPaymentSent in the buyer's box. That is what an
+// app waiting on the provider's page (payments.paymentVerificationNeeded)
+// takes as "paid": Android closes the page with "Stars acquired" when it
+// arrives. One receipt per invoice and provider payment (the random id is
+// derived from both, so a repeated notification replays it).
+func (r *Router) cryptoPaymentReceipt(ctx context.Context, inv domain.CryptoInvoice) {
+	if r.deps.Messages == nil || inv.UserID <= 0 || inv.USDCents <= 0 {
+		return
+	}
+	sum := sha256.Sum256([]byte(fmt.Sprintf("crypto-payment-receipt:%d:%s", inv.ID, inv.CreditTxHash)))
+	randomID := int64(binary.BigEndian.Uint64(sum[:8]) &^ (1 << 63))
+	if randomID == 0 {
+		randomID = 1
+	}
+	charge := fmt.Sprintf("crypto-%d", inv.ID)
+	stars := fmt.Sprintf("%d %s", inv.Stars, branding.StarsName())
+	_, err := r.deps.Messages.SendPrivateText(ctx, inv.UserID, domain.SendPrivateTextRequest{
+		SenderUserID:    inv.UserID,
+		RecipientUserID: domain.PremiumBotUserID,
+		RandomID:        randomID,
+		Date:            int(r.clock.Now().Unix()),
+		Media: &domain.MessageMedia{Kind: domain.MessageMediaKindService, ServiceAction: &domain.MessageServiceAction{
+			Kind: domain.MessageServiceActionPayment,
+			Payment: &domain.MessagePaymentAction{Currency: cryptoTopupCurrency, TotalAmount: inv.USDCents, ChargeID: charge,
+				ProviderChargeID: inv.CreditTxHash, Title: "Buy " + stars},
+		}},
+	})
+	if err != nil && r.log != nil {
+		r.log.Warn("crypto top-up: payment receipt message", zap.Int64("invoice_id", inv.ID), zap.Int64("user_id", inv.UserID), zap.Error(err))
+	}
 }

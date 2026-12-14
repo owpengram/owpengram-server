@@ -438,7 +438,10 @@ func (s *Service) npCreateRemote(ctx context.Context, rt *npRuntime, token strin
 	if ps == nil {
 		return domain.CryptoInvoice{}, errors.New("cryptopay: the store has no provider support")
 	}
-	back := links.Build(rt.base, "pay/"+token, nil)
+	// NOWPayments' page is the app's payment verification page; it returns
+	// to the checkout's done page, which waits for the credit and tells
+	// the app (checkout package).
+	back := links.Build(rt.base, "pay/"+token+"/done", nil)
 	stars := asciiOnly(branding.StarsName())
 	if stars == "" {
 		stars = "Stars"

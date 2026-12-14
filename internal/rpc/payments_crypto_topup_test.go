@@ -239,3 +239,130 @@ func TestCryptoTopupFormAndSubmit(t *testing.T) {
 		t.Fatalf("disabled form: %v", err)
 	}
 }
+
+// A crypto top-up (stored before or after the change) never claims
+// Fragment or a store: it renders as the Premium bot's top-up everywhere.
+func TestCryptoPurchaseStarsTransactionPeerIsPremiumBot(t *testing.T) {
+	for _, peer := range []domain.Peer{{}, {Type: domain.PeerTypeUser, ID: 42}} {
+		got := tgStarsTransactionPeer(domain.StarsTransaction{Reason: domain.StarsReasonCryptoPurchase, Amount: 100, Peer: peer})
+		if _, ok := got.(*tg.StarsTransactionPeerPremiumBot); !ok {
+			t.Fatalf("crypto purchase (peer %+v) rendered as %T", peer, got)
+		}
+	}
+	if _, ok := tgStarsTransactionPeer(domain.StarsTransaction{Reason: domain.StarsReasonGrant}).(*tg.StarsTransactionPeerFragment); !ok {
+		t.Fatal("grant mapping changed")
+	}
+}
+
+// fakeProviderTopup is a receiver whose checkouts are paid on NOWPayments.
+type fakeProviderTopup struct {
+	fakeCryptoTopup
+	invoices map[string]domain.CryptoInvoice
+}
+
+func (f *fakeProviderTopup) CheckoutProvider() string { return cryptopay.ProviderNowPayments }
+func (f *fakeProviderTopup) CheckoutInvoice(_ context.Context, token, coin string) (domain.CryptoInvoice, error) {
+	if coin != cryptopay.CheckoutCoinNowPayments {
+		return domain.CryptoInvoice{}, cryptopay.ErrUnknownCoin
+	}
+	inv, ok := f.invoices[token]
+	if !ok {
+		inv = domain.CryptoInvoice{ID: int64(len(f.invoices) + 1), Provider: "nowpayments", Status: domain.CryptoInvoicePending,
+			ProviderURL: "https://nowpayments.example/payment/?iid=" + token[:4]}
+		f.invoices[token] = inv
+	}
+	return inv, nil
+}
+
+type receiptMessages struct {
+	MessagesService
+	sent []domain.SendPrivateTextRequest
+}
+
+func (m *receiptMessages) SendPrivateText(_ context.Context, userID int64, req domain.SendPrivateTextRequest) (domain.SendPrivateTextResult, error) {
+	m.sent = append(m.sent, req)
+	return domain.SendPrivateTextResult{}, nil
+}
+
+// With NOWPayments the unpaid submit opens NOWPayments' page as the payment
+// verification page; the credit posts the buyer's payment receipt
+// (messageActionPaymentSent from the form's bot), which closes it on Android.
+func TestCryptoTopupNowPaymentsVerificationAndReceipt(t *testing.T) {
+	ctx := context.Background()
+	userStore := memory.NewUserStore()
+	buyer, err := userStore.Create(ctx, domain.User{AccessHash: 43, Phone: "15550007743", FirstName: "Buyer"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	crypto := &fakeProviderTopup{fakeCryptoTopup: fakeCryptoTopup{enabled: true, paid: map[string]bool{}}, invoices: map[string]domain.CryptoInvoice{}}
+	msgs := &receiptMessages{}
+	router := New(Config{PublicBaseURL: "https://me.example.test"}, Deps{
+		Users:     appusers.NewService(userStore),
+		Stars:     fixedStarsBalance{},
+		CryptoPay: crypto,
+		Messages:  msgs,
+	}, zaptest.NewLogger(t), clock.System)
+	uctx := WithUserID(ctx, buyer.ID)
+	topup := &tg.InputInvoiceStars{Purpose: &tg.InputStorePaymentStarsTopup{Stars: 100, Currency: "USD", Amount: 199}}
+	formClass, err := router.onPaymentsGetPaymentForm(uctx, &tg.PaymentsGetPaymentFormRequest{Invoice: topup})
+	if err != nil {
+		t.Fatal(err)
+	}
+	form := formClass.(*tg.PaymentsPaymentForm)
+	token := strings.Repeat("B", 43)
+	data, _ := json.Marshal(map[string]string{"type": CryptoCredentialsType, "checkout": token})
+	send := func(inv tg.InputInvoiceClass) (tg.PaymentsPaymentResultClass, error) {
+		return router.onPaymentsSendPaymentFormDispatch(uctx, &tg.PaymentsSendPaymentFormRequest{FormID: form.FormID, Invoice: inv,
+			Credentials: &tg.InputPaymentCredentials{Data: tg.DataJSON{Data: string(data)}}})
+	}
+	other := &tg.InputInvoiceStars{Purpose: &tg.InputStorePaymentStarsTopup{Stars: 500, Currency: "USD", Amount: 899}}
+	if _, err := send(other); err == nil || len(crypto.invoices) != 0 {
+		t.Fatalf("another package got a NOWPayments page: %v", err)
+	}
+	for i := 0; i < 2; i++ { // a retry reuses the invoice
+		res, err := send(topup)
+		if err != nil {
+			t.Fatal(err)
+		}
+		v, ok := res.(*tg.PaymentsPaymentVerificationNeeded)
+		if !ok || v.URL != "https://nowpayments.example/payment/?iid=BBBB" || len(crypto.invoices) != 1 {
+			t.Fatalf("unpaid submit: %T %+v", res, res)
+		}
+		encodeAtEveryLayer(t, "payments.paymentVerificationNeeded", v)
+	}
+	crypto.paid[token] = true
+	if res, err := send(topup); err != nil {
+		t.Fatal(err)
+	} else if _, ok := res.(*tg.PaymentsPaymentResult); !ok {
+		t.Fatalf("paid submit: %T", res)
+	}
+
+	// The credit of a NOWPayments invoice posts the receipt into the
+	// buyer's chat with @premiumbot; a server-wallet invoice does not.
+	router.CryptoInvoiceCredited(ctx, domain.CryptoInvoice{ID: 5, UserID: buyer.ID, Stars: 100, USDCents: 199, Status: domain.CryptoInvoiceCredited})
+	if len(msgs.sent) != 0 {
+		t.Fatalf("receipt for a wallet invoice: %+v", msgs.sent)
+	}
+	inv := domain.CryptoInvoice{ID: 6, UserID: buyer.ID, Stars: 100, USDCents: 199, Status: domain.CryptoInvoiceCredited,
+		Provider: "nowpayments", CreditTxHash: "5001"}
+	router.CryptoInvoiceCredited(ctx, inv)
+	router.CryptoInvoiceCredited(ctx, inv)
+	if len(msgs.sent) != 2 {
+		t.Fatalf("receipts: %d", len(msgs.sent))
+	}
+	req := msgs.sent[0]
+	if req.SenderUserID != buyer.ID || req.RecipientUserID != domain.PremiumBotUserID || req.RandomID == 0 || req.RandomID != msgs.sent[1].RandomID ||
+		req.Media == nil || req.Media.ServiceAction == nil || req.Media.ServiceAction.Kind != domain.MessageServiceActionPayment ||
+		req.Media.ServiceAction.Payment.TotalAmount != 199 || req.Media.ServiceAction.Payment.Currency != "USD" {
+		t.Fatalf("receipt request: %+v", req)
+	}
+	// The buyer sees messageActionPaymentSent, the bot its own copy.
+	msg := domain.Message{Out: true, Media: req.Media}
+	if a, ok := tgMessageServiceAction(msg).(*tg.MessageActionPaymentSent); !ok || a.TotalAmount != 199 || a.Currency != "USD" {
+		t.Fatalf("payer action: %T", tgMessageServiceAction(msg))
+	}
+	msg.Out = false
+	if _, ok := tgMessageServiceAction(msg).(*tg.MessageActionPaymentSentMe); !ok {
+		t.Fatalf("bot action: %T", tgMessageServiceAction(msg))
+	}
+}

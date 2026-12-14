@@ -42,7 +42,7 @@ func (r *Router) registerPayments(d *tlprofile.Dispatcher) {
 	registerRPC[*tg.PaymentsValidateRequestedInfoRequest](d, tlprofile.SemanticMethodPaymentsValidateRequestedInfo, func(ctx context.Context, req *tg.PaymentsValidateRequestedInfoRequest) (any, error) {
 		return r.onPaymentsValidateRequestedInfo(ctx, req)
 	})
-	registerRPC[*tg.PaymentsSendStarsFormRequest](d, tlprofile.SemanticMethodPaymentsSendStarsForm,func(ctx context.Context, req *tg.PaymentsSendStarsFormRequest) (any, error) {
+	registerRPC[*tg.PaymentsSendStarsFormRequest](d, tlprofile.SemanticMethodPaymentsSendStarsForm, func(ctx context.Context, req *tg.PaymentsSendStarsFormRequest) (any, error) {
 		return r.onPaymentsSendStarsForm(ctx, req)
 	})
 	// payments.sendPaymentForm settles a bot's XTR invoice and the crypto
@@ -454,15 +454,22 @@ func tgStarsTransactions(in []domain.StarsTransaction) []tg.StarsTransaction {
 }
 
 // tgStarsTransactionPeer picks the counterparty constructor: grant/topup go
-// through Fragment (the off-platform top-up rail), Premium through the
-// Premium bot, a real peer through tgPeer, and anything else falls back to
-// Unsupported (the Peer field is required, never nil).
+// through Fragment (the off-platform top-up rail), Premium and crypto
+// purchases through the Premium bot, a real peer through tgPeer, and
+// anything else falls back to Unsupported (the Peer field is required, never
+// nil).
+//
+// A crypto purchase (our own checkout: server wallet or NOWPayments) is
+// mapped at read time, so rows already stored render the same way. Every
+// client shows the Premium bot peer as a neutral top-up: Android "Stars
+// Top-Up Bot", Desktop "Stars Top-Up" / "Premium Bot", iOS "Stars Top-Up"
+// via Premium Bot, Web "Stars Bot"; Fragment would claim "Purchase from
+// Fragment" (and the store peers claim Google Play / App Store).
 func tgStarsTransactionPeer(t domain.StarsTransaction) tg.StarsTransactionPeerClass {
 	switch t.Reason {
-	case domain.StarsReasonGrant, domain.StarsReasonTopup, domain.StarsReasonMonthlyClaim, domain.StarsReasonDonationDeposit,
-		domain.StarsReasonCryptoPurchase:
+	case domain.StarsReasonGrant, domain.StarsReasonTopup, domain.StarsReasonMonthlyClaim, domain.StarsReasonDonationDeposit:
 		return &tg.StarsTransactionPeerFragment{}
-	case domain.StarsReasonPremium:
+	case domain.StarsReasonPremium, domain.StarsReasonCryptoPurchase:
 		return &tg.StarsTransactionPeerPremiumBot{}
 	}
 	if t.Peer.Type != "" && t.Peer.ID != 0 {
