@@ -24,7 +24,7 @@ func TestGifBotRanksMatchesAndReturnsPlayableDocuments(t *testing.T) {
 	svc := NewService(nil, nil, nil, WithGifCatalogSource(gifCatalogTestSource{
 		entries: []domain.GifCatalogEntry{{ID: 1, Title: "Dog", DocumentID: 9}, {ID: 2, Title: "Cat wave", DocumentID: 9}}, docs: []domain.Document{doc},
 	}))
-	got, handled, err := svc.OnInlineQuery(context.Background(), domain.GifBotUserID, 42, "cat", "")
+	got, handled, err := svc.OnInlineQuery(context.Background(), domain.GifBotUserID, 42, "cat", "", nil)
 	if err != nil || !handled || got.QueryID != 0 || len(got.Results) != 2 {
 		t.Fatalf("OnInlineQuery = %+v,%v,%v", got, handled, err)
 	}
@@ -35,7 +35,7 @@ func TestGifBotRanksMatchesAndReturnsPlayableDocuments(t *testing.T) {
 
 func TestGifBotFailsFastOnMissingDocument(t *testing.T) {
 	svc := NewService(nil, nil, nil, WithGifCatalogSource(gifCatalogTestSource{entries: []domain.GifCatalogEntry{{ID: 1, Title: "Missing", DocumentID: 99}}}))
-	if _, handled, err := svc.OnInlineQuery(context.Background(), domain.GifBotUserID, 42, "", ""); !handled || err == nil {
+	if _, handled, err := svc.OnInlineQuery(context.Background(), domain.GifBotUserID, 42, "", "", nil); !handled || err == nil {
 		t.Fatalf("handled=%v err=%v", handled, err)
 	}
 }

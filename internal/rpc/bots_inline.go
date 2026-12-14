@@ -98,7 +98,7 @@ func (r *Router) onMessagesGetInlineBotResults(ctx context.Context, req *tg.Mess
 	// query_id」这条路径（与 cacheKey 命中时同一个函数），它不写 cacheKey 查询
 	// 缓存，因此管理员改动目录后下一次查询依旧立即生效。
 	if r.deps.ServiceBotInlineResults != nil && r.deps.ServiceBotInlineResults.HandlesInlineBot(bot.ID) {
-		results, handled, err := r.deps.ServiceBotInlineResults.OnInlineQuery(ctx, bot.ID, userID, req.Query, req.Offset)
+		results, handled, err := r.deps.ServiceBotInlineResults.OnInlineQuery(ctx, bot.ID, userID, req.Query, req.Offset, queryGeo)
 		if err != nil {
 			r.log.Warn("service bot inline query",
 				zap.Int64("bot_user_id", bot.ID), zap.Int64("user_id", userID), zap.Error(err))
@@ -129,7 +129,7 @@ func (r *Router) onMessagesGetInlineBotResults(ctx context.Context, req *tg.Mess
 		return r.tgBotInlineResults(ctx, userID, results), nil
 	}
 	if service := r.deps.ServiceBotInlineResults; service != nil && service.HandlesInlineBot(bot.ID) {
-		results, handled, err := service.OnInlineQuery(ctx, bot.ID, userID, req.Query, req.Offset)
+		results, handled, err := service.OnInlineQuery(ctx, bot.ID, userID, req.Query, req.Offset, queryGeo)
 		if err != nil {
 			return nil, internalErr()
 		}

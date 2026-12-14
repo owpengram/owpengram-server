@@ -98,6 +98,7 @@ import (
 	"telesrv/internal/telegramloginhttp"
 	"telesrv/internal/turnsrv"
 	"telesrv/internal/updatecdn"
+	"telesrv/internal/venuesearch"
 	"telesrv/internal/web"
 	"telesrv/internal/webclient"
 )
@@ -372,6 +373,31 @@ func goSchedulerBusySeconds() float64 {
 		return 0
 	}
 	return total - idle
+}
+
+// newVenueSearchOption wires the @geo venue search (internal/venuesearch) into the
+// bots service. Off, @geo stays seeded and advertised but answers no places.
+func newVenueSearchOption(cfg config.Config, limiter storepkg.RateLimiter, logger *zap.Logger) (botsapp.Option, error) {
+	if !cfg.VenueSearchEnabled {
+		logger.Info("venue search disabled (TELESRV_VENUE_SEARCH_ENABLED=false)")
+		return func(*botsapp.Service) {}, nil
+	}
+	searcher, err := venuesearch.New(venuesearch.Config{
+		OverpassURL:        cfg.VenueSearchOverpassURL,
+		PhotonURL:          cfg.VenueSearchPhotonURL,
+		Timeout:            cfg.VenueSearchTimeout,
+		RadiusMeters:       cfg.VenueSearchRadiusMeters,
+		CacheTTL:           cfg.VenueSearchCacheTTL,
+		UpstreamRatePerMin: cfg.VenueSearchUpstreamRatePerMin,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("venue search: %w", err)
+	}
+	logger.Info("venue search enabled",
+		zap.String("overpass", cfg.VenueSearchOverpassURL),
+		zap.String("photon", cfg.VenueSearchPhotonURL),
+		zap.Int("radius_m", cfg.VenueSearchRadiusMeters))
+	return botsapp.WithVenueSearch(searcher, limiter, cfg.VenueSearchUserRatePerMin), nil
 }
 
 // newMapTiles builds the OpenStreetMap tile proxy (internal/maptiles). The
@@ -1498,7 +1524,12 @@ func run(logger *zap.Logger) error {
 			account.WithLoginEmailVerification(codeStore, loginEmailSender, cfg.AuthCodeTTL, cfg.AuthCodeMaxAttempts, cfg.LoginEmailCodeLength))
 	}
 	accountService := account.NewService(passwordStore, accountOptions...)
+	venueSearchOption, err := newVenueSearchOption(cfg, rateLimiter, logger.Named("venuesearch"))
+	if err != nil {
+		return err
+	}
 	botsService := botsapp.NewService(userStore, botStore, messageStore,
+		venueSearchOption,
 		botsapp.WithLogger(logger.Named("bots")),
 		botsapp.WithBlockChecker(contactStore),
 		botsapp.WithPublicChannelUsernameResolver(channelStore),

@@ -146,6 +146,11 @@ type Service struct {
 	gifCatalog         gifCatalogSource
 	premium            premiumSource
 	stars              starsClaimSource
+	// venues backs the @geo venue search bot (venuebot.go); nil answers every
+	// query with no places. venueLimiter/venueRatePerMin bound lookups per user.
+	venues          venueSearcher
+	venueLimiter    store.RateLimiter
+	venueRatePerMin int
 	// cryptoPay is @premiumbot's "Buy Stars" with crypto (premiumbot_crypto.go);
 	// nil or disabled hides it. cryptoPhotos stores the invoice QR codes.
 	cryptoPay                 cryptoPaySource

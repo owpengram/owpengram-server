@@ -21,6 +21,7 @@ import (
 	"telesrv/internal/links"
 	"telesrv/internal/maptiles"
 	"telesrv/internal/premiumtext"
+	"telesrv/internal/venuesearch"
 )
 
 // Storage retention modes for TELESRV_STORAGE_RETENTION_MODE. See
@@ -388,6 +389,28 @@ type Config struct {
 	// MapTileAttribution is the credit clients must show over the map
 	// (app config owpengram_map_attribution).
 	MapTileAttribution string
+	// VenueSearchEnabled turns on the @geo venue search (internal/venuesearch):
+	// the location picker's "nearby places" and place search. Off: @geo still
+	// exists and is still advertised (so clients never fall back to resolving
+	// someone else's @foursquare with the user's location), but answers no
+	// places.
+	VenueSearchEnabled bool
+	// VenueSearchOverpassURL is an optional (self-hosted) Overpass API endpoint
+	// for the nearby list; empty uses Photon /reverse.
+	VenueSearchOverpassURL string
+	// VenueSearchPhotonURL is the Photon geocoder base URL used for text
+	// search and, without an Overpass URL, the nearby list; empty disables them.
+	VenueSearchPhotonURL string
+	// VenueSearchTimeout bounds one upstream request.
+	VenueSearchTimeout time.Duration
+	// VenueSearchRadiusMeters is the nearby search radius.
+	VenueSearchRadiusMeters int
+	// VenueSearchCacheTTL is how long a lookup's result is reused.
+	VenueSearchCacheTTL time.Duration
+	// VenueSearchUpstreamRatePerMin caps upstream requests per minute, server-wide.
+	VenueSearchUpstreamRatePerMin int
+	// VenueSearchUserRatePerMin caps lookups per user per minute.
+	VenueSearchUserRatePerMin int
 	// ExternalMediaEnable 控制是否启用外链媒体抓取（inputMediaPhoto/DocumentExternal）。
 	// 默认开启：服务端 SSRF 安全抓取用户 URL 并铸造 Photo/Document（含 SSRF 防护/大小/限速）。
 	ExternalMediaEnable bool
@@ -1441,6 +1464,14 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		MapTileCacheMaxMB:                 envIntOr("TELESRV_MAP_TILE_CACHE_MAX_MB", 2048),
 		MapTilePublicURL:                  strings.TrimSpace(envOr("TELESRV_MAP_TILE_PUBLIC_URL", "")),
 		MapTileAttribution:                strings.TrimSpace(envOr("TELESRV_MAP_TILE_ATTRIBUTION", maptiles.DefaultAttribution)),
+		VenueSearchEnabled:                envBoolOr("TELESRV_VENUE_SEARCH_ENABLED", true),
+		VenueSearchOverpassURL:            strings.TrimSpace(envAllowEmptyOr("TELESRV_VENUE_SEARCH_OVERPASS_URL", "")),
+		VenueSearchPhotonURL:              strings.TrimSpace(envAllowEmptyOr("TELESRV_VENUE_SEARCH_PHOTON_URL", venuesearch.DefaultPhotonURL)),
+		VenueSearchTimeout:                envDurationOr("TELESRV_VENUE_SEARCH_TIMEOUT", venuesearch.DefaultTimeout),
+		VenueSearchRadiusMeters:           envIntOr("TELESRV_VENUE_SEARCH_RADIUS_METERS", venuesearch.DefaultRadiusMeters),
+		VenueSearchCacheTTL:               envDurationOr("TELESRV_VENUE_SEARCH_CACHE_TTL", venuesearch.DefaultCacheTTL),
+		VenueSearchUpstreamRatePerMin:     envIntOr("TELESRV_VENUE_SEARCH_UPSTREAM_RATE_PER_MIN", venuesearch.DefaultUpstreamRatePerMin),
+		VenueSearchUserRatePerMin:         envIntOr("TELESRV_VENUE_SEARCH_USER_RATE_PER_MIN", 20),
 		ExternalMediaEnable:               envBoolOr("TELESRV_EXTERNAL_MEDIA_ENABLE", true),
 		ExternalMediaMaxBytes:             int64(envIntOr("TELESRV_EXTERNAL_MEDIA_MAX_BYTES", 10<<20)),
 		ExternalMediaRatePerMin:           envIntOr("TELESRV_EXTERNAL_MEDIA_RATE_PER_MIN", 60),
@@ -1757,6 +1788,9 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		cfg.MapTileCacheDir = "data/maptiles"
 	}
 	if err := validateMapTileConfig(cfg); err != nil {
+		return Config{}, err
+	}
+	if err := validateVenueSearchConfig(cfg); err != nil {
 		return Config{}, err
 	}
 	if err := validateBlobStorageConfig(cfg); err != nil {
@@ -2133,6 +2167,37 @@ func validateMapTileConfig(cfg Config) error {
 		if err := maptiles.ValidateURLTemplate(cfg.MapTilePublicURL); err != nil {
 			return fmt.Errorf("TELESRV_MAP_TILE_PUBLIC_URL: %w", err)
 		}
+	}
+	return nil
+}
+
+// validateVenueSearchConfig checks the @geo venue search settings; they are
+// only read when TELESRV_VENUE_SEARCH_ENABLED is on.
+func validateVenueSearchConfig(cfg Config) error {
+	if !cfg.VenueSearchEnabled {
+		return nil
+	}
+	if err := venuesearch.ValidateEndpoint(cfg.VenueSearchOverpassURL); err != nil {
+		return fmt.Errorf("TELESRV_VENUE_SEARCH_OVERPASS_URL: %w", err)
+	}
+	if err := venuesearch.ValidateEndpoint(cfg.VenueSearchPhotonURL); err != nil {
+		return fmt.Errorf("TELESRV_VENUE_SEARCH_PHOTON_URL: %w", err)
+	}
+	if cfg.VenueSearchTimeout < time.Second || cfg.VenueSearchTimeout > time.Minute {
+		return fmt.Errorf("TELESRV_VENUE_SEARCH_TIMEOUT must be between 1s and 1m, got %s", cfg.VenueSearchTimeout)
+	}
+	if cfg.VenueSearchRadiusMeters < venuesearch.MinRadiusMeters || cfg.VenueSearchRadiusMeters > venuesearch.MaxRadiusMeters {
+		return fmt.Errorf("TELESRV_VENUE_SEARCH_RADIUS_METERS must be between %d and %d, got %d",
+			venuesearch.MinRadiusMeters, venuesearch.MaxRadiusMeters, cfg.VenueSearchRadiusMeters)
+	}
+	if cfg.VenueSearchCacheTTL < time.Minute {
+		return fmt.Errorf("TELESRV_VENUE_SEARCH_CACHE_TTL must be at least 1m, got %s", cfg.VenueSearchCacheTTL)
+	}
+	if cfg.VenueSearchUpstreamRatePerMin < 1 {
+		return fmt.Errorf("TELESRV_VENUE_SEARCH_UPSTREAM_RATE_PER_MIN must be at least 1, got %d", cfg.VenueSearchUpstreamRatePerMin)
+	}
+	if cfg.VenueSearchUserRatePerMin < 0 {
+		return fmt.Errorf("TELESRV_VENUE_SEARCH_USER_RATE_PER_MIN must not be negative (0 = unlimited), got %d", cfg.VenueSearchUserRatePerMin)
 	}
 	return nil
 }

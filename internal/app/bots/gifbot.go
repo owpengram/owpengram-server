@@ -15,13 +15,30 @@ import (
 // HandlesInlineBot reports whether botUserID is a built-in bot this service
 // answers messages.getInlineBotResults for synchronously
 // (rpc.ServiceBotInlineResults). Deliberately separate from HandlesBot (see
-// that interface's doc comment in internal/rpc/deps.go) -- @gif gets inline
-// queries only, not private-message/callback dispatch.
+// that interface's doc comment in internal/rpc/deps.go) -- @gif and @geo get
+// inline queries only, not private-message/callback dispatch.
 func (s *Service) HandlesInlineBot(botUserID int64) bool {
-	return s != nil && botUserID == domain.GifBotUserID
+	return s != nil && (botUserID == domain.GifBotUserID || botUserID == domain.VenueBotUserID)
 }
 
-// OnInlineQuery serves @gif's admin-curated catalog as inline gif results,
+// OnInlineQuery answers an inline query for one of the bots HandlesInlineBot
+// claims: @gif (onGifInlineQuery) or the @geo venue search
+// (onVenueInlineQuery, venuebot.go). geo is the client's location when the
+// query carried one.
+func (s *Service) OnInlineQuery(ctx context.Context, botUserID, userID int64, query, offset string, geo *domain.MessageGeoPoint) (domain.BotInlineResults, bool, error) {
+	if s == nil {
+		return domain.BotInlineResults{}, false, nil
+	}
+	switch botUserID {
+	case domain.GifBotUserID:
+		return s.onGifInlineQuery(ctx, query)
+	case domain.VenueBotUserID:
+		return s.onVenueInlineQuery(ctx, userID, query, offset, geo)
+	}
+	return domain.BotInlineResults{}, false, nil
+}
+
+// onGifInlineQuery serves @gif's admin-curated catalog as inline gif results,
 // ordered by title relevance to query (see rankGifCatalogEntries) or, for a
 // category-icon tap, filtered to that category (see gifCategoryFromQuery).
 //
@@ -37,10 +54,7 @@ func (s *Service) HandlesInlineBot(botUserID int64) bool {
 // no trending panel, and GifsListWidget::searchForGifs returns early on an
 // empty string (chat_helpers/gifs_list_widget.cpp), showing saved GIFs alone.
 // An empty query is still handled here for clients that do ask for one.
-func (s *Service) OnInlineQuery(ctx context.Context, botUserID, _ int64, query, _ string) (domain.BotInlineResults, bool, error) {
-	if s == nil || botUserID != domain.GifBotUserID {
-		return domain.BotInlineResults{}, false, nil
-	}
+func (s *Service) onGifInlineQuery(ctx context.Context, query string) (domain.BotInlineResults, bool, error) {
 	if s.gifCatalog == nil {
 		return domain.BotInlineResults{Gallery: true}, true, nil
 	}

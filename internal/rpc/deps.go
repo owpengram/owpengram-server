@@ -415,7 +415,7 @@ type ServiceBotCallbacks interface {
 }
 
 // ServiceBotInlineResults answers messages.getInlineBotResults for built-in
-// bots that run inside this process (@gif); app/bots implements it.
+// bots that run inside this process (@gif, @geo); app/bots implements it.
 //
 // Same rationale as ServiceBotCallbacks above: an internal bot has no MTProto
 // session to receive updateBotInlineQuery and no Bot API consumer to drain the
@@ -434,7 +434,9 @@ type ServiceBotCallbacks interface {
 // for.
 type ServiceBotInlineResults interface {
 	HandlesInlineBot(botUserID int64) bool
-	OnInlineQuery(ctx context.Context, botUserID, userID int64, query, offset string) (domain.BotInlineResults, bool, error)
+	// geo is the location the client attached to the query (nil when none):
+	// the @geo venue search lists places around it.
+	OnInlineQuery(ctx context.Context, botUserID, userID int64, query, offset string, geo *domain.MessageGeoPoint) (domain.BotInlineResults, bool, error)
 }
 
 // UserIdentityService 是 UsersService 的资料扩展能力，用于 username/phone 解析。

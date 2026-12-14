@@ -67,6 +67,11 @@ func BuildConfig(dc int, ip string, port int, now time.Time, publicBaseURL, upda
 		WebfileDCID:          dc,
 	}
 	config.SetGifSearchUsername("gif")
+	// The location picker's "nearby places"/place search asks this bot (iOS
+	// otherwise falls back to "foursquare", which any user here could
+	// register and so receive the picker's location): the built-in @geo,
+	// backed by OpenStreetMap.
+	config.SetVenueSearchUsername(domain.VenueBotUsername)
 	config.SetReactionsDefault(&tg.ReactionEmoji{Emoticon: DefaultReactionEmoticon})
 	if updateBaseURL != "" {
 		config.SetAutoupdateURLPrefix(links.NormalizeBaseURL(updateBaseURL))

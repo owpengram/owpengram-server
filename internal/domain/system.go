@@ -110,6 +110,23 @@ const (
 	// avatar photo, matching the row files.Service.SeedPremiumBotAvatar seeds.
 	PremiumBotUserPhotoID         int64 = 12500000170001
 	PremiumBotUserPhotoAccessHash int64 = 6289147520938461773
+
+	// VenueBotUserID is the built-in @geo venue search bot: clients' location
+	// pickers (iOS "nearby places" / place search, the story location sticker)
+	// call messages.getInlineBotResults on the bot named in help.getConfig's
+	// venue_search_username (and app config stories_venue_search_username),
+	// and it answers synchronously in-process (rpc.ServiceBotInlineResults)
+	// with OpenStreetMap venues (internal/venuesearch) -- the role Telegram's
+	// own @foursquare plays. The id is reserved and stable.
+	VenueBotUserID int64 = 1250000019
+	// VenueBotAccessHash is fixed and double-written with the seed row in
+	// migration 20261216000000_venue_service_bot; the two must never drift.
+	VenueBotAccessHash int64 = 2482945445463973718
+	// VenueBotUsername is @geo's handle. Three characters on purpose: shorter
+	// than both the 5-character floor for self-service usernames and the
+	// 4-character floor for collectible ones, so no ordinary account can ever
+	// have held it before the seed migration claims it.
+	VenueBotUsername = "geo"
 )
 
 // officialSystemUserPhotoDCID/Stripped 由 files.Service.SeedOfficialSystemAvatar
@@ -435,6 +452,19 @@ func PremiumBotUser() User {
 	return u
 }
 
+// VenueBotUser returns the built-in @geo venue search bot.
+func VenueBotUser() User {
+	return User{
+		ID:             VenueBotUserID,
+		AccessHash:     VenueBotAccessHash,
+		FirstName:      "Places",
+		Username:       VenueBotUsername,
+		Verified:       true,
+		Bot:            true,
+		BotInfoVersion: 1,
+	}
+}
+
 // SystemUserByID 返回内置系统账号；非系统账号返回 ok=false。
 // 所有对 777000 的硬编码注入点统一经此函数，新增内置账号只改这里。
 func SystemUserByID(id int64) (User, bool) {
@@ -455,6 +485,8 @@ func SystemUserByID(id int64) (User, bool) {
 		return GifBotUser(), true
 	case PremiumBotUserID:
 		return PremiumBotUser(), true
+	case VenueBotUserID:
+		return VenueBotUser(), true
 	}
 	return User{}, false
 }
@@ -479,6 +511,7 @@ func SystemUserIDs() []int64 {
 		VerifierBotUserID,
 		GifBotUserID,
 		PremiumBotUserID,
+		VenueBotUserID,
 	}
 }
 

@@ -5,6 +5,8 @@ import (
 	"time"
 
 	"github.com/owpengram/owpengram-td/tg"
+
+	"telesrv/internal/domain"
 )
 
 func TestBuildConfigIncludesDefaultReaction(t *testing.T) {
@@ -47,5 +49,18 @@ func TestBuildConfigAdvertisesCanonicalPrimaryDC(t *testing.T) {
 				t.Fatalf("DCOptions[0] has unexpected restrictive flags: %+v", option)
 			}
 		})
+	}
+}
+
+// TestBuildConfigAdvertisesVenueSearchBot: without venue_search_username iOS
+// asks "foursquare" for nearby places -- a handle any user here could
+// register to receive the picker's location.
+func TestBuildConfigAdvertisesVenueSearchBot(t *testing.T) {
+	config := BuildConfig(2, "127.0.0.1", 2398, time.Unix(1, 0), "https://telesrv.net", "")
+	if got, ok := config.GetVenueSearchUsername(); !ok || got != domain.VenueBotUsername {
+		t.Fatalf("venue_search_username = %q, %v; want %q", got, ok, domain.VenueBotUsername)
+	}
+	if got, ok := config.GetGifSearchUsername(); !ok || got != "gif" {
+		t.Fatalf("gif_search_username = %q, %v", got, ok)
 	}
 }
