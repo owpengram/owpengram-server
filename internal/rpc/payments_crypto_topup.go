@@ -189,6 +189,12 @@ func (r *Router) cryptoCheckoutURL(token string) string {
 }
 
 func cryptoCoinList(svc CryptoTopupService) string {
+	// A hosted provider (NOWPayments) offers its own coin list.
+	if l, ok := svc.(interface{ CoinsLabel() string }); ok {
+		if label := l.CoinsLabel(); label != "" {
+			return label
+		}
+	}
 	seen := map[string]bool{}
 	var out []string
 	for _, c := range svc.Coins() {

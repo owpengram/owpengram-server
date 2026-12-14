@@ -32,7 +32,9 @@ const cryptoInvoiceColumns = `id, user_id, chain, asset, asset_contract, decimal
 	stars, usd_cents, rate_usd, amount_raw::text, received_raw::text, confirmed_raw::text, surplus_raw::text,
 	surplus_resolved_raw::text, confirmations, status, late, start_height, scanned_height, bot_message_id,
 	tx_url_template, address_url_template, created_at, expires_at, paid_at, credited_at, stars_credited,
-	credit_tx_hash, credited_by, note, updated_at, recipient_user_id, checkout_id`
+	credit_tx_hash, credited_by, note, updated_at, recipient_user_id, checkout_id,
+	provider, provider_invoice_id, provider_url, provider_sandbox, provider_payment_id, provider_status,
+	pay_currency, actually_paid, outcome_amount, outcome_currency`
 
 func scanCryptoInvoice(row pgx.Row) (domain.CryptoInvoice, error) {
 	var inv domain.CryptoInvoice
@@ -43,7 +45,9 @@ func scanCryptoInvoice(row pgx.Row) (domain.CryptoInvoice, error) {
 		&inv.ConfirmedRaw, &inv.SurplusRaw, &inv.SurplusResolvedRaw, &inv.Confirmations, &status, &inv.Late,
 		&inv.StartHeight, &inv.ScannedHeight, &inv.BotMessageID, &inv.TxURLTemplate, &inv.AddressURLTemplate,
 		&inv.CreatedAt, &inv.ExpiresAt, &paidAt, &creditedAt, &inv.StarsCredited, &inv.CreditTxHash, &inv.CreditedBy,
-		&inv.Note, &inv.UpdatedAt, &inv.RecipientUserID, &inv.CheckoutID)
+		&inv.Note, &inv.UpdatedAt, &inv.RecipientUserID, &inv.CheckoutID,
+		&inv.Provider, &inv.ProviderInvoiceID, &inv.ProviderURL, &inv.ProviderSandbox, &inv.ProviderPaymentID, &inv.ProviderStatus,
+		&inv.PayCurrency, &inv.ActuallyPaid, &inv.OutcomeAmount, &inv.OutcomeCurrency)
 	if err != nil {
 		return domain.CryptoInvoice{}, err
 	}
@@ -94,15 +98,15 @@ func (s *CryptoPayStore) CreateInvoice(ctx context.Context, inv domain.CryptoInv
 INSERT INTO cryptopay_invoices (user_id, chain, asset, asset_contract, decimals, key_id, derivation_index, address,
 	stars, usd_cents, rate_usd, amount_raw, received_raw, confirmed_raw, surplus_raw, surplus_resolved_raw,
 	confirmations, status, start_height, tx_url_template, address_url_template, created_at, expires_at, updated_at,
-	recipient_user_id, checkout_id)
+	recipient_user_id, checkout_id, provider, provider_sandbox)
 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::numeric,$13::numeric,$14::numeric,$15::numeric,$16::numeric,
-	$17,$18,$19,$20,$21,$22,$23,$24,$25,$26)
+	$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28)
 RETURNING `+cryptoInvoiceColumns,
 		inv.UserID, inv.Chain, inv.Asset, inv.AssetContract, inv.Decimals, inv.KeyID, inv.DerivationIndex, inv.Address,
 		inv.Stars, inv.USDCents, inv.RateUSD, rawOrZero(inv.AmountRaw), rawOrZero(inv.ReceivedRaw), rawOrZero(inv.ConfirmedRaw),
 		rawOrZero(inv.SurplusRaw), rawOrZero(inv.SurplusResolvedRaw), inv.Confirmations, string(inv.Status), inv.StartHeight,
 		inv.TxURLTemplate, inv.AddressURLTemplate, inv.CreatedAt, inv.ExpiresAt, inv.UpdatedAt,
-		inv.RecipientUserID, inv.CheckoutID)
+		inv.RecipientUserID, inv.CheckoutID, inv.Provider, inv.ProviderSandbox)
 	out, err := scanCryptoInvoice(row)
 	if err != nil {
 		return domain.CryptoInvoice{}, fmt.Errorf("create cryptopay invoice: %w", err)
@@ -489,6 +493,7 @@ SELECT chain, key_id, derivation_index, min(address), count(*),
 	count(*) FILTER (WHERE status IN ('pending','seen','underpaid')),
 	max(address_url_template), min(created_at), max(created_at)
 FROM cryptopay_invoices
+WHERE provider = ''
 GROUP BY chain, key_id, derivation_index
 ORDER BY chain, key_id, derivation_index
 LIMIT $1`, limit)
@@ -541,7 +546,7 @@ LIMIT $1`, limit)
 func (s *CryptoPayStore) CountOpenInvoicesByKey(ctx context.Context, now time.Time) ([]domain.CryptoOpenInvoices, error) {
 	rows, err := s.db.Query(ctx, `
 SELECT chain, key_id, count(*) FROM cryptopay_invoices
-WHERE (status IN ('pending','underpaid') AND expires_at > $1) OR status = 'seen'
+WHERE provider = '' AND ((status IN ('pending','underpaid') AND expires_at > $1) OR status = 'seen')
 GROUP BY chain, key_id
 ORDER BY chain, key_id`, now)
 	if err != nil {

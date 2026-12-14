@@ -413,3 +413,70 @@ func (m *Manager) appendKeyToEnvFile(key string) error {
 	}
 	return f.Close()
 }
+
+// SealSecret seals a payment provider secret under the wallet key, creating
+// that key first when none is configured (written to the config file, as
+// "Enable crypto payments" does). It returns the sealed value and the key's
+// check digest (stored next to it, so a changed key is reported clearly).
+func (m *Manager) SealSecret(label, plaintext string) ([]byte, string, error) {
+	if m == nil {
+		return nil, "", errors.New("the server wallet key is not available")
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.keyText == "" {
+		// A wallet sealed under a key that is missing now needs that key
+		// back, not a second one.
+		if m.store != nil {
+			if _, ok, err := m.store.GetHotWallet(context.Background()); err != nil {
+				return nil, "", err
+			} else if ok {
+				return nil, "", fmt.Errorf("%s is missing although the server wallet exists: restore it from your backup of the server's .env first", WalletKeyEnv)
+			}
+		}
+		gen, err := GenerateWalletKey()
+		if err != nil {
+			return nil, "", err
+		}
+		if err := m.appendKeyToEnvFile(gen); err != nil {
+			return nil, "", err
+		}
+		m.keyText = gen
+		m.log.Warn("cryptopay: a new server wallet key was written to the config file; back it up with the database",
+			zap.String("file", m.envFile), zap.String("setting", WalletKeyEnv))
+	}
+	key, err := ParseWalletKey(m.keyText)
+	if err != nil {
+		return nil, "", err
+	}
+	defer clear(key)
+	sealed, err := SealSecret(key, plaintext, label)
+	if err != nil {
+		return nil, "", err
+	}
+	return sealed, KeyCheck(key), nil
+}
+
+// OpenSecret opens a value sealed by SealSecret. keyCheck is the digest
+// stored with it ("" = do not check).
+func (m *Manager) OpenSecret(label string, sealed []byte, keyCheck string) (string, error) {
+	if m == nil {
+		return "", errors.New("the server wallet key is not available")
+	}
+	m.mu.Lock()
+	keyText := m.keyText
+	m.mu.Unlock()
+	if keyText == "" {
+		return "", fmt.Errorf("%s is not set, so the stored payment provider credentials cannot be opened: restore it from your "+
+			"backup of the server's .env, or enter the credentials again", WalletKeyEnv)
+	}
+	key, err := ParseWalletKey(keyText)
+	if err != nil {
+		return "", err
+	}
+	defer clear(key)
+	if keyCheck != "" && KeyCheck(key) != keyCheck {
+		return "", ErrWrongKey
+	}
+	return OpenSecret(key, sealed, label)
+}

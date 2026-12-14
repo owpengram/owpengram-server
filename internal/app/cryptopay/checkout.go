@@ -69,7 +69,7 @@ func (s *Service) OpenCheckout(ctx context.Context, req CheckoutRequest) (string
 	if req.UserID <= 0 || req.RecipientUserID < 0 || req.FormID == 0 {
 		return "", domain.CryptoCheckout{}, domain.ErrCryptoInvoiceInvalid
 	}
-	p, ok := s.state().pkg(req.Stars)
+	p, ok := s.checkoutPkg(req.Stars)
 	if !ok {
 		return "", domain.CryptoCheckout{}, ErrUnknownPackage
 	}
@@ -162,6 +162,12 @@ func (s *Service) CheckoutInvoice(ctx context.Context, token, coinKey string) (d
 			return inv, nil
 		}
 	}
+	if rt := s.npActive(); rt != nil {
+		if coinKey != CheckoutCoinNowPayments {
+			return domain.CryptoInvoice{}, ErrUnknownCoin
+		}
+		return s.npCheckoutInvoice(ctx, rt, token, c, invs)
+	}
 	for i := len(invs) - 1; i >= 0; i-- {
 		inv := invs[i]
 		if invoiceAsset(inv).Key() == coinKey && invoiceOpen(inv, now) {
@@ -171,7 +177,7 @@ func (s *Service) CheckoutInvoice(ctx context.Context, token, coinKey string) (d
 	if len(invs) >= MaxCheckoutInvoices {
 		return domain.CryptoInvoice{}, ErrTooManyOpenInvoices
 	}
-	if p, ok := s.state().pkg(c.Stars); !ok || p.USDCents != c.USDCents {
+	if p, ok := s.checkoutPkg(c.Stars); !ok || p.USDCents != c.USDCents {
 		return domain.CryptoInvoice{}, ErrCheckoutPackageGone
 	}
 	inv, err := s.CreateInvoiceFor(ctx, InvoiceRequest{UserID: c.UserID, RecipientUserID: c.RecipientUserID, Stars: c.Stars,

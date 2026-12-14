@@ -1706,6 +1706,13 @@ func run(logger *zap.Logger) error {
 	cryptoHotWallet := hotwallet.NewManager(cryptoPayStore, cfg.CryptoPayWalletKey, cfg.ConfigFile, logger.Named("cryptopay-wallet"))
 	cryptoPayService.SetServerWallet(cryptoHotWallet)
 	cryptoPayService.SetStartupProblems(cfg.CryptoPayProblems...)
+	// The NOWPayments IPN callback and return URLs are built on the checkout
+	// origin (the same one the payment form opens; see rpc cryptoCheckoutURL).
+	cryptoCheckoutBase := cfg.CryptoPayCheckoutBaseURL
+	if cryptoCheckoutBase == "" {
+		cryptoCheckoutBase = cfg.PublicBaseURL
+	}
+	cryptoPayService.SetCheckoutBaseURL(cryptoCheckoutBase)
 	_ = cryptoPayService.LoadOverride(ctx)
 	cryptoWallet := cryptowallet.New(cryptoPayService, cryptoPayStore, cryptowallet.WithLogger(logger.Named("cryptopay-wallet")),
 		cryptowallet.WithServerWallet(cryptoHotWallet))

@@ -169,6 +169,17 @@ export type CryptoInvoiceRow = {
   CreatedAt: string;
   ExpiresAt: string;
   CreditedAt: string | null;
+  // Hosted provider invoices (NOWPayments); "" for the server wallet.
+  Provider: string;
+  ProviderInvoiceID: string;
+  ProviderURL: string;
+  ProviderSandbox: boolean;
+  ProviderPaymentID: string;
+  ProviderStatus: string;
+  PayCurrency: string;
+  ActuallyPaid: string;
+  OutcomeAmount: string;
+  OutcomeCurrency: string;
 };
 
 export type CryptoPayTotals = {
@@ -1548,4 +1559,39 @@ export type CryptoSweepView = {
   sent: number;
   failed: number;
   created_at: string;
+};
+
+// Hosted payment provider (NOWPayments) section of the crypto wallet page.
+// The API key and IPN secret are never sent back: only whether they are set
+// and a masked hint.
+export type CryptoProviderView = {
+  provider: "hotwallet" | "nowpayments" | string;
+  active: boolean;
+  sandbox: boolean;
+  api_base_url: string;
+  api_key_set: boolean;
+  api_key_hint?: string;
+  ipn_secret_set: boolean;
+  ipn_secret_hint?: string;
+  ipn_callback_url: string;
+  return_url_example: string;
+  packages: string[];
+  problems: string[];
+  version: number;
+  updated_by?: string;
+  updated_at?: string;
+  open_invoices: number;
+  needs_attention: number;
+  credentials_sealed: boolean;
+};
+
+export type CryptoProviderTestResult = {
+  base_url: string;
+  sandbox: boolean;
+  status_ok: boolean;
+  status_error?: string;
+  key_ok: boolean;
+  key_error?: string;
+  coins: number;
+  coins_sample?: string[];
 };

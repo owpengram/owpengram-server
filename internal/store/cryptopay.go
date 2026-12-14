@@ -95,3 +95,37 @@ type CryptoPayStore interface {
 	RecordSweep(ctx context.Context, sw domain.CryptoSweep) error
 	ListSweeps(ctx context.Context, limit int) ([]domain.CryptoSweep, error)
 }
+
+// CryptoPayProviderStore persists the hosted payment provider path of the
+// receiver (app/cryptopay provider.go, NOWPayments): its settings, the
+// provider invoice of each of our invoices and the provider's payments.
+// Provider invoices are ordinary cryptopay invoices (Provider != ""), so
+// crediting, checkouts and the admin history are shared with the server
+// wallet path; the chain watcher and the wallet never see them.
+type CryptoPayProviderStore interface {
+	// GetProviderSettings returns the provider settings (the zero value,
+	// Version 0, when none were ever saved).
+	GetProviderSettings(ctx context.Context) (domain.CryptoPayProviderSettings, error)
+	// SaveProviderSettings replaces them when the stored version is still
+	// expectedVersion (else domain.ErrCryptoPaySettingsConflict) and returns
+	// them with the new version.
+	SaveProviderSettings(ctx context.Context, s domain.CryptoPayProviderSettings, expectedVersion int64) (domain.CryptoPayProviderSettings, error)
+	// SetInvoiceProvider records the provider's invoice id and hosted page
+	// URL of our invoice (once; a second call with another id fails with
+	// domain.ErrCryptoInvoiceInvalid).
+	SetInvoiceProvider(ctx context.Context, invoiceID int64, providerInvoiceID, providerURL string) (domain.CryptoInvoice, error)
+	// UpsertProviderPayment inserts or updates a provider payment (keyed by
+	// Provider and PaymentID; CreatedAt of an existing row is kept, Verified
+	// never goes back to false). A payment id already stored for another
+	// invoice fails with domain.ErrCryptoProviderPaymentConflict.
+	UpsertProviderPayment(ctx context.Context, p domain.CryptoProviderPayment) (domain.CryptoProviderPayment, error)
+	// ListProviderPayments returns an invoice's provider payments, oldest
+	// first.
+	ListProviderPayments(ctx context.Context, invoiceID int64) ([]domain.CryptoProviderPayment, error)
+	// UpdateProviderInvoiceState writes the provider path's view of an
+	// invoice. A credited/overpaid invoice keeps its status.
+	UpdateProviderInvoiceState(ctx context.Context, st domain.CryptoProviderInvoiceState) (domain.CryptoInvoice, error)
+	// ListProviderInvoicesToPoll returns provider's invoices not credited
+	// yet and created after since, oldest first (at most limit).
+	ListProviderInvoicesToPoll(ctx context.Context, provider string, since time.Time, limit int) ([]domain.CryptoInvoice, error)
+}

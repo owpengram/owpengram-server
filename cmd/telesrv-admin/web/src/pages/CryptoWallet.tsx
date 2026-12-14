@@ -4,6 +4,8 @@
 // phrase", and an Advanced section with every other setting: packages,
 // rates, chains, RPC, confirmations, explorer, tokens, invoice timing and
 // auto-sweep. This page is the only place crypto payments are configured.
+// The Payment provider section (CryptoProvider.tsx) can send app checkouts
+// to NOWPayments' hosted page instead of the server wallet.
 //
 // No key material is created, typed or signed in this browser. The only
 // secret that ever reaches it is the recovery phrase, on an explicit,
@@ -15,6 +17,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api, errorMessage } from "../api";
 import { ActionButton } from "../components/ActionButton";
 import { DataTable, type Column } from "../components/DataTable";
+import { CryptoProviderSection } from "./CryptoProvider";
 import { AlertTriangle, Eye, KeyRound, Power, Send, ShieldCheck } from "../components/icons";
 import { Alert, Badge, Metric, SectionHead, Summary } from "../components/ui";
 import { isEvmAddress, settingsPayload, short, type FieldMode, type FieldState } from "../lib/cryptoWallet";
@@ -84,6 +87,7 @@ export function CryptoWalletTab() {
     <>
       {error && <Alert>{error}</Alert>}
       <StatusSection view={settings} hot={hot} onChanged={reload} />
+      <CryptoProviderSection onChanged={reload} />
       {hot?.exists && <ServerWalletSection hot={hot} />}
       <SectionHead
         title="Balances"

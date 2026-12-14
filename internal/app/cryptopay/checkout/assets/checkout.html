@@ -40,6 +40,19 @@
     </p>
     <p class="muted small">Send only this coin on this network. The address belongs to this purchase only.</p>
   </section>
+  <section id="provider" class="card" hidden>
+    <div class="row">
+      <h2 id="np-title">Pay on NOWPayments</h2>
+      <span id="np-sandbox" class="badge" hidden>sandbox</span>
+    </div>
+    <p id="np-text" class="muted">You choose the coin on the NOWPayments page; it opens here and comes back to this page when you are done.</p>
+    <div id="np-status" class="status" hidden></div>
+    <p class="actions">
+      <button type="button" id="np-open">Continue to payment</button>
+      <button type="button" id="np-check" class="secondary" hidden>I have paid &mdash; check now</button>
+    </p>
+    <p class="muted small">Payments are processed by NOWPayments. Pay the full amount shown there: partial payments are not credited automatically.</p>
+  </section>
   <section id="paid" class="card paid" hidden>
     <div class="check" aria-hidden="true">&#10003;</div>
     <h2 id="paid-title">Payment received</h2>

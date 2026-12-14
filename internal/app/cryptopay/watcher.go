@@ -24,6 +24,7 @@ func (s *Service) Run(ctx context.Context) {
 	s.running.Store(true)
 	defer s.running.Store(false)
 	go s.dispatchLoop(ctx)
+	go s.npLoop(ctx)
 	for {
 		st := s.state()
 		if !st.settings.Enabled {
@@ -109,7 +110,7 @@ func (s *Service) tick(ctx context.Context, st *runtimeState) {
 
 // SyncOnce runs one pass over every chain (tests, admin tooling).
 func (s *Service) SyncOnce(ctx context.Context) error {
-	if !s.Enabled() {
+	if !s.hotEnabled() {
 		return ErrDisabled
 	}
 	st := s.state()

@@ -29,6 +29,9 @@ type CryptoPayStore struct {
 	hot       *domain.CryptoHotWallet
 	checkouts map[string]*domain.CryptoCheckout
 	sweeps    []domain.CryptoSweep
+
+	providerSettings domain.CryptoPayProviderSettings
+	providerPayments map[[2]string]*domain.CryptoProviderPayment
 }
 
 var _ store.CryptoPayStore = (*CryptoPayStore)(nil)
@@ -386,6 +389,9 @@ func (s *CryptoPayStore) ListDepositAddresses(_ context.Context, limit int) ([]d
 	}
 	groups := map[key]*domain.CryptoDepositAddress{}
 	for _, inv := range s.invoices {
+		if inv.Provider != "" {
+			continue
+		}
 		k := key{inv.Chain, inv.KeyID, inv.DerivationIndex}
 		g := groups[k]
 		if g == nil {
@@ -460,6 +466,9 @@ func (s *CryptoPayStore) CountOpenInvoicesByKey(_ context.Context, now time.Time
 	defer s.mu.Unlock()
 	counts := map[[2]string]int64{}
 	for _, inv := range s.invoices {
+		if inv.Provider != "" {
+			continue
+		}
 		open := inv.Status == domain.CryptoInvoiceSeen ||
 			((inv.Status == domain.CryptoInvoicePending || inv.Status == domain.CryptoInvoiceUnderpaid) && inv.ExpiresAt.After(now))
 		if open {

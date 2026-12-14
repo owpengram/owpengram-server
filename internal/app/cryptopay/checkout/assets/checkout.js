@@ -13,6 +13,7 @@
   var submitted = false;
   var pollTimer = 0;
   var busy = false;
+  var npAuto = false; // the hosted page was opened automatically once
 
   function $(id) { return document.getElementById(id); }
   function show(id, on) { $(id).hidden = !on; }
@@ -92,11 +93,12 @@
     state = st;
     showError('');
     $('title').textContent = (st.gift ? 'Gift ' : 'Buy ') + fmtStars(st.stars);
-    $('price').textContent = st.usd + ' · pay with crypto';
+    $('price').textContent = st.usd + (st.provider ? ' · pay with crypto via NOWPayments' : ' · pay with crypto');
     var inv = st.invoice;
     if (st.paid) {
       show('coins', false);
       show('invoice', false);
+      show('provider', false);
       show('paid', true);
       $('paid-text').textContent = st.gift
         ? fmtStars(st.stars) + ' have been sent as a gift.'
@@ -106,6 +108,11 @@
       submitForm();
       return;
     }
+    if (st.provider && (!inv || inv.provider)) {
+      renderProvider(st, inv);
+      return;
+    }
+    show('provider', false);
     var choosing = !inv || inv.status === 'expired' || (inv.status === 'pending' && inv.expires_at < Date.now() / 1000);
     renderCoins(st);
     if (!inv) {
@@ -127,6 +134,85 @@
     $('status').className = 'status ' + s[0];
     $('status').textContent = s[1];
     show('change', inv.status === 'pending' && st.coins.length > 1 && st.invoices < st.max);
+  }
+
+  // Hosted provider (NOWPayments): the buyer pays on the provider's page,
+  // which returns here; this page then follows the payment like any other.
+  function providerOpenable(inv) {
+    if (!inv) { return false; }
+    var now = Date.now() / 1000;
+    return inv.status === 'seen' || inv.status === 'underpaid' || inv.status === 'paid' ||
+      (inv.status === 'pending' && !(inv.expires_at && inv.expires_at < now));
+  }
+
+  function providerStatus(inv) {
+    switch (inv.status) {
+      case 'pending':
+        return ['', 'Waiting for your payment on NOWPayments… This page updates by itself.'];
+      case 'seen':
+        return ['', 'Payment received by NOWPayments' + (inv.pay_currency ? ' (' + inv.pay_currency + ')' : '') + ', waiting for it to complete…'];
+      case 'underpaid':
+        return ['warn', 'NOWPayments reports a partial payment' + (inv.actually_paid ? ' (' + inv.actually_paid + ' ' + (inv.pay_currency || '') + ')' : '') +
+          '. It is not credited automatically: contact support with this page\'s address.'];
+      case 'paid':
+        return ['warn', 'Payment received. It needs a manual check before your ' + starsName + ' are added: contact support if this takes long.'];
+      case 'expired':
+        return ['warn', 'This payment has expired or failed. Start a new one.'];
+      default:
+        return ['', ''];
+    }
+  }
+
+  function renderProvider(st, inv) {
+    show('coins', false);
+    show('invoice', false);
+    show('provider', true);
+    show('np-sandbox', !!(inv && inv.testnet));
+    var open = providerOpenable(inv);
+    if (!inv) {
+      $('np-title').textContent = 'Pay on NOWPayments';
+      show('np-status', false);
+      $('np-open').textContent = 'Continue to payment';
+      show('np-open', true);
+      show('np-check', false);
+      return;
+    }
+    var s = providerStatus(inv);
+    $('np-status').className = 'status ' + s[0];
+    $('np-status').textContent = s[1];
+    show('np-status', !!s[1]);
+    $('np-title').textContent = open ? 'Pay ' + inv.amount + ' on NOWPayments' : 'Pay on NOWPayments';
+    $('np-open').textContent = open ? (inv.pay_url ? 'Open the payment page' : 'Continue to payment') : 'Start a new payment';
+    show('np-open', inv.status === 'pending' || inv.status === 'expired' || (open && !inv.pay_url));
+    show('np-check', inv.status !== 'expired');
+  }
+
+  function goTo(url) {
+    if (!/^https:\/\//i.test(url || '')) {
+      showError('The payment page could not be opened. Try again in a minute.');
+      return;
+    }
+    location.assign(url);
+  }
+
+  function openProvider() {
+    var inv = state && state.invoice;
+    if (inv && inv.provider && inv.pay_url && providerOpenable(inv)) {
+      goTo(inv.pay_url);
+      return;
+    }
+    if (busy) { return; }
+    busy = true;
+    $('np-open').disabled = true;
+    api('POST', '/invoice', { coin: 'nowpayments' }).then(function (st) {
+      npAuto = true;
+      render(st);
+      startPolling();
+      if (st.invoice && st.invoice.pay_url && !st.paid) { goTo(st.invoice.pay_url); }
+    }).catch(function (e) { showError(e.message); }).then(function () {
+      busy = false;
+      $('np-open').disabled = false;
+    });
   }
 
   function renderCoins(st) {
@@ -167,7 +253,7 @@
   function refresh() {
     return api('GET', '/state').then(render).catch(function (e) {
       showError(e.message);
-      if (e.code === 'CHECKOUT_NOT_FOUND') { stopPolling(); show('coins', false); show('invoice', false); }
+      if (e.code === 'CHECKOUT_NOT_FOUND') { stopPolling(); show('coins', false); show('invoice', false); show('provider', false); }
     });
   }
 
@@ -221,13 +307,28 @@
       .then(function () { setTimeout(function () { b.disabled = false; }, 3000); });
   });
   $('change').addEventListener('click', function () { show('coins', true); });
+  $('np-open').addEventListener('click', openProvider);
+  $('np-check').addEventListener('click', function () {
+    var b = this;
+    b.disabled = true;
+    api('POST', '/check').then(render).catch(function (e) { showError(e.message); })
+      .then(function () { setTimeout(function () { b.disabled = false; }, 5000); });
+  });
 
   if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
     showError('This payment link is not valid.');
     return;
   }
+  // A new checkout goes straight to the hosted page. Once it has an
+  // invoice (the buyer came back from the hosted page, whose return URLs
+  // are this page, or reopened the form) the page follows the payment and
+  // offers a button instead, so it never bounces back by itself.
   refresh().then(function () {
     if (state && !state.paid && state.invoice) { startPolling(); }
+    if (state && state.provider && !state.paid && !state.invoice && !npAuto) {
+      npAuto = true;
+      openProvider();
+    }
   });
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden && state && !state.paid) { refresh(); }

@@ -23,6 +23,7 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"net/http"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -141,6 +142,24 @@ type Service struct {
 	notifiers []Notifier
 	events    chan event
 	running   atomic.Bool
+
+	// Hosted payment provider (provider.go). np is the active NOWPayments
+	// configuration; the rest is guarded by cfgMu: the provider settings
+	// row, their apply problems, the opened credentials (never logged), the
+	// checkout origin and the credential sealer.
+	np           atomic.Pointer[npRuntime]
+	provider     domain.CryptoPayProviderSettings
+	providerErr  string
+	npOpenErrs   []string // the stored credentials could not be opened at startup
+	npKey        string
+	npSecret     string
+	checkoutBase string
+	sealer       SecretSealer
+	npBaseURL    string
+	npHTTP       *http.Client
+	npWake       chan struct{}
+	npCheckMu    sync.Mutex
+	npLastCheck  map[int64]time.Time
 }
 
 // runtimeState is one immutable configuration of the receiver.
@@ -171,6 +190,7 @@ func NewService(settings Settings, st store.CryptoPayStore, drivers []Driver, op
 		store:     st,
 		events:    make(chan event, 256),
 		reload:    make(chan struct{}, 1),
+		npWake:    make(chan struct{}, 1),
 		syncLocks: map[string]*sync.Mutex{},
 		log:       zap.NewNop(),
 		now:       time.Now,
@@ -267,23 +287,44 @@ func (s *Service) Settings() Settings {
 	return s.state().settings
 }
 
-// Enabled reports whether the feature is on.
-func (s *Service) Enabled() bool { return s != nil && s.state().settings.Enabled }
+// Enabled reports whether the feature is on: the server wallet receiver
+// is enabled, or app checkouts are paid through a hosted provider
+// (provider.go).
+func (s *Service) Enabled() bool {
+	return s != nil && (s.state().settings.Enabled || s.npActive() != nil)
+}
 
-// Testnet reports whether every configured chain is a testnet.
-func (s *Service) Testnet() bool { return s.Enabled() && s.state().settings.Testnet() }
+// hotEnabled reports whether the server wallet receiver (chains, coins,
+// deposit addresses) is on, whatever the hosted provider does.
+func (s *Service) hotEnabled() bool { return s != nil && s.state().settings.Enabled }
+
+// Testnet reports whether payments are test payments: the NOWPayments
+// sandbox when app checkouts use it, else every configured chain is a
+// testnet.
+func (s *Service) Testnet() bool {
+	if rt := s.npActive(); rt != nil {
+		return rt.sandbox
+	}
+	return s != nil && s.state().settings.Enabled && s.state().settings.Testnet()
+}
 
 // Packages returns the Stars packages.
 func (s *Service) Packages() []Package {
-	if !s.Enabled() {
+	if s == nil {
 		return nil
 	}
-	return append([]Package(nil), s.state().settings.Packages...)
+	if st := s.state(); st.settings.Enabled {
+		return append([]Package(nil), st.settings.Packages...)
+	}
+	if rt := s.npActive(); rt != nil {
+		return append([]Package(nil), rt.packages...)
+	}
+	return nil
 }
 
 // Coins returns the payable coins.
 func (s *Service) Coins() []Coin {
-	if !s.Enabled() {
+	if !s.hotEnabled() {
 		return nil
 	}
 	return append([]Coin(nil), s.state().settings.Coins...)
@@ -371,7 +412,7 @@ func (q Quote) Amount() string { return FormatAmount(q.AmountRaw, q.Coin.Asset.D
 
 // Quote prices a package in a coin at the current rate.
 func (s *Service) Quote(ctx context.Context, stars int64, coinKey string) (Quote, error) {
-	if !s.Enabled() {
+	if !s.hotEnabled() {
 		return Quote{}, ErrDisabled
 	}
 	return s.quote(ctx, s.state(), stars, coinKey)
@@ -419,7 +460,7 @@ type InvoiceRequest struct {
 
 // CreateInvoiceFor is CreateInvoice with a gift recipient and checkout.
 func (s *Service) CreateInvoiceFor(ctx context.Context, req InvoiceRequest) (domain.CryptoInvoice, error) {
-	if !s.Enabled() {
+	if !s.hotEnabled() {
 		return domain.CryptoInvoice{}, ErrDisabled
 	}
 	userID, stars, coinKey := req.UserID, req.Stars, req.CoinKey
@@ -631,6 +672,9 @@ func (s *Service) CheckNow(ctx context.Context, id int64) (domain.CryptoInvoice,
 	if !ok {
 		return domain.CryptoInvoice{}, domain.ErrCryptoInvoiceNotFound
 	}
+	if inv.Provider == ProviderNowPayments {
+		return s.npCheckNow(ctx, inv)
+	}
 	st := s.state()
 	ch := st.chains[inv.Chain]
 	if ch == nil {
@@ -679,6 +723,11 @@ func (s *Service) AdminCredit(ctx context.Context, id int64, actor, note string)
 		return domain.CryptoCreditResult{}, err
 	}
 	sum := sumPayments(payments[id])
+	if inv.Provider != "" {
+		// A hosted-provider invoice has no chain payments: the operator
+		// credits the provider payment it decided on (e.g. partially paid).
+		sum.lastTx = inv.ProviderPaymentID
+	}
 	status := domain.CryptoInvoiceCredited
 	surplus := new(big.Int).Sub(sum.confirmed, ParseRaw(inv.AmountRaw))
 	if surplus.Sign() > 0 {

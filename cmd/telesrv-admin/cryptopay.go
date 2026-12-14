@@ -59,6 +59,17 @@ type CryptoInvoiceRow struct {
 	CreatedAt       time.Time
 	ExpiresAt       time.Time
 	CreditedAt      *time.Time
+	// Hosted provider invoices (NOWPayments): "" for the server wallet.
+	Provider          string
+	ProviderInvoiceID string
+	ProviderURL       string
+	ProviderSandbox   bool
+	ProviderPaymentID string
+	ProviderStatus    string
+	PayCurrency       string
+	ActuallyPaid      string
+	OutcomeAmount     string
+	OutcomeCurrency   string
 }
 
 // CryptoPayTotals is the strip above the list.
@@ -101,7 +112,8 @@ var cryptoPayStatusFilters = map[string][]string{
 
 // ListCryptoInvoices pages invoices newest first (keyset on id). status is
 // "" (all) or a cryptoPayStatusFilters key; q matches the invoice id, the
-// user id, the deposit address or a transaction hash.
+// user id, the deposit address, a transaction hash, or a NOWPayments
+// payment / invoice id.
 func (s *readStore) ListCryptoInvoices(ctx context.Context, beforeID int64, limit int, status, q string) ([]CryptoInvoiceRow, bool, error) {
 	if limit <= 0 {
 		limit = cryptoPayListDefaultLimit
@@ -128,7 +140,9 @@ SELECT i.id, i.user_id, COALESCE(u.username, ''), COALESCE(u.first_name, ''), CO
 	i.surplus_resolved_raw >= i.surplus_raw, i.status, i.late, i.confirmations,
 	COALESCE(NULLIF(i.credit_tx_hash, ''), lp.tx_hash, ''), COALESCE(lp.confirmations, 0),
 	i.tx_url_template, i.address_url_template, i.stars_credited, i.credited_by, i.note,
-	i.created_at, i.expires_at, i.credited_at
+	i.created_at, i.expires_at, i.credited_at,
+	i.provider, i.provider_invoice_id, i.provider_url, i.provider_sandbox, i.provider_payment_id, i.provider_status,
+	i.pay_currency, i.actually_paid, i.outcome_amount, i.outcome_currency
 FROM cryptopay_invoices i
 LEFT JOIN users u ON u.id = i.user_id AND i.user_id <> 0
 LEFT JOIN LATERAL (
@@ -140,7 +154,9 @@ WHERE ($1::bigint = 0 OR i.id < $1)
 	AND (COALESCE(cardinality($2::text[]), 0) = 0 OR i.status = ANY($2))
 	AND ($3::text = '' OR ($4::bigint <> 0 AND (i.id = $4 OR i.user_id = $4))
 		OR lower(i.address) = $3
-		OR EXISTS (SELECT 1 FROM cryptopay_payments p2 WHERE p2.invoice_id = i.id AND lower(p2.tx_hash) = $3))
+		OR EXISTS (SELECT 1 FROM cryptopay_payments p2 WHERE p2.invoice_id = i.id AND lower(p2.tx_hash) = $3)
+		OR (i.provider <> '' AND (i.provider_invoice_id = $3
+			OR EXISTS (SELECT 1 FROM cryptopay_provider_payments pp WHERE pp.invoice_id = i.id AND pp.payment_id = $3))))
 ORDER BY i.id DESC
 LIMIT $5`, beforeID, statuses, q, qID, limit+1)
 	if err != nil {
@@ -158,11 +174,16 @@ LIMIT $5`, beforeID, statuses, q, qID, limit+1)
 			&r.SurplusResolved, &r.Status, &r.Late, &r.Confirmations,
 			&r.TxHash, &r.TxConfirmations,
 			&txTemplate, &addrTemplate, &r.StarsCredited, &r.CreditedBy, &r.Note,
-			&r.CreatedAt, &r.ExpiresAt, &r.CreditedAt); err != nil {
+			&r.CreatedAt, &r.ExpiresAt, &r.CreditedAt,
+			&r.Provider, &r.ProviderInvoiceID, &r.ProviderURL, &r.ProviderSandbox, &r.ProviderPaymentID, &r.ProviderStatus,
+			&r.PayCurrency, &r.ActuallyPaid, &r.OutcomeAmount, &r.OutcomeCurrency); err != nil {
 			return nil, false, err
 		}
 		r.Amount, r.Received = cryptoScale(amount, decimals), cryptoScale(received, decimals)
 		r.Confirmed, r.Surplus = cryptoScale(confirmed, decimals), cryptoScale(surplus, decimals)
+		if r.Provider != "" && r.TxHash == "" {
+			r.TxHash = r.ProviderPaymentID
+		}
 		if r.TxHash != "" && txTemplate != "" {
 			r.TxURL = strings.ReplaceAll(txTemplate, "{tx}", r.TxHash)
 		}
@@ -189,7 +210,8 @@ SELECT count(*),
 	count(*) FILTER (WHERE status IN ('credited','overpaid')),
 	COALESCE(sum(stars_credited), 0)::bigint,
 	COALESCE(sum(usd_cents) FILTER (WHERE stars_credited > 0), 0)::bigint,
-	count(*) FILTER (WHERE status = 'paid' OR (status = 'overpaid' AND surplus_resolved_raw < surplus_raw))
+	count(*) FILTER (WHERE status = 'paid' OR (status = 'overpaid' AND surplus_resolved_raw < surplus_raw)
+		OR (status = 'underpaid' AND provider <> ''))
 FROM cryptopay_invoices`).Scan(&out.Invoices, &out.Credited, &out.StarsCredited, &out.USDCredited, &out.NeedsAttention)
 	if err != nil {
 		return CryptoPayTotals{}, fmt.Errorf("crypto payment totals: %w", err)
@@ -413,4 +435,108 @@ func (s *server) handleCryptoRecoveryPhraseAPI(w http.ResponseWriter, r *http.Re
 		out.Result.Details["recovery_phrase"] = out.RecoveryPhrase
 	}
 	writeCommandResultAPI(w, out.Result, nil)
+}
+
+// --- hosted payment provider (NOWPayments) ------------------------------------
+//
+// Proxies to owpengram-server, which keeps the credentials sealed and talks
+// to NOWPayments. The API key and IPN secret pass through these requests
+// only on their way in; nothing here logs or returns them.
+
+func (s *server) handleCryptoPayProviderAPI(w http.ResponseWriter, r *http.Request) {
+	s.proxyAdminJSONNoStore(w, r, "/v1/cryptopay/provider", 1<<20)
+}
+
+type cryptoPayProviderAPIRequest struct {
+	CommandID string `json:"command_id"`
+	Reason    string `json:"reason"`
+	Confirm   bool   `json:"confirm"`
+	cryptopay.ProviderChange
+}
+
+func (s *server) handleCryptoPayProviderActionAPI(w http.ResponseWriter, r *http.Request) {
+	var body cryptoPayProviderAPIRequest
+	if !decodeAction(w, r, &body) {
+		return
+	}
+	req := admin.CryptoPayProviderRequest{
+		CommandMeta:    s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "cryptopay-provider"),
+		ProviderChange: body.ProviderChange,
+	}
+	result, err := s.callAdminAPI(r.Context(), "/v1/cryptopay/provider/set", req)
+	w.Header().Set("Cache-Control", "no-store")
+	writeCommandResultAPI(w, result, err)
+}
+
+// handleCryptoPayProviderTestAPI is "Test connection" (changes nothing).
+func (s *server) handleCryptoPayProviderTestAPI(w http.ResponseWriter, r *http.Request) {
+	var body admin.CryptoPayProviderTestRequest
+	if !decodeAction(w, r, &body) {
+		return
+	}
+	payload, err := json.Marshal(body)
+	if err != nil {
+		writeAPIError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	req, err := http.NewRequestWithContext(r.Context(), http.MethodPost, s.cfg.AdminAPIURL+"/v1/cryptopay/provider/test", bytes.NewReader(payload))
+	if err != nil {
+		writeAPIError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+s.cfg.AdminAPIToken)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		writeAPIError(w, http.StatusBadGateway, err.Error())
+		return
+	}
+	defer resp.Body.Close()
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if err != nil {
+		writeAPIError(w, http.StatusBadGateway, "invalid admin api response")
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(resp.StatusCode)
+	_, _ = w.Write(raw)
+}
+
+type cryptoPayProviderPaymentAPIRequest struct {
+	CommandID   string `json:"command_id"`
+	Reason      string `json:"reason"`
+	Confirm     bool   `json:"confirm"`
+	InvoiceID   int64  `json:"invoice_id"`
+	PaymentID   string `json:"payment_id,omitempty"`
+	Case        string `json:"case,omitempty"`
+	PayCurrency string `json:"pay_currency,omitempty"`
+}
+
+func (s *server) cryptoProviderPaymentAction(w http.ResponseWriter, r *http.Request, path, prefix string) {
+	var body cryptoPayProviderPaymentAPIRequest
+	if !decodeAction(w, r, &body) {
+		return
+	}
+	if body.InvoiceID <= 0 {
+		writeAPIError(w, http.StatusBadRequest, "invoice_id is required")
+		return
+	}
+	req := admin.CryptoPayProviderPaymentRequest{
+		CommandMeta: s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, prefix),
+		InvoiceID:   body.InvoiceID,
+		PaymentID:   strings.TrimSpace(body.PaymentID),
+		Case:        strings.TrimSpace(body.Case),
+		PayCurrency: strings.TrimSpace(body.PayCurrency),
+	}
+	result, err := s.callAdminAPI(r.Context(), path, req)
+	writeCommandResultAPI(w, result, err)
+}
+
+func (s *server) handleCryptoPayProviderReconcileAPI(w http.ResponseWriter, r *http.Request) {
+	s.cryptoProviderPaymentAction(w, r, "/v1/cryptopay/provider/reconcile", "cryptopay-provider-reconcile")
+}
+
+func (s *server) handleCryptoPaySandboxPayAPI(w http.ResponseWriter, r *http.Request) {
+	s.cryptoProviderPaymentAction(w, r, "/v1/cryptopay/provider/sandbox-pay", "cryptopay-sandbox-pay")
 }

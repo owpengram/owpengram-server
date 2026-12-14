@@ -15,6 +15,8 @@ import type {
   StarsLedgerResponse,
   CryptoInvoiceListResponse,
   CryptoPaySettingsView,
+  CryptoProviderTestResult,
+  CryptoProviderView,
   CryptoWalletView,
   AccountRatingDetail,
   StarGiftCatalogListResponse,
@@ -233,6 +235,9 @@ export const api = {
     request<CryptoInvoiceListResponse>(`/api/cryptopay/invoices?${params.toString()}`),
   cryptoPaySettings: () => request<CryptoPaySettingsView>("/api/cryptopay/settings"),
   cryptoWallet: (refresh = false) => request<CryptoWalletView>(`/api/cryptopay/wallet${refresh ? "?refresh=1" : ""}`),
+  cryptoProvider: () => request<CryptoProviderView>("/api/cryptopay/provider"),
+  cryptoProviderTest: (body: { api_key?: string; sandbox?: boolean }) =>
+    request<CryptoProviderTestResult>("/api/actions/cryptopay-provider-test", { method: "POST", body: JSON.stringify(body) }),
   starsTop: (params: URLSearchParams) => request<StarsTopResponse>(`/api/stars/top?${params.toString()}`),
   starsLedger: (userID: string, params: URLSearchParams) =>
     request<StarsLedgerResponse>(`/api/stars/ledger/${encodeURIComponent(userID)}?${params.toString()}`),

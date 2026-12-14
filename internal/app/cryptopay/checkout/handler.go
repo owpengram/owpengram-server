@@ -16,6 +16,13 @@
 //	POST /pay/<token>/invoice  {"coin":"sepolia:ETH"}: the invoice in a coin
 //	POST /pay/<token>/check    look at the chain now
 //	GET  /pay/static/<file>    the page's script and style
+//	POST /pay/nowpayments/ipn  NOWPayments' signed payment notifications
+//
+// When the receiver's app checkouts are paid through NOWPayments
+// (State.Provider "nowpayments"), POST /invoice {"coin":"nowpayments"}
+// opens (or reuses) the checkout's NOWPayments invoice and the page sends
+// the buyer to its hosted page (InvoiceView.PayURL), which returns to
+// /pay/<token> when done; the page then follows the payment as usual.
 package checkout
 
 import (
@@ -35,6 +42,7 @@ import (
 
 	"telesrv/internal/app/cryptopay"
 	"telesrv/internal/app/cryptopay/hdkey"
+	"telesrv/internal/app/cryptopay/nowpayments"
 	"telesrv/internal/branding"
 	"telesrv/internal/domain"
 )
@@ -56,6 +64,24 @@ type Service interface {
 	CheckoutInvoice(ctx context.Context, token, coinKey string) (domain.CryptoInvoice, error)
 	CheckoutCheckNow(ctx context.Context, token string) (domain.CryptoInvoice, error)
 	View(ctx context.Context, inv domain.CryptoInvoice) (cryptopay.InvoiceView, error)
+}
+
+// ProviderService is the hosted-provider side of the receiver
+// (*cryptopay.Service): which provider app checkouts use, and the
+// NOWPayments IPN. A Service without it is the server wallet only.
+type ProviderService interface {
+	CheckoutProvider() string
+	HandleNowPaymentsIPN(ctx context.Context, body []byte, signature string) error
+}
+
+var _ ProviderService = (*cryptopay.Service)(nil)
+
+// maxIPNBody bounds an IPN body.
+const maxIPNBody = 64 << 10
+
+func (h *Handler) provider() ProviderService {
+	p, _ := h.cfg.Service.(ProviderService)
+	return p
 }
 
 // Config configures the handler.
@@ -120,6 +146,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	p := r.URL.Path
 	if strings.HasPrefix(p, staticPrefix) {
 		h.serveStatic(w, r, strings.TrimPrefix(p, staticPrefix))
+		return
+	}
+	if p == cryptopay.NowPaymentsIPNPath {
+		h.serveNowPaymentsIPN(w, r)
 		return
 	}
 	rest := strings.TrimPrefix(p, PathPrefix)
@@ -213,6 +243,40 @@ func apiHeaders(w http.ResponseWriter) {
 	hdr.Set("Cache-Control", "no-store")
 }
 
+// serveNowPaymentsIPN takes a NOWPayments IPN: 200 once processed (or not
+// ours), 401 for a missing or bad signature, 503 when not configured or on
+// a temporary failure (NOWPayments retries).
+func (h *Handler) serveNowPaymentsIPN(w http.ResponseWriter, r *http.Request) {
+	apiHeaders(w)
+	if r.Method != http.MethodPost {
+		w.Header().Set("Allow", "POST")
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	ps := h.provider()
+	if h.cfg.Service == nil || ps == nil {
+		http.NotFound(w, r)
+		return
+	}
+	body, err := io.ReadAll(io.LimitReader(r.Body, maxIPNBody+1))
+	if err != nil || len(body) > maxIPNBody {
+		http.Error(w, "bad request", http.StatusBadRequest)
+		return
+	}
+	err = ps.HandleNowPaymentsIPN(r.Context(), body, r.Header.Get(nowpayments.SignatureHeader))
+	switch {
+	case err == nil:
+		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+	case errors.Is(err, nowpayments.ErrBadSignature):
+		writeJSON(w, http.StatusUnauthorized, apiError{"BAD_SIGNATURE", "invalid signature"})
+	case errors.Is(err, cryptopay.ErrIPNNotConfigured):
+		writeJSON(w, http.StatusServiceUnavailable, apiError{"NOT_CONFIGURED", "not configured"})
+	default:
+		h.cfg.Logger.Warn("NOWPayments IPN", zap.Error(err))
+		writeJSON(w, http.StatusServiceUnavailable, apiError{"RETRY", "try again later"})
+	}
+}
+
 // CoinView is a coin the page offers.
 type CoinView struct {
 	Key     string `json:"key"`
@@ -239,6 +303,13 @@ type InvoiceView struct {
 	ExpiresAt     int64  `json:"expires_at"`
 	TxURL         string `json:"tx_url,omitempty"`
 	Credited      bool   `json:"credited"`
+	// Provider invoices (NOWPayments): the hosted page, and what the buyer
+	// paid there.
+	Provider       string `json:"provider,omitempty"`
+	PayURL         string `json:"pay_url,omitempty"`
+	ProviderStatus string `json:"provider_status,omitempty"`
+	PayCurrency    string `json:"pay_currency,omitempty"`
+	ActuallyPaid   string `json:"actually_paid,omitempty"`
 }
 
 // State is GET /pay/<token>/state.
@@ -253,6 +324,9 @@ type State struct {
 	// Invoices is how many invoices the checkout made; Max is the limit.
 	Invoices int `json:"invoices"`
 	Max      int `json:"max"`
+	// Provider is the hosted provider the checkout is paid through
+	// ("nowpayments"; "" = the coins above, on the server wallet).
+	Provider string `json:"provider,omitempty"`
 }
 
 type apiError struct {
@@ -281,6 +355,8 @@ func (h *Handler) writeErr(w http.ResponseWriter, err error) {
 		writeJSON(w, http.StatusConflict, apiError{"PACKAGE_GONE", cryptopay.ErrCheckoutPackageGone.Error()})
 	case errors.Is(err, cryptopay.ErrChainUnavailable):
 		writeJSON(w, http.StatusServiceUnavailable, apiError{"CHAIN_UNAVAILABLE", "The network is not reachable right now. Try again in a minute."})
+	case errors.Is(err, cryptopay.ErrProviderUnavailable):
+		writeJSON(w, http.StatusServiceUnavailable, apiError{"PROVIDER_UNAVAILABLE", "The payment service is not reachable right now. Try again in a minute."})
 	default:
 		h.cfg.Logger.Warn("checkout", zap.Error(err))
 		writeJSON(w, http.StatusInternalServerError, apiError{"INTERNAL", "Something went wrong. Try again in a minute."})
@@ -295,7 +371,10 @@ func (h *Handler) state(ctx context.Context, token string) (State, error) {
 	}
 	st := State{Stars: c.Stars, USD: cryptopay.FormatUSD(c.USDCents), Gift: c.RecipientUserID > 0, Coins: []CoinView{},
 		Max: cryptopay.MaxCheckoutInvoices}
-	if svc.Enabled() {
+	if ps := h.provider(); ps != nil {
+		st.Provider = ps.CheckoutProvider()
+	}
+	if svc.Enabled() && st.Provider == "" {
 		for _, coin := range svc.Coins() {
 			st.Coins = append(st.Coins, CoinView{Key: coin.Asset.Key(), Symbol: coin.Asset.Symbol, Chain: coin.Chain.Name, Testnet: coin.Chain.Testnet})
 		}
@@ -319,6 +398,14 @@ func (h *Handler) state(ctx context.Context, token string) (State, error) {
 }
 
 func (h *Handler) invoiceView(ctx context.Context, inv domain.CryptoInvoice) (*InvoiceView, error) {
+	if inv.Provider != "" {
+		return &InvoiceView{
+			Coin: inv.Provider, Symbol: "USD", Chain: inv.Provider, Testnet: inv.ProviderSandbox,
+			Amount: cryptopay.FormatUSD(inv.USDCents), Status: string(inv.Status), ExpiresAt: inv.ExpiresAt.Unix(),
+			Credited: inv.Status.Credited(), Provider: inv.Provider, PayURL: inv.ProviderURL,
+			ProviderStatus: inv.ProviderStatus, PayCurrency: strings.ToUpper(inv.PayCurrency), ActuallyPaid: inv.ActuallyPaid,
+		}, nil
+	}
 	out := &InvoiceView{
 		Coin: inv.Chain + ":" + inv.Asset, Symbol: inv.Asset, Chain: inv.Chain, Address: displayAddress(inv.Address),
 		Amount: cryptopay.FormatRaw(inv.AmountRaw, inv.Decimals), Status: string(inv.Status),

@@ -148,6 +148,7 @@ function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
         <span>
           <Badge tone={statusTone(row)}>{row.Status}</Badge>
           {row.Late && <> <Badge tone="warn">late</Badge></>}
+          {row.Provider && row.ProviderStatus && <span className="cell-sub"> NOWPayments: {row.ProviderStatus.replace(/_/g, " ")}</span>}
           {row.Status === "overpaid" && row.SurplusResolved && <> <Badge>resolved</Badge></>}
         </span>
       )
@@ -168,7 +169,14 @@ function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
       label: "Amount",
       align: "right",
       sortValue: (row) => Number(row.Amount) || 0,
-      render: (row) => (
+      render: (row) =>
+        row.Provider ? (
+          <span>
+            <Badge>{row.Provider === "nowpayments" ? "NOWPayments" : row.Provider}</Badge>
+            {row.ProviderSandbox && <> <Badge tone="warn">sandbox</Badge></>}
+            <span className="cell-sub"> {usd(row.USDCents)}</span>
+          </span>
+        ) : (
         <span title={`Rate ${row.Rate} USD per ${row.Asset}`}>
           <span className="mono">{row.Amount}</span> {row.Asset}
           <span className="cell-sub"> {row.Chain}</span>
@@ -180,7 +188,17 @@ function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
       label: "Received",
       align: "right",
       sortValue: (row) => Number(row.Received) || 0,
-      render: (row) => (
+      render: (row) =>
+        row.Provider ? (
+          row.ActuallyPaid ? (
+            <span title={row.OutcomeAmount ? `Payout ${row.OutcomeAmount} ${row.OutcomeCurrency.toUpperCase()}` : undefined}>
+              <span className="mono">{row.ActuallyPaid}</span> {row.PayCurrency.toUpperCase()}
+              {row.OutcomeAmount && <span className="cell-sub"> → {row.OutcomeAmount} {row.OutcomeCurrency.toUpperCase()}</span>}
+            </span>
+          ) : (
+            <span className="muted-cell">—</span>
+          )
+        ) : (
         <span>
           <span className="mono">{row.Received}</span>
           {row.Surplus !== "0" && <span className="cell-sub"> +{row.Surplus} surplus</span>}
@@ -191,7 +209,16 @@ function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
       key: "tx",
       label: "Transaction",
       render: (row) =>
-        row.TxHash ? (
+        row.Provider ? (
+          <span>
+            {row.ProviderPaymentID || row.TxHash ? (
+              <span className="mono" title="NOWPayments payment id">payment {row.ProviderPaymentID || row.TxHash}</span>
+            ) : (
+              <span className="muted-cell">no payment yet</span>
+            )}
+            {row.ProviderInvoiceID && <span className="cell-sub mono"> invoice {row.ProviderInvoiceID}</span>}
+          </span>
+        ) : row.TxHash ? (
           <span>
             {row.TxURL ? (
               <a className="mono" href={row.TxURL} target="_blank" rel="noreferrer noopener">
@@ -281,7 +308,8 @@ function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
         <Metric label="Needs attention" value={formatQuantity(totals?.NeedsAttention ?? "0")} tone="warn" loading={!loaded} />
       </div>
       <p className="muted-cell">
-        Every invoice gets its own deposit address of the server wallet. Credit settles an invoice the watcher could not (underpaid, expired, paid elsewhere) by crediting its
+        Every server-wallet invoice gets its own deposit address; NOWPayments invoices are paid on NOWPayments' page (partial payments and repeated
+        deposits there need your decision). Credit settles an invoice the watcher could not (underpaid, expired, paid elsewhere) by crediting its
         Stars once; Resolve marks an invoice handled without Stars (e.g. an overpayment refunded by hand).
       </p>
       <div className="list-controls">
@@ -290,7 +318,7 @@ function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Invoice #, user ID, address or tx hash"
+            placeholder="Invoice #, user ID, address, tx hash or NOWPayments id"
             aria-label="Search crypto invoices"
           />
         </label>

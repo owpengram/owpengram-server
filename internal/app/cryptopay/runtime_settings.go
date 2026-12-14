@@ -281,6 +281,9 @@ func (s *Service) LoadOverride(ctx context.Context) error {
 		_ = s.Reconfigure(Settings{})
 		settings = Settings{}
 	}
+	// The hosted provider (its own problems are shown in its own panel
+	// section) reads the packages and invoice lifetime too.
+	s.loadProviderLocked(ctx)
 	s.applyErr = strings.Join(notes, " ")
 	if s.override.Version > 0 {
 		s.log.Info("cryptopay: admin panel settings loaded", zap.Int64("version", s.override.Version), zap.Bool("enabled", settings.Enabled))
@@ -484,7 +487,7 @@ func (s *Service) checkLocked(ctx context.Context, ch SettingsChange, hotXPub st
 			}
 		}
 		out.drivers = drivers
-	} else if s.Enabled() && openTotal > 0 {
+	} else if s.state().settings.Enabled && openTotal > 0 {
 		out.Warnings = append(out.Warnings, fmt.Sprintf("%d open invoice(s) are not watched while crypto payments are off; enabling again picks them up (late payments within the late window are still credited)", openTotal))
 	}
 	if raw.AutoSweepTo != "" && hotXPub == "" && containsAny(changed, "auto_sweep_to", "auto_sweep_min") {
@@ -569,6 +572,7 @@ func (s *Service) applyLocked(ctx context.Context, check SettingsCheck, expected
 	}
 	s.override = saved
 	check.Override = saved
+	s.rebuildProviderLocked() // packages / invoice lifetime of the hosted provider
 	state, err := s.newState(check.Settings, check.drivers)
 	if err != nil {
 		// Saved but not applicable (cannot happen after checkLocked); keep

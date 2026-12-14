@@ -22,6 +22,7 @@ export function ActionButton({
   onError,
   secretField,
   secretWords = false,
+  previewRedact,
   renderTrigger
 }: {
   label: string;
@@ -54,6 +55,9 @@ export function ActionButton({
   // recovery phrase) instead of masking it. It still lives only in this
   // dialog's state and is dropped when the dialog closes.
   secretWords?: boolean;
+  // previewRedact names payload keys whose values (credentials typed into
+  // the form) the request preview shows as "(hidden)" instead.
+  previewRedact?: string[];
 }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
@@ -94,11 +98,13 @@ export function ActionButton({
   const triggerClass = `btn ${tone === "danger" ? "danger" : tone === "warn" ? "warn" : tone === "primary" ? "primary" : ""} ${compact ? "compact-btn" : ""}`;
   const previewPayload = useMemo(() => {
     try {
-      return payload();
+      const p = payload();
+      if (!previewRedact?.length) return p;
+      return Object.fromEntries(Object.entries(p).map(([k, v]) => [k, previewRedact.includes(k) && v ? "(hidden)" : v]));
     } catch (err) {
       return { payload_error: errorMessage(err) };
     }
-  }, [open, payload]);
+  }, [open, payload, previewRedact]);
 
   const secretValue = secretField && result?.details && typeof result.details[secretField] === "string"
     ? (result.details[secretField] as string)

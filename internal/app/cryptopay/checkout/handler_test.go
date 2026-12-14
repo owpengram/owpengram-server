@@ -11,6 +11,7 @@ import (
 
 	"telesrv/internal/app/cryptopay"
 	"telesrv/internal/app/cryptopay/hdkey"
+	"telesrv/internal/app/cryptopay/nowpayments"
 	"telesrv/internal/domain"
 )
 
@@ -149,5 +150,66 @@ func TestCheckoutRejectsBadTokensAndMethods(t *testing.T) {
 	res := do(t, h, http.MethodGet, "/pay/"+other+"/state", "")
 	if !strings.Contains(res.Body.String(), "CHECKOUT_NOT_FOUND") || res.Header().Get("X-Frame-Options") != "DENY" {
 		t.Fatalf("not found body: %s", res.Body.String())
+	}
+}
+
+// fakeProviderService is a Service whose checkouts go to NOWPayments.
+type fakeProviderService struct {
+	fakeService
+	ipnBody []byte
+	ipnSig  string
+	ipnErr  error
+}
+
+func (f *fakeProviderService) CheckoutProvider() string { return cryptopay.ProviderNowPayments }
+func (f *fakeProviderService) HandleNowPaymentsIPN(_ context.Context, body []byte, sig string) error {
+	f.ipnBody, f.ipnSig = body, sig
+	return f.ipnErr
+}
+
+func TestNowPaymentsIPNRoute(t *testing.T) {
+	svc := &fakeProviderService{fakeService: fakeService{checkout: domain.CryptoCheckout{ID: "x", UserID: 5, Stars: 100, USDCents: 199}}}
+	h := NewHandler(Config{Service: svc})
+	r := httptest.NewRequest(http.MethodPost, "/pay/nowpayments/ipn", strings.NewReader(`{"payment_id":1}`))
+	r.Header.Set("x-nowpayments-sig", "abc")
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	if w.Code != http.StatusOK || string(svc.ipnBody) != `{"payment_id":1}` || svc.ipnSig != "abc" {
+		t.Fatalf("status=%d body=%q sig=%q", w.Code, svc.ipnBody, svc.ipnSig)
+	}
+	svc.ipnErr = nowpayments.ErrBadSignature
+	if w := do(t, h, http.MethodPost, "/pay/nowpayments/ipn", `{}`); w.Code != http.StatusUnauthorized {
+		t.Fatalf("bad signature: %d", w.Code)
+	}
+	svc.ipnErr = cryptopay.ErrIPNNotConfigured
+	if w := do(t, h, http.MethodPost, "/pay/nowpayments/ipn", `{}`); w.Code != http.StatusServiceUnavailable {
+		t.Fatalf("not configured: %d", w.Code)
+	}
+	if w := do(t, h, http.MethodGet, "/pay/nowpayments/ipn", ""); w.Code != http.StatusMethodNotAllowed {
+		t.Fatalf("GET: %d", w.Code)
+	}
+	svc.ipnErr = nil
+	if w := do(t, h, http.MethodPost, "/pay/nowpayments/ipn", strings.Repeat("x", maxIPNBody+1)); w.Code != http.StatusBadRequest {
+		t.Fatalf("oversized: %d", w.Code)
+	}
+	// The wallet-only service has no IPN endpoint.
+	if w := do(t, NewHandler(Config{Service: &svc.fakeService}), http.MethodPost, "/pay/nowpayments/ipn", `{}`); w.Code != http.StatusNotFound {
+		t.Fatalf("wallet-only: %d", w.Code)
+	}
+	// State says where the checkout is paid and offers no coins.
+	w = do(t, h, http.MethodGet, "/pay/"+testToken+"/state", "")
+	var st State
+	if err := json.Unmarshal(w.Body.Bytes(), &st); err != nil || st.Provider != "nowpayments" || len(st.Coins) != 0 {
+		t.Fatalf("state %s: %+v %v", w.Body.String(), st, err)
+	}
+	// A provider invoice shows its hosted page, no address.
+	svc.invoices = []domain.CryptoInvoice{{ID: 9, Provider: "nowpayments", ProviderURL: "https://nowpayments.example/payment/?iid=1",
+		ProviderSandbox: true, Chain: "nowpayments", Asset: "USD", Address: "nowpayments:1", Stars: 100, USDCents: 199,
+		Status: domain.CryptoInvoicePending, ExpiresAt: time.Now().Add(time.Hour)}}
+	w = do(t, h, http.MethodGet, "/pay/"+testToken+"/state", "")
+	st = State{}
+	if err := json.Unmarshal(w.Body.Bytes(), &st); err != nil || st.Invoice == nil || st.Invoice.PayURL != svc.invoices[0].ProviderURL ||
+		st.Invoice.Address != "" || st.Invoice.QR != "" || st.Invoice.Amount != "$1.99" || !st.Invoice.Testnet {
+		t.Fatalf("provider invoice state %s", w.Body.String())
 	}
 }

@@ -121,7 +121,93 @@ type CryptoInvoice struct {
 	CreditedBy    string // "watcher" or "admin:<actor>"
 	Note          string
 	UpdatedAt     time.Time
+
+	// Provider is the hosted payment provider of the invoice ("" = the
+	// server's own wallet; CryptoProviderNowPayments). A provider invoice
+	// has Chain = Provider, Asset "USD", Decimals 2 and AmountRaw = the USD
+	// cents: the buyer picks the coin on the provider's page.
+	Provider          string
+	ProviderInvoiceID string // the provider's invoice id ("" until created there)
+	ProviderURL       string // the provider's hosted payment page
+	ProviderSandbox   bool   // created on the provider's sandbox
+	// ProviderPaymentID .. OutcomeCurrency describe the provider payment
+	// that decided the invoice's status (the credited one once credited).
+	ProviderPaymentID string
+	ProviderStatus    string // the provider's own payment status, e.g. "finished"
+	PayCurrency       string // the coin the buyer chose, e.g. "btc"
+	ActuallyPaid      string // in PayCurrency, decimal text as the provider reports it
+	OutcomeAmount     string // what the merchant receives, decimal text
+	OutcomeCurrency   string
 }
+
+// CryptoProviderNowPayments is the NOWPayments hosted invoice provider.
+const CryptoProviderNowPayments = "nowpayments"
+
+// CryptoProviderPayment is one payment the provider reports for one of our
+// invoices (a NOWPayments invoice gets a payment per coin the buyer picks,
+// and repeated deposits get child payments). (Provider, PaymentID) is
+// unique and always belongs to one invoice.
+type CryptoProviderPayment struct {
+	Provider        string
+	PaymentID       string
+	InvoiceID       int64
+	ParentPaymentID string // a repeated deposit's original payment ("" = none)
+	Status          string // the provider's payment_status
+	PayCurrency     string
+	PayAmount       string
+	ActuallyPaid    string
+	PriceAmount     string
+	PriceCurrency   string
+	OutcomeAmount   string
+	OutcomeCurrency string
+	// Verified: the status was read back from the provider's API (not only
+	// from a signed notification).
+	Verified  bool
+	CreatedAt time.Time
+	UpdatedAt time.Time
+	CheckedAt time.Time // last API poll (zero = never)
+}
+
+// CryptoProviderInvoiceState is the provider path's write of an invoice's
+// state (never a credit; see CryptoCreditRequest). A credited invoice keeps
+// its status; only the payment summary changes then.
+type CryptoProviderInvoiceState struct {
+	InvoiceID         int64
+	Status            CryptoInvoiceStatus
+	ProviderPaymentID string
+	ProviderStatus    string
+	PayCurrency       string
+	ActuallyPaid      string
+	OutcomeAmount     string
+	OutcomeCurrency   string
+	UpdatedAt         time.Time
+}
+
+// CryptoPayProviderSettings is the admin panel's choice of how app
+// checkouts are paid (one row, cryptopay_provider_settings): the server
+// wallet, or a hosted provider. The provider's API key and IPN secret are
+// stored sealed with the server wallet key (TELESRV_CRYPTOPAY_WALLET_KEY)
+// and are never shown, logged or sent back in full.
+type CryptoPayProviderSettings struct {
+	Provider string // "" or "hotwallet" = the server wallet; CryptoProviderNowPayments
+	// NowPayments*: the sealed API key and IPN secret (nil = not set), the
+	// wallet key's check digest they were sealed under, their masked hints
+	// ("abcd…wxyz") and the sandbox switch.
+	NowPaymentsAPIKeySealed    []byte
+	NowPaymentsIPNSecretSealed []byte
+	NowPaymentsKeyCheck        string
+	NowPaymentsAPIKeyHint      string
+	NowPaymentsIPNSecretHint   string
+	NowPaymentsSandbox         bool
+	// Version increments on every save (optimistic locking); 0 = never saved.
+	Version   int64
+	UpdatedBy string
+	UpdatedAt time.Time
+}
+
+// ErrCryptoProviderPaymentConflict: a provider payment id already belongs
+// to another invoice.
+var ErrCryptoProviderPaymentConflict = errors.New("the provider payment belongs to another invoice")
 
 // Open reports whether the invoice still waits for (more) payment.
 func (inv CryptoInvoice) Open() bool {

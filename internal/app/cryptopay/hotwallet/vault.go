@@ -104,3 +104,39 @@ func newGCM(key []byte) (cipher.AEAD, error) {
 	}
 	return cipher.NewGCM(block)
 }
+
+func secretAAD(label string) []byte { return []byte("owpengram-cryptopay-secret|v1|" + label) }
+
+// SealSecret encrypts another secret the server keeps under the wallet key
+// (a payment provider's API key or IPN secret) with AES-256-GCM. The label
+// is bound as additional data, so a sealed value cannot be swapped for
+// another one (or for the recovery phrase).
+func SealSecret(key []byte, plaintext, label string) ([]byte, error) {
+	gcm, err := newGCM(key)
+	if err != nil {
+		return nil, err
+	}
+	nonce := make([]byte, gcm.NonceSize())
+	if _, err := rand.Read(nonce); err != nil {
+		return nil, err
+	}
+	out := append([]byte{sealVersion}, nonce...)
+	return gcm.Seal(out, nonce, []byte(plaintext), secretAAD(label)), nil
+}
+
+// OpenSecret decrypts a value sealed by SealSecret.
+func OpenSecret(key, sealed []byte, label string) (string, error) {
+	gcm, err := newGCM(key)
+	if err != nil {
+		return "", err
+	}
+	if len(sealed) < 1+gcm.NonceSize()+gcm.Overhead() || sealed[0] != sealVersion {
+		return "", errors.New("the stored secret is damaged")
+	}
+	nonce := sealed[1 : 1+gcm.NonceSize()]
+	plain, err := gcm.Open(nil, nonce, sealed[1+gcm.NonceSize():], secretAAD(label))
+	if err != nil {
+		return "", ErrWrongKey
+	}
+	return string(plain), nil
+}
