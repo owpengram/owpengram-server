@@ -57,6 +57,34 @@ func WithPremiumMiniAppURL(rawURL string) Option {
 	}
 }
 
+// WithTermsURLs sets the Stars and Premium terms pages @premiumbot links
+// (internal/terms). Anything that is not an absolute http(s) URL links none.
+func WithTermsURLs(starsURL, premiumURL string) Option {
+	return func(s *Service) {
+		s.starsTermsURL = absoluteHTTPURL(starsURL)
+		s.premiumTermsURL = absoluteHTTPURL(premiumURL)
+	}
+}
+
+func absoluteHTTPURL(rawURL string) string {
+	rawURL = strings.TrimSpace(rawURL)
+	if u, err := url.Parse(rawURL); err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
+		return ""
+	}
+	return rawURL
+}
+
+// premiumTermsNote ends a page with "By paying you accept the <terms>."
+// when the server publishes those terms.
+func premiumTermsNote(t *premiumText, label, termsURL string) {
+	if termsURL == "" {
+		return
+	}
+	t.plain("\n\nBy paying you accept the ")
+	t.link(label, termsURL)
+	t.plain(".")
+}
+
 // PremiumMiniAppURL derives <publicBaseURL>/miniapps/premium/ under the same
 // rule maptiles.PublicURLTemplate uses for the server's own public address:
 // the base must be set, actually served by this installation (the public link
@@ -274,6 +302,7 @@ func (s *Service) premiumBuyPage(ctx context.Context) botReply {
 	t.plain("\n\nTo gift Premium to someone else, use ")
 	t.bold("Gift Premium")
 	t.plain(" in the menu.")
+	premiumTermsNote(&t, branding.PremiumName()+" terms", s.premiumTermsURL)
 	rows = append(rows, premiumBackRow(premiumCBMain))
 	return t.reply(premiumKeyboard(rows...))
 }
@@ -351,6 +380,12 @@ func (s *Service) premiumAboutPage() botReply {
 	t.plain("\n\n" + premiumBotHelpText())
 	t.plain("\n\n")
 	t.italic("Premium and " + premiumStarsShort() + " are local to this " + branding.ProductName() + " server.")
+	if s.starsTermsURL != "" && s.premiumTermsURL != "" {
+		t.plain("\n\nTerms: ")
+		t.link(branding.StarsName()+" terms", s.starsTermsURL)
+		t.plain(" · ")
+		t.link(branding.PremiumName()+" terms", s.premiumTermsURL)
+	}
 	return t.reply(premiumKeyboard(premiumBackRow(premiumCBMain)))
 }
 

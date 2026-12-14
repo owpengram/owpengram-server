@@ -34,6 +34,11 @@ import (
 //	                        (the original subdomain, "ads") is kept:
 //	                        https://ads.telegram.org
 //	⟦sitehost⟧, ⟦sitehost:<sub>⟧  the host of that URL, the same way
+//	                        Exception: the terms links ⟦site⟧/tos,
+//	                        ⟦site⟧/tos/stars and ⟦site⟧/tos/premium (and
+//	                        their ⟦sitehost⟧ forms) go to this server's own
+//	                        terms pages (internal/terms) whenever it serves
+//	                        them (FillValues.TermsBaseURL)
 //	⟦count:<slot>:<n>⟧      a Premium limit count; <n> is the upstream number
 //	⟦size:<tier>:<n unit>⟧  a free/Premium upload size; upstream text kept
 //
@@ -91,7 +96,10 @@ type FillValues struct {
 	// PublicSiteURL is the server's website (⟦site⟧); empty means
 	// DefaultPublicSiteURL.
 	PublicSiteURL string
-	Limits        premiumtext.Limits
+	// TermsBaseURL is the base this server's own terms pages hang off
+	// (terms.PublicBaseURL); empty leaves the terms links on ⟦site⟧.
+	TermsBaseURL string
+	Limits       premiumtext.Limits
 }
 
 // DefaultFillValues reads the process-wide branding (Server identity name,
@@ -131,8 +139,39 @@ func (v FillValues) normalized() FillValues {
 	if parsed, err := url.Parse(v.PublicSiteURL); err != nil || parsed.Scheme == "" || parsed.Host == "" {
 		v.PublicSiteURL = DefaultPublicSiteURL
 	}
+	v.TermsBaseURL = strings.TrimRight(strings.TrimSpace(v.TermsBaseURL), "/")
+	if parsed, err := url.Parse(v.TermsBaseURL); err != nil || parsed.Scheme == "" || parsed.Host == "" {
+		v.TermsBaseURL = ""
+	}
 	v.Limits = v.Limits.Normalized()
 	return v
+}
+
+// termsLinkRE matches a website terms link the server serves itself:
+// ⟦site⟧/tos, ⟦site⟧/tos/stars, ⟦site⟧/tos/premium (or ⟦sitehost⟧...),
+// with an optional trailing slash, not followed by more path
+// (⟦site⟧/tos/mini-apps stays on the website). Group 1 is the token name,
+// group 2 the sub-page, group 3 the character after the link.
+var termsLinkRE = regexp.MustCompile(`⟦(site|sitehost)⟧/tos(/stars|/premium)?/?([^A-Za-z0-9_/-]|$)`)
+
+// termsLinks points the terms links of value at TermsBaseURL. v must be
+// normalized.
+func (v FillValues) termsLinks(value string) string {
+	if v.TermsBaseURL == "" || !strings.Contains(value, "/tos") {
+		return value
+	}
+	host := v.TermsBaseURL
+	if parsed, err := url.Parse(v.TermsBaseURL); err == nil {
+		host = parsed.Host + strings.TrimRight(parsed.Path, "/")
+	}
+	return termsLinkRE.ReplaceAllStringFunc(value, func(match string) string {
+		m := termsLinkRE.FindStringSubmatch(match)
+		base := v.TermsBaseURL
+		if m[1] == tokenSiteHost {
+			base = host
+		}
+		return base + "/tos" + m[2] + m[3]
+	})
 }
 
 func (v FillValues) publicHost() string {
@@ -166,7 +205,8 @@ func (v FillValues) Fingerprint() string {
 	v = v.normalized()
 	encoded, _ := json.Marshal(struct {
 		Revision, Name, Premium, Stars, Username, URL, Site, Limits string
-	}{fillRevision, v.ServerName, v.PremiumName, v.StarsName, v.Username, v.PublicBaseURL, v.PublicSiteURL, v.Limits.Fingerprint()})
+		Terms                                                       string `json:",omitempty"`
+	}{fillRevision, v.ServerName, v.PremiumName, v.StarsName, v.Username, v.PublicBaseURL, v.PublicSiteURL, v.Limits.Fingerprint(), v.TermsBaseURL})
 	sum := sha256.Sum256(encoded)
 	return hex.EncodeToString(sum[:16])
 }
@@ -179,6 +219,7 @@ func (v FillValues) fill(value string) (string, error) {
 		}
 		return value, nil
 	}
+	value = v.termsLinks(value)
 	var fillErr error
 	out := tokenRE.ReplaceAllStringFunc(value, func(token string) string {
 		m := tokenRE.FindStringSubmatch(token)

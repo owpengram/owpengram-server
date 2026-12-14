@@ -50,6 +50,16 @@ func WithPublicSiteURL(value string) Option {
 	}
 }
 
+// WithTermsBaseURL sets the base of this server's own terms pages
+// (terms.PublicBaseURL): the telegram.org/tos, /tos/stars and /tos/premium
+// links go there, whatever the website (WithPublicSiteURL) is. Empty
+// leaves them with the other website links.
+func WithTermsBaseURL(value string) Option {
+	return func(s *Service) {
+		s.fill.TermsBaseURL = strings.TrimSpace(value)
+	}
+}
+
 // WithPremiumLimits sets the limits filled into the Premium limit copy.
 func WithPremiumLimits(limits premiumtext.Limits) Option {
 	return func(s *Service) {

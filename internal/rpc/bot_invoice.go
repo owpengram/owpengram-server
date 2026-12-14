@@ -209,6 +209,7 @@ func (r *Router) botInvoicePaymentForm(ctx context.Context, viewerID int64, peer
 				Label:  invoice.Title,
 				Amount: invoice.Amount,
 			}},
+			TermsURL: r.cfg.StarsTermsURL,
 		},
 		Users: users,
 	}, nil

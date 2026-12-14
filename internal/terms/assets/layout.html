@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+{{- if .Draft}}
+<meta name="terms-status" content="draft: built-in default text pending the operator's legal review">
+{{- end}}
+<title>{{.Title}}</title>
+<style>
+:root { --bg: #f4f4f7; --card: #fff; --text: #111; --muted: #6d6d72; --accent: #3390ec; --line: #e3e3e8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #18181b; --card: #232327; --text: #f2f2f5; --muted: #9d9da6; --accent: #5aa7f2; --line: #34343a; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 680px; margin: 0 auto; padding: 16px 14px 32px; }
+header { text-align: center; margin: 8px 0 14px; }
+h1 { font-size: 21px; margin: 8px 0 2px; }
+h2 { font-size: 16px; margin: 18px 0 6px; }
+.card { background: var(--card); border-radius: 14px; padding: 16px 18px; margin: 0 0 12px; overflow-wrap: anywhere; }
+.card > :first-child { margin-top: 0; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+a { color: var(--accent); }
+ul, ol { padding-left: 22px; }
+li { margin: 4px 0; }
+.placeholder { background: #f0a02033; border-radius: 4px; padding: 0 4px; }
+nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; }
+nav a[aria-current] { color: var(--text); font-weight: 600; text-decoration: none; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>{{.Title}}</h1>
+    <p class="muted small">{{.Name}}</p>
+  </header>
+  <article class="card">
+{{.Body}}
+  </article>
+  <nav class="small">
+    <a href="{{.Links.TOS}}"{{if eq .Current "tos"}} aria-current="page"{{end}}>Terms of Service</a>
+    <a href="{{.Links.Stars}}"{{if eq .Current "stars"}} aria-current="page"{{end}}>{{.Stars}} terms</a>
+    <a href="{{.Links.Premium}}"{{if eq .Current "premium"}} aria-current="page"{{end}}>{{.Premium}} terms</a>
+  </nav>
+</main>
+</body>
+</html>

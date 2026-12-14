@@ -133,6 +133,10 @@ type Config struct {
 	// language packs point Telegram's website links (terms, privacy policy,
 	// FAQ, blog) at it. Empty keeps https://telegram.org.
 	PublicSiteURL string
+	// TermsContact (TELESRV_TERMS_CONTACT) is the contact line of this
+	// server's terms pages (internal/terms): an email address, an http(s)
+	// URL, an @username or free text. Empty shows a placeholder.
+	TermsContact string
 	// UpdatePublicURL is advertised to native clients through
 	// help.getConfig.autoupdate_url_prefix. Empty disables desktop updates.
 	UpdatePublicURL string
@@ -1346,6 +1350,7 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		AdminAPIToken:                        envOr("TELESRV_ADMIN_API_TOKEN", ""),
 		PublicBaseURL:                        publicBaseURL,
 		PublicSiteURL:                        publicSiteURL,
+		TermsContact:                         strings.TrimSpace(envAllowEmptyOr("TELESRV_TERMS_CONTACT", "")),
 		UpdatePublicURL:                      updatePublicURL,
 		UpdateServiceURL:                     updateServiceURL,
 		UpdateRequestTimeout:                 envDurationOr("TELESRV_UPDATE_REQUEST_TIMEOUT", 2*time.Second),

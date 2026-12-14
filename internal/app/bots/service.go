@@ -179,6 +179,11 @@ type Service struct {
 	// premiumMiniAppURL is the @premiumbot mini app ("Open app" button); empty
 	// hides the button. See WithPremiumMiniAppURL.
 	premiumMiniAppURL string
+	// starsTermsURL / premiumTermsURL are this server's own terms pages
+	// (internal/terms), linked from the @premiumbot buy and about pages;
+	// empty links none. See WithTermsURLs.
+	starsTermsURL   string
+	premiumTermsURL string
 	// @premiumbot's collectible username shop (premiumbot_usernames.go): the
 	// registry it mints into, the price list and the on/off switch.
 	usernameRegistry     collectibleUsernameRegistry

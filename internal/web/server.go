@@ -63,6 +63,10 @@ type Config struct {
 	// screens. It sets its own headers (the web client frames it), so it is
 	// routed before the public headers wrapper. Optional.
 	CryptoCheckout http.Handler
+	// Terms serves this server's own terms pages (internal/terms): /tos,
+	// /tos/stars, /tos/premium. Registered before the t.me-style username
+	// route, which would otherwise read "/tos" as a username. Optional.
+	Terms http.Handler
 }
 
 type StickerSetResolver interface {
@@ -250,6 +254,12 @@ func newHandler(cfg Config, logger *zap.Logger) (http.Handler, error) {
 	}
 	if cfg.MapTiles != nil {
 		mux.Handle("GET /maptiles/{z}/{x}/{file}", cfg.MapTiles)
+	}
+	if cfg.Terms != nil {
+		mux.Handle("GET /tos", cfg.Terms)
+		mux.Handle("GET /tos/{$}", cfg.Terms)
+		mux.Handle("GET /tos/{page}", cfg.Terms)
+		mux.Handle("GET /tos/{page}/{$}", cfg.Terms)
 	}
 	mux.HandleFunc("GET /{username}", h.usernameLink)
 	mux.HandleFunc("GET /{username}/{$}", h.usernameLink)

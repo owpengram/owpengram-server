@@ -542,3 +542,41 @@ func TestPremiumTextEntityOffsetsAreUTF16(t *testing.T) {
 		t.Fatalf("entities = %+v", r.Entities)
 	}
 }
+
+// TestPremiumBotTermsLinks: with the server's terms pages the buy and about
+// pages link them (text_url entities); without them nothing is added.
+func TestPremiumBotTermsLinks(t *testing.T) {
+	const starsURL, premiumURL = "https://me.example.org/tos/stars", "https://me.example.org/tos/premium"
+	linked := func(r botReply, url string) bool {
+		for _, e := range r.Entities {
+			if e.Type == domain.MessageEntityTextURL && e.URL == url {
+				return true
+			}
+		}
+		return false
+	}
+	f := newPremiumBotFixture(t, WithTermsURLs(starsURL, premiumURL))
+	buy := f.svc.premiumBuyPage(context.Background())
+	if !linked(buy, premiumURL) || !strings.Contains(buy.Text, "By paying you accept the ") {
+		t.Fatalf("buy page lacks the Premium terms link: %q %+v", buy.Text, buy.Entities)
+	}
+	about := f.svc.premiumAboutPage()
+	if !linked(about, starsURL) || !linked(about, premiumURL) {
+		t.Fatalf("about page lacks the terms links: %q %+v", about.Text, about.Entities)
+	}
+
+	plain := newPremiumBotFixture(t)
+	for _, r := range []botReply{plain.svc.premiumBuyPage(context.Background()), plain.svc.premiumAboutPage()} {
+		for _, e := range r.Entities {
+			if e.Type == domain.MessageEntityTextURL {
+				t.Fatalf("terms link without terms pages: %+v", e)
+			}
+		}
+		if strings.Contains(r.Text, "terms") {
+			t.Fatalf("terms text without terms pages: %q", r.Text)
+		}
+	}
+	if svc := NewService(nil, nil, nil, WithTermsURLs("javascript:alert(1)", "/tos/premium")); svc.starsTermsURL != "" || svc.premiumTermsURL != "" {
+		t.Fatal("non-absolute terms URLs accepted")
+	}
+}

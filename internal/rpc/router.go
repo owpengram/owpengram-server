@@ -98,6 +98,11 @@ type Config struct {
 	// CryptoCheckoutBaseURL is the origin of the crypto checkout page the
 	// payment form points at (<base>/pay/<token>); empty uses PublicBaseURL.
 	CryptoCheckoutBaseURL string
+	// StarsTermsURL / PremiumTermsURL are this server's own terms pages
+	// (internal/terms), set as terms_url on the Stars payment forms of bot
+	// invoices and of Premium. Empty sends none.
+	StarsTermsURL   string
+	PremiumTermsURL string
 	// UpdatePublicURL is advertised as help.getConfig.autoupdate_url_prefix.
 	// Empty keeps the native desktop updater disabled.
 	UpdatePublicURL string

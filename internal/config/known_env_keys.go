@@ -393,6 +393,7 @@ var knownEnvKeys = map[string]struct{}{
 	"TELESRV_TELEGRAM_LOGIN_TRUSTED_PROXY_CIDRS":        {},
 	"TELESRV_TEMP_KEY_CACHE_MAX_ENTRIES":                {},
 	"TELESRV_TEMP_KEY_CACHE_TTL":                        {},
+	"TELESRV_TERMS_CONTACT":                             {},
 	"TELESRV_TRANSCRIBE_TRIAL_DURATION_MAX":             {},
 	"TELESRV_TRANSCRIBE_TRIAL_WEEKLY":                   {},
 	"TELESRV_TRANSLATION_CHAT_PREMIUM_ONLY":             {},

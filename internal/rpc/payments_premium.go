@@ -122,6 +122,7 @@ func (r *Router) premiumPaymentForm(ctx context.Context, userID int64, input tg.
 			Label:  invoice.Title,
 			Amount: invoice.AmountStars,
 		}},
+		TermsURL: r.cfg.PremiumTermsURL,
 	}
 	if invoice.Kind == domain.PremiumPurchaseSelf {
 		wireInvoice.SetSubscriptionPeriod(invoice.DurationDays * 24 * 60 * 60)

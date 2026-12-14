@@ -695,3 +695,34 @@ func TestSeedWithoutCatalogStaysAboveStoredVersion(t *testing.T) {
 		t.Fatalf("pack = v%d %q, %v; want v501", full.Version, stringValue(full.Strings, "lng_welcome"), err)
 	}
 }
+
+// TestFillTermsLinks: with the server's own terms pages, the website's
+// /tos, /tos/stars and /tos/premium links go there (whatever the website),
+// every other website link stays on it.
+func TestFillTermsLinks(t *testing.T) {
+	base := FillValues{PublicBaseURL: "https://chat.example/root/"}.normalized()
+	const value = "[Terms](⟦site⟧/tos). ⟦site⟧/tos/stars|⟦site⟧/tos/stars/|(⟦site⟧/tos/premium)|⟦sitehost⟧/tos/stars|⟦site⟧/tos/mini-apps|⟦site⟧/tos/bot-developers#6|⟦site⟧/tos/starsx|⟦site⟧/privacy|⟦site⟧/tos"
+	if got, err := base.fill(value); err != nil || got != "[Terms](https://telegram.org/tos). https://telegram.org/tos/stars|https://telegram.org/tos/stars/|(https://telegram.org/tos/premium)|telegram.org/tos/stars|https://telegram.org/tos/mini-apps|https://telegram.org/tos/bot-developers#6|https://telegram.org/tos/starsx|https://telegram.org/privacy|https://telegram.org/tos" {
+		t.Fatalf("no terms pages: %q, %v", got, err)
+	}
+	for _, site := range []string{"", "https://acme.example"} {
+		v := base
+		v.PublicSiteURL = site
+		v.TermsBaseURL = " https://me.example/pages/ "
+		v = v.normalized()
+		siteURL := v.PublicSiteURL
+		want := "[Terms](https://me.example/pages/tos). https://me.example/pages/tos/stars|https://me.example/pages/tos/stars|(https://me.example/pages/tos/premium)|me.example/pages/tos/stars|" +
+			siteURL + "/tos/mini-apps|" + siteURL + "/tos/bot-developers#6|" + siteURL + "/tos/starsx|" + siteURL + "/privacy|https://me.example/pages/tos"
+		if got, err := v.fill(value); err != nil || got != want {
+			t.Fatalf("site %q:\n got: %q, %v\nwant: %q", site, got, err, want)
+		}
+		if v.Fingerprint() == base.Fingerprint() {
+			t.Fatal("fingerprint must cover the terms base URL")
+		}
+	}
+	bad := base
+	bad.TermsBaseURL = "not a url"
+	if bad.normalized().TermsBaseURL != "" || bad.normalized().Fingerprint() != base.Fingerprint() {
+		t.Fatal("an invalid terms base must count as none")
+	}
+}

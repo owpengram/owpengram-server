@@ -124,6 +124,7 @@ func (s *Service) premiumCryptoPackagesPage() botReply {
 		t.plain("\n\n")
 		t.italic(cryptoTestnetNote)
 	}
+	premiumTermsNote(&t, branding.StarsName()+" terms", s.starsTermsURL)
 	pkgs := s.cryptoPackages()
 	rows := make([][]domain.MarkupButton, 0, len(pkgs)+1)
 	for _, p := range pkgs {

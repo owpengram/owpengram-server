@@ -182,6 +182,8 @@ func TestBotInvoicePaymentChainFromSendToCredit(t *testing.T) {
 		t.Fatalf("stored invoice = %+v, want 100 XTR", stored)
 	}
 
+	const starsTerms = "https://me.example.org/tos/stars"
+	chain.router.cfg.StarsTermsURL = starsTerms
 	invoice := &tg.InputInvoiceMessage{Peer: &tg.InputPeerUser{UserID: chain.botID, AccessHash: 1}, MsgID: payerID}
 	form := chain.dispatch(t, chain.buyerID, &tg.PaymentsGetPaymentFormRequest{Invoice: invoice})
 	starsForm, ok := form.(*tg.PaymentsPaymentFormStars)
@@ -190,6 +192,9 @@ func TestBotInvoicePaymentChainFromSendToCredit(t *testing.T) {
 	}
 	if len(starsForm.Invoice.Prices) != 1 || starsForm.Invoice.Prices[0].Amount != 100 {
 		t.Fatalf("form = %+v, want one price of 100", starsForm.Invoice)
+	}
+	if starsForm.Invoice.TermsURL != starsTerms {
+		t.Fatalf("form terms_url = %q, want this server's Stars terms", starsForm.Invoice.TermsURL)
 	}
 
 	// Paying debits the payer, credits the bot, and a repeat moves no money.

@@ -9,6 +9,7 @@ import (
 	"net/http/pprof"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"runtime"
 	runtimemetrics "runtime/metrics"
 	"strconv"
@@ -96,6 +97,7 @@ import (
 	"telesrv/internal/store/memory"
 	"telesrv/internal/store/postgres"
 	"telesrv/internal/telegramloginhttp"
+	"telesrv/internal/terms"
 	"telesrv/internal/turnsrv"
 	"telesrv/internal/updatecdn"
 	"telesrv/internal/venuesearch"
@@ -444,6 +446,23 @@ func mapTilePublicURL(cfg config.Config) string {
 		PublicWebServed:      strings.TrimSpace(cfg.PublicLinkWebAddr) != "",
 		DefaultPublicBaseURL: links.DefaultPublicBaseURL,
 	})
+}
+
+// termsPublicBaseURL is the base this server's own terms pages
+// (internal/terms) are advertised under, or "" when it serves them at no
+// known public address (same rule as mapTilePublicURL).
+func termsPublicBaseURL(cfg config.Config) string {
+	return terms.PublicBaseURL(terms.PublicURLInput{
+		PublicBaseURL:        cfg.PublicBaseURL,
+		PublicWebServed:      strings.TrimSpace(cfg.PublicLinkWebAddr) != "",
+		DefaultPublicBaseURL: links.DefaultPublicBaseURL,
+	})
+}
+
+// termsPublicURLs are the terms page URLs under termsPublicBaseURL (none
+// when it is "").
+func termsPublicURLs(cfg config.Config) terms.URLs {
+	return terms.URLsFor(termsPublicBaseURL(cfg))
 }
 
 // miniAppsPublicBaseURL is the https base the built-in bots' menu buttons
@@ -1427,6 +1446,7 @@ func run(logger *zap.Logger) error {
 		langpack.WithBranding(branding.Current()),
 		langpack.WithPublicBaseURL(cfg.PublicBaseURL),
 		langpack.WithPublicSiteURL(cfg.PublicSiteURL),
+		langpack.WithTermsBaseURL(termsPublicBaseURL(cfg)),
 		langpack.WithPremiumLimits(premiumtext.Current()),
 	)
 	privacyService := privacyapp.NewService(privacyStore, contactStore)
@@ -1563,7 +1583,8 @@ func run(logger *zap.Logger) error {
 		// "Open app" in the @premiumbot menu: only for a real public address
 		// this installation serves (same rule as mapTilePublicURL).
 		botsapp.WithPremiumMiniAppURL(botsapp.PremiumMiniAppURL(cfg.PublicBaseURL,
-			strings.TrimSpace(cfg.PublicLinkWebAddr) != "", cfg.BuiltinMiniAppsEnabled)))
+			strings.TrimSpace(cfg.PublicLinkWebAddr) != "", cfg.BuiltinMiniAppsEnabled)),
+		botsapp.WithTermsURLs(termsPublicURLs(cfg).Stars, termsPublicURLs(cfg).Premium))
 	// The built-in ChatBot, StickersBot and PremiumBot are seeded with the
 	// default product name (and, for PremiumBot, "Telegram Stars" --
 	// literally unbranded even in the original seed) in their bio
@@ -2055,6 +2076,8 @@ func run(logger *zap.Logger) error {
 		RtmpIngestURL:            cfg.LiveStreamRtmpURL,
 		PublicBaseURL:            cfg.PublicBaseURL,
 		CryptoCheckoutBaseURL:    cfg.CryptoPayCheckoutBaseURL,
+		StarsTermsURL:            termsPublicURLs(cfg).Stars,
+		PremiumTermsURL:          termsPublicURLs(cfg).Premium,
 		UpdatePublicURL:          cfg.UpdatePublicURL,
 		PublicAppScheme:          cfg.PublicAppScheme,
 		PublicAppLinkBase:        cfg.PublicAppLinkBase,
@@ -2094,6 +2117,7 @@ func run(logger *zap.Logger) error {
 			help.WithTranslations(translationAvailable(cfg)),
 			help.WithAccountFreezeProvider(adminService),
 			help.WithAccountUsers(userStore),
+			help.WithTermsURLs(help.TermsURLs(termsPublicURLs(cfg))),
 		),
 		AppUpdates:                   appUpdateResolver,
 		AccountFreeze:                userProjectionFacts,
@@ -2395,6 +2419,14 @@ func run(logger *zap.Logger) error {
 	if err != nil {
 		return fmt.Errorf("mini apps: %w", err)
 	}
+	// The server's own terms pages; operator overrides live next to the
+	// server identity (and are backed up with it).
+	termsHandler := terms.NewHandler(terms.Config{
+		BaseURL:     termsPublicBaseURL(cfg),
+		OverrideDir: filepath.Join(cfg.IdentityDir, "terms"),
+		Contact:     cfg.TermsContact,
+		Logger:      logger.Named("terms"),
+	})
 	if _, err := web.Start(ctx, web.Config{
 		Addr:              cfg.PublicLinkWebAddr,
 		PublicBaseURL:     cfg.PublicBaseURL,
@@ -2413,6 +2445,7 @@ func run(logger *zap.Logger) error {
 		MapTiles:          mapTileHandler,
 		MiniApps:          miniAppsHandler,
 		CryptoCheckout:    checkoutHandler,
+		Terms:             termsHandler,
 		Identity:          identityStore,
 		AdvertiseHost:     cfg.AdvertiseIP,
 		ServerPort:        port,

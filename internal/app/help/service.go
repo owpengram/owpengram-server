@@ -111,6 +111,7 @@ type Service struct {
 	premiumPromoHide         []string
 	premiumPromoSet          bool
 	translationsAvailable    bool
+	termsURLs                TermsURLs
 
 	appConfigOnce  sync.Once
 	appConfigCache domain.AppConfig
@@ -173,6 +174,34 @@ func WithMapTiles(tileURL, attribution string) Option {
 	return func(s *Service) {
 		s.mapTileURL = strings.TrimSpace(tileURL)
 		s.mapAttribution = strings.TrimSpace(attribution)
+	}
+}
+
+// App config keys with the absolute URLs of this server's own terms pages
+// (internal/terms): the general Terms of Service, the Stars terms and the
+// Premium terms. All three are absent when the server does not serve them.
+const (
+	TOSURLKey        = "tos_url"
+	StarsTOSURLKey   = "stars_tos_url"
+	PremiumTOSURLKey = "premium_tos_url"
+)
+
+// TermsURLs are the terms page URLs advertised in the app config.
+type TermsURLs struct {
+	TOS     string
+	Stars   string
+	Premium string
+}
+
+// WithTermsURLs sets tos_url / stars_tos_url / premium_tos_url. An empty
+// TOS leaves all three keys out.
+func WithTermsURLs(urls TermsURLs) Option {
+	return func(s *Service) {
+		s.termsURLs = TermsURLs{
+			TOS:     strings.TrimSpace(urls.TOS),
+			Stars:   strings.TrimSpace(urls.Stars),
+			Premium: strings.TrimSpace(urls.Premium),
+		}
 	}
 }
 
@@ -542,6 +571,37 @@ func withTranslations(cfg domain.AppConfig, available bool) domain.AppConfig {
 	return domain.AppConfig{Client: cfg.Client, Hash: hash, JSON: bytes.TrimRight(body.Bytes(), "\n")}
 }
 
+// withTermsURLs adds the terms page URLs on top of the code default or an
+// operator's DB row. The hash moves by an offset derived from the URLs, so
+// cached clients refetch when they appear or change.
+func withTermsURLs(cfg domain.AppConfig, urls TermsURLs) domain.AppConfig {
+	if urls.TOS == "" {
+		return cfg
+	}
+	values := make(map[string]json.RawMessage)
+	if err := json.Unmarshal(cfg.JSON, &values); err != nil {
+		return cfg
+	}
+	for key, value := range map[string]string{TOSURLKey: urls.TOS, StarsTOSURLKey: urls.Stars, PremiumTOSURLKey: urls.Premium} {
+		if value == "" {
+			continue
+		}
+		encoded, err := json.Marshal(value)
+		if err != nil {
+			return cfg
+		}
+		values[key] = encoded
+	}
+	var body bytes.Buffer
+	enc := json.NewEncoder(&body)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(values); err != nil {
+		return cfg
+	}
+	hash := cfg.Hash + 7000003 + int(crc32.ChecksumIEEE([]byte(urls.TOS+"\x00"+urls.Stars+"\x00"+urls.Premium))&0x3fffff)
+	return domain.AppConfig{Client: cfg.Client, Hash: hash, JSON: bytes.TrimRight(body.Bytes(), "\n")}
+}
+
 func (s *Service) loadAppConfig(ctx context.Context) domain.AppConfig {
 	if s == nil {
 		return withPremiumLimits(withClientFeatures(defaultAppConfig("", false, nil), false, false), domain.CurrentPremiumLimits())
@@ -550,7 +610,7 @@ func (s *Service) loadAppConfig(ctx context.Context) domain.AppConfig {
 	limits := s.advertisedPremiumLimits()
 	s.appConfigOnce.Do(func() {
 		if s.appConfigs == nil {
-			s.appConfigCache = withTranslations(withPremiumPromoOrder(withPremiumGating(withMapTiles(withPremiumLimits(withClientFeatures(defaultCfg, s.newsEnabled, s.walletEnabled), limits), s.mapTileURL, s.mapAttribution), s.premiumGating), s.promoHide()), s.translationsAvailable)
+			s.appConfigCache = withTermsURLs(withTranslations(withPremiumPromoOrder(withPremiumGating(withMapTiles(withPremiumLimits(withClientFeatures(defaultCfg, s.newsEnabled, s.walletEnabled), limits), s.mapTileURL, s.mapAttribution), s.premiumGating), s.promoHide()), s.translationsAvailable), s.termsURLs)
 			return
 		}
 		cfg, found, err := s.appConfigs.GetAppConfig(ctx, tdesktopClient)
@@ -560,7 +620,7 @@ func (s *Service) loadAppConfig(ctx context.Context) domain.AppConfig {
 		if err != nil || !found || cfg.Hash < defaultAppConfigHash {
 			cfg = defaultCfg
 		}
-		s.appConfigCache = withTranslations(withPremiumPromoOrder(withPremiumGating(withMapTiles(withPremiumLimits(withClientFeatures(cfg, s.newsEnabled, s.walletEnabled), limits), s.mapTileURL, s.mapAttribution), s.premiumGating), s.promoHide()), s.translationsAvailable)
+		s.appConfigCache = withTermsURLs(withTranslations(withPremiumPromoOrder(withPremiumGating(withMapTiles(withPremiumLimits(withClientFeatures(cfg, s.newsEnabled, s.walletEnabled), limits), s.mapTileURL, s.mapAttribution), s.premiumGating), s.promoHide()), s.translationsAvailable), s.termsURLs)
 	})
 	return s.appConfigCache
 }
