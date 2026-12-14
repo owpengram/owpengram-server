@@ -100,7 +100,10 @@ export function ActionButton({
     try {
       const p = payload();
       if (!previewRedact?.length) return p;
-      return Object.fromEntries(Object.entries(p).map(([k, v]) => [k, previewRedact.includes(k) && v ? "(hidden)" : v]));
+      // One level down too: update-server-env sends its keys inside "values".
+      const redact = (obj: Record<string, unknown>): Record<string, unknown> =>
+        Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, previewRedact.includes(k) && v ? "(hidden)" : v]));
+      return Object.fromEntries(Object.entries(redact(p)).map(([k, v]) => [k, v && typeof v === "object" && !Array.isArray(v) ? redact(v as Record<string, unknown>) : v]));
     } catch (err) {
       return { payload_error: errorMessage(err) };
     }

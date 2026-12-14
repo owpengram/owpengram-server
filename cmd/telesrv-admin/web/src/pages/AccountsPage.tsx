@@ -5,7 +5,8 @@ import { Avatar } from "../components/Avatar";
 import { DataTable, FilterChip, type Column } from "../components/DataTable";
 import { Alert, Badge, Metric, PageFrame } from "../components/ui";
 import { ScamFakeBadges } from "../components/flags";
-import { displayName, displayPhone, displayUsername, formatDate, formatRelative, formatUnix } from "../lib/format";
+import { displayContact, displayName, displayPhone, displayUsername, formatDate, formatRelative, formatUnix } from "../lib/format";
+import { useAccountIdentity } from "../permissions";
 import { useDebounced } from "../lib/useDebounced";
 import type { Navigate } from "../routing";
 import type { AccountListResponse, AccountRow, AccountStatsResponse } from "../types";
@@ -120,6 +121,30 @@ export function AccountsPage({ navigate }: { navigate: Navigate }) {
 
   const rows = data?.rows ?? [];
   const pageStart = history.length * limit;
+  const emailServer = useAccountIdentity() === "email";
+
+  // On an email server an account is its email: the phone of an email-signup
+  // account is a stand-in number, so there is one Email column (an account
+  // left over from phone sign-up shows its phone there instead). A phone
+  // server keeps Phone, plus the login email in its own column.
+  const contactColumns: Column<AccountRow>[] = emailServer
+    ? [
+        {
+          key: "email",
+          label: "Email",
+          sortValue: (row) => row.SignupEmail || row.LoginEmail || row.Phone,
+          render: (row) => {
+            const email = row.SignupEmail || row.LoginEmail;
+            if (email) return email;
+            const phone = displayPhone(row.Phone);
+            return phone ? <span title={"Phone account without an email"}>{phone}</span> : <span className="muted-cell">—</span>;
+          }
+        }
+      ]
+    : [
+        { key: "phone", label: "Phone", sortValue: (row) => displayContact(row), render: (row) => displayContact(row) || <span className="muted-cell">—</span> },
+        { key: "email", label: "Login email", sortValue: (row) => row.LoginEmail, render: (row) => row.LoginEmail || <span className="muted-cell">—</span> }
+      ];
 
   const columns: Column<AccountRow>[] = [
     {
@@ -137,8 +162,7 @@ export function AccountsPage({ navigate }: { navigate: Navigate }) {
       )
     },
     { key: "id", label: "ID", className: "mono muted-cell", sortValue: (row) => row.ID, render: (row) => row.ID },
-    { key: "phone", label: "Phone", sortValue: (row) => row.Phone, render: (row) => displayPhone(row.Phone) || <span className="muted-cell">—</span> },
-    { key: "email", label: "Email", sortValue: (row) => row.LoginEmail, render: (row) => row.LoginEmail || <span className="muted-cell">—</span> },
+    ...contactColumns,
     {
       key: "active",
       label: "Last active",
@@ -199,7 +223,7 @@ export function AccountsPage({ navigate }: { navigate: Navigate }) {
           <input
             value={q}
             onChange={(event) => setQ(event.target.value)}
-            placeholder={"Search by name, username, phone, email or ID"}
+            placeholder={emailServer ? "Search by name, username, email or ID" : "Search by name, username, phone, email or ID"}
             aria-label={"Search accounts"}
           />
         </label>

@@ -6,6 +6,8 @@ import { RestartOverlay, ServerIconModal, useAdminRestartWatcher } from "../page
 import { AppBackground } from "./AppBackground";
 import { Alert } from "./ui";
 import { StorageStep } from "./StorageStep";
+import { SignInMethodForm } from "./SignInMethod";
+import { envValues, formFromEnv, presetChanges, presetFor, type EnvValues, type SignInForm } from "../lib/signInPresets";
 
 // The first-run wizard: shown instead of the normal shell exactly once, when
 // GET /api/session answers setup_completed=false (see
@@ -27,14 +29,15 @@ import { StorageStep } from "./StorageStep";
 // you naming your own server" is friction with no audit value.
 const WIZARD_REASON = "Set from the first-run setup wizard";
 
-type StepId = "welcome" | "storage" | "identity" | "network" | "botapi" | "account" | "done";
+type StepId = "welcome" | "storage" | "identity" | "network" | "signin" | "botapi" | "account" | "done";
 
-const STEP_ORDER: StepId[] = ["welcome", "storage", "identity", "network", "botapi", "account", "done"];
+const STEP_ORDER: StepId[] = ["welcome", "storage", "identity", "network", "signin", "botapi", "account", "done"];
 const STEP_LABEL: Record<StepId, string> = {
   welcome: "Welcome",
   storage: "Storage",
   identity: "Identity",
   network: "Network",
+  signin: "Sign-in",
   botapi: "Bot API",
   account: "Account",
   done: "Done"
@@ -84,7 +87,8 @@ export function SetupWizard({ storageConfigured }: { storageConfigured: boolean 
         {step === "welcome" && <WelcomeStep onNext={() => goTo("storage")} />}
         {step === "storage" && <StorageStep />}
         {step === "identity" && <IdentityStep onNext={() => goTo("network")} />}
-        {step === "network" && <NetworkStep onNext={() => goTo("botapi")} />}
+        {step === "network" && <NetworkStep onNext={() => goTo("signin")} />}
+        {step === "signin" && <SignInStep onNext={() => goTo("botapi")} />}
         {step === "botapi" && <BotApiStep onNext={() => goTo("account")} />}
         {step === "account" && <AccountStep onNext={() => goTo("done")} />}
         {step === "done" && <DoneStep />}
@@ -325,6 +329,74 @@ function NetworkStep({ onNext }: { onNext: () => void }) {
       )}
       <WizardActions>
         <button className="btn primary icon-text" type="button" disabled={busy || !loaded} onClick={() => void submit()}>
+          {busy ? <Loader2 className="spin" size={15} /> : <ArrowRight size={15} />}
+          {"Continue"}
+        </button>
+      </WizardActions>
+    </div>
+  );
+}
+
+// SignInStep picks how people sign up: the same presets as Server Settings'
+// Sign-in method section, saved the same way (only the keys that change).
+function SignInStep({ onNext }: { onNext: () => void }) {
+  const [values, setValues] = useState<EnvValues | null>(null);
+  const [form, setForm] = useState<SignInForm | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    api.serverEnv()
+      .then((groups) => {
+        if (cancelled) return;
+        const v = envValues(groups);
+        setValues(v);
+        setForm(formFromEnv(v));
+      })
+      .catch((err) => { if (!cancelled) setError(errorMessage(err)); });
+    return () => { cancelled = true; };
+  }, []);
+
+  const problems = form ? presetFor(form.method).problems(form) : [];
+
+  async function submit() {
+    if (!form || !values) return;
+    const changes = presetChanges(values, form);
+    if (Object.keys(changes).length === 0) {
+      onNext();
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const result = await api.action("/api/actions/update-server-env", {
+        command_id: "", reason: WIZARD_REASON, confirm: true, values: changes
+      });
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      onNext();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="wizard-step-body">
+      <p className="wizard-step-hint">{"How people create an account. You can change it later under Settings, Sign-in method."}</p>
+      {error && <Alert>{error}</Alert>}
+      {form ? <SignInMethodForm form={form} onChange={setForm} /> : !error && <p className="wizard-step-hint">{"Loading..."}</p>}
+      {problems.length > 0 && (
+        <ul className="signin-problems">
+          {problems.map((p) => <li key={p}>{p}</li>)}
+        </ul>
+      )}
+      <WizardActions>
+        <button className="btn primary icon-text" type="button" disabled={busy || !form || problems.length > 0} onClick={() => void submit()}>
           {busy ? <Loader2 className="spin" size={15} /> : <ArrowRight size={15} />}
           {"Continue"}
         </button>

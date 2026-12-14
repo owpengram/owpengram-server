@@ -6,6 +6,13 @@ export function displayPhone(value: string): string {
   return /^\d+$/.test(phone) ? `+${phone}` : phone;
 }
 
+// displayContact is what identifies an account to a person: the email an
+// email-signup account registered with (its phone is only a stand-in number),
+// else the phone number.
+export function displayContact(row: { Phone: string; SignupEmail?: string }): string {
+  return row.SignupEmail?.trim() || displayPhone(row.Phone);
+}
+
 export function displayUsername(value: string): string {
   const username = value.trim();
   if (!username) return "";

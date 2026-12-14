@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, errorMessage } from "../api";
 import { Avatar } from "../components/Avatar";
 import { Alert, PageFrame } from "../components/ui";
-import { channelKind, displayName, displayPhone, displayUsername } from "../lib/format";
+import { channelKind, displayContact, displayName, displayUsername } from "../lib/format";
 import { useDebounced } from "../lib/useDebounced";
 import type { Navigate } from "../routing";
 import type { AccountRow, ChannelRow } from "../types";
@@ -109,7 +109,7 @@ export function MessagesPage({ navigate, tab, onTab }: { navigate: Navigate; tab
             <input
               value={q}
               onChange={(event) => setQ(event.target.value)}
-              placeholder={tab === "private" ? "Search by name, username, phone or ID" : "Search by title, username or ID"}
+              placeholder={tab === "private" ? "Search by name, username, phone, email or ID" : "Search by title, username or ID"}
               aria-label={"Search"}
               autoFocus
             />
@@ -129,7 +129,7 @@ export function MessagesPage({ navigate, tab, onTab }: { navigate: Navigate; tab
                     <Avatar id={row.ID} firstName={row.FirstName} lastName={row.LastName} username={row.Username} size={44} />
                     <span className="picker-item-body">
                       <strong>{displayName(row) || `User ${row.ID}`}</strong>
-                      <span>{[displayUsername(row.Username), displayPhone(row.Phone), `ID ${row.ID}`].filter(Boolean).join(" · ")}</span>
+                      <span>{[displayUsername(row.Username), displayContact(row), `ID ${row.ID}`].filter(Boolean).join(" · ")}</span>
                     </span>
                     <ChevronRight />
                   </button>

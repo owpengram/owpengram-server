@@ -5,11 +5,13 @@
 // come back: the page only shows whether they are set and a masked hint. The
 // request preview of the save dialog hides them too.
 
+import { ArrowsRotateRight } from "@gravity-ui/icons";
 import { useEffect, useState } from "react";
 import { api, errorMessage } from "../api";
 import { ActionButton } from "../components/ActionButton";
-import { Cable, Coins, Copy, KeyRound, Play, RefreshCw, ShieldCheck } from "../components/icons";
-import { Alert, Badge, Metric, SectionHead, Summary } from "../components/ui";
+import { Cable, Check, Coins, Copy, KeyRound, Play, ShieldCheck } from "../components/icons";
+import { Alert, Badge, Metric, SectionHead } from "../components/ui";
+import { Disclosure, Fact, Facts, FieldRow, Segmented, Toggle, noAutofill } from "../components/settingsUi";
 import { copyToClipboard } from "../clipboard";
 import { formatDate } from "../lib/format";
 import type { CryptoProviderTestResult, CryptoProviderView } from "../types";
@@ -19,15 +21,31 @@ function conflictMessage(err: unknown): string | undefined {
 }
 
 function TestResult({ r }: { r: CryptoProviderTestResult }) {
+  const keyText = r.key_ok
+    ? `Accepted · ${r.coins} coins enabled${r.coins_sample?.length ? ` (${r.coins_sample.join(", ")}${r.coins > r.coins_sample.length ? ", …" : ""})` : ""}`
+    : r.key_error || (r.status_ok ? "Refused" : "Not tried");
   return (
-    <div className="wallet-summary">
-      <Summary label="API" value={r.base_url} mono />
-      <Summary label="GET /v1/status" value={r.status_ok ? "OK" : r.status_error || "failed"} />
-      <Summary
-        label="API key (GET /v1/merchant/coins)"
-        value={r.key_ok ? `accepted, ${r.coins} coins enabled${r.coins_sample?.length ? ` (${r.coins_sample.join(", ")}${r.coins > r.coins_sample.length ? ", …" : ""})` : ""}` : r.key_error || (r.status_ok ? "refused" : "not tried")}
-      />
+    <div className="crypto-inset">
+      <div className="crypto-inset-head">
+        <Cable size={15} />
+        <strong>Connection test</strong>
+        <span className="mono">{r.base_url}</span>
+      </div>
+      <Facts>
+        <Fact label="API status">{r.status_ok ? <Badge tone="good">OK</Badge> : <Badge tone="danger">{r.status_error || "failed"}</Badge>}</Fact>
+        <Fact label="API key">{r.key_ok ? <span className="good-text">{keyText}</span> : <span className="danger-text">{keyText}</span>}</Fact>
+      </Facts>
     </div>
+  );
+}
+
+function CredentialState({ set, hint }: { set: boolean; hint?: string }) {
+  return set ? (
+    <span>
+      <Badge tone="good">set</Badge> <span className="mono fact-sub">{hint || "hidden"}</span>
+    </span>
+  ) : (
+    <Badge tone="warn">not set</Badge>
   );
 }
 
@@ -48,9 +66,11 @@ export function CryptoProviderSection({ onChanged }: { onChanged?: () => void })
   const [invoiceID, setInvoiceID] = useState("");
   const [paymentID, setPaymentID] = useState("");
   const [sandboxCase, setSandboxCase] = useState("success");
+  const [loading, setLoading] = useState(false);
 
   async function load() {
     setError("");
+    setLoading(true);
     try {
       const v = await api.cryptoProvider();
       setView(v);
@@ -60,6 +80,8 @@ export function CryptoProviderSection({ onChanged }: { onChanged?: () => void })
       setPayout(v.payout_currency_set ? v.payout_currency : "");
     } catch (err) {
       setError(errorMessage(err));
+    } finally {
+      setLoading(false);
     }
   }
   useEffect(() => {
@@ -67,7 +89,12 @@ export function CryptoProviderSection({ onChanged }: { onChanged?: () => void })
   }, []);
 
   if (!view) {
-    return error ? <Alert>Payment provider: {error}</Alert> : null;
+    return (
+      <section className="section-block settings-panel">
+        <SectionHead title="Payment provider" />
+        {error ? <Alert>Payment provider: {error}</Alert> : <p className="crypto-empty">Loading…</p>}
+      </section>
+    );
   }
 
   const sb = sandbox ?? view.sandbox;
@@ -104,137 +131,165 @@ export function CryptoProviderSection({ onChanged }: { onChanged?: () => void })
     onChanged?.();
   }
 
+  function discard() {
+    setProvider(view!.provider);
+    setSandbox(view!.sandbox);
+    setFeeByUser(view!.fee_paid_by_user);
+    setPayout(storedPayout);
+    setApiKey("");
+    setIpnSecret("");
+    setClear(false);
+  }
+
   const id = Number(invoiceID.trim().replace(/^#/, ""));
   const validInvoice = Number.isInteger(id) && id > 0;
+  const brokenNowPayments = view.provider === "nowpayments" && !view.active;
 
   return (
-    <>
+    <section className="section-block settings-panel">
       <SectionHead
         title="Payment provider"
-        text="Where app checkouts are paid: on the server wallet (the chains below), or on NOWPayments' hosted page (many coins; NOWPayments pays out to your own wallet)."
+        text="Where app checkouts are paid: on the server wallet (the chains below), or on NOWPayments' hosted page, which takes many coins and pays out to your own wallet."
         action={
-          <button className="btn icon-text" type="button" onClick={() => void load()}>
-            <RefreshCw size={15} /> Reload
+          <button className="icon-btn" type="button" onClick={() => void load()} disabled={loading} aria-label="Reload" title="Reload">
+            <ArrowsRotateRight className={loading ? "spin" : undefined} />
           </button>
         }
       />
       {error && <Alert>{error}</Alert>}
       <div className="metric-row">
-        <Metric label="Checkouts paid via" value={view.active ? "NOWPayments" : view.provider === "nowpayments" ? "NOWPayments (not working)" : "Server wallet"} tone={view.active ? "good" : view.provider === "nowpayments" ? "danger" : "neutral"} />
+        <Metric
+          label="Checkouts paid via"
+          value={view.active ? "NOWPayments" : brokenNowPayments ? "NOWPayments (not working)" : "Server wallet"}
+          tone={view.active ? "good" : brokenNowPayments ? "danger" : "neutral"}
+        />
         <Metric label="NOWPayments mode" value={view.sandbox ? "Sandbox" : "Live"} tone={view.sandbox ? "warn" : "neutral"} />
         <Metric label="Open NOWPayments invoices" value={String(view.open_invoices)} />
         <Metric label="Needs attention" value={String(view.needs_attention)} tone={view.needs_attention > 0 ? "warn" : "neutral"} />
       </div>
       {view.problems.length > 0 && <Alert>NOWPayments: {view.problems.join("; ")}</Alert>}
-      <div className="wallet-summary">
-        <Summary label="API key" value={view.api_key_set ? `set (${view.api_key_hint || "hidden"})` : "not set"} mono />
-        <Summary label="IPN secret" value={view.ipn_secret_set ? `set (${view.ipn_secret_hint || "hidden"})` : "not set"} mono />
-        <Summary label="API" value={view.api_base_url} mono />
-        <Summary label="Packages" value={view.packages.join(", ") || "—"} />
-        {view.updated_at && <Summary label="Changed" value={`${formatDate(view.updated_at)}${view.updated_by ? ` by ${view.updated_by}` : ""}`} />}
-      </div>
-      <div className="wallet-summary">
-        <Summary label="IPN callback URL (sent with every invoice)" value={view.ipn_callback_url || "no checkout base URL"} mono />
-        {view.ipn_callback_url && (
-          <button
-            className="btn icon-text"
-            type="button"
-            onClick={() => {
-              void copyToClipboard(view.ipn_callback_url).then(() => setCopied(true));
-            }}
-          >
-            <Copy size={15} /> {copied ? "Copied" : "Copy"}
-          </button>
-        )}
-      </div>
 
-      <details className="wallet-advanced" open={view.provider === "nowpayments" && !view.active}>
-        <summary>
-          <strong>NOWPayments settings</strong> <span className="muted-cell">provider, API key, IPN secret, sandbox, test connection</span>
-        </summary>
-        <p className="muted-cell">
-          In the NOWPayments dashboard (account.nowpayments.io, or account-sandbox.nowpayments.io for the sandbox): create an API key (Settings &gt;
-          Payments &gt; API keys) and generate the IPN secret (Settings &gt; Payments &gt; Instant payment notifications), then paste both here. The
-          server sends the IPN callback URL above with every invoice, so nothing else has to be entered there. Sandbox keys work only with Sandbox
-          on, live keys only with it off.
-        </p>
-        <div className="wallet-dest">
-          <label className="form-field">
-            <span>Provider</span>
-            <select value={provider} onChange={(e) => setProvider(e.target.value)}>
-              <option value="hotwallet">Server wallet (chains below)</option>
-              <option value="nowpayments">NOWPayments (hosted page)</option>
-            </select>
-          </label>
-          <label className="form-field">
-            <span>Mode</span>
-            <select value={sb ? "sandbox" : "live"} onChange={(e) => setSandbox(e.target.value === "sandbox")}>
-              <option value="live">Live (api.nowpayments.io)</option>
-              <option value="sandbox">Sandbox (api-sandbox.nowpayments.io, test payments)</option>
-            </select>
-          </label>
-        </div>
-        <div className="wallet-dest">
-          <label className="form-field">
-            <span>Fees paid by buyer</span>
-            <select value={fee ? "buyer" : "merchant"} onChange={(e) => setFeeByUser(e.target.value === "buyer")}>
-              <option value="buyer">Yes: the buyer pays NOWPayments' network and service fees on top of the price</option>
-              <option value="merchant">No: the fees come out of your payout</option>
-            </select>
-          </label>
-          <label className="form-field">
-            <span>
-              Payout currency <span className="muted-cell">(as in the NOWPayments dashboard; empty = {view.payout_currency_set ? "the default" : view.payout_currency})</span>
+      <Facts>
+        <Fact label="API key"><CredentialState set={view.api_key_set} hint={view.api_key_hint} /></Fact>
+        <Fact label="IPN secret"><CredentialState set={view.ipn_secret_set} hint={view.ipn_secret_hint} /></Fact>
+        <Fact label="API" mono>{view.api_base_url}</Fact>
+        <Fact label="Packages">{view.packages.join(", ") || "—"}</Fact>
+        <Fact label="IPN callback URL">
+          {view.ipn_callback_url ? (
+            <span className="fact-copy">
+              <span className="mono">{view.ipn_callback_url}</span>
+              <button
+                className="btn compact-btn icon-text"
+                type="button"
+                onClick={() => {
+                  void copyToClipboard(view.ipn_callback_url).then(() => setCopied(true));
+                }}
+              >
+                {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? "Copied" : "Copy"}
+              </button>
             </span>
-            <input
-              className="mono"
-              value={payout ?? storedPayout}
-              onChange={(e) => setPayout(e.target.value)}
-              placeholder="usdtsol"
-              autoComplete="off"
-              spellCheck={false}
+          ) : (
+            <span className="muted-cell">No checkout base URL yet</span>
+          )}
+        </Fact>
+        {view.updated_at && <Fact label="Last changed">{`${formatDate(view.updated_at)}${view.updated_by ? ` by ${view.updated_by}` : ""}`}</Fact>}
+      </Facts>
+
+      <Disclosure title="NOWPayments settings" hint="Provider, mode, fees, payout currency and credentials" defaultOpen={brokenNowPayments}>
+        <ol className="crypto-steps">
+          <li>
+            Open the NOWPayments dashboard: <span className="mono">account.nowpayments.io</span> (or <span className="mono">account-sandbox.nowpayments.io</span> for
+            the sandbox).
+          </li>
+          <li>Create an API key under Settings › Payments › API keys, and generate the IPN secret under Settings › Payments › Instant payment notifications.</li>
+          <li>Paste both below. The callback URL above is sent with every invoice, so nothing else needs to be entered there.</li>
+        </ol>
+        <div className="settings-fields">
+          <FieldRow title="Provider" hint="Where the apps' checkout sends the buyer.">
+            <Segmented
+              label="Provider"
+              value={provider === "nowpayments" ? "nowpayments" : "hotwallet"}
+              options={[
+                { value: "hotwallet", label: "Server wallet" },
+                { value: "nowpayments", label: "NOWPayments" }
+              ]}
+              onChange={setProvider}
             />
-          </label>
-        </div>
-        <div className="wallet-dest">
-          <label className="form-field">
-            <span>API key {view.api_key_set && <span className="muted-cell">(empty = keep the stored one)</span>}</span>
+          </FieldRow>
+          <FieldRow title="Mode" hint={sb ? "api-sandbox.nowpayments.io: test payments only. Sandbox keys work only here." : "api.nowpayments.io: real payments. Live keys work only here."}>
+            <Segmented
+              label="Mode"
+              value={sb ? "sandbox" : "live"}
+              options={[
+                { value: "live", label: "Live" },
+                { value: "sandbox", label: "Sandbox" }
+              ]}
+              onChange={(v) => setSandbox(v === "sandbox")}
+            />
+          </FieldRow>
+          <FieldRow title="Network and service fees" hint={fee ? "The buyer pays NOWPayments' fees on top of the price." : "The fees come out of your payout."}>
+            <Segmented
+              label="Fees"
+              value={fee ? "buyer" : "merchant"}
+              options={[
+                { value: "buyer", label: "Buyer pays" },
+                { value: "merchant", label: "You pay" }
+              ]}
+              onChange={(v) => setFeeByUser(v === "buyer")}
+            />
+          </FieldRow>
+          <FieldRow title="Payout currency" hint={`As set in the NOWPayments dashboard. Empty = ${view.payout_currency_set ? "the default" : view.payout_currency || "the default"}.`}>
+            <input className="mono" value={payout ?? storedPayout} onChange={(e) => setPayout(e.target.value)} placeholder="usdtsol" aria-label="Payout currency" name="np-payout" {...noAutofill} />
+          </FieldRow>
+          <FieldRow title="API key" hint={view.api_key_set ? "Stored. Leave empty to keep it." : "Not set yet."}>
             <input
               className="mono"
               type="password"
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
-              placeholder={view.api_key_set ? "•••••••• stored" : "paste the API key"}
-              autoComplete="off"
-              spellCheck={false}
+              placeholder={view.api_key_set ? "Keep the stored key" : "Paste the API key"}
+              aria-label="API key"
+              name="np-api-key"
+              {...noAutofill}
+              autoComplete="new-password"
             />
-          </label>
-          <label className="form-field">
-            <span>IPN secret {view.ipn_secret_set && <span className="muted-cell">(empty = keep the stored one)</span>}</span>
+          </FieldRow>
+          <FieldRow title="IPN secret" hint={view.ipn_secret_set ? "Stored. Leave empty to keep it." : "Not set yet."}>
             <input
               className="mono"
               type="password"
               value={ipnSecret}
               onChange={(e) => setIpnSecret(e.target.value)}
-              placeholder={view.ipn_secret_set ? "•••••••• stored" : "paste the IPN secret"}
-              autoComplete="off"
-              spellCheck={false}
+              placeholder={view.ipn_secret_set ? "Keep the stored secret" : "Paste the IPN secret"}
+              aria-label="IPN secret"
+              name="np-ipn-secret"
+              {...noAutofill}
+              autoComplete="new-password"
             />
-          </label>
+          </FieldRow>
+          {view.credentials_sealed && (
+            <FieldRow title="Remove the stored credentials" hint={provider === "nowpayments" ? "Switch the provider to the server wallet first." : "Deletes the API key and IPN secret from the server."}>
+              <Toggle checked={clear} onChange={setClear} label="Remove the stored credentials" disabled={provider === "nowpayments"} />
+            </FieldRow>
+          )}
         </div>
-        {view.credentials_sealed && (
-          <label className="checkline">
-            <input type="checkbox" checked={clear} onChange={(e) => setClear(e.target.checked)} disabled={provider === "nowpayments"} /> Remove the stored
-            credentials (switch to the server wallet first)
-          </label>
-        )}
-        <div className="wallet-actions">
+        {testError && <Alert>{testError}</Alert>}
+        {test && <TestResult r={test} />}
+        <div className="settings-save-row">
+          <span className="settings-save-note">
+            <KeyRound size={13} /> Credentials are stored encrypted with the server wallet key and never shown again.
+          </span>
+          {changes.length > 0 && (
+            <button className="btn" type="button" onClick={discard}>
+              Discard
+            </button>
+          )}
           <button className="btn icon-text" type="button" onClick={() => void runTest()} disabled={testing || (!apiKey.trim() && !view.api_key_set)}>
             <Cable size={15} /> {testing ? "Testing…" : "Test connection"}
           </button>
           <ActionButton
             tone="warn"
-            label={changes.length ? `Save and apply (${changes.join(", ")})` : "Save and apply"}
+            label={changes.length ? `Save ${changes.length} change${changes.length === 1 ? "" : "s"}` : "Save"}
             icon={<ShieldCheck size={15} />}
             path="/api/actions/cryptopay-provider"
             disabled={changes.length === 0}
@@ -253,70 +308,63 @@ export function CryptoProviderSection({ onChanged }: { onChanged?: () => void })
             onDone={done}
           />
         </div>
-        {testError && <Alert>{testError}</Alert>}
-        {test && <TestResult r={test} />}
-        <p className="muted-cell">
-          <KeyRound size={13} /> The credentials are stored encrypted with the server wallet key (TELESRV_CRYPTOPAY_WALLET_KEY in the server's .env;
-          created there the first time if missing) and are never shown again. Stars are credited only when NOWPayments reports a payment finished
-          for the invoice's full USD price; partial payments and repeated deposits are listed under “Needs attention” on the Crypto payments page
-          for a manual decision.
+        {changes.length > 0 && <p className="crypto-hint">{`Will ${changes.join(", ")}.`}</p>}
+        <p className="crypto-hint">
+          Stars are credited only when NOWPayments reports a payment finished for the invoice's full USD price. Partial payments and repeated deposits
+          are listed under “Needs attention” on the Invoices tab for your decision.
         </p>
-      </details>
+      </Disclosure>
 
-      <details className="wallet-advanced">
-        <summary>
-          <strong>NOWPayments tools</strong> <span className="muted-cell">check a payment whose notification never arrived; sandbox test payments</span>
-        </summary>
-        <p className="muted-cell">
-          The server reads every payment NOWPayments has told it about again every minute until it settles. If a notification never arrived at all,
-          take the payment id from the NOWPayments dashboard (Payments) and check it here: it is credited once, only if it carries this invoice's
-          order id (owpg-&lt;invoice&gt;) and is finished for the full price. You can also resend the IPN from the NOWPayments dashboard.
+      <Disclosure title="NOWPayments tools" hint="Check a payment whose notification never arrived; sandbox test payments">
+        <p className="crypto-hint">
+          The server re-reads every payment NOWPayments told it about once a minute until it settles. If a notification never arrived, take the payment
+          id from the NOWPayments dashboard (Payments) and check it here: it is credited once, and only if it carries this invoice's order id
+          (owpg-&lt;invoice&gt;) and is finished for the full price. You can also resend the IPN from the NOWPayments dashboard.
         </p>
-        <div className="wallet-dest">
-          <label className="form-field">
-            <span>Invoice # (ours)</span>
-            <input className="mono" value={invoiceID} onChange={(e) => setInvoiceID(e.target.value)} placeholder="e.g. 42" autoComplete="off" />
-          </label>
-          <label className="form-field">
-            <span>NOWPayments payment id</span>
-            <input className="mono" value={paymentID} onChange={(e) => setPaymentID(e.target.value)} placeholder="empty = re-read the known ones" autoComplete="off" />
-          </label>
-          <ActionButton
-            tone="warn"
-            label="Check payment"
-            icon={<Coins size={15} />}
-            path="/api/actions/cryptopay-provider-reconcile"
-            disabled={!validInvoice}
-            payload={() => ({ invoice_id: id, payment_id: paymentID.trim() || undefined })}
-          />
+        <div className="settings-fields">
+          <FieldRow title="Invoice" hint="Our invoice number, from the Invoices tab.">
+            <input className="mono" value={invoiceID} onChange={(e) => setInvoiceID(e.target.value)} placeholder="e.g. 42" aria-label="Invoice number" name="np-invoice" {...noAutofill} />
+          </FieldRow>
+          <FieldRow title="Check a payment" hint="Empty payment id = re-read the payments already known for the invoice.">
+            <span className="unit-input">
+              <input className="mono" value={paymentID} onChange={(e) => setPaymentID(e.target.value)} placeholder="NOWPayments payment id" aria-label="NOWPayments payment id" name="np-payment" {...noAutofill} />
+              <ActionButton
+                compact
+                tone="warn"
+                label="Check"
+                icon={<Coins size={15} />}
+                path="/api/actions/cryptopay-provider-reconcile"
+                disabled={!validInvoice}
+                payload={() => ({ invoice_id: id, payment_id: paymentID.trim() || undefined })}
+              />
+            </span>
+          </FieldRow>
+          <FieldRow
+            title="Sandbox test payment"
+            hint={view.sandbox
+              ? "Open a checkout in an app first (Top Up Stars, crypto); its invoice appears on the Invoices tab."
+              : "Needs Sandbox mode, and an invoice created in it."}
+          >
+            <span className="unit-input">
+              <select value={sandboxCase} onChange={(e) => setSandboxCase(e.target.value)} aria-label="Sandbox outcome" disabled={!view.sandbox}>
+                <option value="success">Finished (credits)</option>
+                <option value="partially_paid">Partially paid</option>
+                <option value="failed">Failed</option>
+                <option value="common">Stays waiting</option>
+              </select>
+              <ActionButton
+                compact
+                tone="neutral"
+                label="Pay"
+                icon={<Play size={15} />}
+                path="/api/actions/cryptopay-sandbox-pay"
+                disabled={!validInvoice || !view.sandbox}
+                payload={() => ({ invoice_id: id, case: sandboxCase })}
+              />
+            </span>
+          </FieldRow>
         </div>
-        <div className="wallet-dest">
-          <label className="form-field">
-            <span>Sandbox test payment</span>
-            <select value={sandboxCase} onChange={(e) => setSandboxCase(e.target.value)}>
-              <option value="success">success (finished: credits)</option>
-              <option value="partially_paid">partially_paid (needs attention)</option>
-              <option value="failed">failed</option>
-              <option value="common">common (stays waiting)</option>
-            </select>
-          </label>
-          <ActionButton
-            tone="neutral"
-            label="Pay sandbox invoice"
-            icon={<Play size={15} />}
-            path="/api/actions/cryptopay-sandbox-pay"
-            disabled={!validInvoice || !view.sandbox}
-            payload={() => ({ invoice_id: id, case: sandboxCase })}
-          />
-        </div>
-        {!view.sandbox && <p className="muted-cell">Sandbox test payments need Sandbox mode (and sandbox invoices).</p>}
-        {view.sandbox && (
-          <p className="muted-cell">
-            <Badge tone="warn">SANDBOX</Badge> Open a checkout in an app first (Top Up Stars, crypto): its NOWPayments invoice appears on the Crypto
-            payments page; enter its number here.
-          </p>
-        )}
-      </details>
-    </>
+      </Disclosure>
+    </section>
   );
 }

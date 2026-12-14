@@ -103,6 +103,11 @@ type AccountRow struct {
 	LastActiveAt time.Time
 	DeviceCount  int
 	LoginEmail   string
+	// SignupEmail is users.signup_email: the email an email-signup account
+	// registered with and signs in by. Its Phone is then only a stand-in
+	// number (888...) that identifies nothing, so the panel shows this
+	// instead wherever it would show the phone. Empty for phone accounts.
+	SignupEmail string
 }
 
 // accountCollectibleUsernamesColumn aggregates a peer's collectible usernames
@@ -166,12 +171,13 @@ type AuthorizationRow struct {
 // SharedDeviceAccount is one account whose authorizations matched a
 // SharedDeviceGroup's device fingerprint.
 type SharedDeviceAccount struct {
-	UserID    int64
-	Phone     string
-	Username  string
-	FirstName string
-	LastName  string
-	ActiveAt  time.Time
+	UserID      int64
+	Phone       string
+	SignupEmail string
+	Username    string
+	FirstName   string
+	LastName    string
+	ActiveAt    time.Time
 }
 
 // SharedDeviceGroup is a device fingerprint (device_model + system_version +
@@ -460,7 +466,7 @@ SELECT u.id, u.phone, u.username, u.first_name, u.last_name, u.created_at, u.upd
 	COALESCE(EXTRACT(EPOCH FROM u.premium_expires_at), 0)::bigint,
 	COALESCE(a.last_active_at, '0001-01-01 00:00:00+00'::timestamptz), COALESCE(a.device_count, 0)::int,
 	COALESCE(NULLIF(u.username, ''), p.username_lower, '') AS display_username,
-	COALESCE(ap.login_email, '')
+	COALESCE(ap.login_email, ''), COALESCE(u.signup_email, '')
 FROM users u
 LEFT JOIN account_restrictions r ON r.user_id = u.id
 LEFT JOIN peer_usernames p ON p.peer_type = 'user' AND p.peer_id = u.id AND p.editable
@@ -475,11 +481,12 @@ WHERE NOT u.is_bot
 		OR p.username_lower = $4
 		OR lower(TRIM(BOTH FROM ((u.first_name)::text || ' '::text || (u.last_name)::text))) LIKE $3
 		OR lower(COALESCE(ap.login_email, '')) LIKE $3
+		OR lower(COALESCE(u.signup_email, '')) LIKE $3
 	)
 	AND (NOT $9::bool OR u.premium_expires_at > now())
 	AND (NOT $10::bool OR u.verified)
 	AND (NOT $11::bool OR COALESCE(r.frozen, false))
-	AND (NOT $12::bool OR COALESCE(ap.login_email, '') <> '')
+	AND (NOT $12::bool OR COALESCE(ap.login_email, '') <> '' OR COALESCE(u.signup_email, '') <> '')
 	AND ($5::bigint = 0 OR (COALESCE(a.last_active_at, '0001-01-01 00:00:00+00'::timestamptz), u.id) < (to_timestamp(($5::double precision) / 1000000.0), $6::bigint))
 ORDER BY COALESCE(a.last_active_at, '0001-01-01 00:00:00+00'::timestamptz) DESC, u.id DESC
 LIMIT $7`, id, phonePrefix, substring, term, beforeActiveUS, beforeID, limit+1, domain.SystemUserIDs(),
@@ -491,7 +498,7 @@ LIMIT $7`, id, phonePrefix, substring, term, beforeActiveUS, beforeID, limit+1, 
 	out := make([]AccountRow, 0, limit+1)
 	for rows.Next() {
 		var item AccountRow
-		if err := rows.Scan(&item.ID, &item.Phone, &item.Username, &item.FirstName, &item.LastName, &item.CreatedAt, &item.UpdatedAt, &item.Frozen, &item.Reason, &item.Verified, &item.Scam, &item.Fake, &item.PremiumUntil, &item.LastActiveAt, &item.DeviceCount, &item.Username, &item.LoginEmail); err != nil {
+		if err := rows.Scan(&item.ID, &item.Phone, &item.Username, &item.FirstName, &item.LastName, &item.CreatedAt, &item.UpdatedAt, &item.Frozen, &item.Reason, &item.Verified, &item.Scam, &item.Fake, &item.PremiumUntil, &item.LastActiveAt, &item.DeviceCount, &item.Username, &item.LoginEmail, &item.SignupEmail); err != nil {
 			return nil, false, err
 		}
 		out = append(out, item)
@@ -535,7 +542,7 @@ SELECT
 	count(*) FILTER (WHERE u.premium_expires_at > now()),
 	count(*) FILTER (WHERE u.verified),
 	count(*) FILTER (WHERE COALESCE(r.frozen, false)),
-	count(*) FILTER (WHERE COALESCE(ap.login_email, '') <> '')
+	count(*) FILTER (WHERE COALESCE(ap.login_email, '') <> '' OR COALESCE(u.signup_email, '') <> '')
 FROM users u
 LEFT JOIN account_restrictions r ON r.user_id = u.id
 LEFT JOIN account_passwords ap ON ap.user_id = u.id
@@ -1087,7 +1094,7 @@ SELECT u.id, u.phone, u.username, u.first_name, u.last_name, u.created_at, u.upd
 	COALESCE(EXTRACT(EPOCH FROM u.premium_expires_at), 0)::bigint,
 	COALESCE(auth.last_active_at, u.created_at), COALESCE(auth.device_count, 0),
 	COALESCE(NULLIF(u.username, ''), p.username_lower, '') AS display_username,
-	COALESCE(ap.login_email, ''),
+	COALESCE(ap.login_email, ''), COALESCE(u.signup_email, ''),
 	`+accountCollectibleUsernamesColumn+` AS collectibles
 FROM users u
 LEFT JOIN auth ON auth.user_id = u.id
@@ -1099,7 +1106,7 @@ WHERE NOT u.is_bot
 	AND (NOT $5::bool OR u.premium_expires_at > now())
 	AND (NOT $6::bool OR u.verified)
 	AND (NOT $7::bool OR COALESCE(r.frozen, false))
-	AND (NOT $8::bool OR COALESCE(ap.login_email, '') <> '')
+	AND (NOT $8::bool OR COALESCE(ap.login_email, '') <> '' OR COALESCE(u.signup_email, '') <> '')
 	AND ($1::bigint = 0 OR (COALESCE(auth.last_active_at, u.created_at), u.id) < (to_timestamp(($1::double precision) / 1000000.0), $2::bigint))
 ORDER BY COALESCE(auth.last_active_at, u.created_at) DESC, u.id DESC
 LIMIT $3`, beforeActiveUS, beforeID, limit+1, domain.SystemUserIDs(),
@@ -1111,7 +1118,7 @@ LIMIT $3`, beforeActiveUS, beforeID, limit+1, domain.SystemUserIDs(),
 	out := make([]AccountRow, 0, limit+1)
 	for rows.Next() {
 		var item AccountRow
-		if err := rows.Scan(&item.ID, &item.Phone, &item.Username, &item.FirstName, &item.LastName, &item.CreatedAt, &item.UpdatedAt, &item.Frozen, &item.Reason, &item.Verified, &item.Scam, &item.Fake, &item.PremiumUntil, &item.LastActiveAt, &item.DeviceCount, &item.Username, &item.LoginEmail, &item.Collectibles); err != nil {
+		if err := rows.Scan(&item.ID, &item.Phone, &item.Username, &item.FirstName, &item.LastName, &item.CreatedAt, &item.UpdatedAt, &item.Frozen, &item.Reason, &item.Verified, &item.Scam, &item.Fake, &item.PremiumUntil, &item.LastActiveAt, &item.DeviceCount, &item.Username, &item.LoginEmail, &item.SignupEmail, &item.Collectibles); err != nil {
 			return nil, false, err
 		}
 		out = append(out, item)
@@ -1166,7 +1173,7 @@ members AS (
 	ORDER BY a.device_model, a.system_version, a.platform, a.ip, a.user_id, a.active_at DESC
 )
 SELECT g.device_model, g.system_version, g.platform, g.ip, g.account_count, g.last_active_at,
-	m.user_id, m.active_at, u.phone, u.username, u.first_name, u.last_name
+	m.user_id, m.active_at, u.phone, COALESCE(u.signup_email, ''), u.username, u.first_name, u.last_name
 FROM device_groups g
 JOIN members m ON m.device_model = g.device_model AND m.system_version = g.system_version
 	AND m.platform = g.platform AND m.ip = g.ip
@@ -1187,7 +1194,7 @@ ORDER BY g.last_active_at DESC, g.device_model, g.system_version, g.platform, g.
 			acc                                      SharedDeviceAccount
 		)
 		if err := rows.Scan(&deviceModel, &systemVersion, &platform, &ip, &accountCount, &lastActiveAt,
-			&acc.UserID, &acc.ActiveAt, &acc.Phone, &acc.Username, &acc.FirstName, &acc.LastName); err != nil {
+			&acc.UserID, &acc.ActiveAt, &acc.Phone, &acc.SignupEmail, &acc.Username, &acc.FirstName, &acc.LastName); err != nil {
 			return nil, false, err
 		}
 		if len(groups) == 0 {
@@ -1276,15 +1283,17 @@ SELECT u.id, u.phone, u.username, u.first_name, u.last_name, u.created_at, u.upd
 	COALESCE(r.frozen, false), COALESCE(r.reason, ''),
 	COALESCE(EXTRACT(EPOCH FROM u.premium_expires_at), 0)::bigint,
 	COALESCE(NULLIF(u.username, ''), p.username_lower, '') AS display_username,
-	`+accountCollectibleUsernamesColumn+` AS collectibles
+	`+accountCollectibleUsernamesColumn+` AS collectibles,
+	COALESCE(ap.login_email, ''), COALESCE(u.signup_email, '')
 FROM users u
 LEFT JOIN account_restrictions r ON r.user_id = u.id
 LEFT JOIN peer_usernames p ON p.peer_type = 'user' AND p.peer_id = u.id AND p.editable
+LEFT JOIN account_passwords ap ON ap.user_id = u.id
 WHERE u.id = $1`, userID).Scan(
 		&out.Account.ID, &out.Account.Phone, &out.Account.Username, &out.Account.FirstName, &out.Account.LastName,
 		&out.Account.CreatedAt, &out.Account.UpdatedAt, &out.About, &out.LastSeenAt, &out.Verified, &out.Scam, &out.Fake, &out.Support, &out.Bot, &out.Deleted,
 		&out.Account.Frozen, &out.Account.Reason, &out.Account.PremiumUntil, &out.Account.Username,
-		&out.Account.Collectibles,
+		&out.Account.Collectibles, &out.Account.LoginEmail, &out.Account.SignupEmail,
 	)
 	if err != nil {
 		return out, fmt.Errorf("get account: %w", err)

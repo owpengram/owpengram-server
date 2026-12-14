@@ -5,6 +5,7 @@ import { ActionButton } from "../components/ActionButton";
 import { DataTable, type Column } from "../components/DataTable";
 import { Check, Star } from "../components/icons";
 import { Alert, Badge, Metric, PageFrame } from "../components/ui";
+import { Disclosure } from "../components/settingsUi";
 import { displayUsername, formatDate, formatQuantity, formatRelative, toNumeric } from "../lib/format";
 import { useDebounced } from "../lib/useDebounced";
 import { CryptoWalletTab } from "./CryptoWallet";
@@ -133,7 +134,7 @@ function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
         row.UserID === "0" ? (
           <Badge tone="danger">Deleted account</Badge>
         ) : (
-          <span>
+          <span className="cell-lines">
             <a
               href={`/stars/${row.UserID}`}
               onClick={(event) => {
@@ -143,7 +144,7 @@ function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
             >
               {row.FirstName || displayUsername(row.Username) || row.UserID}
             </a>
-            <span className="cell-sub mono"> {row.UserID}</span>
+            <span className="cell-sub mono">{row.UserID}</span>
           </span>
         )
     },
@@ -152,16 +153,19 @@ function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
       label: "Status",
       sortValue: (row) => row.Status,
       render: (row) => (
-        <span>
-          <Badge tone={statusTone(row)}>{row.Status}</Badge>
-          {row.Late && <> <Badge tone="warn">late</Badge></>}
-          {row.Provider && row.ProviderStatus && <span className="cell-sub"> NOWPayments: {row.ProviderStatus.replace(/_/g, " ")}</span>}
-          {row.Status === "overpaid" && row.SurplusResolved && <> <Badge>resolved</Badge></>}
+        <span className="cell-lines crypto-status">
+          <span className="cell-badges">
+            <Badge tone={statusTone(row)}>{row.Status}</Badge>
+            {row.Late && <Badge tone="warn">late</Badge>}
+            {row.Status === "overpaid" && row.SurplusResolved && <Badge>resolved</Badge>}
+          </span>
+          {row.Provider && row.ProviderStatus && <span className="cell-sub">NOWPayments: {row.ProviderStatus.replace(/_/g, " ")}</span>}
           {(row.Extra ?? []).map((x) => (
-            <span key={x.PaymentID} className="cell-sub" style={{ display: "block" }} title={x.Note || undefined}>
-              {x.Resolution === "" && <Badge tone="warn">paid twice</Badge>} extra payment <span className="mono">{x.PaymentID}</span>{" "}
-              {x.ActuallyPaid || x.PayAmount} {x.PayCurrency.toUpperCase()}
-              {x.Status === "partially_paid" ? " (partial)" : ""},{" "}
+            <span key={x.PaymentID} className="cell-sub" title={x.Note || undefined}>
+              {x.Resolution === "" && <><Badge tone="warn">paid twice</Badge>{" "}</>}
+              {"Extra payment "}
+              <span className="mono">{x.PaymentID}</span>
+              {`: ${x.ActuallyPaid || x.PayAmount} ${x.PayCurrency.toUpperCase()}${x.Status === "partially_paid" ? " (partial)" : ""}, `}
               {x.Resolution === "credited"
                 ? `credited ${formatQuantity(x.StarsCredited)} ★ by ${x.ResolvedBy}`
                 : x.Resolution === "resolved"
@@ -178,8 +182,9 @@ function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
       align: "right",
       sortValue: (row) => toNumeric(row.Stars),
       render: (row) => (
-        <span>
-          {formatQuantity(row.Stars)} Stars<span className="cell-sub"> {usd(row.USDCents)}</span>
+        <span className="cell-lines align-end">
+          <span>{formatQuantity(row.Stars)} ★</span>
+          <span className="cell-sub">{usd(row.USDCents)}</span>
         </span>
       )
     },
@@ -190,17 +195,19 @@ function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
       sortValue: (row) => Number(row.Amount) || 0,
       render: (row) =>
         row.Provider ? (
-          <span>
-            <Badge>{row.Provider === "nowpayments" ? "NOWPayments" : row.Provider}</Badge>
-            {row.ProviderSandbox && <> <Badge tone="warn">sandbox</Badge></>}
-            <span className="cell-sub"> {usd(row.USDCents)}</span>
+          <span className="cell-lines align-end">
+            <span className="cell-badges">
+              <Badge>{row.Provider === "nowpayments" ? "NOWPayments" : row.Provider}</Badge>
+              {row.ProviderSandbox && <Badge tone="warn">sandbox</Badge>}
+            </span>
+            <span className="cell-sub">{usd(row.USDCents)}</span>
           </span>
         ) : (
-        <span title={`Rate ${row.Rate} USD per ${row.Asset}`}>
-          <span className="mono">{row.Amount}</span> {row.Asset}
-          <span className="cell-sub"> {row.Chain}</span>
-        </span>
-      )
+          <span className="cell-lines align-end" title={`Rate ${row.Rate} USD per ${row.Asset}`}>
+            <span><span className="mono">{row.Amount}</span> {row.Asset}</span>
+            <span className="cell-sub">{row.Chain}</span>
+          </span>
+        )
     },
     {
       key: "received",
@@ -210,35 +217,35 @@ function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
       render: (row) =>
         row.Provider ? (
           row.ActuallyPaid ? (
-            <span title={row.OutcomeAmount ? `Payout ${row.OutcomeAmount} ${row.OutcomeCurrency.toUpperCase()}` : undefined}>
-              <span className="mono">{row.ActuallyPaid}</span> {row.PayCurrency.toUpperCase()}
-              {row.OutcomeAmount && <span className="cell-sub"> → {row.OutcomeAmount} {row.OutcomeCurrency.toUpperCase()}</span>}
+            <span className="cell-lines align-end" title={row.OutcomeAmount ? `Payout ${row.OutcomeAmount} ${row.OutcomeCurrency.toUpperCase()}` : undefined}>
+              <span><span className="mono">{row.ActuallyPaid}</span> {row.PayCurrency.toUpperCase()}</span>
+              {row.OutcomeAmount && <span className="cell-sub">→ {row.OutcomeAmount} {row.OutcomeCurrency.toUpperCase()}</span>}
             </span>
           ) : (
             <span className="muted-cell">—</span>
           )
         ) : (
-        <span>
-          <span className="mono">{row.Received}</span>
-          {row.Surplus !== "0" && <span className="cell-sub"> +{row.Surplus} surplus</span>}
-        </span>
-      )
+          <span className="cell-lines align-end">
+            <span className="mono">{row.Received}</span>
+            {row.Surplus !== "0" && <span className="cell-sub">+{row.Surplus} surplus</span>}
+          </span>
+        )
     },
     {
       key: "tx",
       label: "Transaction",
       render: (row) =>
         row.Provider ? (
-          <span>
+          <span className="cell-lines">
             {row.ProviderPaymentID || row.TxHash ? (
-              <span className="mono" title="NOWPayments payment id">payment {row.ProviderPaymentID || row.TxHash}</span>
+              <span title="NOWPayments payment id">Payment <span className="mono">{row.ProviderPaymentID || row.TxHash}</span></span>
             ) : (
-              <span className="muted-cell">no payment yet</span>
+              <span className="muted-cell">No payment yet</span>
             )}
-            {row.ProviderInvoiceID && <span className="cell-sub mono"> invoice {row.ProviderInvoiceID}</span>}
+            {row.ProviderInvoiceID && <span className="cell-sub">Invoice <span className="mono">{row.ProviderInvoiceID}</span></span>}
           </span>
         ) : row.TxHash ? (
-          <span>
+          <span className="cell-lines">
             {row.TxURL ? (
               <a className="mono" href={row.TxURL} target="_blank" rel="noreferrer noopener">
                 {shortHash(row.TxHash)}
@@ -246,10 +253,7 @@ function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
             ) : (
               <span className="mono">{shortHash(row.TxHash)}</span>
             )}
-            <span className="cell-sub">
-              {" "}
-              {formatQuantity(row.TxConfirmations)}/{row.Confirmations} conf.
-            </span>
+            <span className="cell-sub">{`${formatQuantity(row.TxConfirmations)} / ${row.Confirmations} confirmations`}</span>
           </span>
         ) : row.AddressURL ? (
           <a className="mono muted-cell" href={row.AddressURL} target="_blank" rel="noreferrer noopener" title={row.Address}>
@@ -271,9 +275,9 @@ function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
       label: "Credited",
       render: (row) =>
         row.CreditedAt ? (
-          <span title={[formatDate(row.CreditedAt), row.Note].filter(Boolean).join(" · ")}>
-            {row.StarsCredited !== "0" ? `${formatQuantity(row.StarsCredited)} ★` : "resolved"}
-            <span className="cell-sub"> {row.CreditedBy}</span>
+          <span className="cell-lines" title={[formatDate(row.CreditedAt), row.Note].filter(Boolean).join(" · ")}>
+            <span>{row.StarsCredited !== "0" ? `${formatQuantity(row.StarsCredited)} ★` : "Resolved"}</span>
+            {row.CreditedBy && <span className="cell-sub">{row.CreditedBy}</span>}
           </span>
         ) : (
           <span className="muted-cell">—</span>
@@ -341,29 +345,28 @@ function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
   }
 
   return (
-    <>
+    <div className="crypto-page">
       {error && <Alert>{error}</Alert>}
       <div className="metric-row">
         <Metric label="Invoices" value={formatQuantity(totals?.Invoices ?? "0")} loading={!loaded} />
         <Metric label="Credited" value={formatQuantity(totals?.Credited ?? "0")} tone="good" loading={!loaded} />
         <Metric label="Stars sold" value={formatQuantity(totals?.StarsCredited ?? "0")} loading={!loaded} />
-        <Metric label="Sales (USD at invoice rate)" value={usd(totals?.USDCredited ?? "0")} loading={!loaded} />
-        <Metric label="Needs attention" value={formatQuantity(totals?.NeedsAttention ?? "0")} tone="warn" loading={!loaded} />
+        <Metric label="Sales, USD" value={usd(totals?.USDCredited ?? "0")} loading={!loaded} />
+        <Metric
+          label="Needs attention"
+          value={formatQuantity(totals?.NeedsAttention ?? "0")}
+          tone={toNumeric(totals?.NeedsAttention ?? "0") > 0 ? "warn" : "neutral"}
+          loading={!loaded}
+        />
       </div>
-      <p className="muted-cell">
-        Every server-wallet invoice gets its own deposit address; NOWPayments invoices are paid on NOWPayments' page (partial payments and repeated
-        deposits there need your decision). Credit settles an invoice the watcher could not (underpaid, expired, paid elsewhere) by crediting its
-        Stars once; Resolve marks an invoice handled without Stars (e.g. an overpayment refunded by hand). A second NOWPayments payment for an
-        invoice already credited (the buyer paid twice) is never credited automatically: Credit extra adds the Stars once more for that payment,
-        Resolve extra marks it handled (e.g. refunded).
-      </p>
       <div className="list-controls">
         <label className="searchbox">
           <Magnifier />
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Invoice #, user ID, address, tx hash or NOWPayments id"
+            placeholder="Invoice, user ID, address, tx or payment id"
+            title="Search by invoice number, user ID, deposit address, transaction hash or NOWPayments id"
             aria-label="Search crypto invoices"
           />
         </label>
@@ -383,7 +386,7 @@ function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
         rows={rows}
         rowKey={(row) => row.ID}
         loading={busy && !loaded}
-        empty={query || status ? "No invoices match." : "No crypto invoices yet. Turn crypto payments on in the Wallet & settings tab to start."}
+        empty={query || status ? "No invoices match the search." : "No crypto invoices yet. Turn crypto payments on in the Wallet & settings tab to start."}
       />
       <div className="table-footer">
         <span>{rows.length > 0 ? `${rows.length} shown` : ""}</span>
@@ -393,6 +396,16 @@ function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
           </button>
         )}
       </div>
-    </>
+      <section className="section-block settings-panel">
+        <Disclosure title="How invoices are settled" hint="What Credit, Resolve and the extra-payment actions do">
+          <ul className="crypto-steps">
+            <li>Every server-wallet invoice gets its own deposit address. NOWPayments invoices are paid on NOWPayments' page; partial payments and repeated deposits there wait for your decision.</li>
+            <li><strong>Credit</strong> settles an invoice the watcher could not (underpaid, expired, paid elsewhere) by crediting its Stars once.</li>
+            <li><strong>Resolve</strong> marks an invoice handled without Stars, e.g. an overpayment you refunded by hand.</li>
+            <li>A second NOWPayments payment for an invoice already credited (the buyer paid twice) is never credited automatically. <strong>Credit extra</strong> adds the Stars once more for that payment; <strong>Resolve extra</strong> marks it handled, e.g. refunded.</li>
+          </ul>
+        </Disclosure>
+      </section>
+    </div>
   );
 }

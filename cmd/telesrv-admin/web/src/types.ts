@@ -25,6 +25,10 @@ export type AccountRow = {
   LastActiveAt: string;
   DeviceCount: number;
   LoginEmail: string;
+  // users.signup_email: set for an account that signed up with an email. Its
+  // Phone is then a stand-in number, so the panel shows this instead (see
+  // displayContact in lib/format.ts). Empty for phone accounts.
+  SignupEmail?: string;
 };
 
 export type RestrictionRow = {
@@ -115,6 +119,7 @@ export type AccountRatingRow = {
 export type StarsAccountRow = {
   UserID: string;
   Phone: string;
+  SignupEmail?: string;
   Username: string;
   FirstName: string;
   LastName: string;
@@ -792,6 +797,9 @@ export type AdminSession = {
   // 404, so this is a UI convenience on top of a real enforcement, not the
   // enforcement itself.
   hide_third_party_verification?: boolean;
+  // "email" when accounts on this server sign up and sign in with an email
+  // (TELESRV_EMAIL_SIGNUP_ENABLE), "phone" otherwise. Missing reads as phone.
+  account_identity?: AccountIdentity;
   // False until the first-run setup wizard has been finished -- see
   // identity.Store.SetupPending. Missing/undefined is treated as true (an
   // admin binary older than this field never gates on it), so only an
@@ -1063,6 +1071,7 @@ export type AccountStatsResponse = {
 export type SharedDeviceAccount = {
   UserID: number;
   Phone: string;
+  SignupEmail?: string;
   Username: string;
   FirstName: string;
   LastName: string;
@@ -1358,6 +1367,19 @@ export type EnvField = {
   enabled_by_default: boolean;
   sensitive: boolean;
   value: string;
+};
+
+export type AccountIdentity = "email" | "phone";
+
+// GET /api/server/sign-in (cmd/telesrv-admin/signin.go).
+export type SignInOverview = {
+  identity: AccountIdentity;
+  accounts?: {
+    accounts: number;
+    email_signup: number;
+    phone_with_email: number;
+    phone_only: number;
+  };
 };
 
 export type EnvGroup = {

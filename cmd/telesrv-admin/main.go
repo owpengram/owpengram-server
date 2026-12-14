@@ -169,6 +169,10 @@ type uiConfig struct {
 	// BasePath is the URL path prefix the panel is served under ("" = the
 	// root), from TELESRV_ADMIN_UI_BASE_PATH; see basepath.go.
 	BasePath string
+	// EmailSignupEnabled mirrors config.EmailSignupEnable as this process
+	// loaded it: the fallback for server.accountIdentity when .env does not
+	// set TELESRV_EMAIL_SIGNUP_ENABLE (see signin.go).
+	EmailSignupEnabled bool
 }
 
 // loadConfig 通过 internal/config.Load() 加载 .env 配置文件与环境变量，
@@ -235,6 +239,7 @@ func loadConfig() (uiConfig, error) {
 		ServerPort:                 serverPort,
 		PublicBaseURL:              appCfg.PublicBaseURL,
 		BasePath:                   basePath,
+		EmailSignupEnabled:         appCfg.EmailSignupEnable,
 	}, nil
 }
 

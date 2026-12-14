@@ -294,6 +294,7 @@ func (s *server) routes() http.Handler {
 	mux.Handle("POST /api/actions/remove-server-icon", s.serverManage(s.handleRemoveServerIconAPI))
 	mux.Handle("POST /api/actions/complete-setup", s.serverManage(s.handleCompleteSetupAPI))
 	mux.Handle("GET /api/server/env", s.serverManage(s.handleServerEnvAPI))
+	mux.Handle("GET /api/server/sign-in", s.serverManage(s.handleSignInOverviewAPI))
 	mux.Handle("POST /api/actions/update-server-env", s.serverManage(s.handleUpdateServerEnvAPI))
 	mux.Handle("GET /api/server/status", s.serverManage(s.handleServerStatusAPI))
 	mux.Handle("GET /api/server/startup-log", s.serverManage(s.handleServerStartupLogAPI))
@@ -454,6 +455,10 @@ func (s *server) handleSession(w http.ResponseWriter, r *http.Request) {
 		"actor":                         actorFromContext(r.Context()),
 		"permissions":                   permissionsFromContext(r.Context()).List(),
 		"hide_third_party_verification": s.cfg.HideThirdPartyVerification,
+		// account_identity is "email" on a server where accounts sign up and
+		// sign in with an email (their phone is a stand-in number, so the
+		// panel shows the email instead) and "phone" otherwise; see signin.go.
+		"account_identity": s.accountIdentity(),
 		// setup_completed gates the first-run wizard -- see
 		// identity.Store.SetupPending's doc comment for why this reads a
 		// sentinel file rather than anything in identity.json itself.
@@ -1694,6 +1699,9 @@ func (s *server) handleSetPhoneAPI(w http.ResponseWriter, r *http.Request) {
 	if !decodeAction(w, r, &body) {
 		return
 	}
+	if s.refuseEmailSignupAccount(w, r.Context(), body.UserID, "phone number") {
+		return
+	}
 	req := admin.SetPhoneRequest{
 		CommandMeta: s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "set-phone"),
 		UserID:      body.UserID,
@@ -1714,6 +1722,9 @@ type setLoginEmailAPIRequest struct {
 func (s *server) handleSetLoginEmailAPI(w http.ResponseWriter, r *http.Request) {
 	var body setLoginEmailAPIRequest
 	if !decodeAction(w, r, &body) {
+		return
+	}
+	if s.refuseEmailSignupAccount(w, r.Context(), body.UserID, "login email") {
 		return
 	}
 	req := admin.SetLoginEmailRequest{

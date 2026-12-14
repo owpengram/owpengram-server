@@ -26,16 +26,18 @@ const (
 // its ledger. A balance row exists once an account ever had Stars, so a
 // balance drained to zero is still findable by search.
 type StarsAccountRow struct {
-	UserID    int64 `json:"UserID,string"`
-	Phone     string
-	Username  string
-	FirstName string
-	LastName  string
-	Deleted   bool
-	Balance   int64 `json:"Balance,string"`
-	Granted   bool
-	UpdatedAt time.Time
-	TxnCount  int64 `json:"TxnCount,string"`
+	UserID int64 `json:"UserID,string"`
+	Phone  string
+	// SignupEmail is set for email-signup accounts, whose Phone is a stand-in.
+	SignupEmail string
+	Username    string
+	FirstName   string
+	LastName    string
+	Deleted     bool
+	Balance     int64 `json:"Balance,string"`
+	Granted     bool
+	UpdatedAt   time.Time
+	TxnCount    int64 `json:"TxnCount,string"`
 }
 
 // StarsLedgerEntryRow is one signed entry, newest first: positive amounts are
@@ -54,6 +56,7 @@ type StarsLedgerEntryRow struct {
 
 const starsAccountSelectColumns = `u.id,
 	COALESCE(u.phone, ''),
+	COALESCE(u.signup_email, ''),
 	COALESCE(NULLIF(u.username, ''), p.username_lower, '') AS display_username,
 	COALESCE(u.first_name, ''),
 	COALESCE(u.last_name, ''),
@@ -69,7 +72,7 @@ JOIN users u ON u.id = sb.user_id
 LEFT JOIN peer_usernames p ON p.peer_type = 'user' AND p.peer_id = sb.user_id AND p.editable`
 
 func scanStarsAccountRow(scan func(dest ...any) error, item *StarsAccountRow) error {
-	return scan(&item.UserID, &item.Phone, &item.Username, &item.FirstName, &item.LastName,
+	return scan(&item.UserID, &item.Phone, &item.SignupEmail, &item.Username, &item.FirstName, &item.LastName,
 		&item.Deleted, &item.Balance, &item.Granted, &item.UpdatedAt, &item.TxnCount)
 }
 
@@ -106,6 +109,7 @@ WHERE (($3::text = '' AND sb.balance > 0) OR ($3::text <> '' AND (
 	OR lower(COALESCE(u.first_name, '')) LIKE $2::text
 	OR lower(COALESCE(u.last_name, '')) LIKE $2::text
 	OR lower(COALESCE(u.phone, '')) LIKE $2::text
+	OR lower(COALESCE(u.signup_email, '')) LIKE $2::text
 	OR EXISTS (
 		SELECT 1 FROM peer_usernames pu
 		WHERE pu.peer_type = 'user' AND pu.peer_id = sb.user_id

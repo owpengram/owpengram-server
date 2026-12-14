@@ -5,9 +5,9 @@ import { ActionButton } from "../components/ActionButton";
 import { DataTable, type Column } from "../components/DataTable";
 import { Star } from "../components/icons";
 import { Alert, Badge, Metric, PageFrame, SectionHead } from "../components/ui";
-import { displayPhone, displayUsername, formatDate, formatQuantity, formatRelative, toInt, toNumeric } from "../lib/format";
+import { displayContact, displayUsername, formatDate, formatQuantity, formatRelative, toInt, toNumeric } from "../lib/format";
 import { useDebounced } from "../lib/useDebounced";
-import { permissionPremiumManage, useCan } from "../permissions";
+import { permissionPremiumManage, useAccountIdentity, useCan } from "../permissions";
 import type { Navigate } from "../routing";
 import type { StarsAccountRow, StarsTotals } from "../types";
 
@@ -52,6 +52,8 @@ export function StarsPage({ navigate }: { navigate: Navigate }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query]);
 
+  const emailServer = useAccountIdentity() === "email";
+  const contactLabel = emailServer ? "Email" : "Phone";
   const columns: Column<StarsAccountRow>[] = [
     {
       key: "user",
@@ -66,7 +68,7 @@ export function StarsPage({ navigate }: { navigate: Navigate }) {
       )
     },
     { key: "id", label: "ID", className: "mono muted-cell", sortValue: (row) => Number(row.UserID), render: (row) => row.UserID },
-    { key: "phone", label: "Phone", className: "muted-cell", sortValue: (row) => row.Phone, render: (row) => displayPhone(row.Phone) },
+    { key: "phone", label: contactLabel, className: "muted-cell", sortValue: (row) => displayContact(row), render: (row) => displayContact(row) },
     { key: "balance", label: "Balance", align: "right", firstDir: "desc", sortValue: (row) => toNumeric(row.Balance), render: (row) => formatQuantity(row.Balance) },
     { key: "txns", label: "Entries", align: "right", firstDir: "desc", sortValue: (row) => toNumeric(row.TxnCount), render: (row) => formatQuantity(row.TxnCount) },
     {
@@ -137,7 +139,7 @@ export function StarsPage({ navigate }: { navigate: Navigate }) {
       <div className="list-controls">
         <label className="searchbox">
           <Magnifier />
-          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name, username, phone or ID" aria-label="Search Stars accounts" />
+          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={emailServer ? "Search by name, username, email or ID" : "Search by name, username, phone or ID"} aria-label="Search Stars accounts" />
         </label>
       </div>
       <DataTable

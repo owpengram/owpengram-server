@@ -4,7 +4,8 @@ import { api, errorMessage } from "../api";
 import { Avatar } from "../components/Avatar";
 import { DataTable, type Column } from "../components/DataTable";
 import { Alert, Badge, Metric, PageFrame, SectionHead } from "../components/ui";
-import { displayName, displayPhone, displayUsername, formatDate, formatRelative } from "../lib/format";
+import { displayContact, displayName, displayUsername, formatDate, formatRelative } from "../lib/format";
+import { useAccountIdentity } from "../permissions";
 import type { Navigate } from "../routing";
 import type { SharedDeviceGroup } from "../types";
 
@@ -47,6 +48,7 @@ export function SharedDevicesPage({ navigate }: { navigate: Navigate }) {
   }, []);
 
   const totalFlaggedAccounts = groups.reduce((sum, group) => sum + group.AccountCount, 0);
+  const contactLabel = useAccountIdentity() === "email" ? "Email" : "Phone";
 
   const columns: Column<SharedAccount>[] = [
     {
@@ -64,7 +66,7 @@ export function SharedDevicesPage({ navigate }: { navigate: Navigate }) {
       )
     },
     { key: "id", label: "ID", className: "mono muted-cell", sortValue: (a) => a.UserID, render: (a) => a.UserID },
-    { key: "phone", label: "Phone", sortValue: (a) => a.Phone, render: (a) => displayPhone(a.Phone) || <span className="muted-cell">—</span> },
+    { key: "phone", label: contactLabel, sortValue: (a) => displayContact(a), render: (a) => displayContact(a) || <span className="muted-cell">—</span> },
     {
       key: "active",
       label: "Active from this device",

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { api, errorMessage } from "../api";
 import { DataTable, type Column } from "../components/DataTable";
 import { Alert, Badge, LoadingSurface, Metric, PageFrame } from "../components/ui";
-import { displayPhone, displayUsername, formatDate, formatQuantity, formatSigned, formatUnix, toNumeric } from "../lib/format";
+import { displayContact, displayUsername, formatDate, formatQuantity, formatSigned, formatUnix, toNumeric } from "../lib/format";
 import type { Navigate } from "../routing";
 import type { StarsAccountRow, StarsLedgerEntryRow } from "../types";
 
@@ -122,7 +122,7 @@ export function StarsDetailPage({ userID, navigate }: { userID: string; navigate
         <Metric label="Balance" value={formatQuantity(account.Balance)} tone="good" />
         <Metric label="Ledger entries" value={formatQuantity(account.TxnCount)} />
         <Metric label="Starting grant" value={account.Granted ? "Paid" : "Not yet"} />
-        <Metric label="Phone" value={displayPhone(account.Phone) || "—"} />
+        <Metric label={account.SignupEmail ? "Email" : "Phone"} value={displayContact(account) || "—"} />
         <Metric label="Updated" value={formatDate(account.UpdatedAt) || "—"} />
       </div>
       {account.Deleted && <Alert>{"This account is deleted; its Stars stay on the ledger."}</Alert>}

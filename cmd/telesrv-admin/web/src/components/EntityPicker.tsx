@@ -1,7 +1,7 @@
 import { Check, Loader2, Search, X } from "./icons";
 import { useEffect, useState } from "react";
 import { api, errorMessage } from "../api";
-import { channelKind, displayName, displayPhone, displayUsername } from "../lib/format";
+import { channelKind, displayContact, displayName, displayUsername } from "../lib/format";
 import type { AccountRow, BotRow, ChannelRow } from "../types";
 import { Badge } from "./ui";
 
@@ -57,7 +57,7 @@ export function UserPicker({
             <strong>{displayName(value)}</strong>
             <span className="mono">{value.ID}</span>
           </div>
-          <span>{displayUsername(value.Username) || displayPhone(value.Phone) || "-"}</span>
+          <span>{displayUsername(value.Username) || displayContact(value) || "-"}</span>
         </div>
       ) : null}
       <div className="picker-search">
@@ -88,7 +88,7 @@ export function UserPicker({
           >
             <span className="mono">{row.ID}</span>
             <strong>{displayName(row)}</strong>
-            <span>{displayUsername(row.Username) || displayPhone(row.Phone) || "-"}</span>
+            <span>{displayUsername(row.Username) || displayContact(row) || "-"}</span>
             {row.Verified ? <Badge tone="good">{"Verified"}</Badge> : <Badge>{"Regular"}</Badge>}
           </button>
         ))}
@@ -200,7 +200,7 @@ export function MultiUserPicker({
             >
               <span className="mono">{row.ID}</span>
               <strong>{displayName(row)}</strong>
-              <span>{displayUsername(row.Username) || displayPhone(row.Phone) || "-"}</span>
+              <span>{displayUsername(row.Username) || displayContact(row) || "-"}</span>
               {isSelected ? <Check size={15} /> : null}
             </button>
           );
