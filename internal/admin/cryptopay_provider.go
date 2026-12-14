@@ -26,6 +26,9 @@ const (
 	// ActionCryptoPaySandboxPay pays a NOWPayments sandbox invoice with a
 	// simulated buyer.
 	ActionCryptoPaySandboxPay = "cryptopay.sandbox_pay"
+	// ActionCryptoPayProviderExtra decides an extra NOWPayments payment on
+	// an already settled invoice: credit its Stars once more, or resolve.
+	ActionCryptoPayProviderExtra = "cryptopay.provider_extra"
 )
 
 // CryptoProviderService is the provider side of the receiver
@@ -38,6 +41,7 @@ type CryptoProviderService interface {
 	ReconcileProviderPayment(ctx context.Context, invoiceID int64, paymentID string, dryRun bool) (domain.CryptoInvoice, nowpayments.Payment, error)
 	SimulateSandboxPayment(ctx context.Context, invoiceID int64, testCase, payCurrency string) (domain.CryptoInvoice, nowpayments.Payment, error)
 	ProviderPayments(ctx context.Context, invoiceID int64) ([]domain.CryptoProviderPayment, error)
+	SettleExtraProviderPayment(ctx context.Context, invoiceID int64, paymentID string, credit bool, actor, note string, dryRun bool) (domain.CryptoProviderPaymentSettleResult, error)
 }
 
 var _ CryptoProviderService = (*cryptopay.Service)(nil)
@@ -225,4 +229,59 @@ func firstNonEmpty(v ...string) string {
 		}
 	}
 	return ""
+}
+
+// CryptoPayProviderExtraRequest decides an extra payment: Action "credit"
+// (the invoice's Stars once more, exactly once for that payment) or
+// "resolve" (handled without Stars, e.g. refunded by hand).
+type CryptoPayProviderExtraRequest struct {
+	CommandMeta
+	InvoiceID int64  `json:"invoice_id"`
+	PaymentID string `json:"payment_id"`
+	Action    string `json:"action"`
+}
+
+// SettleCryptoPayProviderExtra runs CryptoPayProviderExtraRequest.
+func (s *Service) SettleCryptoPayProviderExtra(ctx context.Context, req CryptoPayProviderExtraRequest) (CommandResult, error) {
+	p, err := s.cryptoProviderSvc()
+	if err != nil {
+		return CommandResult{}, err
+	}
+	if req.InvoiceID <= 0 || strings.TrimSpace(req.PaymentID) == "" {
+		return CommandResult{}, fmt.Errorf("invoice_id and payment_id are required")
+	}
+	var credit bool
+	switch req.Action {
+	case "credit":
+		credit = true
+	case "resolve":
+	default:
+		return CommandResult{}, fmt.Errorf("action must be credit or resolve")
+	}
+	return s.runCommand(ctx, req.CommandMeta, ActionCryptoPayProviderExtra, 0, domain.Peer{}, req, func() (CommandResult, error) {
+		res, err := p.SettleExtraProviderPayment(ctx, req.InvoiceID, req.PaymentID, credit, req.Actor, strings.TrimSpace(req.Reason), req.DryRun)
+		if err != nil {
+			return CommandResult{}, err
+		}
+		d := cryptoInvoiceDetails(res.Invoice)
+		d["payment_id"] = res.Payment.PaymentID
+		d["payment_status"] = res.Payment.Status
+		d["pay_currency"] = res.Payment.PayCurrency
+		d["actually_paid"] = res.Payment.ActuallyPaid
+		d["resolution"] = res.Payment.Resolution
+		d["payment_stars_credited"] = res.Payment.StarsCredited
+		switch {
+		case req.DryRun && res.Payment.Resolution == "":
+			msg := fmt.Sprintf("confirm to mark payment %s handled without Stars", res.Payment.PaymentID)
+			if credit {
+				msg = fmt.Sprintf("confirm to credit %d Stars once more for payment %s", res.Invoice.Stars, res.Payment.PaymentID)
+			}
+			return CommandResult{Message: msg, Details: d}, nil
+		case !res.Settled:
+			return CommandResult{Message: "payment " + res.Payment.PaymentID + " was already decided: " + res.Payment.Resolution, Details: d}, nil
+		case res.Credited:
+			return CommandResult{Message: fmt.Sprintf("%d Stars credited for payment %s", res.Payment.StarsCredited, res.Payment.PaymentID), Details: d}, nil
+		}
+		return CommandResult{Message: "payment " + res.Payment.PaymentID + " marked resolved", Details: d}, nil
+	})
 }

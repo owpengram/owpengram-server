@@ -152,12 +152,80 @@ func TestCryptoPayProviderStorePostgres(t *testing.T) {
 		ProviderStatus: "confirming", UpdatedAt: now}); err != nil || upd.Status != domain.CryptoInvoiceCredited {
 		t.Fatalf("credit taken back: %+v %v", upd, err)
 	}
+	// A credited invoice is polled while one of its payments is not final
+	// and verified.
+	if list, err := st.ListProviderInvoicesToPoll(ctx, "nowpayments", now.Add(-time.Hour), 1000); err != nil || !hasInvoice(list, inv.ID) {
+		t.Fatalf("credited invoice with an unsettled payment not polled: %v", err)
+	}
+	pay.Status, pay.Verified = "finished", true
+	if _, err := st.UpsertProviderPayment(ctx, pay); err != nil {
+		t.Fatal(err)
+	}
 	if list, err := st.ListProviderInvoicesToPoll(ctx, "nowpayments", now.Add(-time.Hour), 1000); err != nil || hasInvoice(list, inv.ID) {
 		t.Fatalf("credited invoice still polled: %v", err)
 	}
 	if b, err := stars.GetBalance(ctx, buyer.ID); err != nil || b.Balance != 100 {
 		t.Fatalf("balance = %+v %v", b, err)
 	}
+
+	// An extra payment (paid twice): flagged, not credited; the operator's
+	// Credit adds the Stars exactly once, a later upsert keeps the decision.
+	if extra, err := st.ListOpenExtraProviderPayments(ctx, "nowpayments", 1000); err != nil || hasPayment(extra, pay.PaymentID) {
+		t.Fatalf("the credited payment listed as extra: %v", err)
+	}
+	second := pay
+	second.PaymentID, second.PayCurrency, second.CreatedAt, second.UpdatedAt = "56"+suffix, "eth", now.Add(time.Minute), now.Add(time.Minute)
+	if _, err := st.UpsertProviderPayment(ctx, second); err != nil {
+		t.Fatal(err)
+	}
+	if extra, err := st.ListOpenExtraProviderPayments(ctx, "nowpayments", 1000); err != nil || !hasPayment(extra, second.PaymentID) {
+		t.Fatalf("extra payment not listed: %v", err)
+	}
+	req := domain.CryptoProviderPaymentSettle{Provider: "nowpayments", PaymentID: second.PaymentID, InvoiceID: inv.ID, Credit: true,
+		Actor: "admin:ops", Note: "paid twice", Title: "Crypto purchase", Description: "extra", Date: now}
+	if _, err := st.SettleProviderPayment(ctx, domain.CryptoProviderPaymentSettle{Provider: "nowpayments", PaymentID: second.PaymentID,
+		InvoiceID: other.ID, Credit: true, Actor: "admin:ops", Date: now}); !errors.Is(err, domain.ErrCryptoInvoiceNotFound) {
+		t.Fatalf("settled through another invoice: %v", err)
+	}
+	for i := 0; i < 2; i++ {
+		r, err := st.SettleProviderPayment(ctx, req)
+		if err != nil || r.Settled != (i == 0) || r.Payment.Resolution != domain.CryptoExtraPaymentCredited || r.Payment.StarsCredited != 100 ||
+			r.Payment.ResolvedBy != "admin:ops" || r.Payment.ResolvedAt.IsZero() || r.Payment.Note != "paid twice" {
+			t.Fatalf("settle #%d = %+v %v", i, r, err)
+		}
+	}
+	second.Verified = false
+	if p, err := st.UpsertProviderPayment(ctx, second); err != nil || p.Resolution != domain.CryptoExtraPaymentCredited || p.StarsCredited != 100 {
+		t.Fatalf("upsert reset the decision: %+v %v", p, err)
+	}
+	if extra, err := st.ListOpenExtraProviderPayments(ctx, "nowpayments", 1000); err != nil || hasPayment(extra, second.PaymentID) {
+		t.Fatalf("decided extra payment still listed: %v", err)
+	}
+	if b, err := stars.GetBalance(ctx, buyer.ID); err != nil || b.Balance != 200 {
+		t.Fatalf("balance after extra credit = %+v %v", b, err)
+	}
+	third := pay
+	third.PaymentID, third.Status, third.CreatedAt = "57"+suffix, "partially_paid", now.Add(2*time.Minute)
+	if _, err := st.UpsertProviderPayment(ctx, third); err != nil {
+		t.Fatal(err)
+	}
+	r, err := st.SettleProviderPayment(ctx, domain.CryptoProviderPaymentSettle{Provider: "nowpayments", PaymentID: third.PaymentID,
+		InvoiceID: inv.ID, Actor: "admin:ops", Note: "refunded", Date: now})
+	if err != nil || !r.Settled || r.Credited || r.Payment.Resolution != domain.CryptoExtraPaymentResolved || r.Payment.StarsCredited != 0 {
+		t.Fatalf("resolve = %+v %v", r, err)
+	}
+	if b, err := stars.GetBalance(ctx, buyer.ID); err != nil || b.Balance != 200 {
+		t.Fatalf("balance after resolve = %+v %v", b, err)
+	}
+}
+
+func hasPayment(list []domain.CryptoProviderPayment, id string) bool {
+	for _, p := range list {
+		if p.PaymentID == id {
+			return true
+		}
+	}
+	return false
 }
 
 func hasInvoice(list []domain.CryptoInvoice, id int64) bool {

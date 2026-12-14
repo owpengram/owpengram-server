@@ -70,7 +70,37 @@ type CryptoInvoiceRow struct {
 	ActuallyPaid      string
 	OutcomeAmount     string
 	OutcomeCurrency   string
+	// Extra: provider payments beyond the one the invoice was settled by
+	// (the buyer paid twice), never credited automatically. An undecided
+	// one (Resolution "") needs the operator: Credit or Resolve.
+	Extra []CryptoExtraPaymentRow
 }
+
+// CryptoExtraPaymentRow is one extra provider payment of an invoice.
+type CryptoExtraPaymentRow struct {
+	PaymentID     string
+	Status        string
+	PayCurrency   string
+	PayAmount     string
+	ActuallyPaid  string
+	Resolution    string
+	ResolvedBy    string
+	StarsCredited int64 `json:"StarsCredited,string"`
+	Note          string
+	CreatedAt     time.Time
+}
+
+// cryptoExtraPaymentSQL matches domain.CryptoProviderPaymentIsExtra (and
+// postgres.cryptoExtraPaymentSQL) for payment pp of invoice i, minus the
+// "no decision yet" part: decided extras stay listed on the row.
+const cryptoExtraPaymentSQL = `(pp.status IN ('finished','partially_paid')
+	AND i.provider <> '' AND i.status IN ('credited','overpaid')
+	AND ((i.stars_credited > 0 AND pp.payment_id <> i.credit_tx_hash)
+		OR (i.stars_credited = 0 AND pp.created_at > i.credited_at)))`
+
+// cryptoOpenExtraSQL: invoice i has an undecided extra payment.
+const cryptoOpenExtraSQL = `EXISTS (SELECT 1 FROM cryptopay_provider_payments pp
+	WHERE pp.invoice_id = i.id AND pp.resolution = '' AND ` + cryptoExtraPaymentSQL + `)`
 
 // CryptoPayTotals is the strip above the list.
 type CryptoPayTotals struct {
@@ -122,6 +152,7 @@ func (s *readStore) ListCryptoInvoices(ctx context.Context, beforeID int64, limi
 		limit = cryptoPayListMaxLimit
 	}
 	var statuses []string
+	attention := status == "attention"
 	if status != "" {
 		var ok bool
 		if statuses, ok = cryptoPayStatusFilters[status]; !ok {
@@ -142,7 +173,7 @@ SELECT i.id, i.user_id, COALESCE(u.username, ''), COALESCE(u.first_name, ''), CO
 	i.tx_url_template, i.address_url_template, i.stars_credited, i.credited_by, i.note,
 	i.created_at, i.expires_at, i.credited_at,
 	i.provider, i.provider_invoice_id, i.provider_url, i.provider_sandbox, i.provider_payment_id, i.provider_status,
-	i.pay_currency, i.actually_paid, i.outcome_amount, i.outcome_currency
+	i.pay_currency, i.actually_paid, i.outcome_amount, i.outcome_currency, ex.extra
 FROM cryptopay_invoices i
 LEFT JOIN users u ON u.id = i.user_id AND i.user_id <> 0
 LEFT JOIN LATERAL (
@@ -150,15 +181,23 @@ LEFT JOIN LATERAL (
 	WHERE p.invoice_id = i.id AND p.status IN ('seen','confirmed')
 	ORDER BY p.first_seen_at DESC, p.id DESC LIMIT 1
 ) lp ON true
+LEFT JOIN LATERAL (
+	SELECT json_agg(json_build_object('PaymentID', pp.payment_id, 'Status', pp.status, 'PayCurrency', pp.pay_currency,
+		'PayAmount', pp.pay_amount, 'ActuallyPaid', pp.actually_paid, 'Resolution', pp.resolution,
+		'ResolvedBy', pp.resolved_by, 'StarsCredited', pp.stars_credited::text, 'Note', pp.note,
+		'CreatedAt', pp.created_at) ORDER BY pp.created_at, pp.payment_id) AS extra
+	FROM cryptopay_provider_payments pp
+	WHERE pp.invoice_id = i.id AND `+cryptoExtraPaymentSQL+`
+) ex ON true
 WHERE ($1::bigint = 0 OR i.id < $1)
-	AND (COALESCE(cardinality($2::text[]), 0) = 0 OR i.status = ANY($2))
+	AND (COALESCE(cardinality($2::text[]), 0) = 0 OR i.status = ANY($2) OR ($6::boolean AND `+cryptoOpenExtraSQL+`))
 	AND ($3::text = '' OR ($4::bigint <> 0 AND (i.id = $4 OR i.user_id = $4))
 		OR lower(i.address) = $3
 		OR EXISTS (SELECT 1 FROM cryptopay_payments p2 WHERE p2.invoice_id = i.id AND lower(p2.tx_hash) = $3)
 		OR (i.provider <> '' AND (i.provider_invoice_id = $3
 			OR EXISTS (SELECT 1 FROM cryptopay_provider_payments pp WHERE pp.invoice_id = i.id AND pp.payment_id = $3))))
 ORDER BY i.id DESC
-LIMIT $5`, beforeID, statuses, q, qID, limit+1)
+LIMIT $5`, beforeID, statuses, q, qID, limit+1, attention)
 	if err != nil {
 		return nil, false, fmt.Errorf("list crypto invoices: %w", err)
 	}
@@ -168,6 +207,7 @@ LIMIT $5`, beforeID, statuses, q, qID, limit+1)
 		var r CryptoInvoiceRow
 		var decimals int
 		var amount, received, confirmed, surplus, txTemplate, addrTemplate string
+		var extra []byte
 		if err := rows.Scan(&r.ID, &r.UserID, &r.Username, &r.FirstName, &r.Deleted,
 			&r.Chain, &r.Asset, &decimals, &r.Stars, &r.USDCents, &r.Rate, &r.Address,
 			&amount, &received, &confirmed, &surplus,
@@ -176,8 +216,13 @@ LIMIT $5`, beforeID, statuses, q, qID, limit+1)
 			&txTemplate, &addrTemplate, &r.StarsCredited, &r.CreditedBy, &r.Note,
 			&r.CreatedAt, &r.ExpiresAt, &r.CreditedAt,
 			&r.Provider, &r.ProviderInvoiceID, &r.ProviderURL, &r.ProviderSandbox, &r.ProviderPaymentID, &r.ProviderStatus,
-			&r.PayCurrency, &r.ActuallyPaid, &r.OutcomeAmount, &r.OutcomeCurrency); err != nil {
+			&r.PayCurrency, &r.ActuallyPaid, &r.OutcomeAmount, &r.OutcomeCurrency, &extra); err != nil {
 			return nil, false, err
+		}
+		if len(extra) > 0 {
+			if err := json.Unmarshal(extra, &r.Extra); err != nil {
+				return nil, false, fmt.Errorf("crypto invoice %d extra payments: %w", r.ID, err)
+			}
 		}
 		r.Amount, r.Received = cryptoScale(amount, decimals), cryptoScale(received, decimals)
 		r.Confirmed, r.Surplus = cryptoScale(confirmed, decimals), cryptoScale(surplus, decimals)
@@ -207,12 +252,12 @@ func (s *readStore) CryptoPayTotals(ctx context.Context) (CryptoPayTotals, error
 	var out CryptoPayTotals
 	err := s.pool.QueryRow(ctx, `
 SELECT count(*),
-	count(*) FILTER (WHERE status IN ('credited','overpaid')),
-	COALESCE(sum(stars_credited), 0)::bigint,
-	COALESCE(sum(usd_cents) FILTER (WHERE stars_credited > 0), 0)::bigint,
-	count(*) FILTER (WHERE status = 'paid' OR (status = 'overpaid' AND surplus_resolved_raw < surplus_raw)
-		OR (status = 'underpaid' AND provider <> ''))
-FROM cryptopay_invoices`).Scan(&out.Invoices, &out.Credited, &out.StarsCredited, &out.USDCredited, &out.NeedsAttention)
+	count(*) FILTER (WHERE i.status IN ('credited','overpaid')),
+	COALESCE(sum(i.stars_credited), 0)::bigint,
+	COALESCE(sum(i.usd_cents) FILTER (WHERE i.stars_credited > 0), 0)::bigint,
+	count(*) FILTER (WHERE i.status = 'paid' OR (i.status = 'overpaid' AND i.surplus_resolved_raw < i.surplus_raw)
+		OR (i.status = 'underpaid' AND i.provider <> '') OR `+cryptoOpenExtraSQL+`)
+FROM cryptopay_invoices i`).Scan(&out.Invoices, &out.Credited, &out.StarsCredited, &out.USDCredited, &out.NeedsAttention)
 	if err != nil {
 		return CryptoPayTotals{}, fmt.Errorf("crypto payment totals: %w", err)
 	}
@@ -539,4 +584,36 @@ func (s *server) handleCryptoPayProviderReconcileAPI(w http.ResponseWriter, r *h
 
 func (s *server) handleCryptoPaySandboxPayAPI(w http.ResponseWriter, r *http.Request) {
 	s.cryptoProviderPaymentAction(w, r, "/v1/cryptopay/provider/sandbox-pay", "cryptopay-sandbox-pay")
+}
+
+type cryptoPayProviderExtraAPIRequest struct {
+	CommandID string `json:"command_id"`
+	Reason    string `json:"reason"`
+	Confirm   bool   `json:"confirm"`
+	InvoiceID int64  `json:"invoice_id"`
+	PaymentID string `json:"payment_id"`
+	Action    string `json:"action"` // credit | resolve
+}
+
+func (s *server) handleCryptoPayProviderExtraAPI(w http.ResponseWriter, r *http.Request) {
+	var body cryptoPayProviderExtraAPIRequest
+	if !decodeAction(w, r, &body) {
+		return
+	}
+	if body.InvoiceID <= 0 || strings.TrimSpace(body.PaymentID) == "" {
+		writeAPIError(w, http.StatusBadRequest, "invoice_id and payment_id are required")
+		return
+	}
+	if body.Action != "credit" && body.Action != "resolve" {
+		writeAPIError(w, http.StatusBadRequest, "action must be credit or resolve")
+		return
+	}
+	req := admin.CryptoPayProviderExtraRequest{
+		CommandMeta: s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "cryptopay-provider-extra"),
+		InvoiceID:   body.InvoiceID,
+		PaymentID:   strings.TrimSpace(body.PaymentID),
+		Action:      body.Action,
+	}
+	result, err := s.callAdminAPI(r.Context(), "/v1/cryptopay/provider/extra", req)
+	writeCommandResultAPI(w, result, err)
 }

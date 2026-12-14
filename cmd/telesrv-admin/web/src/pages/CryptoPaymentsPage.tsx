@@ -22,7 +22,14 @@ const statusFilters: { value: string; label: string }[] = [
   { value: "expired", label: "Expired" }
 ];
 
+function openExtras(row: CryptoInvoiceRow) {
+  return (row.Extra ?? []).filter((x) => x.Resolution === "");
+}
+
 function statusTone(row: CryptoInvoiceRow): "neutral" | "good" | "danger" | "warn" {
+  if (openExtras(row).length > 0) {
+    return "warn";
+  }
   switch (row.Status) {
     case "credited":
       return "good";
@@ -150,6 +157,18 @@ function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
           {row.Late && <> <Badge tone="warn">late</Badge></>}
           {row.Provider && row.ProviderStatus && <span className="cell-sub"> NOWPayments: {row.ProviderStatus.replace(/_/g, " ")}</span>}
           {row.Status === "overpaid" && row.SurplusResolved && <> <Badge>resolved</Badge></>}
+          {(row.Extra ?? []).map((x) => (
+            <span key={x.PaymentID} className="cell-sub" style={{ display: "block" }} title={x.Note || undefined}>
+              {x.Resolution === "" && <Badge tone="warn">paid twice</Badge>} extra payment <span className="mono">{x.PaymentID}</span>{" "}
+              {x.ActuallyPaid || x.PayAmount} {x.PayCurrency.toUpperCase()}
+              {x.Status === "partially_paid" ? " (partial)" : ""},{" "}
+              {x.Resolution === "credited"
+                ? `credited ${formatQuantity(x.StarsCredited)} ★ by ${x.ResolvedBy}`
+                : x.Resolution === "resolved"
+                  ? `resolved by ${x.ResolvedBy}`
+                  : "not credited"}
+            </span>
+          ))}
         </span>
       )
     },
@@ -291,6 +310,30 @@ function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
                 onDone={() => void load(false)}
               />
             )}
+            {openExtras(row).map((x) => (
+              <span key={x.PaymentID} className="action-stack">
+                {row.UserID !== "0" && (
+                  <ActionButton
+                    compact
+                    tone="warn"
+                    label={"Credit extra"}
+                    icon={<Star size={14} />}
+                    path="/api/actions/cryptopay-provider-extra"
+                    payload={() => ({ invoice_id: Number(row.ID), payment_id: x.PaymentID, action: "credit" })}
+                    onDone={() => void load(false)}
+                  />
+                )}
+                <ActionButton
+                  compact
+                  tone="neutral"
+                  label={"Resolve extra"}
+                  icon={<Check size={14} />}
+                  path="/api/actions/cryptopay-provider-extra"
+                  payload={() => ({ invoice_id: Number(row.ID), payment_id: x.PaymentID, action: "resolve" })}
+                  onDone={() => void load(false)}
+                />
+              </span>
+            ))}
           </span>
         );
       }
@@ -310,7 +353,9 @@ function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
       <p className="muted-cell">
         Every server-wallet invoice gets its own deposit address; NOWPayments invoices are paid on NOWPayments' page (partial payments and repeated
         deposits there need your decision). Credit settles an invoice the watcher could not (underpaid, expired, paid elsewhere) by crediting its
-        Stars once; Resolve marks an invoice handled without Stars (e.g. an overpayment refunded by hand).
+        Stars once; Resolve marks an invoice handled without Stars (e.g. an overpayment refunded by hand). A second NOWPayments payment for an
+        invoice already credited (the buyer paid twice) is never credited automatically: Credit extra adds the Stars once more for that payment,
+        Resolve extra marks it handled (e.g. refunded).
       </p>
       <div className="list-controls">
         <label className="searchbox">

@@ -673,6 +673,19 @@ func (s *Service) npSettle(ctx context.Context, inv domain.CryptoInvoice) (domai
 	if err != nil {
 		return inv, err
 	}
+	if inv.Status.Credited() {
+		// Settled already: another finished or partial payment is the
+		// buyer paying twice (or after the invoice was resolved). Never
+		// credited automatically; the admin list shows it as needing
+		// attention, with Credit / Resolve for that payment.
+		for _, p := range payments {
+			if domain.CryptoProviderPaymentIsExtra(inv, p) {
+				s.log.Warn("cryptopay: NOWPayments extra payment on a settled invoice needs attention (not credited)",
+					zap.Int64("invoice_id", inv.ID), zap.String("payment_id", p.PaymentID), zap.String("status", p.Status),
+					zap.String("paid", strings.TrimSpace(p.ActuallyPaid+" "+p.PayCurrency)), zap.String("credited_for", inv.CreditTxHash))
+			}
+		}
+	}
 	now := s.now()
 	for i := range payments {
 		p := payments[i]
@@ -993,8 +1006,78 @@ func (s *Service) ProviderView(ctx context.Context) (ProviderView, error) {
 				}
 			}
 		}
+		if extra, err := ps.ListOpenExtraProviderPayments(ctx, ProviderNowPayments, 1000); err == nil {
+			v.NeedsAttention += len(extra)
+		}
 	}
 	return v, nil
+}
+
+// SettleExtraProviderPayment is the operator's decision on an extra
+// payment (see domain.CryptoProviderPaymentIsExtra): credit adds the
+// invoice's Stars once more for that payment (exactly once per payment id),
+// otherwise it is marked resolved (e.g. refunded by hand). A payment that
+// already has a decision is returned unchanged (Settled false). dryRun
+// only checks.
+func (s *Service) SettleExtraProviderPayment(ctx context.Context, invoiceID int64, paymentID string, credit bool, actor, note string, dryRun bool) (domain.CryptoProviderPaymentSettleResult, error) {
+	inv, err := s.providerInvoice(ctx, invoiceID)
+	if err != nil {
+		return domain.CryptoProviderPaymentSettleResult{}, err
+	}
+	ps := s.providerStore()
+	if ps == nil {
+		return domain.CryptoProviderPaymentSettleResult{}, ErrProviderUnavailable
+	}
+	payments, err := ps.ListProviderPayments(ctx, inv.ID)
+	if err != nil {
+		return domain.CryptoProviderPaymentSettleResult{}, err
+	}
+	paymentID = strings.TrimSpace(paymentID)
+	var p *domain.CryptoProviderPayment
+	for i := range payments {
+		if payments[i].PaymentID == paymentID {
+			p = &payments[i]
+		}
+	}
+	if p == nil {
+		return domain.CryptoProviderPaymentSettleResult{}, fmt.Errorf("invoice #%d has no NOWPayments payment %q", inv.ID, paymentID)
+	}
+	out := domain.CryptoProviderPaymentSettleResult{Invoice: inv, Payment: *p}
+	if p.Resolution != "" {
+		return out, nil
+	}
+	if !domain.CryptoProviderPaymentIsExtra(inv, *p) {
+		return domain.CryptoProviderPaymentSettleResult{}, fmt.Errorf("payment %s is not an extra payment of invoice #%d (status %s, invoice %s): use the invoice's own Credit / Resolve",
+			p.PaymentID, inv.ID, p.Status, inv.Status)
+	}
+	if credit && inv.UserID <= 0 {
+		return domain.CryptoProviderPaymentSettleResult{}, domain.ErrCryptoInvoiceOwnerGone
+	}
+	if dryRun {
+		return out, nil
+	}
+	paid := strings.TrimSpace(p.ActuallyPaid + " " + strings.ToUpper(p.PayCurrency))
+	desc := fmt.Sprintf("%d Stars · extra NOWPayments payment %s", inv.Stars, p.PaymentID)
+	if paid != "" {
+		desc += " (" + paid + ")"
+	}
+	desc += fmt.Sprintf(" · invoice #%d · manual", inv.ID)
+	res, err := ps.SettleProviderPayment(ctx, domain.CryptoProviderPaymentSettle{
+		Provider: ProviderNowPayments, PaymentID: p.PaymentID, InvoiceID: inv.ID, Credit: credit,
+		Actor: "admin:" + actor, Note: note, Title: "Crypto purchase", Description: desc, Date: s.now(),
+	})
+	if err != nil {
+		return domain.CryptoProviderPaymentSettleResult{}, err
+	}
+	if res.Settled {
+		s.log.Info("cryptopay: NOWPayments extra payment settled by the operator", zap.Int64("invoice_id", inv.ID),
+			zap.String("payment_id", p.PaymentID), zap.String("resolution", res.Payment.Resolution), zap.String("actor", actor))
+	}
+	if res.Credited {
+		// Pushes the new balance (and the bot's "credited" note).
+		s.emit(ctx, []event{{inv: res.Invoice, credited: true}})
+	}
+	return res, nil
 }
 
 func normProvider(p string) (string, error) {

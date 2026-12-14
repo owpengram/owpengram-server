@@ -516,3 +516,132 @@ func TestNowPaymentsProviderSettingsChecks(t *testing.T) {
 		t.Fatalf("test connection: %+v %v", res, err)
 	}
 }
+
+// A second payment for an invoice already credited (the buyer paid twice)
+// is never credited automatically: it is flagged for the operator, who
+// credits it once more (exactly once) or resolves it.
+func TestNowPaymentsExtraPaymentFlaggedNotCredited(t *testing.T) {
+	h := newNPHarness(t, fakeSealer{}, nil, nil)
+	ctx := context.Background()
+	h.selectNowPayments(t)
+	_, inv := h.checkout(t)
+	h.api.setPayment("5001", npPayment(inv, "finished"))
+	p := npPayment(inv, "finished")
+	p["payment_id"] = json.Number("5001")
+	if err := h.ipn(t, p); err != nil {
+		t.Fatal(err)
+	}
+	if h.balance(t) != 100 {
+		t.Fatalf("first payment: balance %d", h.balance(t))
+	}
+
+	// The second payment goes through confirming first: the poller keeps
+	// polling the credited invoice until that payment is final.
+	h.now = h.now.Add(time.Minute)
+	p2 := npPayment(inv, "confirming")
+	p2["payment_id"] = json.Number("5002")
+	p2["pay_currency"] = "eth"
+	if err := h.ipn(t, p2); err != nil {
+		t.Fatal(err)
+	}
+	polled, err := h.store.ListProviderInvoicesToPoll(ctx, cryptopay.ProviderNowPayments, h.now.Add(-time.Hour), 10)
+	if err != nil || len(polled) != 1 || polled[0].ID != inv.ID {
+		t.Fatalf("credited invoice with an unfinished payment not polled: %v %v", polled, err)
+	}
+	fin := npPayment(inv, "finished")
+	fin["pay_currency"] = "eth"
+	h.api.setPayment("5002", fin)
+	h.now = h.now.Add(2 * time.Minute)
+	if _, _, err := h.svc.ReconcileProviderPayment(ctx, inv.ID, "", false); err != nil {
+		t.Fatal(err)
+	}
+	p2["payment_status"] = "finished"
+	for i := 0; i < 3; i++ { // repeated IPNs
+		if err := h.ipn(t, p2); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := h.invoice(t, inv.ID); h.balance(t) != 100 || got.Status != domain.CryptoInvoiceCredited || got.CreditTxHash != "5001" ||
+		len(h.notify.credited) != 1 {
+		t.Fatalf("extra payment auto-credited: balance %d, %+v, %d events", h.balance(t), got, len(h.notify.credited))
+	}
+	extra, err := h.store.ListOpenExtraProviderPayments(ctx, cryptopay.ProviderNowPayments, 10)
+	if err != nil || len(extra) != 1 || extra[0].PaymentID != "5002" || extra[0].Status != "finished" {
+		t.Fatalf("extra payment not flagged: %+v %v", extra, err)
+	}
+	if v, err := h.svc.ProviderView(ctx); err != nil || v.NeedsAttention != 1 {
+		t.Fatalf("needs attention = %d (%v)", v.NeedsAttention, err)
+	}
+	polled, _ = h.store.ListProviderInvoicesToPoll(ctx, cryptopay.ProviderNowPayments, h.now.Add(-time.Hour), 10)
+	if len(polled) != 0 {
+		t.Fatalf("still polled once every payment is final: %v", polled)
+	}
+
+	// The credited payment itself is not an extra one; nor is an unknown id.
+	if _, err := h.svc.SettleExtraProviderPayment(ctx, inv.ID, "5001", true, "ops", "", false); err == nil {
+		t.Fatal("credited the invoice's own payment again")
+	}
+	if _, err := h.svc.SettleExtraProviderPayment(ctx, inv.ID, "404", true, "ops", "", false); err == nil {
+		t.Fatal("settled an unknown payment")
+	}
+	// Dry run changes nothing.
+	if res, err := h.svc.SettleExtraProviderPayment(ctx, inv.ID, "5002", true, "ops", "", true); err != nil || res.Settled || h.balance(t) != 100 {
+		t.Fatalf("dry run: %+v %v balance %d", res, err, h.balance(t))
+	}
+	// Credit: exactly one more credit, however often it is asked for.
+	for i := 0; i < 3; i++ {
+		res, err := h.svc.SettleExtraProviderPayment(ctx, inv.ID, "5002", true, "ops", "paid twice", false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if (i == 0) != res.Settled || res.Payment.Resolution != domain.CryptoExtraPaymentCredited || res.Payment.StarsCredited != 100 {
+			t.Fatalf("credit #%d: %+v", i, res)
+		}
+	}
+	if err := h.ipn(t, p2); err != nil {
+		t.Fatal(err)
+	}
+	if h.balance(t) != 200 || len(h.notify.credited) != 2 {
+		t.Fatalf("after Credit extra: balance %d, %d events", h.balance(t), len(h.notify.credited))
+	}
+	// Resolving it afterwards changes nothing.
+	if res, err := h.svc.SettleExtraProviderPayment(ctx, inv.ID, "5002", false, "ops", "", false); err != nil || res.Settled ||
+		res.Payment.Resolution != domain.CryptoExtraPaymentCredited || h.balance(t) != 200 {
+		t.Fatalf("resolve after credit: %+v %v", res, err)
+	}
+	if extra, _ := h.store.ListOpenExtraProviderPayments(ctx, cryptopay.ProviderNowPayments, 10); len(extra) != 0 {
+		t.Fatalf("still flagged: %+v", extra)
+	}
+	if v, _ := h.svc.ProviderView(ctx); v.NeedsAttention != 0 {
+		t.Fatalf("needs attention = %d after Credit", v.NeedsAttention)
+	}
+
+	// A third, partial payment: Resolve marks it handled without Stars.
+	p3 := npPayment(inv, "partially_paid")
+	p3["payment_id"] = json.Number("5003")
+	h.api.setPayment("5003", npPayment(inv, "partially_paid"))
+	if err := h.ipn(t, p3); err != nil {
+		t.Fatal(err)
+	}
+	if extra, _ := h.store.ListOpenExtraProviderPayments(ctx, cryptopay.ProviderNowPayments, 10); len(extra) != 1 || extra[0].PaymentID != "5003" {
+		t.Fatalf("partial extra payment not flagged: %+v", extra)
+	}
+	res, err := h.svc.SettleExtraProviderPayment(ctx, inv.ID, "5003", false, "ops", "refunded by hand", false)
+	if err != nil || !res.Settled || res.Credited || res.Payment.Resolution != domain.CryptoExtraPaymentResolved ||
+		res.Payment.ResolvedBy != "admin:ops" || res.Payment.Note != "refunded by hand" || h.balance(t) != 200 {
+		t.Fatalf("resolve: %+v %v balance %d", res, err, h.balance(t))
+	}
+	if extra, _ := h.store.ListOpenExtraProviderPayments(ctx, cryptopay.ProviderNowPayments, 10); len(extra) != 0 {
+		t.Fatalf("still flagged after Resolve: %+v", extra)
+	}
+	// A later IPN for a decided payment keeps the decision.
+	if err := h.ipn(t, p3); err != nil {
+		t.Fatal(err)
+	}
+	pays, _ := h.svc.ProviderPayments(ctx, inv.ID)
+	for _, pp := range pays {
+		if pp.PaymentID == "5003" && pp.Resolution != domain.CryptoExtraPaymentResolved {
+			t.Fatalf("IPN reset the decision: %+v", pp)
+		}
+	}
+}

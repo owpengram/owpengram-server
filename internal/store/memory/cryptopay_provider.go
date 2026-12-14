@@ -3,6 +3,7 @@ package memory
 import (
 	"context"
 	"sort"
+	"strings"
 	"time"
 
 	"telesrv/internal/domain"
@@ -99,6 +100,8 @@ func (s *CryptoPayStore) UpsertProviderPayment(_ context.Context, p domain.Crypt
 		if cur.Status == p.Status && cur.ActuallyPaid == p.ActuallyPaid {
 			p.UpdatedAt = cur.UpdatedAt
 		}
+		p.Resolution, p.ResolvedBy, p.ResolvedAt = cur.Resolution, cur.ResolvedBy, cur.ResolvedAt
+		p.StarsCredited, p.Note = cur.StarsCredited, cur.Note
 		if p.CheckedAt.IsZero() {
 			p.CheckedAt = cur.CheckedAt
 		}
@@ -151,11 +154,89 @@ func (s *CryptoPayStore) ListProviderInvoicesToPoll(_ context.Context, provider 
 	defer s.mu.Unlock()
 	var out []domain.CryptoInvoice
 	for _, inv := range s.invoices {
-		if inv.Provider == provider && !inv.Status.Credited() && inv.CreatedAt.After(since) {
+		if inv.Provider != provider || !inv.CreatedAt.After(since) {
+			continue
+		}
+		pending := !inv.Status.Credited()
+		for _, p := range s.providerPayments {
+			if p.InvoiceID == inv.ID && !(p.Verified && providerFinal(p.Status)) {
+				pending = true
+			}
+		}
+		if pending {
 			out = append(out, *inv)
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	if limit > 0 && len(out) > limit {
+		out = out[:limit]
+	}
+	return out, nil
+}
+
+func providerFinal(status string) bool {
+	switch strings.ToLower(strings.TrimSpace(status)) {
+	case "finished", "failed", "refunded", "expired":
+		return true
+	}
+	return false
+}
+
+func (s *CryptoPayStore) SettleProviderPayment(ctx context.Context, req domain.CryptoProviderPaymentSettle) (domain.CryptoProviderPaymentSettleResult, error) {
+	if req.Provider == "" || req.PaymentID == "" || req.InvoiceID <= 0 || req.Actor == "" || req.Date.IsZero() {
+		return domain.CryptoProviderPaymentSettleResult{}, domain.ErrCryptoInvoiceInvalid
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	inv := s.invoices[req.InvoiceID]
+	p := s.providerPayments[[2]string{req.Provider, req.PaymentID}]
+	if inv == nil || p == nil || p.InvoiceID != inv.ID {
+		return domain.CryptoProviderPaymentSettleResult{}, domain.ErrCryptoInvoiceNotFound
+	}
+	out := domain.CryptoProviderPaymentSettleResult{Invoice: *inv, Payment: *p}
+	if p.Resolution != "" {
+		return out, nil
+	}
+	resolution, stars := domain.CryptoExtraPaymentResolved, int64(0)
+	if req.Credit {
+		if inv.UserID <= 0 {
+			return domain.CryptoProviderPaymentSettleResult{}, domain.ErrCryptoInvoiceOwnerGone
+		}
+		if s.stars == nil {
+			return domain.CryptoProviderPaymentSettleResult{}, domain.ErrCryptoInvoiceInvalid
+		}
+		target, from := inv.UserID, domain.Peer{}
+		if inv.RecipientUserID > 0 && inv.RecipientUserID != inv.UserID {
+			target, from = inv.RecipientUserID, domain.Peer{Type: domain.PeerTypeUser, ID: inv.UserID}
+		}
+		bal, err := s.stars.Credit(ctx, target, inv.Stars, domain.StarsReasonCryptoPurchase, from, int(req.Date.Unix()), req.Title, req.Description)
+		if err != nil {
+			return domain.CryptoProviderPaymentSettleResult{}, err
+		}
+		out.Balance, out.Credited = bal, true
+		resolution, stars = domain.CryptoExtraPaymentCredited, inv.Stars
+	}
+	p.Resolution, p.ResolvedBy, p.ResolvedAt, p.StarsCredited, p.Note = resolution, req.Actor, req.Date, stars, req.Note
+	out.Payment, out.Settled = *p, true
+	return out, nil
+}
+
+func (s *CryptoPayStore) ListOpenExtraProviderPayments(_ context.Context, provider string, limit int) ([]domain.CryptoProviderPayment, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var out []domain.CryptoProviderPayment
+	for _, p := range s.providerPayments {
+		inv := s.invoices[p.InvoiceID]
+		if p.Provider == provider && inv != nil && domain.CryptoProviderPaymentIsExtra(*inv, *p) {
+			out = append(out, *p)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if !out[i].CreatedAt.Equal(out[j].CreatedAt) {
+			return out[i].CreatedAt.Before(out[j].CreatedAt)
+		}
+		return out[i].PaymentID < out[j].PaymentID
+	})
 	if limit > 0 && len(out) > limit {
 		out = out[:limit]
 	}

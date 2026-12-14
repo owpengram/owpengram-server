@@ -91,3 +91,19 @@ func TestAdminAPICryptoPayProviderRoutes(t *testing.T) {
 		}
 	}
 }
+
+func (fakeService) SettleCryptoPayProviderExtra(_ context.Context, req admin.CryptoPayProviderExtraRequest) (admin.CommandResult, error) {
+	return admin.CommandResult{CommandID: req.CommandID, Action: admin.ActionCryptoPayProviderExtra, Status: "completed"}, nil
+}
+
+func TestAdminAPICryptoPayProviderExtraRoute(t *testing.T) {
+	srv := &Server{token: "master", svc: fakeService{}}
+	req := httptest.NewRequest(http.MethodPost, "/v1/cryptopay/provider/extra",
+		strings.NewReader(`{"command_id":"x-1","actor":"ops","reason":"paid twice","invoice_id":14,"payment_id":"5895343201","action":"credit"}`))
+	req.Header.Set("Authorization", "Bearer master")
+	rec := httptest.NewRecorder()
+	srv.routes().ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), admin.ActionCryptoPayProviderExtra) {
+		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
+	}
+}

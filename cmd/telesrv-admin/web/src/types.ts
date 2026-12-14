@@ -180,6 +180,22 @@ export type CryptoInvoiceRow = {
   ActuallyPaid: string;
   OutcomeAmount: string;
   OutcomeCurrency: string;
+  // Provider payments beyond the one the invoice was settled by (paid
+  // twice); Resolution "" = needs the operator.
+  Extra: CryptoExtraPayment[] | null;
+};
+
+export type CryptoExtraPayment = {
+  PaymentID: string;
+  Status: string;
+  PayCurrency: string;
+  PayAmount: string;
+  ActuallyPaid: string;
+  Resolution: string;
+  ResolvedBy: string;
+  StarsCredited: string;
+  Note: string;
+  CreatedAt: string;
 };
 
 export type CryptoPayTotals = {

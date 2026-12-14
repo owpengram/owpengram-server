@@ -2,6 +2,7 @@ package domain
 
 import (
 	"errors"
+	"strings"
 	"time"
 )
 
@@ -166,6 +167,66 @@ type CryptoProviderPayment struct {
 	CreatedAt time.Time
 	UpdatedAt time.Time
 	CheckedAt time.Time // last API poll (zero = never)
+	// The operator's decision on an extra payment (one beyond the payment
+	// the invoice was credited for): "" = none yet, or one of
+	// CryptoExtraPaymentCredited / CryptoExtraPaymentResolved.
+	Resolution    string
+	ResolvedBy    string
+	ResolvedAt    time.Time
+	StarsCredited int64 // Stars credited for this payment by the operator
+	Note          string
+}
+
+// Operator decisions on an extra provider payment.
+const (
+	CryptoExtraPaymentCredited = "credited" // its Stars were credited once more
+	CryptoExtraPaymentResolved = "resolved" // handled without Stars (e.g. refunded)
+)
+
+// CryptoProviderPaymentIsExtra reports whether p is an extra payment of
+// inv that needs the operator: a finished or partially paid payment on an
+// invoice already settled otherwise (credited for another payment, or
+// resolved without Stars before p arrived), with no decision yet. Extra
+// payments are never credited automatically. The SQL twin is
+// postgres.cryptoExtraPaymentSQL.
+func CryptoProviderPaymentIsExtra(inv CryptoInvoice, p CryptoProviderPayment) bool {
+	if inv.Provider == "" || p.Resolution != "" || p.InvoiceID != inv.ID || !inv.Status.Credited() {
+		return false
+	}
+	switch strings.ToLower(strings.TrimSpace(p.Status)) {
+	case "finished", "partially_paid":
+	default:
+		return false
+	}
+	if inv.StarsCredited > 0 {
+		return p.PaymentID != inv.CreditTxHash
+	}
+	return !inv.CreditedAt.IsZero() && p.CreatedAt.After(inv.CreditedAt)
+}
+
+// CryptoProviderPaymentSettle is the operator's decision on an extra
+// provider payment. Credit adds the invoice's Stars once more (exactly
+// once per payment); otherwise the payment is only marked resolved.
+type CryptoProviderPaymentSettle struct {
+	Provider    string
+	PaymentID   string
+	InvoiceID   int64
+	Credit      bool
+	Actor       string
+	Note        string
+	Title       string
+	Description string
+	Date        time.Time
+}
+
+// CryptoProviderPaymentSettleResult is the outcome: Settled is false when
+// the payment already had a decision (nothing changed).
+type CryptoProviderPaymentSettleResult struct {
+	Payment  CryptoProviderPayment
+	Invoice  CryptoInvoice
+	Balance  StarsBalance
+	Settled  bool
+	Credited bool
 }
 
 // CryptoProviderInvoiceState is the provider path's write of an invoice's

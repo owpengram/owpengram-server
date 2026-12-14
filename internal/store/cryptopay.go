@@ -125,7 +125,17 @@ type CryptoPayProviderStore interface {
 	// UpdateProviderInvoiceState writes the provider path's view of an
 	// invoice. A credited/overpaid invoice keeps its status.
 	UpdateProviderInvoiceState(ctx context.Context, st domain.CryptoProviderInvoiceState) (domain.CryptoInvoice, error)
-	// ListProviderInvoicesToPoll returns provider's invoices not credited
-	// yet and created after since, oldest first (at most limit).
+	// ListProviderInvoicesToPoll returns provider's invoices created after
+	// since that are not credited yet or still have a payment that is not
+	// final and verified, oldest first (at most limit).
 	ListProviderInvoicesToPoll(ctx context.Context, provider string, since time.Time, limit int) ([]domain.CryptoInvoice, error)
+	// SettleProviderPayment records the operator's decision on a payment
+	// (crediting the invoice's Stars for it when req.Credit), at most once
+	// per payment: a payment that already has a decision is returned
+	// unchanged with Settled false.
+	SettleProviderPayment(ctx context.Context, req domain.CryptoProviderPaymentSettle) (domain.CryptoProviderPaymentSettleResult, error)
+	// ListOpenExtraProviderPayments returns provider's undecided extra
+	// payments (see domain.CryptoProviderPayment.Resolution): finished or
+	// partially paid, on an invoice already settled by another payment.
+	ListOpenExtraProviderPayments(ctx context.Context, provider string, limit int) ([]domain.CryptoProviderPayment, error)
 }

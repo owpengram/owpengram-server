@@ -106,6 +106,58 @@ VALUES ($1, $2, 2997000000000000, 100, 7, 'confirmed', now(), now())`, credited,
 	if err != nil || totals.Invoices < 3 || totals.Credited < 1 || totals.StarsCredited < 500 || totals.NeedsAttention < 1 {
 		t.Fatalf("totals = %+v err=%v", totals, err)
 	}
+
+	// A NOWPayments invoice credited for one payment that got a second
+	// finished payment (rows as they already exist in the database, no
+	// decision recorded): it needs attention and lists the extra payment.
+	var np int64
+	if err := pool.QueryRow(ctx, `
+INSERT INTO cryptopay_invoices (user_id, chain, asset, decimals, key_id, derivation_index, address, stars, usd_cents, rate_usd,
+	amount_raw, received_raw, confirmed_raw, confirmations, status, created_at, expires_at, credited_at, stars_credited,
+	credited_by, credit_tx_hash, updated_at, provider, provider_payment_id, provider_status)
+VALUES ($1, 'nowpayments', 'USD', 2, $2, 9, $3, 100, 199, '1', 199, 199, 199, 0, 'credited', $4, $5, $4, 100,
+	'nowpayments', 'np-first', $4, 'nowpayments', 'np-first', 'finished')
+RETURNING id`, userID, keyID, fmt.Sprintf("nowpayments:%d", base), now, now.Add(time.Hour)).Scan(&np); err != nil {
+		t.Fatalf("seed provider invoice: %v", err)
+	}
+	t.Cleanup(func() { _, _ = pool.Exec(ctx, `DELETE FROM cryptopay_provider_payments WHERE invoice_id = $1`, np) })
+	for i, id := range []string{"np-first", "np-second"} {
+		if _, err := pool.Exec(ctx, `
+INSERT INTO cryptopay_provider_payments (provider, payment_id, invoice_id, status, pay_currency, pay_amount, actually_paid,
+	price_amount, price_currency, verified, created_at, updated_at)
+VALUES ('nowpayments', $1, $2, 'finished', 'btc', '0.00002', '0.00002', '1.99', 'usd', true, $3, $3)`,
+			fmt.Sprintf("%s-%d", id, base), np, now.Add(time.Duration(i)*time.Minute)); err != nil {
+			t.Fatalf("seed provider payment: %v", err)
+		}
+	}
+	if _, err := pool.Exec(ctx, `UPDATE cryptopay_invoices SET credit_tx_hash = $2, provider_payment_id = $2 WHERE id = $1`,
+		np, fmt.Sprintf("np-first-%d", base)); err != nil {
+		t.Fatal(err)
+	}
+	second := fmt.Sprintf("np-second-%d", base)
+	attention, _, err = store.ListCryptoInvoices(ctx, 0, 10, "attention", fmt.Sprint(userID))
+	if err != nil || len(attention) != 2 || attention[0].ID != np || len(attention[0].Extra) != 1 ||
+		attention[0].Extra[0].PaymentID != second || attention[0].Extra[0].Resolution != "" || attention[0].Extra[0].ActuallyPaid != "0.00002" {
+		t.Fatalf("attention with an extra payment = %+v err=%v", attention, err)
+	}
+	after, err := store.CryptoPayTotals(ctx)
+	if err != nil || after.NeedsAttention != totals.NeedsAttention+1 {
+		t.Fatalf("totals with an extra payment = %+v (before %+v) err=%v", after, totals, err)
+	}
+	// Decided: still listed on the row, no longer needs attention.
+	if _, err := pool.Exec(ctx, `UPDATE cryptopay_provider_payments SET resolution = 'credited', resolved_by = 'admin:ops', stars_credited = 100
+WHERE provider = 'nowpayments' AND payment_id = $1`, second); err != nil {
+		t.Fatal(err)
+	}
+	attention, _, err = store.ListCryptoInvoices(ctx, 0, 10, "attention", fmt.Sprint(userID))
+	if err != nil || len(attention) != 1 || attention[0].ID != paid {
+		t.Fatalf("attention after the decision = %+v err=%v", attention, err)
+	}
+	found, _, err = store.ListCryptoInvoices(ctx, 0, 10, "", second)
+	if err != nil || len(found) != 1 || found[0].ID != np || len(found[0].Extra) != 1 || found[0].Extra[0].Resolution != "credited" ||
+		found[0].Extra[0].StarsCredited != 100 {
+		t.Fatalf("decided extra payment row = %+v err=%v", found, err)
+	}
 }
 
 func TestCryptoScale(t *testing.T) {

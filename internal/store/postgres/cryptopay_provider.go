@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -103,16 +104,27 @@ RETURNING `+cryptoInvoiceColumns, invoiceID, providerInvoiceID, providerURL))
 }
 
 const cryptoProviderPaymentColumns = `provider, payment_id, invoice_id, parent_payment_id, status, pay_currency, pay_amount,
-	actually_paid, price_amount, price_currency, outcome_amount, outcome_currency, verified, created_at, updated_at, checked_at`
+	actually_paid, price_amount, price_currency, outcome_amount, outcome_currency, verified, created_at, updated_at, checked_at,
+	resolution, resolved_by, resolved_at, stars_credited, note`
+
+// cryptoExtraPaymentSQL is domain.CryptoProviderPaymentIsExtra over
+// cryptopay_provider_payments pp joined to its invoice i.
+const cryptoExtraPaymentSQL = `(pp.resolution = '' AND pp.status IN ('finished','partially_paid')
+	AND i.provider <> '' AND i.status IN ('credited','overpaid')
+	AND ((i.stars_credited > 0 AND pp.payment_id <> i.credit_tx_hash)
+		OR (i.stars_credited = 0 AND pp.created_at > i.credited_at)))`
 
 func scanCryptoProviderPayment(row pgx.Row) (domain.CryptoProviderPayment, error) {
 	var p domain.CryptoProviderPayment
-	var checked *time.Time
+	var checked, resolved *time.Time
 	err := row.Scan(&p.Provider, &p.PaymentID, &p.InvoiceID, &p.ParentPaymentID, &p.Status, &p.PayCurrency, &p.PayAmount,
 		&p.ActuallyPaid, &p.PriceAmount, &p.PriceCurrency, &p.OutcomeAmount, &p.OutcomeCurrency, &p.Verified,
-		&p.CreatedAt, &p.UpdatedAt, &checked)
+		&p.CreatedAt, &p.UpdatedAt, &checked, &p.Resolution, &p.ResolvedBy, &resolved, &p.StarsCredited, &p.Note)
 	if checked != nil {
 		p.CheckedAt = *checked
+	}
+	if resolved != nil {
+		p.ResolvedAt = *resolved
 	}
 	return p, err
 }
@@ -204,9 +216,11 @@ func (s *CryptoPayStore) ListProviderInvoicesToPoll(ctx context.Context, provide
 		limit = 500
 	}
 	rows, err := s.db.Query(ctx, `
-SELECT `+cryptoInvoiceColumns+` FROM cryptopay_invoices
-WHERE provider = $1 AND status NOT IN ('credited','overpaid') AND created_at > $2
-ORDER BY created_at, id
+SELECT `+cryptoInvoiceColumns+` FROM cryptopay_invoices i
+WHERE i.provider = $1 AND i.created_at > $2 AND (i.status NOT IN ('credited','overpaid')
+	OR EXISTS (SELECT 1 FROM cryptopay_provider_payments pp WHERE pp.invoice_id = i.id
+		AND NOT (pp.verified AND pp.status IN ('finished','failed','refunded','expired'))))
+ORDER BY i.created_at, i.id
 LIMIT $3`, provider, since, limit)
 	if err != nil {
 		return nil, fmt.Errorf("list cryptopay provider invoices: %w", err)
@@ -221,4 +235,96 @@ LIMIT $3`, provider, since, limit)
 		out = append(out, inv)
 	}
 	return out, rows.Err()
+}
+
+func (s *CryptoPayStore) SettleProviderPayment(ctx context.Context, req domain.CryptoProviderPaymentSettle) (domain.CryptoProviderPaymentSettleResult, error) {
+	if req.Provider == "" || req.PaymentID == "" || req.InvoiceID <= 0 || req.Actor == "" || req.Date.IsZero() {
+		return domain.CryptoProviderPaymentSettleResult{}, domain.ErrCryptoInvoiceInvalid
+	}
+	var out domain.CryptoProviderPaymentSettleResult
+	err := withTx(ctx, s.db, "settle cryptopay provider payment", func(tx pgx.Tx) error {
+		inv, err := scanCryptoInvoice(tx.QueryRow(ctx, `SELECT `+cryptoInvoiceColumns+` FROM cryptopay_invoices WHERE id = $1 FOR UPDATE`, req.InvoiceID))
+		if errors.Is(err, pgx.ErrNoRows) {
+			return domain.ErrCryptoInvoiceNotFound
+		}
+		if err != nil {
+			return fmt.Errorf("lock cryptopay invoice: %w", err)
+		}
+		p, err := scanCryptoProviderPayment(tx.QueryRow(ctx, `SELECT `+cryptoProviderPaymentColumns+`
+FROM cryptopay_provider_payments WHERE provider = $1 AND payment_id = $2 AND invoice_id = $3 FOR UPDATE`,
+			req.Provider, req.PaymentID, req.InvoiceID))
+		if errors.Is(err, pgx.ErrNoRows) {
+			return domain.ErrCryptoInvoiceNotFound
+		}
+		if err != nil {
+			return fmt.Errorf("lock cryptopay provider payment: %w", err)
+		}
+		out.Invoice, out.Payment = inv, p
+		if p.Resolution != "" {
+			return nil
+		}
+		resolution, stars := domain.CryptoExtraPaymentResolved, int64(0)
+		if req.Credit {
+			if inv.UserID <= 0 {
+				return domain.ErrCryptoInvoiceOwnerGone
+			}
+			target, from := inv.UserID, domain.Peer{}
+			if inv.RecipientUserID > 0 && inv.RecipientUserID != inv.UserID {
+				target, from = inv.RecipientUserID, domain.Peer{Type: domain.PeerTypeUser, ID: inv.UserID}
+			}
+			bal, err := NewStarsStore(tx).Credit(ctx, target, inv.Stars, domain.StarsReasonCryptoPurchase, from,
+				int(req.Date.Unix()), req.Title, req.Description)
+			if err != nil {
+				return err
+			}
+			out.Balance, out.Credited = bal, true
+			resolution, stars = domain.CryptoExtraPaymentCredited, inv.Stars
+		}
+		p, err = scanCryptoProviderPayment(tx.QueryRow(ctx, `
+UPDATE cryptopay_provider_payments SET resolution = $3, resolved_by = $4, resolved_at = $5, stars_credited = $6, note = $7
+WHERE provider = $1 AND payment_id = $2 AND resolution = ''
+RETURNING `+cryptoProviderPaymentColumns, req.Provider, req.PaymentID, resolution, req.Actor, req.Date, stars, req.Note))
+		if err != nil {
+			return fmt.Errorf("settle cryptopay provider payment: %w", err)
+		}
+		out.Payment, out.Settled = p, true
+		return nil
+	})
+	if err != nil {
+		return domain.CryptoProviderPaymentSettleResult{}, err
+	}
+	return out, nil
+}
+
+func (s *CryptoPayStore) ListOpenExtraProviderPayments(ctx context.Context, provider string, limit int) ([]domain.CryptoProviderPayment, error) {
+	if limit <= 0 {
+		limit = 500
+	}
+	rows, err := s.db.Query(ctx, `SELECT `+qualifyColumns(cryptoProviderPaymentColumns, "pp")+`
+FROM cryptopay_provider_payments pp JOIN cryptopay_invoices i ON i.id = pp.invoice_id
+WHERE pp.provider = $1 AND `+cryptoExtraPaymentSQL+`
+ORDER BY pp.created_at, pp.payment_id
+LIMIT $2`, provider, limit)
+	if err != nil {
+		return nil, fmt.Errorf("list cryptopay extra provider payments: %w", err)
+	}
+	defer rows.Close()
+	var out []domain.CryptoProviderPayment
+	for rows.Next() {
+		p, err := scanCryptoProviderPayment(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, p)
+	}
+	return out, rows.Err()
+}
+
+// qualifyColumns prefixes every column of a comma separated list with alias.
+func qualifyColumns(cols, alias string) string {
+	parts := strings.Split(cols, ",")
+	for i, c := range parts {
+		parts[i] = alias + "." + strings.TrimSpace(c)
+	}
+	return strings.Join(parts, ", ")
 }

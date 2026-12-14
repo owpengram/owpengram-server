@@ -60,3 +60,12 @@ func (s *Server) handleSandboxPayCryptoPayProvider(w http.ResponseWriter, r *htt
 	result, err := s.svc.SandboxPayCryptoPayProvider(r.Context(), req)
 	writeCommandResult(w, result, err)
 }
+
+func (s *Server) handleSettleCryptoPayProviderExtra(w http.ResponseWriter, r *http.Request) {
+	var req admin.CryptoPayProviderExtraRequest
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	result, err := s.svc.SettleCryptoPayProviderExtra(r.Context(), req)
+	writeCommandResult(w, result, err)
+}
