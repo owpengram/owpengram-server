@@ -129,17 +129,14 @@ export function AccountDetailPage({ id, navigate, initialTab }: { id: number; na
             <dt>{"Username"}</dt>
             <dd>{displayUsername(account.Username) || "—"}</dd>
           </div>
-          {account.SignupEmail ? (
-            <div>
-              <dt>{"Email"}</dt>
-              <dd>{account.SignupEmail}</dd>
-            </div>
-          ) : (
-            <div>
-              <dt>{"Phone"}</dt>
-              <dd>{displayPhone(account.Phone) || "—"}</dd>
-            </div>
-          )}
+          <div>
+            <dt>{"Phone"}</dt>
+            <dd>{displayPhone(account.Phone) || "—"}</dd>
+          </div>
+          <div>
+            <dt>{"Email"}</dt>
+            <dd>{account.SignupEmail || account.LoginEmail || "—"}</dd>
+          </div>
           <div>
             <dt>{"User ID"}</dt>
             <dd className="mono">{account.ID}</dd>
@@ -181,11 +178,7 @@ export function AccountDetailPage({ id, navigate, initialTab }: { id: number; na
             <Summary label={"User ID"} value={String(account.ID)} mono />
             <Summary label={"Last active"} value={lastSeen || "-"} />
             <Summary label={"Premium expires"} value={account.PremiumUntil > 0 ? formatUnix(account.PremiumUntil) : "None"} />
-            {account.SignupEmail ? (
-              <Summary label={"Signs in with"} value={account.SignupEmail} />
-            ) : (
-              <Summary label={"Login email"} value={account.LoginEmail || "None"} />
-            )}
+            <Summary label={"Login email"} value={account.SignupEmail || account.LoginEmail || "None"} />
             <Summary label={"Authorized devices"} value={String(detail.Authorizations.length)} />
             <Summary label={"Restriction"} value={detail.HasRestriction ? detail.Restriction.Reason || "Restricted" : "None"} />
             <Summary label={"Frozen since"} value={detail.Restriction.Since ? formatDate(detail.Restriction.Since) : "None"} />
