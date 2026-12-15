@@ -1,2 +1,0 @@
-//# allFunctionsCalledOnLoad
-import{k as e}from"./commonStateStorage-DClIvsPT.js";import{d as t}from"./langPack-Bu2TS4IK.js";import{g as n}from"./renderer-BYdppzl6.js";function r(r){r=e(r);let i=window.showMaskedAlert;if(i&&n(r)){let e=t(document.createElement(`a`));e.href=r,i(e)}else window.open(r,`_blank`,`noreferrer`)}export{r as t};
