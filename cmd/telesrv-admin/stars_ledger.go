@@ -80,8 +80,7 @@ func scanStarsAccountRow(scan func(dest ...any) error, item *StarsAccountRow) er
 // as the tie-break); the keyset cursor is the last row's user id. With an
 // empty query only positive balances are listed; a search matches every
 // account that ever had a Stars row (username/name/phone prefix or the id).
-// hidePhones (an email server) leaves the phone out of the search: it is a random stand-in there.
-func (s *readStore) ListStarsTopAccounts(ctx context.Context, beforeID int64, limit int, query string, hidePhones bool) ([]StarsAccountRow, bool, error) {
+func (s *readStore) ListStarsTopAccounts(ctx context.Context, beforeID int64, limit int, query string) ([]StarsAccountRow, bool, error) {
 	if limit <= 0 {
 		limit = starsListDefaultLimit
 	}
@@ -109,7 +108,7 @@ WHERE (($3::text = '' AND sb.balance > 0) OR ($3::text <> '' AND (
 	OR lower(COALESCE(u.username, '')) LIKE $2::text
 	OR lower(COALESCE(u.first_name, '')) LIKE $2::text
 	OR lower(COALESCE(u.last_name, '')) LIKE $2::text
-	OR (NOT $6::bool AND lower(COALESCE(u.phone, '')) LIKE $2::text)
+	OR lower(COALESCE(u.phone, '')) LIKE $2::text
 	OR lower(COALESCE(u.signup_email, '')) LIKE $2::text
 	OR EXISTS (
 		SELECT 1 FROM peer_usernames pu
@@ -123,7 +122,7 @@ AND (
 	OR (sb.balance = c.c_balance AND sb.user_id > c.c_user_id)
 )
 ORDER BY sb.balance DESC, sb.user_id
-LIMIT $5::int`, beforeID, pattern, query, queryUserID, limit+1, hidePhones)
+LIMIT $5::int`, beforeID, pattern, query, queryUserID, limit+1)
 	if err != nil {
 		return nil, false, fmt.Errorf("list stars top accounts: %w", err)
 	}
@@ -241,7 +240,7 @@ func (s *server) handleStarsTopAPI(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, http.StatusBadRequest, "invalid limit")
 		return
 	}
-	rows, hasMore, err := s.read.ListStarsTopAccounts(r.Context(), beforeID, limit, query.Get("q"), s.accountIdentity() == "email")
+	rows, hasMore, err := s.read.ListStarsTopAccounts(r.Context(), beforeID, limit, query.Get("q"))
 	if err != nil {
 		writeAPIError(w, http.StatusInternalServerError, err.Error())
 		return

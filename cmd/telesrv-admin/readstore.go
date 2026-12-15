@@ -435,9 +435,6 @@ type AccountFilter struct {
 	Verified bool
 	Frozen   bool
 	HasEmail bool // a login email is set
-	// HidePhones is set on an email server: an account's phone there is a random
-	// stand-in, so search never matches it (typing "888" must not list accounts).
-	HidePhones bool
 }
 
 func (s *readStore) SearchAccounts(ctx context.Context, q string, f AccountFilter, beforeActiveUS, beforeID int64, limit int) ([]AccountRow, bool, error) {
@@ -456,9 +453,6 @@ func (s *readStore) SearchAccounts(ctx context.Context, q string, f AccountFilte
 		id = n
 	}
 	phonePrefix := strings.TrimPrefix(strings.ReplaceAll(q, " ", ""), "+") + "%"
-	if f.HidePhones {
-		phonePrefix = ""
-	}
 	term := strings.ToLower(strings.TrimPrefix(q, "@"))
 	substring := "%" + term + "%"
 	rows, err := s.pool.Query(ctx, `
@@ -482,7 +476,7 @@ WHERE NOT u.is_bot
 	AND NOT (u.id = ANY($8::bigint[]))
 	AND (
 		u.id = $1
-		OR ($2 <> '' AND u.phone LIKE $2)
+		OR u.phone LIKE $2
 		OR lower((u.username)::text) LIKE $3
 		OR p.username_lower = $4
 		OR lower(TRIM(BOTH FROM ((u.first_name)::text || ' '::text || (u.last_name)::text))) LIKE $3

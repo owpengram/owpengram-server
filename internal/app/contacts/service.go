@@ -137,39 +137,21 @@ func (s *Service) AddContact(ctx context.Context, userID int64, input domain.Con
 	// 可解析的完整号码写成与账号相同的 E.164 identity；无法解析的本地名片号码只
 	// 保留展示 digits，绝不能拿它做账号选择。空串表示客户端只按 user id 添加联系人，必须原样保留；
 	// TL 明确允许省略号码，服务端不得从 target 全局资料反向补出隐私号码。
-	emailServer := domain.ServerHidesPhone()
-	if emailServer {
-		// Email servers: stand-ins are never stored, and the phone privacy
-		// exception has no meaning. The only phone a contact row keeps is
-		// the encoded email of the person (EMAIL_IDENTITY_CONTRACT v2),
-		// decided by identityContactPhone once the target is loaded.
-		input.AddPhonePrivacyException = false
-	}
-	if input.Phone != "" && !emailServer {
+	if input.Phone != "" {
 		if canonical := domain.NormalizePhone(input.Phone); canonical != "" {
 			input.Phone = canonical
 		} else {
 			input.Phone = digitsOnly(input.Phone)
 		}
 	}
-	var target domain.User
 	if s.users != nil {
-		var found bool
-		var err error
-		target, found, err = s.users.ByID(ctx, input.ContactUserID)
+		_, found, err := s.users.ByID(ctx, input.ContactUserID)
 		if err != nil {
 			return domain.Contact{}, err
 		}
 		if !found {
 			return domain.Contact{}, ErrContactIDInvalid
 		}
-	}
-	if emailServer {
-		phone, err := s.identityContactPhone(ctx, userID, target, input.Phone)
-		if err != nil {
-			return domain.Contact{}, err
-		}
-		input.Phone = phone
 	}
 	contact, err := s.contacts.Upsert(ctx, userID, input)
 	if err != nil {
@@ -215,15 +197,9 @@ func (s *Service) AcceptContact(ctx context.Context, userID, contactUserID int64
 	if ownerContact.Mutual {
 		return ownerContact, nil
 	}
-	// On email servers the accepter's phone is a stand-in that must never be
-	// written into the other user's contact row.
-	selfPhone := self.Phone
-	if domain.ServerHidesPhone() {
-		selfPhone = ""
-	}
 	_, err = s.contacts.Upsert(ctx, contactUserID, domain.ContactInput{
 		ContactUserID: userID,
-		Phone:         selfPhone,
+		Phone:         self.Phone,
 		FirstName:     self.FirstName,
 		LastName:      self.LastName,
 	})
@@ -244,9 +220,6 @@ func (s *Service) AcceptContact(ctx context.Context, userID, contactUserID int64
 func (s *Service) ImportContacts(ctx context.Context, userID int64, inputs []domain.ContactInput) (domain.ImportContactsResult, error) {
 	if s == nil || s.contacts == nil || s.users == nil || userID == 0 || len(inputs) == 0 {
 		return domain.ImportContactsResult{}, nil
-	}
-	if domain.ServerHidesPhone() {
-		return s.importContactsByIdentity(ctx, userID, inputs)
 	}
 	out := domain.ImportContactsResult{
 		Imported: make([]domain.ImportedContact, 0, len(inputs)),
@@ -387,8 +360,7 @@ func (s *Service) Search(ctx context.Context, userID int64, query string, limit 
 		limit = maxSearchLimit
 	}
 	phoneQuery := ""
-	// Email servers never match by phone prefix: phones are stand-ins.
-	if isPhoneSearchQuery(query) && !domain.ServerHidesPhone() {
+	if isPhoneSearchQuery(query) {
 		phoneQuery = normalizePhoneQuery(query)
 	}
 	res, err := s.users.Search(ctx, userID, query, phoneQuery, limit)
@@ -437,18 +409,7 @@ func (s *Service) Search(ctx context.Context, userID int64, query string, limit 
 		res.MyResults = filterSearchUsers(res.MyResults, allowed)
 		res.Results = filterSearchUsers(res.Results, allowed)
 	}
-	var emailMatch searchEmailMatch
-	if domain.CurrentIdentityMethod().Kind.UsesEmail() {
-		res, emailMatch, err = s.searchByIdentityEmail(ctx, userID, query, res)
-		if err != nil {
-			return domain.UserSearchResult{}, err
-		}
-	}
-	res, err = s.projectSearchResult(ctx, userID, res)
-	if err != nil {
-		return domain.UserSearchResult{}, err
-	}
-	return emailMatch.apply(res), nil
+	return s.projectSearchResult(ctx, userID, res)
 }
 
 func (s *Service) DeleteContacts(ctx context.Context, userID int64, contactUserIDs []int64) (int, error) {
@@ -562,14 +523,6 @@ func (s *Service) GetPeerSettings(ctx context.Context, userID int64, peer domain
 	}
 	shareContact := found && !contact.Mutual
 	needContactsException := false
-	if domain.ServerHidesPhone() {
-		// Email servers offer neither "share my phone" nor the phone
-		// privacy exception: there is no phone to share.
-		return domain.PeerSettings{
-			AddContact:   !found,
-			BlockContact: !blocked,
-		}, nil
-	}
 	if s.privacy != nil {
 		peerCanSeePhone, err := s.peerCanSeeCurrentUserPhone(ctx, userID, peer.ID)
 		if err != nil {

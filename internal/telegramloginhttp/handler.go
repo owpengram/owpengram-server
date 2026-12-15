@@ -127,28 +127,18 @@ type discoveryDocument struct {
 
 func (h *Handler) discovery(w http.ResponseWriter, _ *http.Request) {
 	issuer := h.tokens.Issuer()
-	scopes := []string{"openid", "profile", "phone", "telegram:bot_access"}
-	contactClaims := []string{"phone_number", "phone_number_verified"}
-	if identity := domain.CurrentIdentityMethod(); identity.Kind.UsesEmail() {
-		// Email servers: the phone scope (alias "email") yields the email
-		// claims; no phone_number claim is ever issued.
-		scopes = []string{"openid", "profile", "phone", "email", "telegram:bot_access"}
-		contactClaims = []string{"email", "email_verified"}
-	} else if identity.Kind.HidesPhone() {
-		contactClaims = nil
-	}
 	writeJSON(w, http.StatusOK, discoveryDocument{
 		Issuer: issuer, AuthorizationEndpoint: issuer + "/auth", TokenEndpoint: issuer + "/token",
 		JWKSURI:                issuer + "/.well-known/jwks.json",
-		ScopesSupported:        scopes,
+		ScopesSupported:        []string{"openid", "profile", "phone", "telegram:bot_access"},
 		ResponseTypesSupported: []string{"code"}, ResponseModesSupported: []string{"query"},
 		GrantTypesSupported: []string{"authorization_code"}, SubjectTypesSupported: []string{"public"},
 		IDTokenSigningAlgorithms: h.tokens.SupportedAlgorithms(),
 		TokenEndpointAuthMethods: []string{"client_secret_basic", "client_secret_post", "none"},
-		ClaimsSupported: append([]string{
+		ClaimsSupported: []string{
 			"iss", "aud", "sub", "iat", "exp", "nonce", "id", "name", "given_name",
-			"family_name", "preferred_username", "picture",
-		}, contactClaims...),
+			"family_name", "preferred_username", "picture", "phone_number", "phone_number_verified",
+		},
 		CodeChallengeMethodsSupported: []string{"S256"},
 	})
 }

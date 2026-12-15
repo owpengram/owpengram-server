@@ -274,6 +274,8 @@ func todoNotModifiedErr() error { return tgerr.New(400, "TODO_NOT_MODIFIED") }
 
 func searchQueryEmptyErr() error { return tgerr.New(400, "SEARCH_QUERY_EMPTY") }
 
+func queryTooShortErr() error { return tgerr.New(400, "QUERY_TOO_SHORT") }
+
 func usernameInvalidErr() error { return tgerr.New(400, "USERNAME_INVALID") }
 
 func usernameOccupiedErr() error { return tgerr.New(400, "USERNAME_OCCUPIED") }
@@ -500,10 +502,6 @@ func signInErr(err error) error {
 		return firstNameInvalidErr()
 	case errors.Is(err, domain.ErrSessionPasswordNeeded):
 		return sessionPasswordNeededErr()
-	case errors.Is(err, domain.ErrEmailOccupied):
-		// Sign up: the verified email is already another account's login
-		// email (checked before the user row is created).
-		return phoneNumberOccupiedErr()
 	default:
 		return internalErr()
 	}

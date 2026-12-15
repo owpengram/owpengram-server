@@ -573,14 +573,6 @@ type AccountFreezeNotificationService interface {
 	CompleteAccountFreezeNotification(ctx context.Context, id, version int64, now time.Time) error
 }
 
-// SystemNoticeService delivers one durable message from the official system
-// account (777000) to one user: the EMAIL_IDENTITY_CONTRACT notices (email
-// shared with a bot or a site). Production wires the broadcast service; a nil
-// Deps.SystemNotices sends none.
-type SystemNoticeService interface {
-	SendSystemNotice(ctx context.Context, userID int64, text string, randomID int64) error
-}
-
 // AccountDeletionNotificationService owns the durable tombstone queue. Deletion
 // fans out to every viewer who ever shared a contact or a dialog with the
 // account, so it is a queue rather than a synchronous fan-out.
@@ -1249,7 +1241,6 @@ type Deps struct {
 	ContentPolicyReporter        domain.ContentPolicyReporter
 	AccountFreezeNotifications   AccountFreezeNotificationService
 	AccountDeletionNotifications AccountDeletionNotificationService
-	SystemNotices                SystemNoticeService
 	AICompose                    AIComposeService
 	Ephemeral                    EphemeralService
 	EphemeralPush                store.EphemeralPushBroker

@@ -55,13 +55,12 @@ func tgMessageMedia(m *domain.MessageMedia) tg.MessageMediaClass {
 		if m.Contact == nil {
 			return &tg.MessageMediaEmpty{}
 		}
-		contact := identityOutputContact(*m.Contact)
 		return &tg.MessageMediaContact{
-			PhoneNumber: contact.PhoneNumber,
-			FirstName:   contact.FirstName,
-			LastName:    contact.LastName,
-			Vcard:       contact.Vcard,
-			UserID:      contact.UserID,
+			PhoneNumber: m.Contact.PhoneNumber,
+			FirstName:   m.Contact.FirstName,
+			LastName:    m.Contact.LastName,
+			Vcard:       m.Contact.Vcard,
+			UserID:      m.Contact.UserID,
 		}
 	case domain.MessageMediaKindGeo:
 		if m.Geo == nil {

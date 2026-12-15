@@ -25,7 +25,7 @@ function normalize(options){
   if(input===undefined||input===null||input===''){scopes.push('profile');input=options.request_access||[];}
   if(typeof input==='string'){input=input.trim()?input.trim().split(/\s+/):[];}
   if(!Array.isArray(input)){throw new Error('Telegram.Login scope must be an array or string');}
-  var allowed={openid:'openid',profile:'profile',phone:'phone',email:'email',write:'telegram:bot_access','telegram:bot_access':'telegram:bot_access'};
+  var allowed={openid:'openid',profile:'profile',phone:'phone',write:'telegram:bot_access','telegram:bot_access':'telegram:bot_access'};
   input.forEach(function(value){var mapped=allowed[value];if(!mapped){throw new Error('Telegram.Login scope is invalid');}if(scopes.indexOf(mapped)<0){scopes.push(mapped);}});
   return {client_id:String(options.client_id),scope:scopes.join(' '),nonce:String(options.nonce||'').slice(0,1024),lang:String(options.lang||'').slice(0,16)};
 }

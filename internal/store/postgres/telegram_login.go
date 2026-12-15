@@ -394,7 +394,7 @@ match_codes, match_code, match_codes_first, user_id_hint,
 peer_type, peer_id, message_id, button_id,
 status, authorized_user_id, profile_name, given_name, family_name,
 preferred_username, picture, phone_number, write_allowed, phone_shared,
-created_at, expires_at, approved_at, declined_at, email`
+created_at, expires_at, approved_at, declined_at`
 
 func telegramLoginScopeStrings(scopes []domain.TelegramLoginScope) []string {
 	out := make([]string, len(scopes))
@@ -428,7 +428,7 @@ func scanTelegramLoginRequest(row telegramLoginRowScanner) (domain.TelegramLogin
 		&peerType, &request.PeerID, &messageID, &buttonID,
 		&status, &authorizedUserID, &request.ProfileName, &request.GivenName, &request.FamilyName,
 		&request.PreferredUsername, &request.Picture, &request.PhoneNumber, &request.WriteAllowed, &request.PhoneShared,
-		&request.CreatedAt, &request.ExpiresAt, &approvedAt, &declinedAt, &request.Email,
+		&request.CreatedAt, &request.ExpiresAt, &approvedAt, &declinedAt,
 	); err != nil {
 		return domain.TelegramLoginRequest{}, err
 	}
@@ -625,9 +625,9 @@ ON CONFLICT (bot_user_id, user_id) DO UPDATE SET
 UPDATE telegram_login_requests SET
   status = 'approved', authorized_user_id = $2, write_allowed = $3,
   phone_shared = $4, approved_at = $5, profile_name = $6, given_name = $7,
-  family_name = $8, preferred_username = $9, picture = $10, phone_number = $11, email = $12
+  family_name = $8, preferred_username = $9, picture = $10, phone_number = $11
 WHERE id = $1`, request.ID, identity.UserID, approval.WriteAllowed, approval.PhoneShared, approval.ApprovedAt,
-		identity.Name, identity.GivenName, identity.FamilyName, identity.PreferredUsername, identity.Picture, identity.PhoneNumber, identity.Email); err != nil {
+		identity.Name, identity.GivenName, identity.FamilyName, identity.PreferredUsername, identity.Picture, identity.PhoneNumber); err != nil {
 		return domain.TelegramLoginRequest{}, domain.TelegramLoginWebAuthorization{}, fmt.Errorf("approve telegram login request: update request: %w", err)
 	}
 	web := domain.TelegramLoginWebAuthorization{
@@ -656,7 +656,6 @@ INSERT INTO web_authorizations (
 	request.PreferredUsername = identity.PreferredUsername
 	request.Picture = identity.Picture
 	request.PhoneNumber = identity.PhoneNumber
-	request.Email = identity.Email
 	request.WriteAllowed = approval.WriteAllowed
 	request.PhoneShared = approval.PhoneShared
 	request.ApprovedAt = approval.ApprovedAt

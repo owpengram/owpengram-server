@@ -44,12 +44,6 @@ func (p *Projector) ForViewerUserIDs(ctx context.Context, userIDsByViewer map[in
 		return out, nil
 	}
 	baseUsers = sanitizeDeletedUsers(baseUsers)
-	if domain.CurrentIdentityMethod().Kind.UsesEmail() {
-		baseUsers = cloneUsers(baseUsers)
-		if err := fillSignupEmails(ctx, baseUsers); err != nil {
-			return nil, err
-		}
-	}
 	baseByID := make(map[int64]domain.User, len(baseUsers))
 	for _, user := range baseUsers {
 		if user.ID != 0 {
@@ -58,7 +52,7 @@ func (p *Projector) ForViewerUserIDs(ctx context.Context, userIDsByViewer map[in
 	}
 	if p == nil {
 		for viewerID, ids := range requested {
-			out[viewerID] = hidePeerPhones(sparseBaseUsers(ids, baseByID), viewerID)
+			out[viewerID] = sparseBaseUsers(ids, baseByID)
 		}
 		return out, nil
 	}
@@ -166,7 +160,7 @@ func (p *Projector) ForViewerUserIDs(ctx context.Context, userIDsByViewer map[in
 					vis = visibility[user.ID][viewerID]
 				}
 				var err error
-				user, err = applyPrivacy(ctx, p.privacy, viewerID, user, knownContactPhone(contact, found), vis, hiddenByViewer[viewerID][user.ID], profileRefs, fallbackRefs, personalRefs)
+				user, err = applyPrivacy(ctx, p.privacy, viewerID, user, found && contact.Phone != "", vis, hiddenByViewer[viewerID][user.ID], profileRefs, fallbackRefs, personalRefs)
 				if err != nil {
 					return nil, err
 				}
@@ -174,7 +168,7 @@ func (p *Projector) ForViewerUserIDs(ctx context.Context, userIDsByViewer map[in
 			user = applyAccountFreezeProjection(user, viewerID, freezes[user.ID])
 			projected[i] = user
 		}
-		out[viewerID] = hidePeerPhones(projected, viewerID)
+		out[viewerID] = projected
 	}
 	return out, nil
 }

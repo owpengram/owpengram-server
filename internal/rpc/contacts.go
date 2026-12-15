@@ -28,10 +28,6 @@ const (
 	maxContactSetBlocked  = 5000
 )
 
-// minGlobalContactSearchLen is the shortest contacts.search query that also
-// searches global users and public channels.
-const minGlobalContactSearchLen = 3
-
 // registerContacts 注册 contacts.* RPC handler。
 func (r *Router) registerContacts(d *tlprofile.Dispatcher) {
 	registerRPC[*tg.ContactsGetContactsRequest](d, tlprofile.SemanticMethodContactsGetContacts, func(ctx context.Context, layerRequest *tg.ContactsGetContactsRequest) (any, error) {
@@ -667,7 +663,7 @@ func (r *Router) onContactsImportContacts(ctx context.Context, input []tg.InputP
 			r.log.Warn("contacts.importContacts peer settings failed", append(r.contextLogFields(ctx), zap.Error(err), zap.Int64("peer_user_id", contact.User.ID))...)
 			return nil, internalErr()
 		}
-		if err := r.recordImportedContactPeerSettings(ctx, userID, peer, settings); err != nil {
+		if err := r.recordPeerSettings(ctx, userID, peer, settings); err != nil {
 			r.log.Warn("contacts.importContacts record peer settings failed", append(r.contextLogFields(ctx), zap.Error(err), zap.Int64("peer_user_id", contact.User.ID))...)
 			return nil, internalErr()
 		}
@@ -685,25 +681,6 @@ func (r *Router) onContactsImportContacts(ctx context.Context, input []tg.InputP
 	r.invalidateRPCProjectionForViewer(userID)
 	r.pushContactsReset(ctx, userID)
 	return out, nil
-}
-
-// recordImportedContactPeerSettings records updatePeerSettings for a contact
-// contacts.importContacts just added. contacts.importedContacts is not an
-// Updates container, so unlike addContact the importing session gets no
-// update in the response. On email servers, where adding by email goes
-// through importContacts, the update is therefore delivered to the importing
-// session too: Android adds the person to its contact list only from
-// updatePeerSettings with a contact=true user (otherwise the new contact is
-// missing from the list until a full reload). contactsReset keeps excluding
-// the importing session (Android answers it with a phone book re-import).
-// Phone servers keep the stock exclusion.
-func (r *Router) recordImportedContactPeerSettings(ctx context.Context, userID int64, peer domain.Peer, settings domain.PeerSettings) error {
-	if !domain.ServerHidesPhone() {
-		return r.recordPeerSettings(ctx, userID, peer, settings)
-	}
-	authKeyID, _ := AuthKeyIDFrom(ctx)
-	var noExclude [8]byte
-	return r.recordPeerSettingsForUser(ctx, authKeyID, userID, peer, settings, noExclude, 0)
 }
 
 func (r *Router) onContactsAddContact(ctx context.Context, req *tg.ContactsAddContactRequest) (tg.UpdatesClass, error) {
@@ -839,7 +816,6 @@ func (r *Router) onContactsDeleteContacts(ctx context.Context, ids []tg.InputUse
 		}
 	}
 	seen := map[int64]struct{}{userID: {}}
-	removed := make([]domain.User, 0, len(ids))
 	for _, id := range ids {
 		u, found, err := r.userFromInput(ctx, userID, id)
 		if err != nil {
@@ -849,19 +825,16 @@ func (r *Router) onContactsDeleteContacts(ctx context.Context, ids []tg.InputUse
 			continue
 		}
 		contactIDs = append(contactIDs, u.ID)
+		u.Contact = false
+		u.Mutual = false
 		if _, ok := seen[u.ID]; !ok {
-			removed = append(removed, u)
+			users = append(users, r.tgUser(u))
 			seen[u.ID] = struct{}{}
 		}
 	}
 	if _, err := r.deps.Contacts.DeleteContacts(ctx, userID, contactIDs); err != nil {
 		return nil, internalErr()
 	}
-	// The users must be projected after the delete: the pre-delete view
-	// carries the owner-local name (and owner-local phone/email) of the
-	// contact row that no longer exists, and clients keep whatever name the
-	// response gives them ("Kskak" stayed after a delete).
-	users = append(users, r.usersAfterContactDelete(ctx, userID, removed)...)
 	updates := make([]tg.UpdateClass, 0, len(contactIDs))
 	for _, id := range contactIDs {
 		updates = append(updates, &tg.UpdatePeerSettings{
@@ -885,46 +858,6 @@ func (r *Router) onContactsDeleteContacts(ctx context.Context, ids []tg.InputUse
 	out := &tg.Updates{Updates: updates, Users: users, Date: int(r.clock.Now().Unix())}
 	r.pushUserUpdatesIfNoReliableDispatch(ctx, userID, out)
 	return out, nil
-}
-
-// usersAfterContactDelete re-projects the removed contacts for the viewer
-// once their rows are gone, so the response carries the account's own name,
-// contact=false and the phone/email the viewer may see without the
-// owner-local fact. A failed reload falls back to the pre-delete user with
-// the contact flags cleared.
-func (r *Router) usersAfterContactDelete(ctx context.Context, viewerUserID int64, removed []domain.User) []tg.UserClass {
-	out := make([]tg.UserClass, 0, len(removed))
-	if len(removed) == 0 {
-		return out
-	}
-	fresh := make(map[int64]domain.User, len(removed))
-	if r.deps.Users != nil {
-		ids := make([]int64, 0, len(removed))
-		for _, u := range removed {
-			ids = append(ids, u.ID)
-		}
-		if loaded, err := r.deps.Users.ByIDs(ctx, viewerUserID, ids); err == nil {
-			for _, u := range loaded {
-				if u.ID != 0 {
-					fresh[u.ID] = u
-				}
-			}
-		} else {
-			r.log.Warn("contacts.deleteContacts reload users failed", append(r.contextLogFields(ctx), zap.Error(err))...)
-		}
-	}
-	for _, u := range removed {
-		if current, ok := fresh[u.ID]; ok {
-			u = current
-		} else if domain.ServerHidesPhone() {
-			u.Phone = ""
-		}
-		u.Contact = false
-		u.Mutual = false
-		u.CloseFriend = false
-		out = append(out, r.tgUser(u))
-	}
-	return out
 }
 
 func (r *Router) onContactsUpdateContactNote(ctx context.Context, req *tg.ContactsUpdateContactNoteRequest) (bool, error) {
@@ -974,12 +907,9 @@ func (r *Router) onContactsSearch(ctx context.Context, req *tg.ContactsSearchReq
 	if query == "" {
 		return nil, searchQueryEmptyErr()
 	}
-	// Telegram answers contacts.search from the first character, and
-	// clients search contacts while the user types. A query shorter than
-	// minGlobalContactSearchLen only matches the viewer's own contacts (by
-	// local name / username): no global users or public channels, so short
-	// queries can't enumerate the directory.
-	contactsOnly := utf8.RuneCountInString(query) < minGlobalContactSearchLen
+	if utf8.RuneCountInString(query) < 3 {
+		return nil, queryTooShortErr()
+	}
 	if utf8.RuneCountInString(query) > maxContactSearchQLen {
 		return nil, limitInvalidErr()
 	}
@@ -998,11 +928,8 @@ func (r *Router) onContactsSearch(ctx context.Context, req *tg.ContactsSearchReq
 			return nil, internalErr()
 		}
 		res = userRes
-		if contactsOnly {
-			res = contactsOnlySearchResult(res)
-		}
 	}
-	if r.deps.Channels != nil && !contactsOnly {
+	if r.deps.Channels != nil {
 		channelRes, err := r.deps.Channels.SearchPublicChannels(ctx, userID, query, limit)
 		if err != nil {
 			return nil, channelInvalidErr(err)
@@ -1010,21 +937,6 @@ func (r *Router) onContactsSearch(ctx context.Context, req *tg.ContactsSearchReq
 		res.ChannelResults = channelRes.Results
 	}
 	return r.tgContactsFound(ctx, userID, r.withUserSearchPresence(res)), nil
-}
-
-// contactsOnlySearchResult keeps only the viewer's contacts: my_results plus
-// any contact a store left in results (not every store splits them).
-func contactsOnlySearchResult(res domain.UserSearchResult) domain.UserSearchResult {
-	mine := make([]domain.User, 0, len(res.MyResults))
-	mine = append(mine, res.MyResults...)
-	for _, u := range res.Results {
-		if u.Contact {
-			mine = append(mine, u)
-		}
-	}
-	res.MyResults = mine
-	res.Results = nil
-	return res
 }
 
 func (r *Router) onContactsResolveUsername(ctx context.Context, req *tg.ContactsResolveUsernameRequest) (*tg.ContactsResolvedPeer, error) {
@@ -1107,11 +1019,7 @@ func normalizeSearchQuery(query string) string {
 
 func validContactInput(phone, firstName, lastName, note string, entities int) bool {
 	if utf8.RuneCountInString(phone) > maxContactPhoneLength {
-		// Email servers find people by encoded email (domain.EncodeEmailPhone),
-		// which may be longer than any real phone number.
-		if !domain.ServerHidesPhone() || !domain.IsEmailSignupPhone(phone) || len(phone) > domain.MaxEmailSignupPhoneLen {
-			return false
-		}
+		return false
 	}
 	if utf8.RuneCountInString(firstName) > maxContactNameLength || utf8.RuneCountInString(lastName) > maxContactNameLength {
 		return false

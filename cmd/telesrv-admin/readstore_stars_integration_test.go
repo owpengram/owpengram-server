@@ -46,16 +46,16 @@ INSERT INTO stars_transactions (user_id, amount, reason, title, date) VALUES ($1
 		}
 	}
 
-	page, hasMore, err := store.ListStarsTopAccounts(ctx, 0, 1, "", false)
+	page, hasMore, err := store.ListStarsTopAccounts(ctx, 0, 1, "")
 	if err != nil || len(page) != 1 || page[0].UserID != rich || !hasMore || page[0].TxnCount != 3 {
 		t.Fatalf("first page = %+v hasMore=%v err=%v", page, hasMore, err)
 	}
-	page, _, err = store.ListStarsTopAccounts(ctx, rich, 1, "", false)
+	page, _, err = store.ListStarsTopAccounts(ctx, rich, 1, "")
 	if err != nil || len(page) != 1 || page[0].UserID != poor {
 		t.Fatalf("second page = %+v err=%v", page, err)
 	}
 	// No query: a zero balance is not on the leaderboard. A search finds it.
-	all, _, err := store.ListStarsTopAccounts(ctx, 0, 200, "", false)
+	all, _, err := store.ListStarsTopAccounts(ctx, 0, 200, "")
 	if err != nil {
 		t.Fatalf("leaderboard: %v", err)
 	}
@@ -64,7 +64,7 @@ INSERT INTO stars_transactions (user_id, amount, reason, title, date) VALUES ($1
 			t.Fatal("zero balance listed without a search")
 		}
 	}
-	found, _, err := store.ListStarsTopAccounts(ctx, 0, 10, fmt.Sprint(drained), false)
+	found, _, err := store.ListStarsTopAccounts(ctx, 0, 10, fmt.Sprint(drained))
 	if err != nil || len(found) != 1 || found[0].UserID != drained {
 		t.Fatalf("search by id = %+v err=%v", found, err)
 	}

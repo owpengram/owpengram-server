@@ -464,7 +464,7 @@ func (r *Router) onMessagesSendMedia(ctx context.Context, req *tg.MessagesSendMe
 			allowPaidStars:         req.AllowPaidStars,
 		}, req.ScheduleDate, req.ScheduleRepeatPeriod)
 	}
-	updates, duplicate, err := r.sendOutgoing(ctx, userID, peer, outgoingSend{
+	updates, _, err := r.sendOutgoing(ctx, userID, peer, outgoingSend{
 		randomID:               req.RandomID,
 		idempotencyFingerprint: idempotencyFingerprint,
 		idempotencyPreflighted: replay.checked,
@@ -482,9 +482,6 @@ func (r *Router) onMessagesSendMedia(ctx context.Context, req *tg.MessagesSendMe
 	})
 	if err != nil {
 		return nil, err
-	}
-	if !duplicate && domain.ServerHidesPhone() {
-		r.notifyEmailSharedWithBot(ctx, userID, peer, media)
 	}
 	return updates, nil
 }
@@ -689,15 +686,6 @@ func (r *Router) resolveInputMedia(ctx context.Context, userID int64, input tg.I
 		}
 		if strings.TrimSpace(in.PhoneNumber) == "" && strings.TrimSpace(in.FirstName) == "" && strings.TrimSpace(in.LastName) == "" && strings.TrimSpace(in.Vcard) == "" {
 			return nil, mediaEmptyErr()
-		}
-		if domain.ServerHidesPhone() {
-			contact := r.identityMessageContact(ctx, userID, domain.MessageContact{
-				PhoneNumber: in.PhoneNumber,
-				FirstName:   in.FirstName,
-				LastName:    in.LastName,
-				Vcard:       in.Vcard,
-			})
-			return &domain.MessageMedia{Kind: domain.MessageMediaKindContact, Contact: &contact}, nil
 		}
 		return &domain.MessageMedia{
 			Kind: domain.MessageMediaKindContact,

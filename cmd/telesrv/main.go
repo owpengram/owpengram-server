@@ -823,11 +823,6 @@ func run(logger *zap.Logger) error {
 	// built, so every enforcement point and help.getAppConfig read the same
 	// configured values (domain.CurrentPremiumLimits).
 	domain.SetPremiumLimits(cfg.PremiumLimits)
-	// Identity method (email vs phone server, see
-	// release/EMAIL_IDENTITY_CONTRACT.md): installed before any service is
-	// built, so projection, MTProto conversion, Bot API and OwpenGram Login
-	// all hide stand-in phones the same way.
-	domain.ConfigureIdentityMethod(cfg.IdentityMethod())
 	buildMeta := currentBuildMetadata()
 
 	rsaKey, err := mtprotoedge.LoadOrGenerateRSAKey(cfg.RSAKeyPath)
@@ -1000,10 +995,6 @@ func run(logger *zap.Logger) error {
 	}
 	defer authKeySessionLayerStore.Close()
 	userStore := postgres.NewUserStore(pool)
-	// Email servers project a peer's email (EMAIL_IDENTITY_CONTRACT v2)
-	// from users.signup_email; many projected rows are partial and need it
-	// loaded by id.
-	userprojection.ConfigureSignupEmailSource(userStore)
 	authzStore := postgres.NewAuthorizationStore(pool)
 	adminStore := postgres.NewAdminStore(pool)
 	updateStateStore := postgres.NewUpdateStateStore(pool)
@@ -2128,7 +2119,6 @@ func run(logger *zap.Logger) error {
 		ContentPolicyReporter:        contentPolicyReporter,
 		AccountFreezeNotifications:   adminService,
 		AccountDeletionNotifications: accountLifecycleStore,
-		SystemNotices:                broadcastService,
 		AICompose:                    aiComposeService,
 		TranslationChatPremiumOnly:   cfg.TranslationChatPremiumOnly,
 		Ephemeral:                    ephemeralService,

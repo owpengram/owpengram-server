@@ -37,7 +37,9 @@ func readMarkAppConfig(mapboxToken string) *tg.JSONObject {
 		// >= 1e9 as "not offered" (see release/CLIENT_CUSTOMIZATIONS.md).
 		{Key: "telegram_antispam_group_size_min", Value: &tg.JSONNumber{Value: 1000000000}},
 		{Key: "telegram_antispam_user_id", Value: &tg.JSONString{Value: "5434988373"}},
-		{Key: "fragment_prefixes", Value: fragmentPrefixesJSON()},
+		{Key: "fragment_prefixes", Value: &tg.JSONArray{Value: []tg.JSONValueClass{
+			&tg.JSONString{Value: "888"},
+		}}},
 		// premium_purchase_blocked=false：客户端把 star gift「Send a Gift」入口与
 		// premiumCanBuy()=!premium_purchase_blocked 耦合，置 true 会同时隐藏送礼入口
 		// （详见 app/help/service.go 主配置注释）。这里是无 HelpService 时的最小回退。
@@ -225,20 +227,6 @@ func CountriesList(hash int) tg.HelpCountriesListClass {
 			item.CountryCodes = append(item.CountryCodes, tg.HelpCountryCode{CountryCode: cc.CountryCode, Prefixes: cc.Prefixes, Patterns: cc.Patterns})
 		}
 		out.Countries = append(out.Countries, item)
-	}
-	return out
-}
-
-// fragmentPrefixesJSON is ["888"], or on servers whose identity hides phones
-// the stand-in prefixes (email_signup_phone_prefixes), like help.getAppConfig.
-func fragmentPrefixesJSON() *tg.JSONArray {
-	prefixes := []string{"888"}
-	if identity := domain.CurrentIdentityMethod(); identity.Kind.HidesPhone() && len(identity.StandInPrefixes) > 0 {
-		prefixes = identity.StandInPrefixes
-	}
-	out := &tg.JSONArray{Value: make([]tg.JSONValueClass, 0, len(prefixes))}
-	for _, prefix := range prefixes {
-		out.Value = append(out.Value, &tg.JSONString{Value: prefix})
 	}
 	return out
 }

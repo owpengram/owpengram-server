@@ -19,10 +19,9 @@ import (
 // thin layer of presets over the .env keys that already decide this -- it
 // saves them through the ordinary update-server-env action, so nothing here
 // writes configuration. The one key that says which identity accounts use is
-// TELESRV_EMAIL_SIGNUP_ENABLE: true makes this an email server (the server's
-// app config owpengram_identity is derived from the same key), false a
-// phone-number server. There is deliberately no second "preset" flag that
-// could disagree with it.
+// TELESRV_EMAIL_SIGNUP_ENABLE: true makes this an email server (accounts sign
+// up with an email and get a random +888 number), false a phone-number server.
+// There is deliberately no second "preset" flag that could disagree with it.
 const emailSignupEnvKey = "TELESRV_EMAIL_SIGNUP_ENABLE"
 
 // accountIdentity reports "email" or "phone": what accounts on this server

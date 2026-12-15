@@ -365,7 +365,7 @@ func (i *IDTokenIssuer) Issue(request domain.TelegramLoginRequest) (string, erro
 	identity := domain.TelegramLoginIdentitySnapshot{
 		UserID: request.AuthorizedUserID, Name: request.ProfileName, GivenName: request.GivenName,
 		FamilyName: request.FamilyName, PreferredUsername: request.PreferredUsername,
-		Picture: request.Picture, PhoneNumber: request.PhoneNumber, Email: request.Email,
+		Picture: request.Picture, PhoneNumber: request.PhoneNumber,
 	}
 	identity, err := identity.Sanitized(request.Requests(domain.TelegramLoginScopeProfile), request.PhoneShared)
 	if err != nil {
@@ -396,16 +396,8 @@ func (i *IDTokenIssuer) Issue(request domain.TelegramLoginRequest) (string, erro
 		}
 	}
 	if request.Requests(domain.TelegramLoginScopePhone) && request.PhoneShared {
-		switch {
-		case identity.Email != "":
-			// Email servers (EMAIL_IDENTITY_CONTRACT §5): the phone scope is
-			// an email scope, and no phone_number claim is ever sent.
-			builder.Claim("email", identity.Email).
-				Claim("email_verified", true)
-		case identity.PhoneNumber != "" && !domain.ServerHidesPhone():
-			builder.Claim("phone_number", identity.PhoneNumber).
-				Claim("phone_number_verified", true)
-		}
+		builder.Claim("phone_number", identity.PhoneNumber).
+			Claim("phone_number_verified", true)
 	}
 	token, err := builder.Build()
 	if err != nil {

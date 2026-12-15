@@ -6,9 +6,8 @@
 //
 // Which preset is in effect is read back from the same keys -- there is no
 // stored "preset" value. TELESRV_EMAIL_SIGNUP_ENABLE is the one that says
-// whether accounts are email or phone accounts; the server derives its
-// owpengram_identity app config from it, so the apps always agree with what
-// this page shows.
+// whether accounts are email or phone accounts, so the server always agrees
+// with what this page shows.
 import type { AccountIdentity, EnvGroup } from "../types";
 
 export const ENV = {
@@ -205,7 +204,7 @@ const emailPreset: SignInPreset = {
 // The sign-in methods the panel offers, in display order. A new method (login
 // and password, a recovery phrase) becomes one more entry here once the
 // server supports it -- together with its value of AccountIdentity, which the
-// server must then report in account_identity / owpengram_identity too.
+// admin must then report in account_identity too.
 export const SIGN_IN_PRESETS: SignInPreset[] = [phonePreset, emailPreset];
 
 export function presetFor(id: AccountIdentity): SignInPreset {
