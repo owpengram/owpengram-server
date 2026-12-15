@@ -963,6 +963,9 @@ func (r *Router) registerMessages(d *tlprofile.Dispatcher) {
 		return r.onMessagesGetDefaultTagReactions(ctx, layerRequest.
 			Hash)
 	})
+	registerRPC[*tg.MessagesGetShareThemeBackdropsRequest](d, tlprofile.SemanticMethodMessagesGetShareThemeBackdrops, func(ctx context.Context, layerRequest *tg.MessagesGetShareThemeBackdropsRequest) (any, error) {
+		return shareThemeBackdrops(layerRequest.Hash), nil
+	})
 	registerRPC[*tg.MessagesSendVoteRequest](d, tlprofile.SemanticMethodMessagesSendVote, func(ctx context.Context, layerRequest *tg.MessagesSendVoteRequest) (any, error) {
 		return r.onMessagesSendVote(ctx, layerRequest)
 	})

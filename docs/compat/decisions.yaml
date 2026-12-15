@@ -359,6 +359,13 @@
   status: planned
   priority: P3
   note: Screenshot notice in secret chats.
+- match: messages.getShareThemeBackdrops
+  priority: P3
+  note: Empty backdrop catalog (no server palettes); answering at all stops the iOS QR studio retrying a 500 every 2 s.
+- match: messages.setShareTheme
+  status: planned
+  priority: P2
+  note: Saves the profile QR/share look picked in the iOS QR studio; iOS retries the 500 every 2 s until it is served.
 
 # --- Layers 234-237 (2026-12-09, owpengram-td v1.9.0) --------------------------
 - match: feed.getFeed

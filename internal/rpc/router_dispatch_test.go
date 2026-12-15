@@ -1330,6 +1330,7 @@ func TestTDesktopStartupRPCsEncode(t *testing.T) {
 		{name: "messages.getPeerDialogs", req: &tg.MessagesGetPeerDialogsRequest{Peers: []tg.InputDialogPeerClass{&tg.InputDialogPeer{Peer: &tg.InputPeerUser{UserID: domain.OfficialSystemUserID, AccessHash: domain.OfficialSystemUser().AccessHash}}}}},
 		{name: "messages.getAvailableReactions", req: &tg.MessagesGetAvailableReactionsRequest{}},
 		{name: "messages.getAvailableEffects", req: &tg.MessagesGetAvailableEffectsRequest{}},
+		{name: "messages.getShareThemeBackdrops", req: &tg.MessagesGetShareThemeBackdropsRequest{}},
 		{name: "messages.getStickers", req: &tg.MessagesGetStickersRequest{}},
 		{name: "messages.getArchivedStickers", req: &tg.MessagesGetArchivedStickersRequest{Limit: 20}},
 		{name: "messages.getMaskStickers", req: &tg.MessagesGetMaskStickersRequest{}},

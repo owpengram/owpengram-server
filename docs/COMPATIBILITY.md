@@ -13,7 +13,7 @@ Every TL method the server's protocol library knows for Layers 225–237, and wh
 | ❌ missing | no handler: the client gets `METHOD_NOT_FOUND`-style failure |
 | ⚪ not planned | missing or stubbed on purpose, see the note (docs/compat/decisions.yaml) |
 
-**Total: 916 methods** — ✅ works 688 · 🔵 static 35 · 🟡 partial 9 · 🟠 stub 0 · ❌ missing 96 · ⚪ not planned 88 · served 88%
+**Total: 916 methods** — ✅ works 688 · 🔵 static 36 · 🟡 partial 9 · 🟠 stub 0 · ❌ missing 95 · ⚪ not planned 88 · served 88%
 
 ## By namespace
 
@@ -34,7 +34,7 @@ Every TL method the server's protocol library knows for Layers 225–237, and wh
 | [fragment](#fragment) | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 100% |
 | [help](#help) | 25 | 7 | 8 | 0 | 0 | 5 | 5 | 75% |
 | [langpack](#langpack) | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 100% |
-| [messages](#messages) | 274 | 241 | 6 | 3 | 0 | 21 | 3 | 92% |
+| [messages](#messages) | 274 | 241 | 7 | 3 | 0 | 20 | 3 | 92% |
 | [payments](#payments) | 86 | 40 | 2 | 5 | 0 | 24 | 15 | 66% |
 | [phone](#phone) | 43 | 32 | 3 | 1 | 0 | 7 | 0 | 83% |
 | [photos](#photos) | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 100% |
@@ -82,6 +82,7 @@ Methods clients can call that the server does not fully serve, highest priority 
 | P2 | `messages.inviteUsersToBot` | ❌ missing | 234+ | Invite users to a bot (NOT_IMPLEMENTED in gramsrv too). |
 | P2 | `messages.searchSentMedia` | ❌ missing | all | "Recent media" when attaching. |
 | P2 | `messages.sendPaidReaction` | 🟡 partial | all | Star reactions on channel posts (internal Stars); NOT_IMPLEMENTED only without the channel paid-reaction store. |
+| P2 | `messages.setShareTheme` | ❌ missing | 232+ | Saves the profile QR/share look picked in the iOS QR studio; iOS retries the 500 every 2 s until it is served. |
 | P2 | `payments.getPaymentForm` | 🟡 partial | all | Bot invoices in Stars; Stars top-up/gift open the server's crypto checkout page; card providers are out of scope. |
 | P2 | `payments.getPaymentReceipt` | ❌ missing | all | Receipt of a paid invoice. |
 | P2 | `payments.getResaleStarGiftsMerged` | ❌ missing | 235+ | Resale gifts across collections. |
@@ -96,6 +97,7 @@ Methods clients can call that the server does not fully serve, highest priority 
 | P3 | `feed.translatePosts` | 🔵 static | 237+ | Answers TRANSLATIONS_DISABLED; needs the translation backend. |
 | P3 | `messages.checkHistoryImport` | ❌ missing | all | History import. |
 | P3 | `messages.checkHistoryImportPeer` | ❌ missing | all | History import. |
+| P3 | `messages.getShareThemeBackdrops` | 🔵 static | 232+ | Empty backdrop catalog (no server palettes); answering at all stops the iOS QR studio retrying a 500 every 2 s. |
 | P3 | `messages.getVoipModels` | ❌ missing | 235+ | Call quality models; an empty list is enough. |
 | P3 | `messages.initHistoryImport` | ❌ missing | all | Import chats from WhatsApp and others. |
 | P3 | `messages.sendScreenshotNotification` | ❌ missing | all | Screenshot notice in secret chats. |
@@ -135,10 +137,8 @@ Methods clients can call that the server does not fully serve, highest priority 
 | — | `messages.getDocumentByHash` | ❌ missing | all |  |
 | — | `messages.getEmojiURL` | ❌ missing | all |  |
 | — | `messages.getPersonalChannelHistory` | ❌ missing | 226+ |  |
-| — | `messages.getShareThemeBackdrops` | ❌ missing | 232+ |  |
 | — | `messages.requestChatJoinWebView` | ❌ missing | 228+ |  |
 | — | `messages.setBotGuestChatResult` | ❌ missing | all |  |
-| — | `messages.setShareTheme` | ❌ missing | 232+ |  |
 | — | `messages.toggleSuggestedPostApproval` | 🟡 partial | all |  |
 | — | `payments.botCancelStarsSubscription` | ❌ missing | all |  |
 | — | `payments.changeStarsSubscription` | ❌ missing | all |  |
@@ -780,7 +780,7 @@ Methods clients can call that the server does not fully serve, highest priority 
 | `messages.getSearchCounters` | ✅ works | all | `onMessagesGetSearchCounters` |  |
 | `messages.getSearchResultsCalendar` | ✅ works | all | `onMessagesGetSearchResultsCalendar` |  |
 | `messages.getSearchResultsPositions` | ✅ works | all | `onMessagesGetSearchResultsPositions` |  |
-| `messages.getShareThemeBackdrops` | ❌ missing | 232+ | — |  |
+| `messages.getShareThemeBackdrops` | 🔵 static | 232+ | — | Empty backdrop catalog (no server palettes); answering at all stops the iOS QR studio retrying a 500 every 2 s. |
 | `messages.getSplitRanges` | ⚪ not planned | all | — | Legacy history-split ranges, only meaningful with takeout. |
 | `messages.getSponsoredMessages` | ✅ works | all | `onMessagesGetSponsoredMessages` |  |
 | `messages.getStickerSet` | ✅ works | all | `onMessagesGetStickerSet` |  |
@@ -883,7 +883,7 @@ Methods clients can call that the server does not fully serve, highest priority 
 | `messages.setHistoryTTL` | ✅ works | all | `onMessagesSetHistoryTTL` |  |
 | `messages.setInlineBotResults` | ✅ works | all | `onMessagesSetInlineBotResults` |  |
 | `messages.setInlineGameScore` | ✅ works | all | `onMessagesSetInlineGameScore` |  |
-| `messages.setShareTheme` | ❌ missing | 232+ | — |  |
+| `messages.setShareTheme` | ❌ missing | 232+ | — | Saves the profile QR/share look picked in the iOS QR studio; iOS retries the 500 every 2 s until it is served. |
 | `messages.setTyping` | ✅ works | all | `onMessagesSetTyping` |  |
 | `messages.startBot` | ✅ works | all | `onMessagesStartBot` |  |
 | `messages.startHistoryImport` | ❌ missing | all | — | History import. |
