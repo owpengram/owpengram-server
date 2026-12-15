@@ -167,3 +167,76 @@ func TestEmailServerAcceptContactWritesNoPhone(t *testing.T) {
 		t.Fatalf("acceptContact wrote the accepter's stand-in %q into the other user's contact row", reverse.Phone)
 	}
 }
+
+func searchHasUser(res domain.UserSearchResult, id int64) bool {
+	for _, u := range res.MyResults {
+		if u.ID == id {
+			return true
+		}
+	}
+	for _, u := range res.Results {
+		if u.ID == id {
+			return true
+		}
+	}
+	return false
+}
+
+// TestFindByEmailNobodyHidesEvenFromTargetsContacts: "Find me by email" =
+// Nobody (added_by_phone disallow_all) hides the account from a full-email
+// contacts.search and from importContacts for every searcher, including people
+// the target has in its own contacts. My Contacts sent as allow_contacts plus
+// disallow_all (iOS) lets only the target's contacts in. The one exception is
+// a searcher whose own contact row already holds that email.
+func TestFindByEmailNobodyHidesEvenFromTargetsContacts(t *testing.T) {
+	emailServerForTest(t)
+	f := newEmailContactsFixture(t)
+	ctx := context.Background()
+	found := func() bool {
+		t.Helper()
+		res, err := f.svc.Search(ctx, f.owner.ID, "alice@example.com", 10)
+		if err != nil {
+			t.Fatalf("Search: %v", err)
+		}
+		return searchHasUser(res, f.target.ID)
+	}
+	setRules := func(rules ...domain.PrivacyRule) {
+		t.Helper()
+		if _, err := f.privacy.SetRules(ctx, f.target.ID, domain.PrivacyKeyAddedByPhone, rules); err != nil {
+			t.Fatalf("set AddedByPhone: %v", err)
+		}
+	}
+
+	setRules(domain.PrivacyRule{Kind: domain.PrivacyRuleAllowContacts}, domain.PrivacyRule{Kind: domain.PrivacyRuleDisallowAll})
+	if found() {
+		t.Fatal("My Contacts: a stranger found the account by email")
+	}
+	// The target adds the searcher: now a contact of the target.
+	if _, err := f.contacts.Upsert(ctx, f.target.ID, domain.ContactInput{ContactUserID: f.owner.ID, FirstName: "Owner"}); err != nil {
+		t.Fatalf("target adds owner: %v", err)
+	}
+	if !found() {
+		t.Fatal("My Contacts: the target's contact did not find the account by email")
+	}
+
+	setRules(domain.PrivacyRule{Kind: domain.PrivacyRuleDisallowAll})
+	if found() {
+		t.Fatal("Nobody: the target's contact found the account by email search")
+	}
+	res, err := f.svc.ImportContacts(ctx, f.owner.ID, []domain.ContactInput{{ClientID: 1, Phone: encodedEmail(t, "alice@example.com")}})
+	if err != nil {
+		t.Fatalf("ImportContacts: %v", err)
+	}
+	if len(res.Imported) != 0 || len(res.Contacts) != 0 {
+		t.Fatalf("Nobody: imported by email: %+v", res)
+	}
+
+	// A searcher who already saved the person under this email keeps finding
+	// them (the saved email is the searcher's own fact).
+	if _, err := f.contacts.Upsert(ctx, f.owner.ID, domain.ContactInput{ContactUserID: f.target.ID, FirstName: "Alice", Phone: encodedEmail(t, "alice@example.com")}); err != nil {
+		t.Fatalf("owner saves target: %v", err)
+	}
+	if !found() {
+		t.Fatal("Nobody: the searcher's own contact row with this email lost the match")
+	}
+}
