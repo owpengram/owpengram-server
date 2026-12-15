@@ -1898,7 +1898,11 @@ func (s *Service) SetVerified(ctx context.Context, req SetVerifiedRequest) (Comm
 			return CommandResult{}, err
 		}
 		details["updated_verified"] = updated.Verified
-		if err := s.notifyUserChanged(ctx, updated); err != nil {
+		// The badge is a peer flag like scam/fake: the owner's own sessions on every
+		// device and the online accounts that already see the peer (contacts and
+		// private dialogs) get the fresh User at once through the same non-PTS
+		// updateUser fan-out, instead of only the owner's sessions.
+		if err := s.notifyUserModerationFlagsChanged(ctx, updated); err != nil {
 			details["notify_error"] = err.Error()
 		}
 		return CommandResult{Message: "verified updated", Details: details}, nil

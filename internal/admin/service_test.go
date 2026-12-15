@@ -390,6 +390,42 @@ func TestSetVerifiedDryRunExecuteAndIdempotency(t *testing.T) {
 	}
 }
 
+// The verified badge is pushed like scam/fake: through the moderation notifier,
+// which reaches the owner's own sessions and the online accounts that already
+// see the peer, not only the owner.
+func TestSetVerifiedUsesModerationNotifierFanout(t *testing.T) {
+	ctx := context.Background()
+	users := &fakeUsersService{users: map[int64]domain.User{
+		1001: {ID: 1001, FirstName: "Alice"},
+	}}
+	ordinaryNotifier := &fakeUserNotifier{}
+	moderationNotifier := &fakeUserModerationNotifier{}
+	svc := NewService(Dependencies{
+		Commands:               newMemoryCommandRepo(),
+		Users:                  users,
+		UserNotifier:           ordinaryNotifier,
+		UserModerationNotifier: moderationNotifier,
+		Now:                    fixedNow,
+	})
+
+	if _, err := svc.SetVerified(ctx, SetVerifiedRequest{
+		CommandMeta: CommandMeta{CommandID: "verify-alice", Actor: "ops", Reason: "official"},
+		UserID:      1001,
+		Verified:    true,
+	}); err != nil {
+		t.Fatalf("SetVerified: %v", err)
+	}
+	if !users.users[1001].Verified {
+		t.Fatalf("updated user = %+v", users.users[1001])
+	}
+	if len(moderationNotifier.users) != 1 || moderationNotifier.users[0] != 1001 {
+		t.Fatalf("moderation notifications = %v, want one for 1001", moderationNotifier.users)
+	}
+	if len(ordinaryNotifier.users) != 0 {
+		t.Fatalf("ordinary notifications = %v, want the moderation fan-out only", ordinaryNotifier.users)
+	}
+}
+
 func TestSetChannelVerifiedDryRunExecuteAndIdempotency(t *testing.T) {
 	ctx := context.Background()
 	channels := &fakeChannelsService{channels: map[int64]domain.Channel{

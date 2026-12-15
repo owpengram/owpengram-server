@@ -99,6 +99,11 @@ type dialogPeerMetadataInvalidator interface {
 // shape to online accounts that already know the peer. Offline accounts
 // converge when their next authoritative peer/dialog read carries the updated
 // User flags; no synthetic message-box event is created.
+//
+// The audience always starts with the peer itself, so the owner's own sessions
+// on every device get the fresh self user too. Admin scam/fake and verified
+// changes, verification decisions, username changes and account deletion all
+// go through here.
 func (r *Router) NotifyUserModerationFlagsChanged(ctx context.Context, u domain.User) error {
 	if r == nil || u.ID == 0 {
 		return nil
@@ -152,7 +157,12 @@ func (r *Router) NotifyUserModerationFlagsChanged(ctx context.Context, u domain.
 				zap.Error(err))
 			continue
 		}
-		projected := tgUsersForViewer(viewerUserID, users)
+		// Presence and the story ring are part of what users.getUsers answers for
+		// the peer. Without them every recipient would see an online account drop
+		// to "last seen recently" and its story ring vanish just because a flag
+		// changed. withUsersPresence keeps the projector's privacy-coarsened status.
+		projected := tgUsersForViewer(viewerUserID, r.withUsersPresence(users))
+		r.applyStoryMaxIDsToPeerObjects(pushCtx, viewerUserID, projected, nil)
 		// The pushed peer object has to match what users.getUsers would answer, or the
 		// client refreshes the peer straight back into the stale shape. The third-party
 		// verification icon (user#b1b8cc83 bot_verification_icon:flags2.14) lives in a
@@ -191,7 +201,7 @@ func (r *Router) NotifyUserModerationFlagsChanged(ctx context.Context, u domain.
 }
 
 // pushPremiumStatusUpdate 向用户本人的全部在线 session 推送会员状态变化。
-// 授予、到期与 admin 认证变更共用：updateUser 触发客户端用随附的 self user
+// 授予与到期共用（admin 认证变更走 NotifyUserModerationFlagsChanged）：updateUser 触发客户端用随附的 self user
 // 对象刷新 premium/verified 等基础 flag（TDesktop processUser 按 flag 翻转）。
 func (r *Router) pushPremiumStatusUpdate(ctx context.Context, u domain.User) {
 	r.pushPremiumStatusUpdates(ctx, []domain.User{u})
