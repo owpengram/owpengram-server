@@ -1,0 +1,2 @@
+//# allFunctionsCalledOnLoad
+import{t as e}from"./privacyTab-CA-EAp8m.js";import{t}from"./privacySection-BZtyWQJ1.js";var n=`EmailIdentity.PrivacyFindByEmailInfo`,r=e(`privacy-find-by-email`,e=>{new t({tab:e,title:`EmailIdentity.PrivacyFindByEmailTitle`,inputKey:`inputPrivacyKeyAddedByPhone`,captions:[n,n,n],noExceptions:!0,appendTo:e.scrollable,managers:e.managers})});export{r as default};
