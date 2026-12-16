@@ -26,19 +26,18 @@ the client ignores it). The repository is shallow-cloned into --cache-dir
 (~370 MB, removed afterwards unless --keep-cache); --hunspell-dir uses an
 existing checkout instead.
 
-Emoji sets exist only in Telegram's channel; this script never talks to
-Telegram. Get them from a Telegram Desktop that already downloaded them with
-a Telegram account (Settings > Chat settings > Emoji set): its working folder
-keeps them unpacked in tdata/emoji/set1, set2, set3 (config.json +
-emoji_*.webp; the downloaded zip itself is deleted after unpacking). Pass that
-tdata/emoji folder as --emoji-dir and the script re-zips every set it finds
-into emoji/set<N>.zip, which the client accepts like the original. A set's
-config.json must carry the client's set version ("version", 8 for the
-Unicode 17 sets of Telegram Desktop 6.2+): sets exported from an older desktop
-are rejected by newer clients. Zips already in <out>/emoji are kept, so the
-sets only have to be added once. Check each set's license before serving it:
-Noto (Apache 2.0) and Twemoji (CC-BY 4.0) allow it with attribution, JoyPixels'
-free license does not allow redistribution.
+Emoji sets 1 (Noto) and 2 (Twemoji) are drawn from the upstream open-source
+artwork by build_emoji_sets.py, which writes <out>/emoji/set1.zip and
+set2.zip (with LICENSE.txt inside for the attribution); this script never
+talks to Telegram. Zips already in <out>/emoji are kept, so the sets only
+have to be added once. --emoji-dir re-zips unpacked sets instead: folders
+set1, set2, set3 with config.json + emoji_*.webp (+ LICENSE.txt), e.g. a
+Telegram Desktop tdata/emoji folder. A set's config.json must carry the
+client's set version ("version", 8 for the Unicode 17 sets of Telegram
+Desktop 6.2+): older sets are rejected by newer clients. Check each set's
+license before serving it: Noto (Apache 2.0) and Twemoji (CC-BY 4.0) allow it
+with attribution, JoyPixels' free license does not allow redistribution, so
+set 3 is left out.
 
 The server reloads the directory at every start; nothing is rewritten while the
 zips are byte-identical (this script writes them deterministically).
@@ -266,6 +265,9 @@ def zip_emoji_set(set_dir: Path, set_id: int) -> bytes:
         raise ValueError("emoji_1.webp ... emoji_N.webp are missing or not contiguous")
     entries = [("config.json", (set_dir / "config.json").read_bytes())]
     entries += [(p.name, p.read_bytes()) for p in sprites]
+    if (set_dir / "LICENSE.txt").exists():
+        # Not a GoodSetPartName, so the client skips it when unpacking.
+        entries.append(("LICENSE.txt", (set_dir / "LICENSE.txt").read_bytes()))
     return deterministic_zip(entries)
 
 
