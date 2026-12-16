@@ -411,9 +411,7 @@
 - match: messages.rateTranscribedAudio
   note: Acknowledged only; nothing trains on the votes.
 - match: messages.getVoipModels
-  status: planned
-  priority: P3
-  note: Call quality models; an empty list is enough.
+  note: Opus 1.6.1 DNN weights (DRED + deep PLC) bundled in the binary and seeded as a system document.
 - match: messages.reportNotSpam
   status: planned
   priority: P1

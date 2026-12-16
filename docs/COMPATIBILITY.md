@@ -13,7 +13,7 @@ Every TL method the server's protocol library knows for Layers 225–237, and wh
 | ❌ missing | no handler: the client gets `METHOD_NOT_FOUND`-style failure |
 | ⚪ not planned | missing or stubbed on purpose, see the note (docs/compat/decisions.yaml) |
 
-**Total: 916 methods** — ✅ works 688 · 🔵 static 36 · 🟡 partial 9 · 🟠 stub 0 · ❌ missing 95 · ⚪ not planned 88 · served 88%
+**Total: 916 methods** — ✅ works 689 · 🔵 static 36 · 🟡 partial 9 · 🟠 stub 0 · ❌ missing 94 · ⚪ not planned 88 · served 88%
 
 ## By namespace
 
@@ -34,7 +34,7 @@ Every TL method the server's protocol library knows for Layers 225–237, and wh
 | [fragment](#fragment) | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 100% |
 | [help](#help) | 25 | 7 | 8 | 0 | 0 | 5 | 5 | 75% |
 | [langpack](#langpack) | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 100% |
-| [messages](#messages) | 274 | 241 | 7 | 3 | 0 | 20 | 3 | 92% |
+| [messages](#messages) | 274 | 242 | 7 | 3 | 0 | 19 | 3 | 92% |
 | [payments](#payments) | 86 | 40 | 2 | 5 | 0 | 24 | 15 | 66% |
 | [phone](#phone) | 43 | 32 | 3 | 1 | 0 | 7 | 0 | 83% |
 | [photos](#photos) | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 100% |
@@ -98,7 +98,6 @@ Methods clients can call that the server does not fully serve, highest priority 
 | P3 | `messages.checkHistoryImport` | ❌ missing | all | History import. |
 | P3 | `messages.checkHistoryImportPeer` | ❌ missing | all | History import. |
 | P3 | `messages.getShareThemeBackdrops` | 🔵 static | 232+ | Empty backdrop catalog (no server palettes); answering at all stops the iOS QR studio retrying a 500 every 2 s. |
-| P3 | `messages.getVoipModels` | ❌ missing | 235+ | Call quality models; an empty list is enough. |
 | P3 | `messages.initHistoryImport` | ❌ missing | all | Import chats from WhatsApp and others. |
 | P3 | `messages.sendScreenshotNotification` | ❌ missing | all | Screenshot notice in secret chats. |
 | P3 | `messages.startHistoryImport` | ❌ missing | all | History import. |
@@ -792,7 +791,7 @@ Methods clients can call that the server does not fully serve, highest priority 
 | `messages.getUnreadMentions` | ✅ works | all | `onMessagesGetUnreadMentions` |  |
 | `messages.getUnreadPollVotes` | ✅ works | all | `onMessagesGetUnreadPollVotes` |  |
 | `messages.getUnreadReactions` | ✅ works | all | `onMessagesGetUnreadReactions` |  |
-| `messages.getVoipModels` | ❌ missing | 235+ | — | Call quality models; an empty list is enough. |
+| `messages.getVoipModels` | ✅ works | 235+ | `onMessagesGetVoipModels` | Opus 1.6.1 DNN weights (DRED + deep PLC) bundled in the binary and seeded as a system document. |
 | `messages.getWebPage` | ✅ works | all | `onMessagesGetWebPage` |  |
 | `messages.getWebPagePreview` | ✅ works | all | `onMessagesGetWebPagePreview` |  |
 | `messages.getWidgetPublicData` | ✅ works | 233+ | `onMessagesGetWidgetPublicData` |  |

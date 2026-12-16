@@ -92,6 +92,7 @@ import (
 	"telesrv/internal/rpc"
 	"telesrv/internal/seed/catalog"
 	freezeseed "telesrv/internal/seed/freeze"
+	voipmodelseed "telesrv/internal/seed/voipmodel"
 	"telesrv/internal/sfu"
 	storepkg "telesrv/internal/store"
 	"telesrv/internal/store/memory"
@@ -1345,6 +1346,16 @@ func run(logger *zap.Logger) error {
 		logger.Info("built-in freeze emoji seed import complete",
 			zap.Int64("document_id", freezeseed.DocumentID),
 			zap.Int64("set_id", freezeseed.SetID),
+		)
+	}
+	// Opus DNN weights for calls (messages.getVoipModels). Not fatal: without
+	// it getVoipModels answers an empty list and calls run without DRED.
+	if stats, err := filesService.SeedVoipModel(ctx); err != nil {
+		logger.Warn("seed voip model failed", zap.Error(err))
+	} else if stats.Imported {
+		logger.Info("built-in voip model seed import complete",
+			zap.Int64("document_id", voipmodelseed.DocumentID),
+			zap.Int("size", voipmodelseed.Size),
 		)
 	}
 	if stats, err := filesService.WarmCaches(ctx); err != nil {

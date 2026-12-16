@@ -287,6 +287,10 @@ func (r *Router) registerMessages(d *tlprofile.Dispatcher) {
 		return r.onMessagesGetAvailableEffects(ctx, layerRequest.
 			Hash)
 	})
+	registerRPC[*tg.MessagesGetVoipModelsRequest](d, tlprofile.SemanticMethodMessagesGetVoipModels, func(ctx context.Context, layerRequest *tg.MessagesGetVoipModelsRequest) (any, error) {
+		return r.onMessagesGetVoipModels(ctx, layerRequest.
+			Version)
+	})
 	registerRPC[*tg.MessagesGetStickersRequest](d, tlprofile.SemanticMethodMessagesGetStickers, func(ctx context.Context, layerRequest *tg.MessagesGetStickersRequest) (any, error) {
 		return r.onMessagesGetStickers(ctx, layerRequest)
 	})
