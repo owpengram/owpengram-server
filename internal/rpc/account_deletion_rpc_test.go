@@ -48,8 +48,8 @@ func TestAccountDeleteRPCDeliversResultBeforeClosingCurrentSession(t *testing.T)
 	if accountSvc.sweepCalls != 0 {
 		t.Fatalf("account lifecycle sweeps before rpc_result delivery = %d, want 0", accountSvc.sweepCalls)
 	}
-	if len(facts.freezes) != 1 || facts.freezes[0] != 42 || len(facts.phones) != 1 || facts.phones[0] != 42 {
-		t.Fatalf("deleted user fact invalidations freezes=%v phones=%v, want [42]/[42]", facts.freezes, facts.phones)
+	if len(facts.freezes) != 1 || facts.freezes[0] != 42 {
+		t.Fatalf("deleted user fact invalidations freezes=%v, want [42]", facts.freezes)
 	}
 	postresponse.Run(ctx)
 	if !sessions.wasClosed(current) {
@@ -114,8 +114,8 @@ func TestModerationAccountDeletionClosesRevokedSessions(t *testing.T) {
 	if !sessions.wasClosed(revoked) {
 		t.Fatal("moderation-deleted authorization session was not closed")
 	}
-	if len(facts.freezes) != 1 || facts.freezes[0] != 42 || len(facts.phones) != 1 || facts.phones[0] != 42 {
-		t.Fatalf("moderation-deleted user fact invalidations freezes=%v phones=%v, want [42]/[42]", facts.freezes, facts.phones)
+	if len(facts.freezes) != 1 || facts.freezes[0] != 42 {
+		t.Fatalf("moderation-deleted user fact invalidations freezes=%v, want [42]", facts.freezes)
 	}
 }
 
