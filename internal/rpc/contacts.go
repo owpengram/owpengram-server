@@ -944,6 +944,9 @@ func (r *Router) onContactsResolveUsername(ctx context.Context, req *tg.Contacts
 	if err != nil {
 		return nil, internalErr()
 	}
+	if resolved, ok := r.cloudFilesResolvedPeer(ctx, userID, req.Username); ok {
+		return resolved, nil
+	}
 	if svc, ok := r.deps.Users.(UserIdentityService); ok {
 		u, found, err := svc.ResolveUsername(ctx, userID, req.Username)
 		if err != nil {

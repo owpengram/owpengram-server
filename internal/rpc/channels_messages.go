@@ -261,6 +261,9 @@ func (r *Router) onChannelsGetMessages(ctx context.Context, req *tg.ChannelsGetM
 	if err != nil {
 		return nil, internalErr()
 	}
+	if res, ok := r.cloudFilesGetMessages(ctx, userID, req); ok {
+		return res, nil
+	}
 	channelID, err := r.channelIDFromInput(ctx, userID, req.Channel)
 	if err != nil {
 		return nil, err

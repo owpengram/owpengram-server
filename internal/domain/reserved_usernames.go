@@ -11,8 +11,9 @@ import "strings"
 type ReservedUsernameSet map[string]bool
 
 // NewReservedUsernameSet builds a set from config.ReservedUsernames. A nil
-// or empty input is a valid, empty set (Contains always false) -- nothing
-// reserved beyond what's already taken by another account.
+// or empty input is a valid, empty set (Contains false for everything but
+// the cloud files channel's handle) -- nothing else reserved beyond what's
+// already taken by another account.
 func NewReservedUsernameSet(names []string) ReservedUsernameSet {
 	set := make(ReservedUsernameSet, len(names))
 	for _, n := range names {
@@ -25,8 +26,13 @@ func NewReservedUsernameSet(names []string) ReservedUsernameSet {
 }
 
 // Contains reports whether username (compared case-insensitively, leading
-// "@" ignored) is reserved.
+// "@" ignored) is reserved. The cloud files channel's handle is always
+// reserved, whatever the configured list says: Telegram Desktop downloads
+// from whatever peer it resolves to.
 func (s ReservedUsernameSet) Contains(username string) bool {
+	if IsCloudFilesChannelUsername(username) {
+		return true
+	}
 	username = strings.ToLower(strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(username), "@")))
 	return s[username]
 }

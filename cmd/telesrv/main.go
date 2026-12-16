@@ -1252,6 +1252,20 @@ func run(logger *zap.Logger) error {
 			zap.Int("blobs", stats.Blobs),
 		)
 	}
+	if stats, err := filesService.SeedCloudFiles(ctx, cfg.CloudFilesSeedDir); err != nil {
+		logger.Warn("cloud files seed failed, @"+domain.CloudFilesChannelUsername+" stays off",
+			zap.String("dir", cfg.CloudFilesSeedDir),
+			zap.Error(err),
+		)
+	} else if !stats.Skipped {
+		logger.Info("cloud files seed import complete",
+			zap.String("dir", cfg.CloudFilesSeedDir),
+			zap.Int("posts", stats.Posts),
+			zap.Int("files", stats.Files),
+			zap.Int("blobs", stats.Blobs),
+			zap.Int("missing", stats.Missing),
+		)
+	}
 	if stats, err := filesService.SeedAppearance(ctx); err != nil {
 		return fmt.Errorf("seed appearance: %w", err)
 	} else if !stats.Skipped {
@@ -2153,6 +2167,7 @@ func run(logger *zap.Logger) error {
 		Communities:                  communitiesService,
 		Files:                        filesService,
 		PremiumPromo:                 filesService,
+		CloudFiles:                   filesService,
 		Bots:                         botsService,
 		ServiceBotCallbacks:          botsService,
 		ServiceBotInlineResults:      botsService,

@@ -563,6 +563,11 @@ type Config struct {
 	// StickerSeedDir, this expects no export manifest, just raw files dropped
 	// in. Missing directory is skipped, not an error.
 	GifSeedDir string
+	// CloudFilesSeedDir holds posts.json and the files of the cloud files
+	// channel (@tdhbcfiles), Telegram Desktop's source of optional emoji sets
+	// and spellchecker dictionaries (files.Service.SeedCloudFiles). A missing
+	// directory turns the channel off; a broken one is logged, never fatal.
+	CloudFilesSeedDir string
 	// IdentityDir holds the admin-editable server identity (name/description
 	// in identity.json, icon as icon.<ext>) served over /owpengram/server-info
 	// and /owpengram/server-icon -- see internal/identity. Read fresh on every
@@ -1470,6 +1475,7 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		PremiumPromoSeedDir:               envOr("TELESRV_PREMIUM_PROMO_SEED_DIR", "data/premium-promo"),
 		PremiumPromoHide:                  envListOr("TELESRV_PREMIUM_PROMO_HIDE", premiumtext.DefaultPromoHide),
 		GifSeedDir:                        envOr("TELESRV_GIF_SEED_DIR", "data/gifs"),
+		CloudFilesSeedDir:                 envOr("TELESRV_CLOUD_FILES_SEED_DIR", "data/cloud-files"),
 		IdentityDir:                       envOr("TELESRV_IDENTITY_DIR", "data/identity"),
 		MapboxToken:                       envOr("TELESRV_MAPBOX_TOKEN", ""),
 		MapTileCacheDir:                   strings.TrimSpace(envOr("TELESRV_MAPTILE_CACHE_DIR", "data/maptiles")),

@@ -1155,6 +1155,14 @@ type PremiumPromoService interface {
 	PremiumPromo(ctx context.Context) (domain.PremiumPromoCatalog, bool, error)
 }
 
+// CloudFilesService exposes the posts of the cloud files channel
+// (domain.CloudFilesChannelID, @tdhbcfiles) Telegram Desktop downloads its
+// emoji sets and spellchecker dictionaries from. File bytes remain served by
+// upload.getFile through the ordinary Files service.
+type CloudFilesService interface {
+	CloudFilesPosts(ctx context.Context) ([]domain.CloudFilesPost, bool)
+}
+
 // UsernameRegistryService is the collectible (Fragment-style) username registry
 // boundary. It owns the full per-peer username list -- the editable slot the
 // client owns through account/channels.updateUsername plus every collectible
@@ -1264,6 +1272,7 @@ type Deps struct {
 	Communities                  CommunitiesService
 	Files                        FilesService
 	PremiumPromo                 PremiumPromoService
+	CloudFiles                   CloudFilesService
 	Bots                         BotsService
 	ServiceBotCallbacks          ServiceBotCallbacks
 	ServiceBotInlineResults      ServiceBotInlineResults
