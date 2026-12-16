@@ -405,7 +405,7 @@
 - match: channels.editChannelNews
   note: Move a public broadcast channel between the chat list and News (news-only subscription, channel.in_news).
 - match: messages.getTranscriptionModels
-  note: On-device speech models list; always empty (no hosted models), which stops the clients' retries. Voice is transcribed server-side.
+  note: On-device speech models (tinyasr packs, tinylid, Silero VAD, tinypar) from upstream tinyasr (GPL-3.0), fetched by the server into blob storage; newest stored record per line for the client's library version, empty while none.
 - match: messages.transcribeAudio
   note: Self-hosted whisper.cpp (TELESRV_ASR_URL, deploy/whisper/); voice notes and round videos, cached per document.
 - match: messages.rateTranscribedAudio

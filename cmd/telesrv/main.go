@@ -1372,6 +1372,30 @@ func run(logger *zap.Logger) error {
 			zap.Int("size", voipmodelseed.Size),
 		)
 	}
+	// On-device speech models (messages.getTranscriptionModels): ~1.4 GB from
+	// upstream tinyasr on GitHub, stored once in blob storage. In the
+	// background, so startup never waits; until a file is in, the method just
+	// doesn't list it. Stored files are skipped without network access, and a
+	// restart retries what failed.
+	go func() {
+		stats, err := filesService.SeedSpeechModels(ctx, filesapp.SpeechModelFetchConfig{
+			Fetch:   cfg.SpeechModelsFetch,
+			BaseURL: cfg.SpeechModelsBaseURL,
+			Dir:     cfg.SpeechModelsDir,
+			Logger:  logger,
+		})
+		fields := []zap.Field{
+			zap.Int("imported", stats.Imported),
+			zap.Int("already_stored", stats.Skipped),
+			zap.Int("missing", stats.Missing),
+			zap.Int("failed", stats.Failed),
+		}
+		if err != nil && ctx.Err() == nil {
+			logger.Warn("speech model seed failed", append(fields, zap.Error(err))...)
+		} else if stats.Imported > 0 || stats.Missing > 0 || stats.Failed > 0 {
+			logger.Info("speech model seed finished", fields...)
+		}
+	}()
 	if stats, err := filesService.WarmCaches(ctx); err != nil {
 		logger.Warn("media resource cache warmup failed", zap.Error(err))
 	} else if stats.StickerSets > 0 || stats.Documents > 0 || stats.Blobs > 0 {

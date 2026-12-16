@@ -553,7 +553,15 @@ The following fallback keys are accepted from the **process environment only**. 
 | `TELESRV_ASR_MAX_QUEUE` | int / `16` | Distinct messages queued or running (1–1024); beyond it a request fails at once with `TRANSCRIPTION_FAILED`. |
 | `TELESRV_ASR_SYNC_WAIT` | duration / `8s` | How long `messages.transcribeAudio` waits for the text before answering `pending`; the text then arrives as `updateTranscribedAudio` (an empty text if the job failed). `0`–`20s`. |
 
-`messages.getTranscriptionModels` (on-device speech models, Layer 234+) always answers an empty list: the server hosts no on-device models.
+### 7.2 On-device speech models
+
+`messages.getTranscriptionModels` (Layer 234+) lists the models the clients download for on-device dictation and voice transcription: tinylid, Silero VAD, tinypar and the tinyasr recognizer packs from [dkaraush/tinyasr](https://github.com/dkaraush/tinyasr) (GPL-3.0; attribution in `internal/seed/speechmodels/README.md`). The manifest (`internal/seed/speechmodels`) pins 43 files to upstream commits and sha256s, about 1.4 GB in all. The server downloads them in the background after startup, one or two at a time, checks each sha256 and stores the file once in blob storage as a system document, served as upstream gzipped it. Startup never waits for this. A file already stored is skipped without network access; each failed download is retried with backoff (5 attempts) and logged, and the next restart retries what is still missing. Until a file is stored, the method does not list it. For every line the client gets the newest stored record its library version reads (iOS and desktop, version 6: 14 records; Android, version 9: 41), and an empty list when no recognizer pack is available.
+
+| Setting | Type / code default | Description and constraints |
+|---|---|---|
+| `TELESRV_SPEECH_MODELS_FETCH` | bool / `true` | `false`: no downloads; only files already stored or found in `TELESRV_SPEECH_MODELS_DIR` are served. |
+| `TELESRV_SPEECH_MODELS_BASE_URL` | URL / empty | A mirror laid out as `<base>/<commit>/models/<file>`. Empty: `https://raw.githubusercontent.com/dkaraush/tinyasr`. Must be an absolute http(s) URL without userinfo, query or fragment. |
+| `TELESRV_SPEECH_MODELS_DIR` | path / empty | Checked before any download: `<dir>/<commit>/<file>` or `<dir>/<file>` (for example `en-ru-uk.tzf.gz`), used when its sha256 matches the manifest. |
 
 ## 8. Read-model and auth-key caches
 

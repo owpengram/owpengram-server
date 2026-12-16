@@ -7,6 +7,7 @@ import (
 	"github.com/owpengram/owpengram-td/tlprofile"
 
 	"telesrv/internal/domain"
+	"telesrv/internal/seed/speechmodels"
 )
 
 // maxTranscriptionFileBytes bounds messages.transcribeAudioFile uploads; it
@@ -41,16 +42,52 @@ func (r *Router) onMessagesGetTranscriptionLangs(ctx context.Context, _ *tg.Mess
 }
 
 // onMessagesGetTranscriptionModels (Layer 234+) lists the on-device speech
-// models (tinylid, the VAD and tinyasr packs) the clients download for
-// dictation and local transcription. The server hosts none, so the list is
-// empty: a successful empty answer is what makes the clients back off (iOS
-// asks again hourly, TranscriptionModels.swift) and hide on-device speech;
-// voice messages are transcribed by the server (messages.transcribeAudio).
-func (r *Router) onMessagesGetTranscriptionModels(ctx context.Context, _ *tg.MessagesGetTranscriptionModelsRequest) ([]tg.TranscriptionModel, error) {
+// models (tinylid, Silero VAD, tinypar and the tinyasr packs) the clients
+// download for dictation and local transcription: internal/seed/speechmodels,
+// downloaded and stored by files.Service.SeedSpeechModels. For every line it
+// answers the newest stored record the client's library (req.Version) reads.
+// It never fails: no files service, nothing stored yet, a lookup error or no
+// pack for this version all answer an empty vector, which makes the clients
+// hide on-device speech and ask again later (iOS hourly, Android hourly while
+// empty); voice messages then go to messages.transcribeAudio.
+func (r *Router) onMessagesGetTranscriptionModels(ctx context.Context, req *tg.MessagesGetTranscriptionModelsRequest) ([]tg.TranscriptionModel, error) {
 	if _, _, err := r.currentUserID(ctx); err != nil {
 		return nil, internalErr()
 	}
-	return []tg.TranscriptionModel{}, nil
+	empty := []tg.TranscriptionModel{}
+	if r.deps.Files == nil || req == nil || req.Version <= 0 {
+		return empty, nil
+	}
+	ids := make([]int64, 0, len(speechmodels.Records))
+	for _, rec := range speechmodels.Records {
+		if rec.MinVersion <= req.Version {
+			ids = append(ids, rec.DocumentID)
+		}
+	}
+	if len(ids) == 0 {
+		return empty, nil
+	}
+	docs, err := r.deps.Files.GetDocuments(ctx, ids)
+	if err != nil {
+		return empty, nil
+	}
+	stored := make(map[int64]domain.Document, len(docs))
+	for _, d := range docs {
+		stored[d.ID] = d
+	}
+	records := speechmodels.ForVersion(req.Version, func(rec speechmodels.Record) bool {
+		d, ok := stored[rec.DocumentID]
+		return ok && d.Size == rec.Size && d.DCID > 0
+	})
+	out := make([]tg.TranscriptionModel, 0, len(records))
+	for _, rec := range records {
+		out = append(out, tg.TranscriptionModel{
+			Document:  tgDocument(stored[rec.DocumentID]),
+			Languages: append([]string(nil), rec.Languages...),
+			Version:   rec.MinVersion,
+		})
+	}
+	return out, nil
 }
 
 // onMessagesRateTranscribedAudio accepts the client's "good/bad

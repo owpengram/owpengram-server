@@ -839,6 +839,18 @@ type Config struct {
 	// before answering pending (then updateTranscribedAudio). 0 = never waits.
 	ASRSyncWait time.Duration
 
+	// SpeechModelsFetch lets the server download the on-device speech models
+	// (messages.getTranscriptionModels, internal/seed/speechmodels) in the
+	// background after startup. Off, only files already stored or found in
+	// SpeechModelsDir are served.
+	SpeechModelsFetch bool
+	// SpeechModelsBaseURL replaces the upstream raw GitHub URL (a mirror laid
+	// out as <base>/<commit>/<path>); empty = upstream.
+	SpeechModelsBaseURL string
+	// SpeechModelsDir is checked before any download: <dir>/<commit>/<file>
+	// or <dir>/<file>, used when its sha256 matches the manifest.
+	SpeechModelsDir string
+
 	// DefaultStickerSetID 是新注册账号自动安装的默认贴纸集 id；<=0 关闭（默认关闭）。
 	// 曾经默认指向 UtyaDuck（Telegram 版权素材），迁移 20260721202007 backfill 过存量账号；
 	// 迁移 20260723150000 已撤销该 backfill。
@@ -1621,6 +1633,9 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		ASRConcurrency:              envIntOr("TELESRV_ASR_CONCURRENCY", 1),
 		ASRMaxQueue:                 envIntOr("TELESRV_ASR_MAX_QUEUE", 16),
 		ASRSyncWait:                 envDurationOr("TELESRV_ASR_SYNC_WAIT", 8*time.Second),
+		SpeechModelsFetch:           envBoolOr("TELESRV_SPEECH_MODELS_FETCH", true),
+		SpeechModelsBaseURL:         strings.TrimSpace(envOr("TELESRV_SPEECH_MODELS_BASE_URL", "")),
+		SpeechModelsDir:             strings.TrimSpace(envOr("TELESRV_SPEECH_MODELS_DIR", "")),
 		DefaultStickerSetID:         envInt64Or("TELESRV_DEFAULT_STICKER_SET_ID", 0),
 		PasskeyRPID:                 envOr("TELESRV_PASSKEY_RP_ID", "owpengram.org"),
 		PasskeyAllowedOrigins:       envListOr("TELESRV_PASSKEY_ALLOWED_ORIGINS", nil),
@@ -1798,6 +1813,9 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		return Config{}, err
 	}
 	if err := validateASRConfig(cfg); err != nil {
+		return Config{}, err
+	}
+	if err := validateSpeechModelsConfig(cfg); err != nil {
 		return Config{}, err
 	}
 	if err := validateStorageConfig(cfg); err != nil {
@@ -3178,6 +3196,17 @@ func validateASRConfig(cfg Config) error {
 	u, err := url.Parse(cfg.ASRURL)
 	if err != nil || u.Host == "" || u.User != nil || (u.Scheme != "http" && u.Scheme != "https") {
 		return fmt.Errorf("TELESRV_ASR_URL must be an absolute http(s) URL without userinfo")
+	}
+	return nil
+}
+
+func validateSpeechModelsConfig(cfg Config) error {
+	if cfg.SpeechModelsBaseURL == "" {
+		return nil
+	}
+	u, err := url.Parse(cfg.SpeechModelsBaseURL)
+	if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || (u.Scheme != "http" && u.Scheme != "https") {
+		return fmt.Errorf("TELESRV_SPEECH_MODELS_BASE_URL must be an absolute http(s) URL without userinfo, query or fragment")
 	}
 	return nil
 }

@@ -14,6 +14,7 @@ import (
 	"go.uber.org/zap/zaptest"
 
 	"telesrv/internal/domain"
+	"telesrv/internal/seed/speechmodels"
 )
 
 // dispatchExact runs one authenticated RPC through the exact-profile
@@ -154,4 +155,129 @@ func TestTranscribeAudioTooLongMapsToOfficialError(t *testing.T) {
 	if !tgerr.Is(err, "MSG_VOICE_TOO_LONG") {
 		t.Fatalf("err = %v, want MSG_VOICE_TOO_LONG", err)
 	}
+}
+
+// speechModelFiles stores a document for every manifest record keep accepts.
+func speechModelFiles(keep func(speechmodels.Record) bool) *fakeFiles {
+	docs := map[int64]domain.Document{}
+	for _, rec := range speechmodels.Records {
+		if keep != nil && !keep(rec) {
+			continue
+		}
+		docs[rec.DocumentID] = domain.Document{
+			ID:         rec.DocumentID,
+			AccessHash: rec.AccessHash,
+			MimeType:   speechmodels.MimeType,
+			Size:       rec.Size,
+			DCID:       2,
+			Attributes: []domain.DocumentAttribute{{Kind: domain.DocAttrFilename, FileName: rec.FileName}},
+		}
+	}
+	return &fakeFiles{docs: docs}
+}
+
+// With the models stored, each client version gets one record per line, the
+// newest its library reads: iOS and desktop (6) 14, Android (9) 41.
+func TestGetTranscriptionModelsListsStoredModelsPerVersion(t *testing.T) {
+	r := New(Config{}, Deps{Files: speechModelFiles(nil)}, zaptest.NewLogger(t), clock.System)
+	ctx := WithUserID(context.Background(), 1001)
+	want := map[int]int{1: 0, 2: 0, 3: 7, 6: 14, 7: 14, 8: 15, 9: 41, 10: 41}
+	for version, n := range want {
+		models, err := r.onMessagesGetTranscriptionModels(ctx, &tg.MessagesGetTranscriptionModelsRequest{Version: version})
+		if err != nil || models == nil {
+			t.Fatalf("version %d: models=%v err=%v", version, models, err)
+		}
+		if len(models) != n {
+			t.Fatalf("version %d: %d records, want %d", version, len(models), n)
+		}
+		for _, m := range models {
+			if m.Version > version {
+				t.Fatalf("version %d got a record of version %d", version, m.Version)
+			}
+		}
+	}
+
+	models, _ := r.onMessagesGetTranscriptionModels(ctx, &tg.MessagesGetTranscriptionModelsRequest{Version: 6})
+	byName := map[string]tg.TranscriptionModel{}
+	for _, m := range models {
+		doc := m.Document.(*tg.Document)
+		var name string
+		for _, a := range doc.Attributes {
+			if fn, ok := a.(*tg.DocumentAttributeFilename); ok {
+				name = fn.FileName
+			}
+		}
+		if doc.MimeType != "application/gzip" || doc.DCID != 2 || doc.Size <= 0 || name == "" {
+			t.Fatalf("document = %+v", doc)
+		}
+		byName[name] = m
+	}
+	if m := byName["ar.tzf.gz"]; m.Version != 4 {
+		t.Fatalf("version 6 gets Arabic v%d, want the TZF4 file (4)", m.Version)
+	}
+	if m := byName["silero_vad.onnx.gz"]; m.Version != 1 || m.Languages[0] != "silero-vad" {
+		t.Fatalf("version 6 VAD = %+v, want Silero v5 (1)", m)
+	}
+	if _, ok := byName["tinypar.tpar.gz"]; ok {
+		t.Fatalf("tinypar listed for version 6 (iOS would take it for a pack)")
+	}
+	if got := byName["en-ru-uk.tzf.gz"].Languages; len(got) != 3 || got[0] != "en" || got[2] != "uk" {
+		t.Fatalf("en-ru-uk languages = %v", got)
+	}
+
+	// On the wire, for the Layer 236 profile Android and iOS speak.
+	wire, method := dispatchExact(t, r, tlprofile.Profile236, &tg.MessagesGetTranscriptionModelsRequest{Version: 9})
+	if method != "messages.getTranscriptionModels" {
+		t.Fatalf("method = %q", method)
+	}
+	var decoded tg.TranscriptionModelVector
+	if err := decoded.Decode(&bin.Buffer{Buf: wire}); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if len(decoded.Elems) != 41 {
+		t.Fatalf("wire records = %d, want 41", len(decoded.Elems))
+	}
+}
+
+// Only stored documents are listed; a line whose newest file is not stored
+// yet serves the older one, and the method never fails.
+func TestGetTranscriptionModelsPartialOrUnavailable(t *testing.T) {
+	ctx := WithUserID(context.Background(), 1001)
+	newer := "890dcd172bbcb04db72b5539b44c519a920670a4"
+	r := New(Config{}, Deps{Files: speechModelFiles(func(rec speechmodels.Record) bool { return rec.Commit != newer })}, zaptest.NewLogger(t), clock.System)
+	models, err := r.onMessagesGetTranscriptionModels(ctx, &tg.MessagesGetTranscriptionModelsRequest{Version: 9})
+	if err != nil || len(models) != 41 {
+		t.Fatalf("models = %d err=%v, want 41", len(models), err)
+	}
+	for _, m := range models {
+		if m.Version == 7 {
+			t.Fatalf("listed a version-7 record whose document is not stored: %v", m.Languages)
+		}
+	}
+
+	wrongSize := speechModelFiles(nil)
+	for id, d := range wrongSize.docs {
+		d.Size++
+		wrongSize.docs[id] = d
+	}
+	cases := map[string]Deps{
+		"no files service":     {},
+		"nothing stored":       {Files: &fakeFiles{docs: map[int64]domain.Document{}}},
+		"only tinylid and vad": {Files: speechModelFiles(func(rec speechmodels.Record) bool { return !rec.IsPack() })},
+		"wrong sizes":          {Files: wrongSize},
+		"lookup error":         {Files: failingDocumentFiles{speechModelFiles(nil)}},
+	}
+	for name, deps := range cases {
+		r := New(Config{}, deps, zaptest.NewLogger(t), clock.System)
+		models, err := r.onMessagesGetTranscriptionModels(ctx, &tg.MessagesGetTranscriptionModelsRequest{Version: 9})
+		if err != nil || models == nil || len(models) != 0 {
+			t.Fatalf("%s: models=%#v err=%v, want an empty vector", name, models, err)
+		}
+	}
+}
+
+type failingDocumentFiles struct{ *fakeFiles }
+
+func (failingDocumentFiles) GetDocuments(context.Context, []int64) ([]domain.Document, error) {
+	return nil, fmt.Errorf("database unavailable")
 }

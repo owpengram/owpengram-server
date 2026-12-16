@@ -787,7 +787,7 @@ Methods clients can call that the server does not fully serve, highest priority 
 | `messages.getSuggestedDialogFilters` | 🔵 static | all | — |  |
 | `messages.getTopReactions` | ✅ works | all | `onMessagesGetTopReactions` |  |
 | `messages.getTranscriptionLangs` | ✅ works | 233+ | `onMessagesGetTranscriptionLangs` |  |
-| `messages.getTranscriptionModels` | ✅ works | 234+ | `onMessagesGetTranscriptionModels` | On-device speech models list; always empty (no hosted models), which stops the clients' retries. Voice is transcribed server-side. |
+| `messages.getTranscriptionModels` | ✅ works | 234+ | `onMessagesGetTranscriptionModels` | On-device speech models (tinyasr packs, tinylid, Silero VAD, tinypar) from upstream tinyasr (GPL-3.0), fetched by the server into blob storage; newest stored record per line for the client's library version, empty while none. |
 | `messages.getUnreadMentions` | ✅ works | all | `onMessagesGetUnreadMentions` |  |
 | `messages.getUnreadPollVotes` | ✅ works | all | `onMessagesGetUnreadPollVotes` |  |
 | `messages.getUnreadReactions` | ✅ works | all | `onMessagesGetUnreadReactions` |  |
