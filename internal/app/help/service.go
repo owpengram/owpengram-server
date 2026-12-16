@@ -135,9 +135,15 @@ func WithAccountFreezeProvider(provider AccountFreezeProvider) Option {
 }
 
 // AccountEmailKey is the per-account app config key carrying the email an
-// email-signup account signed up with. Such an account's phone is a random
-// display number, so OwpenGram clients show this email in its place.
-const AccountEmailKey = "owpengram_account_email"
+// email-signup account signed up with, for clients that show it next to the
+// phone number (the web client's own-profile email row).
+const AccountEmailKey = "owpengram_login_email"
+
+// legacyAccountEmailKey is what the server used to send. Android, desktop and
+// iOS builds up to O11 show that value in place of the account's own phone
+// number; the owner wants the number shown, so it is never sent again (and is
+// stripped from the base config like the other per-account keys).
+const legacyAccountEmailKey = "owpengram_account_email"
 
 // AccountUserProvider looks up the requesting account for per-account app
 // config values.
@@ -395,7 +401,7 @@ func (s *Service) accountAppConfig(ctx context.Context, userID int64, base domai
 		return domain.AppConfig{}, fmt.Errorf("decode base app config: %w", err)
 	}
 	changed := false
-	for _, key := range []string{"freeze_since_date", "freeze_until_date", "freeze_appeal_url", AccountEmailKey} {
+	for _, key := range []string{"freeze_since_date", "freeze_until_date", "freeze_appeal_url", AccountEmailKey, legacyAccountEmailKey} {
 		if _, exists := values[key]; exists {
 			delete(values, key)
 			changed = true

@@ -59,6 +59,13 @@ func TestAccountAppConfigCarriesSignupEmailOnlyForItsOwner(t *testing.T) {
 	if _, ok := accountEmailFrom(t, phoneCfg.JSON); ok {
 		t.Fatal("phone account got an account email")
 	}
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(emailCfg.JSON, &raw); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := raw[legacyAccountEmailKey]; ok {
+		t.Fatal("legacy key makes older clients show the email instead of the phone number")
+	}
 	if emailCfg.Hash == phoneCfg.Hash {
 		t.Fatal("per-account email must change the app config hash")
 	}

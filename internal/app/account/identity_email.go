@@ -33,7 +33,7 @@ func (s *Service) ensureSignupEmailAvailable(ctx context.Context, userID int64, 
 
 // syncSignupEmail makes users.signup_email follow a changed login email on
 // email servers (EMAIL_IDENTITY_CONTRACT §7): the new address logs in, the
-// old one no longer does, and owpengram_account_email follows. Accounts that
+// old one no longer does, and owpengram_login_email follows. Accounts that
 // did not sign up by email (no signup_email) are left alone.
 func (s *Service) syncSignupEmail(ctx context.Context, userID int64, email string) error {
 	if s == nil || !s.emailSignupEnabled || s.users == nil || userID == 0 {
