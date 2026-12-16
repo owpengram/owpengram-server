@@ -772,6 +772,9 @@ func composeInstruction(req domain.AIComposeRequest, tone domain.AIComposeTone) 
 	if req.Emojify {
 		parts = append(parts, "- Add a few emoji that fit the text.")
 	}
+	if rule := languageRule(req); rule != "" {
+		parts = append(parts, rule)
+	}
 	return strings.Join(parts, "\n")
 }
 

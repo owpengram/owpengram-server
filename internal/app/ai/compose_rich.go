@@ -45,6 +45,13 @@ func (s *Service) composeMarkup(ctx context.Context, req domain.AIComposeRequest
 	if err != nil {
 		return domain.AIComposeText{}, err
 	}
+	if s.drifted(req, out.Text) {
+		// One more try, insisting on the language; a second miss is returned
+		// as it is rather than failing the request.
+		if again, err := s.composeWithProviders(ctx, marked, tone, instruction+"\n"+driftRetryRule(req), ProviderPurposeCompose, append(fields, zap.Bool("language_retry", true))); err == nil {
+			out = again
+		}
+	}
 	text, entities, decodeErr := enc.Decode(out.Text)
 	if decodeErr == nil && strings.TrimSpace(text) != "" {
 		return domain.AIComposeText{Text: text, Entities: entities}, nil
@@ -56,6 +63,19 @@ func (s *Service) composeMarkup(ctx context.Context, req domain.AIComposeRequest
 		return domain.AIComposeText{}, err
 	}
 	return domain.AIComposeText{Text: aimarkup.StripMarkup(out.Text)}, nil
+}
+
+// drifted reports an answer that left the draft's language although no
+// translation was asked for.
+func (s *Service) drifted(req domain.AIComposeRequest, out string) bool {
+	return req.TranslateToLang == "" && languageDrifted(req.Text.Text, out)
+}
+
+func driftRetryRule(req domain.AIComposeRequest) string {
+	if lang := draftLanguage(req.Text.Text); lang != "" {
+		return "- Important: answer in " + lang + " only, like the draft. An answer in English is wrong."
+	}
+	return "- Important: answer in the draft's language only. An answer in English is wrong."
 }
 
 // ComposeRich runs messages.composeRichMessageWithAI.
@@ -124,7 +144,6 @@ func (s *Service) ComposeRich(ctx context.Context, req domain.AIComposeRichReque
 		TranslateToLang: req.TranslateToLang,
 		Tone:            req.Tone,
 	}
-	instruction := composeInstruction(composeReq, tone)
 	out := make([]string, len(req.Segments))
 	errs := make([]error, len(req.Segments))
 	sem := make(chan struct{}, richComposeParallelism)
@@ -141,11 +160,17 @@ func (s *Service) ComposeRich(ctx context.Context, req domain.AIComposeRichReque
 			defer func() { <-sem }()
 			r := composeReq
 			r.Text = domain.AIComposeText{Text: seg}
+			instruction := composeInstruction(r, tone)
 			res, err := s.composeWithProviders(ctx, r, tone, instruction, ProviderPurposeCompose, fields)
 			if err != nil {
 				errs[i] = err
 				out[i] = seg
 				return
+			}
+			if s.drifted(r, res.Text) {
+				if again, err := s.composeWithProviders(ctx, r, tone, instruction+"\n"+driftRetryRule(r), ProviderPurposeCompose, append(fields, zap.Bool("language_retry", true))); err == nil {
+					res = again
+				}
 			}
 			out[i] = res.Text
 		}(i, seg)
