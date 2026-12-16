@@ -188,6 +188,12 @@ type loginEmailStore interface {
 	SetLoginEmail(ctx context.Context, userID int64, email string) error
 }
 
+// loginEmailOwnerLookup is the optional loginEmailStore capability that finds
+// the account whose login email is a given address (account.Service).
+type loginEmailOwnerLookup interface {
+	LoginEmailOwner(ctx context.Context, email string) (int64, bool, error)
+}
+
 // loginEmailAvailability is the optional loginEmailStore capability
 // (account.Service) that reports whether email may become userID's login
 // email (userID 0: a new account), without writing anything.
@@ -692,10 +698,35 @@ func (s *Service) currentPhoneOwner(ctx context.Context, phone string) (domain.U
 	}
 	if s.emailSignupEnabled {
 		if email, ok := domain.DecodeEmailPhone(phone); ok {
-			return s.users.ByEmail(ctx, email)
+			return s.accountByEmail(ctx, email)
 		}
 	}
 	return s.users.ByPhone(ctx, phone)
+}
+
+// accountByEmail resolves email sign-in. The account whose signup email it
+// is comes first; otherwise an account registered with a phone number whose
+// login email (the code channel) it is. Those accounts used to be reachable
+// only by typing their number, and their numbers are anonymous placeholders
+// that may change, so the address they verified must reach them too.
+func (s *Service) accountByEmail(ctx context.Context, email string) (domain.User, bool, error) {
+	u, found, err := s.users.ByEmail(ctx, email)
+	if err != nil || found {
+		return u, found, err
+	}
+	lookup, ok := s.loginEmails.(loginEmailOwnerLookup)
+	if !ok || s.loginEmails == nil {
+		return domain.User{}, false, nil
+	}
+	userID, found, err := lookup.LoginEmailOwner(ctx, email)
+	if err != nil || !found || userID == 0 {
+		return domain.User{}, false, err
+	}
+	u, found, err = s.users.ByID(ctx, userID)
+	if err != nil || !found || u.Deleted || u.Bot {
+		return domain.User{}, false, err
+	}
+	return u, true, nil
 }
 
 func (s *Service) issuedOwnerMatches(ctx context.Context, phone string, issuedUserID int64) (bool, error) {

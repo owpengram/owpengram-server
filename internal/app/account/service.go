@@ -1118,6 +1118,20 @@ func (s *Service) LoginEmail(ctx context.Context, userID int64) (string, bool, e
 	return normalizeLoginEmail(settings.LoginEmail), true, nil
 }
 
+// LoginEmailOwner returns the account whose login email (the second factor
+// of a phone-registered account) is email. Email sign-in falls back to it for
+// accounts that have no signup email of their own.
+func (s *Service) LoginEmailOwner(ctx context.Context, email string) (int64, bool, error) {
+	if s == nil || s.passwords == nil {
+		return 0, false, nil
+	}
+	email = normalizeLoginEmail(email)
+	if !validLoginEmail(email) {
+		return 0, false, nil
+	}
+	return s.passwords.LoginEmailOwner(ctx, email)
+}
+
 // LoginEmailByPhone 按手机号返回登录邮箱原始地址，供 auth.sendCode 检测是否改投邮箱。
 func (s *Service) LoginEmailByPhone(ctx context.Context, phone string) (string, bool, error) {
 	userID, found, err := s.userIDByPhone(ctx, phone)
