@@ -42,7 +42,7 @@ func TestHumanTTLRoundsNetworkSkew(t *testing.T) {
 // internal "telesrv" fallback, and starts its subject with the code (where
 // mail apps look for one to offer "Copy code").
 func TestEmailContentUsesConfiguredAppName(t *testing.T) {
-	subject, text, html := emailContent("OwpenGram", otpdelivery.PurposeLoginEmail, "12345", 5*time.Minute, false)
+	subject, text, html := emailContent("OwpenGram", otpdelivery.PurposeLoginEmail, "12345", 5*time.Minute)
 	if subject != "12345 is your OwpenGram login code" {
 		t.Fatalf("subject = %q", subject)
 	}
@@ -60,7 +60,7 @@ func TestEmailContentUsesConfiguredAppName(t *testing.T) {
 }
 
 func TestEmailContentEscapesAppNameInHTML(t *testing.T) {
-	_, _, html := emailContent("<b>Evil</b> & Co", otpdelivery.PurposeLoginEmail, "12345", time.Minute, false)
+	_, _, html := emailContent("<b>Evil</b> & Co", otpdelivery.PurposeLoginEmail, "12345", time.Minute)
 	if strings.Contains(html, "<b>Evil</b>") {
 		t.Fatalf("app name not escaped in html")
 	}
@@ -77,7 +77,7 @@ func TestEmailContentByPurpose(t *testing.T) {
 		otpdelivery.PurposePasswordRecovery: "password recovery code",
 	}
 	for purpose, want := range cases {
-		subject, _, _ := emailContent("OwpenGram", purpose, "777777", time.Minute, false)
+		subject, _, _ := emailContent("OwpenGram", purpose, "777777", time.Minute)
 		if !strings.HasPrefix(subject, "777777 is your OwpenGram ") || !strings.HasSuffix(subject, want) {
 			t.Fatalf("%s: subject = %q", purpose, subject)
 		}
@@ -85,8 +85,8 @@ func TestEmailContentByPurpose(t *testing.T) {
 }
 
 func TestBuildMessageIsMultipartAlternative(t *testing.T) {
-	subject, text, html := emailContent("OwpenGram", otpdelivery.PurposeLoginEmail, "12345", 5*time.Minute, false)
-	raw := buildMessage("OwpenGram <noreply@example.test>", "user@example.test", subject, text, html, nil)
+	subject, text, html := emailContent("OwpenGram", otpdelivery.PurposeLoginEmail, "12345", 5*time.Minute)
+	raw := buildMessage("OwpenGram <noreply@example.test>", "user@example.test", subject, text, html)
 	msg, err := stdmail.ReadMessage(bytes.NewReader(raw))
 	if err != nil {
 		t.Fatalf("read message: %v", err)

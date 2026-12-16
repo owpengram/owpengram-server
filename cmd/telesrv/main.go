@@ -1533,11 +1533,6 @@ func run(logger *zap.Logger) error {
 		case "webhook":
 			loginEmailSender = webhookSender
 		default:
-			// The code emails show the server icon (Server Settings) inline.
-			var emailIcon func() ([]byte, string, bool)
-			if strings.TrimSpace(cfg.IdentityDir) != "" {
-				emailIcon = identity.NewStore(cfg.IdentityDir).Icon
-			}
 			loginEmailSender = otpsmtp.New(otpsmtp.Config{
 				Host:     cfg.SMTPHost,
 				Port:     cfg.SMTPPort,
@@ -1548,7 +1543,6 @@ func run(logger *zap.Logger) error {
 				AppName:  cfg.PublicAppName,
 				TLSMode:  cfg.SMTPTLSMode,
 				Timeout:  cfg.SMTPTimeout,
-				Icon:     emailIcon,
 			})
 		}
 		accountOptions = append(accountOptions,
