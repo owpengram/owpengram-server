@@ -128,7 +128,7 @@ var emailHTML = template.Must(template.New("email").Parse(`<!DOCTYPE html>
   }
 </style>
 </head>
-<body style="margin:0;padding:0;">
+<body class="bg" style="margin:0;padding:0;background:#EEF2F7;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">{{.Code}} — {{.Lead}}&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
 <table role="presentation" class="bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#EEF2F7;">
 <tr><td align="center" style="padding:40px 16px;">
