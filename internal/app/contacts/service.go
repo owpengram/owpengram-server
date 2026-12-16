@@ -233,6 +233,12 @@ func (s *Service) ImportContacts(ctx context.Context, userID int64, inputs []dom
 		if phone == "" {
 			continue
 		}
+		// A phone-book entry "0xxxxxxxx" is a local number in some national
+		// format, not an anonymous +0 number: match one only when the client
+		// sent it with its "+".
+		if domain.IsAnonymousPhone(phone) && !strings.HasPrefix(strings.TrimSpace(input.Phone), "+") {
+			continue
+		}
 		input.Phone = phone
 		normalized = append(normalized, input)
 		if _, ok := seenPhones[phone]; ok {

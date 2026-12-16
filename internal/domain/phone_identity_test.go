@@ -57,3 +57,30 @@ func TestValidPhoneRequiresCanonicalStorageShape(t *testing.T) {
 		}
 	}
 }
+
+func TestAnonymousPhoneRange(t *testing.T) {
+	for input, want := range map[string]string{
+		"+0 1234 5678": "012345678",
+		"012345678":    "012345678",
+		"+0 9000 0000": "090000000",
+	} {
+		if got := NormalizePhone(input); got != want || !ValidPhone(got) {
+			t.Fatalf("NormalizePhone(%q) = %q (valid %v), want %q", input, got, ValidPhone(got), want)
+		}
+	}
+	// National formats and international prefixes stay invalid.
+	for _, phone := range []string{"09981679461", "00989981679461", "001234567", "01234567", "0123456789", "+0 1234 567a"} {
+		if got := NormalizePhone(phone); got != "" {
+			t.Fatalf("NormalizePhone(%q) = %q, want empty", phone, got)
+		}
+	}
+	for i := 0; i < 200; i++ {
+		phone, err := NewEmailSignupDisplayPhone(AnonymousPhonePrefix)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !IsAnonymousPhone(phone) || NormalizePhone(phone) != phone {
+			t.Fatalf("generated %q is not a valid anonymous number", phone)
+		}
+	}
+}

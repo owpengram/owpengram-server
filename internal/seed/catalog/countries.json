@@ -854,6 +854,18 @@
       ]
     },
     {
+      "iso2": "XA",
+      "default_name": "Anonymous Numbers",
+      "country_codes": [
+        {
+          "country_code": "0",
+          "patterns": [
+            "XXXX XXXX"
+          ]
+        }
+      ]
+    },
+    {
       "iso2": "GA",
       "default_name": "Gabon",
       "country_codes": [

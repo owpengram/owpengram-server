@@ -166,6 +166,9 @@ func NewEmailSignupDisplayPhone(prefix string) (string, error) {
 	if !isAllASCIIDigits(prefix) {
 		return "", fmt.Errorf("email signup display phone prefix %q must be non-empty digits", prefix)
 	}
+	if prefix == AnonymousPhonePrefix {
+		return newAnonymousPhone()
+	}
 	b := make([]byte, emailSignupDisplayPhoneDigits)
 	if _, err := rand.Read(b); err != nil {
 		return "", fmt.Errorf("generate email signup display phone: %w", err)
@@ -177,6 +180,24 @@ func NewEmailSignupDisplayPhone(prefix string) (string, error) {
 		out.WriteByte('0' + v%10)
 	}
 	return out.String(), nil
+}
+
+// newAnonymousPhone draws a +0 number (IsAnonymousPhone): its first digit
+// after the 0 is 1-9.
+func newAnonymousPhone() (string, error) {
+	b := make([]byte, emailSignupDisplayPhoneDigits)
+	if _, err := rand.Read(b); err != nil {
+		return "", fmt.Errorf("generate anonymous phone: %w", err)
+	}
+	out := []byte(AnonymousPhonePrefix)
+	for i, v := range b {
+		if i == 0 {
+			out = append(out, '1'+v%9)
+			continue
+		}
+		out = append(out, '0'+v%10)
+	}
+	return string(out), nil
 }
 
 func isAllASCIIDigits(s string) bool {

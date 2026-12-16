@@ -322,6 +322,31 @@ const (
 	virtualLoginPhoneMaxDigits = 15
 )
 
+// AnonymousPhonePrefix is the "+0" range of anonymous display numbers given
+// to email-signup accounts (TELESRV_EMAIL_SIGNUP_PHONE_PREFIXES=0). No E.164
+// country code starts with 0, so such a number can never be someone's real
+// phone, and no client takes it for a Fragment (+888) collectible.
+//
+// The range has exactly one shape, "0" plus emailSignupDisplayPhoneDigits
+// digits, the second of them not 0: a phone-book entry in a national format
+// ("0998 167 9461") or with an international prefix ("00 98 …") is longer,
+// or starts "00", and stays an invalid number as before.
+const AnonymousPhonePrefix = "0"
+
+// IsAnonymousPhone reports whether digits is a number of the +0 range.
+func IsAnonymousPhone(digits string) bool {
+	if len(digits) != len(AnonymousPhonePrefix)+emailSignupDisplayPhoneDigits ||
+		!strings.HasPrefix(digits, AnonymousPhonePrefix) || digits[1] == '0' {
+		return false
+	}
+	for i := 0; i < len(digits); i++ {
+		if digits[i] < '0' || digits[i] > '9' {
+			return false
+		}
+	}
+	return true
+}
+
 // PhoneDigits removes presentation punctuation from a phone number. It is
 // intentionally not an identity canonicalizer: callers that select accounts,
 // issue codes, or persist users must use NormalizePhone and ValidPhone.
@@ -382,6 +407,9 @@ func NormalizePhone(phone string) string {
 	if len(digits) >= virtualLoginPhoneMinDigits &&
 		len(digits) <= virtualLoginPhoneMaxDigits &&
 		strings.HasPrefix(digits, "888") {
+		return digits
+	}
+	if IsAnonymousPhone(digits) {
 		return digits
 	}
 	// 42777 is the reserved, non-login phone of the built-in service identity.

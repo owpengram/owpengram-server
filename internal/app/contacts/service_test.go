@@ -777,3 +777,34 @@ func (p contactProfilePhotos) CurrentProfilePhotos(_ context.Context, _ domain.P
 	}
 	return out, nil
 }
+
+func TestImportContactsMatchesAnonymousNumberOnlyWithPlus(t *testing.T) {
+	ctx := context.Background()
+	users := memory.NewUserStore()
+	contactsStore := memory.NewContactStore()
+	owner, err := users.Create(ctx, domain.User{Phone: "15551234567", FirstName: "Owner"})
+	if err != nil {
+		t.Fatalf("create owner: %v", err)
+	}
+	target, err := users.Create(ctx, domain.User{Phone: "021234567", FirstName: "Anon"})
+	if err != nil {
+		t.Fatalf("create target: %v", err)
+	}
+	svc := NewService(contactsStore, users)
+
+	// "02 123 45 67" in a phone book is a national number, not +0.
+	res, err := svc.ImportContacts(ctx, owner.ID, []domain.ContactInput{{ClientID: 1, Phone: "02 123 45 67", FirstName: "Local"}})
+	if err != nil {
+		t.Fatalf("ImportContacts: %v", err)
+	}
+	if len(res.Imported) != 0 {
+		t.Fatalf("a local number matched the anonymous account: %+v", res.Imported)
+	}
+	res, err = svc.ImportContacts(ctx, owner.ID, []domain.ContactInput{{ClientID: 2, Phone: "+0 2123 4567", FirstName: "Anon"}})
+	if err != nil {
+		t.Fatalf("ImportContacts: %v", err)
+	}
+	if len(res.Imported) != 1 || res.Imported[0].UserID != target.ID {
+		t.Fatalf("imported = %+v, want anonymous target %d", res.Imported, target.ID)
+	}
+}

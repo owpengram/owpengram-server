@@ -2519,6 +2519,11 @@ func validateLoginEmailConfig(cfg Config) error {
 			if !isDigitsOnly(prefix) || len(prefix) < 1 || len(prefix) > domain.MaxEmailSignupPhonePrefixLen {
 				return fmt.Errorf("TELESRV_EMAIL_SIGNUP_PHONE_PREFIXES entry %q must be 1-%d digits", prefix, domain.MaxEmailSignupPhonePrefixLen)
 			}
+			// No country code starts with 0: the one such prefix is the
+			// anonymous +0 range itself (domain.AnonymousPhonePrefix).
+			if strings.HasPrefix(prefix, "0") && prefix != domain.AnonymousPhonePrefix {
+				return fmt.Errorf("TELESRV_EMAIL_SIGNUP_PHONE_PREFIXES entry %q: a prefix starting with 0 must be exactly %q (the anonymous +0 range)", prefix, domain.AnonymousPhonePrefix)
+			}
 		}
 	}
 	switch cfg.PhoneCodeDeliveryProvider {
