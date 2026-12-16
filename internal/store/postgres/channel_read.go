@@ -237,6 +237,9 @@ func readChannelMentionsForMessageIDsTx(ctx context.Context, tx pgx.Tx, userID, 
 	if len(ids) == 0 {
 		return nil, nil
 	}
+	if err := lockChannelDialogsForMentionCountTx(ctx, tx, channelID, []int64{userID}); err != nil {
+		return nil, err
+	}
 	rows, err := tx.Query(ctx, `
 WITH flipped AS (
     UPDATE channel_unread_mentions
@@ -805,6 +808,9 @@ ON CONFLICT (user_id, channel_id) DO UPDATE SET
 
 func readChannelMentionsTx(ctx context.Context, tx pgx.Tx, userID, channelID int64, topMsgID, limit int) (int, int, error) {
 	var cleared, remaining int
+	if err := lockChannelDialogsForMentionCountTx(ctx, tx, channelID, []int64{userID}); err != nil {
+		return 0, 0, err
+	}
 	if err := tx.QueryRow(ctx, `
 WITH target AS (
     SELECT user_id, channel_id, message_id
@@ -908,6 +914,9 @@ func deleteChannelUnreadMentionsForUsersTx(ctx context.Context, tx pgx.Tx, chann
 	if len(ids) == 0 || len(userIDs) == 0 {
 		return nil
 	}
+	if err := lockChannelDialogsForMentionCountTx(ctx, tx, channelID, userIDs); err != nil {
+		return err
+	}
 	if _, err := tx.Exec(ctx, `
 WITH affected AS (
     SELECT DISTINCT unnest($3::bigint[]) AS user_id
@@ -960,6 +969,9 @@ func deleteChannelUnreadMentionsUpToTx(ctx context.Context, tx pgx.Tx, userID, c
 	if maxID <= 0 {
 		return nil
 	}
+	if err := lockChannelDialogsForMentionCountTx(ctx, tx, channelID, []int64{userID}); err != nil {
+		return err
+	}
 	var deleted int
 	if err := tx.QueryRow(ctx, `
 WITH deleted AS (
@@ -990,6 +1002,35 @@ updated_dialog AS (
 )
 SELECT count FROM deleted_count`, userID, channelID, maxID).Scan(&deleted); err != nil {
 		return fmt.Errorf("delete channel unread mentions up to: %w", err)
+	}
+	return nil
+}
+
+// lockChannelDialogsForMentionCountTx takes the dialog row locks of these users
+// in a statement of its own before a statement that recounts
+// channel_dialogs.unread_mentions_count from channel_unread_mentions.
+//
+// The recount runs in one statement, whose snapshot is taken when it starts.
+// Two transactions that flip different mentions of the same user (a client
+// sends readMessageContents for two mentions at once) each counted the other's
+// mention as still unread; the second one waited for the first one's dialog
+// row lock and then wrote its own stale count, leaving the counter one too high
+// for good: the badge stayed while getUnreadMentions returned nothing. With the
+// lock taken first, the recount statement starts after the other transaction
+// has committed, and under READ COMMITTED its snapshot sees that flip.
+// Locks are taken in user order so batches over several users do not deadlock
+// each other.
+func lockChannelDialogsForMentionCountTx(ctx context.Context, tx pgx.Tx, channelID int64, userIDs []int64) error {
+	if channelID == 0 || len(userIDs) == 0 {
+		return nil
+	}
+	if _, err := tx.Exec(ctx, `
+SELECT 1
+FROM channel_dialogs
+WHERE channel_id = $1 AND user_id = ANY($2::bigint[])
+ORDER BY user_id
+FOR UPDATE`, channelID, int64s(userIDs)); err != nil {
+		return fmt.Errorf("lock channel dialogs for mention count: %w", err)
 	}
 	return nil
 }
