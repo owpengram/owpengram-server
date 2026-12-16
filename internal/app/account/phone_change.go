@@ -332,11 +332,11 @@ func (s *Service) assignEmailSignupDisplayPhone(ctx context.Context) (string, er
 
 // randomEmailSignupPhonePrefix mirrors auth.Service's identical helper
 // (unexported to each package, but must pick with the same fairness): pick
-// one entry at random from prefixes, falling back to domain.EmailPhonePrefix
-// ("888") when the list is empty.
+// one entry at random from prefixes, falling back to the anonymous +0 range
+// (domain.AnonymousPhonePrefix) when the list is empty.
 func randomEmailSignupPhonePrefix(prefixes []string) (string, error) {
 	if len(prefixes) == 0 {
-		return domain.EmailPhonePrefix, nil
+		return domain.AnonymousPhonePrefix, nil
 	}
 	if len(prefixes) == 1 {
 		return prefixes[0], nil

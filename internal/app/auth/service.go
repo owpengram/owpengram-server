@@ -145,7 +145,7 @@ type Service struct {
 	// emailSignupPhonePrefixes 是 SignUp 时随机挑选的账号展示号码号段前缀
 	// 列表（domain.NewEmailSignupDisplayPhone）；与 emailSignupEnabled 本身
 	// 用的合成 wire 号码前缀（固定 "888"，见 domain.EncodeEmailPhone）无关。
-	// 为空时退回默认 "888"。
+	// 为空时退回默认 "0"（domain.AnonymousPhonePrefix）。
 	emailSignupPhonePrefixes []string
 	// emailDomains (TELESRV_EMAIL_ALLOWED_DOMAINS) gates which email domains
 	// may create a new email-signup account; empty allows all. Existing
@@ -2141,7 +2141,8 @@ func normalizePhone(phone string) string {
 	return domain.NormalizePhone(phone)
 }
 
-// assignEmailSignupDisplayPhone generates a short "888" display number for a
+// assignEmailSignupDisplayPhone generates a short display number (+0 by
+// default) for a
 // new email-signup account (see domain.NewEmailSignupDisplayPhone),
 // re-rolling on the astronomically unlikely collision with an existing
 // account's phone. maxEmailSignupPhoneAttempts bounds the loop so a store
@@ -2168,13 +2169,14 @@ func (s *Service) assignEmailSignupDisplayPhone(ctx context.Context) (string, er
 }
 
 // randomEmailSignupPhonePrefix picks one entry at random from prefixes,
-// falling back to domain.EmailPhonePrefix ("888") when the list is empty —
+// falling back to the anonymous +0 range (domain.AnonymousPhonePrefix) when
+// the list is empty —
 // config validation requires a non-empty list whenever email signup is
 // enabled, but store-agnostic callers (tests, WithEmailSignupPhonePrefixes
 // simply never called) shouldn't crash for lack of one.
 func randomEmailSignupPhonePrefix(prefixes []string) (string, error) {
 	if len(prefixes) == 0 {
-		return domain.EmailPhonePrefix, nil
+		return domain.AnonymousPhonePrefix, nil
 	}
 	if len(prefixes) == 1 {
 		return prefixes[0], nil

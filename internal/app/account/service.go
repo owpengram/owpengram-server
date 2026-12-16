@@ -68,7 +68,7 @@ type Service struct {
 	emailSignupEnabled bool
 	// emailSignupPhonePrefixes 是改绑邮箱时随机挑选的账号展示号码号段前缀
 	// 列表（domain.NewEmailSignupDisplayPhone），与 auth.Service 的同名字段
-	// 同一份服务端配置来源。为空时退回默认 "888"。
+	// 同一份服务端配置来源。为空时退回默认 "0"（domain.AnonymousPhonePrefix）。
 	emailSignupPhonePrefixes []string
 	// emailDomains (TELESRV_EMAIL_ALLOWED_DOMAINS) gates the domains a login
 	// email may be set/changed to, and the email an email-signup account may

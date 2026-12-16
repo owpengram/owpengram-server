@@ -329,13 +329,16 @@ that number back to the email and delivers the code over the same channel as
 login email above (`TELESRV_EMAIL_CODE_DELIVERY_PROVIDER`). The account's
 real, visible phone number is a random-looking short number from
 `TELESRV_EMAIL_SIGNUP_PHONE_PREFIXES` — cosmetic only, never used to route the
-code — so admins can make freshly signed-up accounts look locally flavored
-(e.g. `888,380,373`) without any client update.
+code. The default `0` gives anonymous numbers like `+0 1234 5678`: no country
+code starts with 0, so they can never be someone's real phone, and no client
+mistakes them for Fragment `+888` collectibles. Other prefixes work without any
+client update, but a real country code (e.g. `380`) makes numbers that look
+like, and may equal, real people's phones.
 
 | Variable | Default | Meaning |
 |---|---:|---|
 | `TELESRV_EMAIL_SIGNUP_ENABLE` | `false` | turn the feature on (requires the email delivery channel above to be configured) |
-| `TELESRV_EMAIL_SIGNUP_PHONE_PREFIXES` | `888` | comma-separated prefixes (1-7 digits, a leading `+` is ignored) for the account's cosmetic display number |
+| `TELESRV_EMAIL_SIGNUP_PHONE_PREFIXES` | `0` | comma-separated prefixes (1-7 digits, a leading `+` is ignored) for the account's cosmetic display number; `0` is the anonymous `+0` range (`0` + 8 digits), any other prefix starting with 0 is rejected |
 
 ### 💾 Media storage: local disk or S3/MinIO
 

@@ -331,7 +331,8 @@ type Config struct {
 	EmailSignupEnable bool
 	// EmailSignupPhonePrefixes 是账号实际可见的 users.phone 短号码
 	// （domain.NewEmailSignupDisplayPhone）随机选用的号段前缀列表，逗号分隔，
-	// 默认仅 "888"。注意这与合成 wire 号码（domain.EncodeEmailPhone，sendCode
+	// 默认仅 "0"（domain.AnonymousPhonePrefix：+0 匿名号段，不可能是真实号码，也不会被
+	// 客户端当成 Fragment +888 收藏号码）。注意这与合成 wire 号码（domain.EncodeEmailPhone，sendCode
 	// 阶段用于携带邮箱本身）无关——那个前缀恒为 "888" 且从不下发给客户端；
 	// 这里只影响注册后账号真正落库/展示的号码好不好看，可通过
 	// help.getAppConfig 的 email_signup_phone_prefixes 下发给客户端，管理员
@@ -1419,7 +1420,7 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		LoginEmailEnable:            envBoolOr("TELESRV_LOGIN_EMAIL_ENABLE", false),
 		LoginEmailRequireSetup:      envBoolOr("TELESRV_LOGIN_EMAIL_REQUIRE_SETUP", false),
 		EmailSignupEnable:           envBoolOr("TELESRV_EMAIL_SIGNUP_ENABLE", false),
-		EmailSignupPhonePrefixes:    normalizePhonePrefixes(envListOr("TELESRV_EMAIL_SIGNUP_PHONE_PREFIXES", []string{"888"})),
+		EmailSignupPhonePrefixes:    normalizePhonePrefixes(envListOr("TELESRV_EMAIL_SIGNUP_PHONE_PREFIXES", []string{domain.AnonymousPhonePrefix})),
 		EmailAllowedDomains:         normalizeEmailDomains(envListOr("TELESRV_EMAIL_ALLOWED_DOMAINS", nil)),
 		LoginEmailCodeLength:        envIntOr("TELESRV_LOGIN_EMAIL_CODE_LENGTH", 6),
 		PhoneCodeDeliveryProvider:   strings.ToLower(strings.TrimSpace(envOr("TELESRV_PHONE_CODE_DELIVERY_PROVIDER", "development"))),
