@@ -60,10 +60,6 @@ h1 { margin: 0; color: var(--ink); font-size: clamp(28px, 5vw, 40px); line-heigh
 a { color: var(--accent-bright); text-decoration: underline; text-decoration-color: rgba(125, 180, 255, 0.35); text-underline-offset: 3px; }
 a:hover { text-decoration-color: currentColor; }
 .placeholder { background: rgba(240, 160, 32, 0.16); color: #f5c169; border-radius: 6px; padding: 1px 6px; }
-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; padding: 32px 20px 48px; color: var(--muted); font-size: 14px; }
-footer nav { display: flex; flex-wrap: wrap; gap: 8px 20px; }
-footer a { color: var(--muted); text-decoration: none; }
-footer a:hover { color: var(--ink); }
 @media (max-width: 600px) {
   .head { padding: 20px 0 22px; }
   .doc { padding: 26px 20px; border-radius: 16px; }
@@ -77,7 +73,7 @@ footer a:hover { color: var(--ink); }
     <a class="brand" href="{{.Links.TOS}}">{{if .Icon}}<img src="/tos/icon" alt="" width="28" height="28">{{end}}<span>{{.Name}}</span></a>
   </div>
 </header>
-<main class="wrap">
+<main class="wrap" style="padding-bottom: 64px;">
   <div class="head">
     <p class="eyebrow">Legal</p>
     <h1>{{.Title}}</h1>
@@ -91,13 +87,5 @@ footer a:hover { color: var(--ink); }
 {{.Body}}
   </article>
 </main>
-<footer class="wrap">
-  <span>{{.Name}}</span>
-  <nav aria-label="Terms">
-    <a href="{{.Links.TOS}}">Terms of Service</a>
-    <a href="{{.Links.Stars}}">{{.Stars}} terms</a>
-    <a href="{{.Links.Premium}}">{{.Premium}} terms</a>
-  </nav>
-</footer>
 </body>
 </html>
