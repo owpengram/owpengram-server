@@ -9,6 +9,31 @@ import (
 	"context"
 )
 
+const deleteCountriesNotIn = `-- name: DeleteCountriesNotIn :exec
+DELETE FROM countries WHERE NOT (iso2 = ANY($1::text[]))
+`
+
+// Drops countries the catalog no longer lists (their codes go by ON DELETE CASCADE).
+func (q *Queries) DeleteCountriesNotIn(ctx context.Context, iso2s []string) error {
+	_, err := q.db.Exec(ctx, deleteCountriesNotIn, iso2s)
+	return err
+}
+
+const deleteCountryCodesNotIn = `-- name: DeleteCountryCodesNotIn :exec
+DELETE FROM country_codes
+WHERE iso2 = $1 AND NOT (country_code = ANY($2::text[]))
+`
+
+type DeleteCountryCodesNotInParams struct {
+	Iso2         string
+	CountryCodes []string
+}
+
+func (q *Queries) DeleteCountryCodesNotIn(ctx context.Context, arg DeleteCountryCodesNotInParams) error {
+	_, err := q.db.Exec(ctx, deleteCountryCodesNotIn, arg.Iso2, arg.CountryCodes)
+	return err
+}
+
 const getAppConfig = `-- name: GetAppConfig :one
 SELECT client, hash, config_json::text AS config_json
 FROM app_configs

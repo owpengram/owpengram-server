@@ -81,7 +81,20 @@ func (s *HelpStore) ListCountries(ctx context.Context, _ string) (domain.Countri
 	return out, nil
 }
 
+// UpsertCountries makes the stored list the given one, like the memory store:
+// countries and codes it no longer has are deleted, so a renamed entry (XA → XO)
+// does not stay behind as a second +0 country.
 func (s *HelpStore) UpsertCountries(ctx context.Context, countries []domain.Country) error {
+	if len(countries) == 0 {
+		return nil
+	}
+	iso2s := make([]string, 0, len(countries))
+	for _, country := range countries {
+		iso2s = append(iso2s, country.ISO2)
+	}
+	if err := s.q.DeleteCountriesNotIn(ctx, iso2s); err != nil {
+		return fmt.Errorf("delete stale countries: %w", err)
+	}
 	for i, country := range countries {
 		if err := s.q.UpsertCountry(ctx, sqlcgen.UpsertCountryParams{
 			Iso2:        country.ISO2,
@@ -91,6 +104,16 @@ func (s *HelpStore) UpsertCountries(ctx context.Context, countries []domain.Coun
 			OrderIndex:  int32(i + 1),
 		}); err != nil {
 			return fmt.Errorf("upsert country %q: %w", country.ISO2, err)
+		}
+		codes := make([]string, 0, len(country.CountryCodes))
+		for _, code := range country.CountryCodes {
+			codes = append(codes, code.CountryCode)
+		}
+		if err := s.q.DeleteCountryCodesNotIn(ctx, sqlcgen.DeleteCountryCodesNotInParams{
+			Iso2:         country.ISO2,
+			CountryCodes: codes,
+		}); err != nil {
+			return fmt.Errorf("delete stale country codes %q: %w", country.ISO2, err)
 		}
 		for j, code := range country.CountryCodes {
 			// prefixes/patterns 列 NOT NULL:无前缀/格式的国家(如 AD)catalog 里为 nil,

@@ -41,3 +41,11 @@ ON CONFLICT (iso2, country_code) DO UPDATE SET
   prefixes = EXCLUDED.prefixes,
   patterns = EXCLUDED.patterns,
   order_index = EXCLUDED.order_index;
+
+-- name: DeleteCountriesNotIn :exec
+-- Drops countries the catalog no longer lists (their codes go by ON DELETE CASCADE).
+DELETE FROM countries WHERE NOT (iso2 = ANY(sqlc.arg(iso2s)::text[]));
+
+-- name: DeleteCountryCodesNotIn :exec
+DELETE FROM country_codes
+WHERE iso2 = sqlc.arg(iso2) AND NOT (country_code = ANY(sqlc.arg(country_codes)::text[]));
