@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/tls"
+	"encoding/base64"
 	"fmt"
 	"io"
 	"mime"
@@ -34,6 +35,10 @@ type Config struct {
 	AppName string
 	TLSMode string
 	Timeout time.Duration
+	// Icon, when set, returns the server icon (raw bytes and a file extension
+	// such as ".jpg"); the HTML part shows it inline next to AppName. It is
+	// read on every send, so a new icon set in the admin panel applies at once.
+	Icon func() (data []byte, ext string, ok bool)
 }
 
 type Sender struct {
@@ -65,14 +70,22 @@ func (s *Sender) Deliver(ctx context.Context, req otpdelivery.Request) (otpdeliv
 		return otpdelivery.Result{}, fmt.Errorf("smtp cannot deliver channel %q", req.Channel)
 	}
 	ttl := time.Until(req.ExpiresAt)
-	subject, text, html := emailContent(s.cfg.AppName, req.Purpose, req.Code, ttl)
-	if err := s.send(ctx, req.Recipient, subject, text, html); err != nil {
+	var logo *inlineImage
+	if s.cfg.Icon != nil {
+		if data, ext, ok := s.cfg.Icon(); ok && len(data) > 0 && len(data) <= maxInlineIconBytes {
+			if ct := mime.TypeByExtension(strings.ToLower(ext)); strings.HasPrefix(ct, "image/") {
+				logo = &inlineImage{contentType: ct, ext: strings.ToLower(ext), data: data}
+			}
+		}
+	}
+	subject, text, html := emailContent(s.cfg.AppName, req.Purpose, req.Code, ttl, logo != nil)
+	if err := s.send(ctx, req.Recipient, subject, text, html, logo); err != nil {
 		return otpdelivery.Result{}, err
 	}
 	return otpdelivery.Result{}, nil
 }
 
-func (s *Sender) send(ctx context.Context, to, subject, text, html string) error {
+func (s *Sender) send(ctx context.Context, to, subject, text, html string, logo *inlineImage) error {
 	if strings.TrimSpace(s.cfg.Host) == "" {
 		return fmt.Errorf("smtp host is empty")
 	}
@@ -135,7 +148,7 @@ func (s *Sender) send(ctx context.Context, to, subject, text, html string) error
 	if err != nil {
 		return fmt.Errorf("smtp data: %w", err)
 	}
-	msg := buildMessage(fromAddr, to, subject, text, html)
+	msg := buildMessage(fromAddr, to, subject, text, html, logo)
 	if _, err := w.Write(msg); err != nil {
 		_ = w.Close()
 		return fmt.Errorf("smtp write: %w", err)
@@ -146,10 +159,23 @@ func (s *Sender) send(ctx context.Context, to, subject, text, html string) error
 	return c.Quit()
 }
 
+// maxInlineIconBytes bounds the icon attached to every code email.
+const maxInlineIconBytes = 256 << 10
+
+// inlineImage is the server icon sent inside the message, referenced from
+// the HTML part as cid:logoContentID.
+type inlineImage struct {
+	contentType string
+	ext         string
+	data        []byte
+}
+
 // buildMessage is a multipart/alternative message: the plain-text part for
-// clients without HTML, then the HTML part. Both are quoted-printable, which
-// keeps every line within SMTP's 998-octet limit. html == "" sends text only.
-func buildMessage(from, to, subject, text, html string) []byte {
+// clients without HTML, then the HTML part, wrapped with the inline icon in
+// multipart/related when there is one. Text is quoted-printable and the icon
+// base64 in 76-column lines, which keeps every line within SMTP's 998-octet
+// limit. html == "" sends text only.
+func buildMessage(from, to, subject, text, html string, logo *inlineImage) []byte {
 	var b bytes.Buffer
 	b.WriteString("From: " + from + "\r\n")
 	b.WriteString("To: " + to + "\r\n")
@@ -157,35 +183,62 @@ func buildMessage(from, to, subject, text, html string) []byte {
 	b.WriteString("Date: " + time.Now().Format(time.RFC1123Z) + "\r\n")
 	b.WriteString("MIME-Version: 1.0\r\n")
 	if html == "" {
-		writePart(&b, "text/plain; charset=utf-8", text)
+		b.WriteString("Content-Type: text/plain; charset=utf-8\r\n")
+		b.WriteString("Content-Transfer-Encoding: quoted-printable\r\n\r\n")
+		writeQuotedPrintable(&b, text)
 		return b.Bytes()
 	}
-	mw := multipart.NewWriter(&b)
-	b.WriteString("Content-Type: multipart/alternative; boundary=" + mw.Boundary() + "\r\n\r\n")
-	for _, part := range []struct{ contentType, body string }{
-		{"text/plain; charset=utf-8", text},
-		{"text/html; charset=utf-8", html},
-	} {
-		w, _ := mw.CreatePart(textproto.MIMEHeader{
-			"Content-Type":              {part.contentType},
+	alt := multipart.NewWriter(&b)
+	b.WriteString("Content-Type: multipart/alternative; boundary=" + alt.Boundary() + "\r\n\r\n")
+	w, _ := alt.CreatePart(textproto.MIMEHeader{
+		"Content-Type":              {"text/plain; charset=utf-8"},
+		"Content-Transfer-Encoding": {"quoted-printable"},
+	})
+	writeQuotedPrintable(w, text)
+	if logo == nil {
+		w, _ = alt.CreatePart(textproto.MIMEHeader{
+			"Content-Type":              {"text/html; charset=utf-8"},
 			"Content-Transfer-Encoding": {"quoted-printable"},
 		})
-		writeQuotedPrintable(w, part.body)
+		writeQuotedPrintable(w, html)
+	} else {
+		var related bytes.Buffer
+		rel := multipart.NewWriter(&related)
+		hw, _ := rel.CreatePart(textproto.MIMEHeader{
+			"Content-Type":              {"text/html; charset=utf-8"},
+			"Content-Transfer-Encoding": {"quoted-printable"},
+		})
+		writeQuotedPrintable(hw, html)
+		iw, _ := rel.CreatePart(textproto.MIMEHeader{
+			"Content-Type":              {logo.contentType},
+			"Content-Transfer-Encoding": {"base64"},
+			"Content-ID":                {"<" + logoContentID + ">"},
+			"Content-Disposition":       {`inline; filename="icon` + logo.ext + `"`},
+		})
+		writeBase64Lines(iw, logo.data)
+		_ = rel.Close()
+		w, _ = alt.CreatePart(textproto.MIMEHeader{
+			"Content-Type": {`multipart/related; type="text/html"; boundary=` + rel.Boundary()},
+		})
+		_, _ = w.Write(related.Bytes())
 	}
-	_ = mw.Close()
+	_ = alt.Close()
 	return b.Bytes()
-}
-
-func writePart(b *bytes.Buffer, contentType, body string) {
-	b.WriteString("Content-Type: " + contentType + "\r\n")
-	b.WriteString("Content-Transfer-Encoding: quoted-printable\r\n\r\n")
-	writeQuotedPrintable(b, body)
 }
 
 func writeQuotedPrintable(w io.Writer, body string) {
 	qp := quotedprintable.NewWriter(w)
 	_, _ = qp.Write([]byte(strings.ReplaceAll(body, "\n", "\r\n")))
 	_ = qp.Close()
+}
+
+func writeBase64Lines(w io.Writer, data []byte) {
+	enc := base64.StdEncoding.EncodeToString(data)
+	for len(enc) > 76 {
+		_, _ = io.WriteString(w, enc[:76]+"\r\n")
+		enc = enc[76:]
+	}
+	_, _ = io.WriteString(w, enc+"\r\n")
 }
 
 func humanTTL(ttl time.Duration) string {

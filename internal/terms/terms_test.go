@@ -154,3 +154,27 @@ func TestHandlerOverride(t *testing.T) {
 		t.Fatal("edited override not served")
 	}
 }
+
+func TestHandlerIconAndFonts(t *testing.T) {
+	plain := NewHandler(Config{})
+	if rec := get(t, plain, http.MethodGet, IconPath); rec.Code != http.StatusNotFound {
+		t.Fatalf("icon without a configured icon: %d", rec.Code)
+	}
+	if body := get(t, plain, http.MethodGet, "/tos").Body.String(); strings.Contains(body, IconPath) {
+		t.Fatal("page links an icon that is not configured")
+	}
+	for _, path := range []string{fontLatinPath, fontLatinExtPath} {
+		rec := get(t, plain, http.MethodGet, path)
+		if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != "font/woff2" || rec.Body.Len() == 0 {
+			t.Fatalf("GET %s: %d %q %d bytes", path, rec.Code, rec.Header().Get("Content-Type"), rec.Body.Len())
+		}
+	}
+	withIcon := NewHandler(Config{Icon: func() ([]byte, string, bool) { return []byte("\xff\xd8\xff"), ".jpg", true }})
+	rec := get(t, withIcon, http.MethodGet, IconPath)
+	if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != "image/jpeg" || rec.Body.String() != "\xff\xd8\xff" {
+		t.Fatalf("icon: %d %q", rec.Code, rec.Header().Get("Content-Type"))
+	}
+	if body := get(t, withIcon, http.MethodGet, "/tos/stars").Body.String(); !strings.Contains(body, `src="/tos/icon"`) {
+		t.Fatal("page lacks the icon")
+	}
+}

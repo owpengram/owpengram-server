@@ -1533,6 +1533,11 @@ func run(logger *zap.Logger) error {
 		case "webhook":
 			loginEmailSender = webhookSender
 		default:
+			// The code emails show the server icon (Server Settings) inline.
+			var emailIcon func() ([]byte, string, bool)
+			if strings.TrimSpace(cfg.IdentityDir) != "" {
+				emailIcon = identity.NewStore(cfg.IdentityDir).Icon
+			}
 			loginEmailSender = otpsmtp.New(otpsmtp.Config{
 				Host:     cfg.SMTPHost,
 				Port:     cfg.SMTPPort,
@@ -1543,6 +1548,7 @@ func run(logger *zap.Logger) error {
 				AppName:  cfg.PublicAppName,
 				TLSMode:  cfg.SMTPTLSMode,
 				Timeout:  cfg.SMTPTimeout,
+				Icon:     emailIcon,
 			})
 		}
 		accountOptions = append(accountOptions,
@@ -2413,10 +2419,15 @@ func run(logger *zap.Logger) error {
 	}
 	// The server's own terms pages; operator overrides live next to the
 	// server identity (and are backed up with it).
+	var termsIcon func() ([]byte, string, bool)
+	if strings.TrimSpace(cfg.IdentityDir) != "" {
+		termsIcon = identity.NewStore(cfg.IdentityDir).Icon
+	}
 	termsHandler := terms.NewHandler(terms.Config{
 		BaseURL:     termsPublicBaseURL(cfg),
 		OverrideDir: filepath.Join(cfg.IdentityDir, "terms"),
 		Contact:     cfg.TermsContact,
+		Icon:        termsIcon,
 		Logger:      logger.Named("terms"),
 	})
 	if _, err := web.Start(ctx, web.Config{

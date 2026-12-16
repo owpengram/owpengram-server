@@ -7,6 +7,7 @@ import (
 	"html/template"
 	"io"
 	"io/fs"
+	"mime"
 	"net/http"
 	"net/mail"
 	"net/url"
@@ -39,7 +40,24 @@ type Config struct {
 	// Contact is TELESRV_TERMS_CONTACT: an email address, an http(s) URL,
 	// an @username or free text. Empty shows a placeholder.
 	Contact string
-	Logger  *zap.Logger
+	// Icon, when set, returns the server icon (raw bytes and a file extension
+	// such as ".jpg"), shown in the pages' header and served at IconPath.
+	Icon   func() (data []byte, ext string, ok bool)
+	Logger *zap.Logger
+}
+
+// The pages' own files, under /tos/ so they need no route of their own.
+const (
+	// IconPath serves the server icon (Config.Icon).
+	IconPath = "/tos/icon"
+	// fontLatinPath and fontLatinExtPath serve the embedded Plus Jakarta Sans.
+	fontLatinPath    = "/tos/font-latin.woff2"
+	fontLatinExtPath = "/tos/font-latin-ext.woff2"
+)
+
+var fontFiles = map[string]string{
+	fontLatinPath:    "assets/fonts/plus-jakarta-sans-latin.woff2",
+	fontLatinExtPath: "assets/fonts/plus-jakarta-sans-latin-ext.woff2",
 }
 
 type page struct {
@@ -102,12 +120,21 @@ type layoutData struct {
 	Draft   bool
 	Links   URLs
 	Current string
+	Icon    bool
 }
 
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		w.Header().Set("Allow", "GET, HEAD")
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	if r.URL.Path == IconPath {
+		h.serveIcon(w, r)
+		return
+	}
+	if file, ok := fontFiles[r.URL.Path]; ok {
+		h.serveFont(w, r, file)
 		return
 	}
 	p, ok := pages[strings.TrimSuffix(r.URL.Path, "/")]
@@ -131,6 +158,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		Draft:   draft,
 		Links:   h.links,
 		Current: p.key,
+		Icon:    h.hasIcon(),
 	}); err != nil {
 		h.cfg.Logger.Warn("terms page", zap.String("page", p.key), zap.Error(err))
 		http.Error(w, "internal error", http.StatusInternalServerError)
@@ -143,6 +171,57 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_, _ = w.Write(out.Bytes())
+}
+
+func (h *Handler) icon() ([]byte, string, bool) {
+	if h.cfg.Icon == nil {
+		return nil, "", false
+	}
+	data, ext, ok := h.cfg.Icon()
+	if !ok || len(data) == 0 {
+		return nil, "", false
+	}
+	ct := mime.TypeByExtension(strings.ToLower(ext))
+	if !strings.HasPrefix(ct, "image/") {
+		return nil, "", false
+	}
+	return data, ct, true
+}
+
+func (h *Handler) hasIcon() bool {
+	_, _, ok := h.icon()
+	return ok
+}
+
+func (h *Handler) serveIcon(w http.ResponseWriter, r *http.Request) {
+	data, ct, ok := h.icon()
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	hdr := w.Header()
+	hdr.Set("Content-Type", ct)
+	hdr.Set("Cache-Control", "public, max-age=3600")
+	hdr.Set("X-Content-Type-Options", "nosniff")
+	if r.Method == http.MethodHead {
+		return
+	}
+	_, _ = w.Write(data)
+}
+
+func (h *Handler) serveFont(w http.ResponseWriter, r *http.Request, file string) {
+	data, err := assetsFS.ReadFile(file)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	hdr := w.Header()
+	hdr.Set("Content-Type", "font/woff2")
+	hdr.Set("Cache-Control", "public, max-age=604800, immutable")
+	if r.Method == http.MethodHead {
+		return
+	}
+	_, _ = w.Write(data)
 }
 
 // body is the operator's override of p, else the built-in DRAFT text.
