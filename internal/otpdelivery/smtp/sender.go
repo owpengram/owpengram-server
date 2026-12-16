@@ -5,10 +5,14 @@ import (
 	"context"
 	"crypto/tls"
 	"fmt"
+	"io"
 	"mime"
+	"mime/multipart"
+	"mime/quotedprintable"
 	"net"
 	stdmail "net/mail"
 	stdsmtp "net/smtp"
+	"net/textproto"
 	"strings"
 	"time"
 
@@ -61,14 +65,14 @@ func (s *Sender) Deliver(ctx context.Context, req otpdelivery.Request) (otpdeliv
 		return otpdelivery.Result{}, fmt.Errorf("smtp cannot deliver channel %q", req.Channel)
 	}
 	ttl := time.Until(req.ExpiresAt)
-	subject, body := emailContent(s.cfg.AppName, req.Code, ttl)
-	if err := s.send(ctx, req.Recipient, subject, body); err != nil {
+	subject, text, html := emailContent(s.cfg.AppName, req.Purpose, req.Code, ttl)
+	if err := s.send(ctx, req.Recipient, subject, text, html); err != nil {
 		return otpdelivery.Result{}, err
 	}
 	return otpdelivery.Result{}, nil
 }
 
-func (s *Sender) send(ctx context.Context, to, subject, body string) error {
+func (s *Sender) send(ctx context.Context, to, subject, text, html string) error {
 	if strings.TrimSpace(s.cfg.Host) == "" {
 		return fmt.Errorf("smtp host is empty")
 	}
@@ -131,7 +135,7 @@ func (s *Sender) send(ctx context.Context, to, subject, body string) error {
 	if err != nil {
 		return fmt.Errorf("smtp data: %w", err)
 	}
-	msg := buildMessage(fromAddr, to, subject, body)
+	msg := buildMessage(fromAddr, to, subject, text, html)
 	if _, err := w.Write(msg); err != nil {
 		_ = w.Close()
 		return fmt.Errorf("smtp write: %w", err)
@@ -142,26 +146,46 @@ func (s *Sender) send(ctx context.Context, to, subject, body string) error {
 	return c.Quit()
 }
 
-func buildMessage(from, to, subject, body string) []byte {
+// buildMessage is a multipart/alternative message: the plain-text part for
+// clients without HTML, then the HTML part. Both are quoted-printable, which
+// keeps every line within SMTP's 998-octet limit. html == "" sends text only.
+func buildMessage(from, to, subject, text, html string) []byte {
 	var b bytes.Buffer
 	b.WriteString("From: " + from + "\r\n")
 	b.WriteString("To: " + to + "\r\n")
 	b.WriteString("Subject: " + mime.QEncoding.Encode("utf-8", subject) + "\r\n")
+	b.WriteString("Date: " + time.Now().Format(time.RFC1123Z) + "\r\n")
 	b.WriteString("MIME-Version: 1.0\r\n")
-	b.WriteString("Content-Type: text/plain; charset=utf-8\r\n")
-	b.WriteString("Content-Transfer-Encoding: 8bit\r\n")
-	b.WriteString("\r\n")
-	b.WriteString(body)
+	if html == "" {
+		writePart(&b, "text/plain; charset=utf-8", text)
+		return b.Bytes()
+	}
+	mw := multipart.NewWriter(&b)
+	b.WriteString("Content-Type: multipart/alternative; boundary=" + mw.Boundary() + "\r\n\r\n")
+	for _, part := range []struct{ contentType, body string }{
+		{"text/plain; charset=utf-8", text},
+		{"text/html; charset=utf-8", html},
+	} {
+		w, _ := mw.CreatePart(textproto.MIMEHeader{
+			"Content-Type":              {part.contentType},
+			"Content-Transfer-Encoding": {"quoted-printable"},
+		})
+		writeQuotedPrintable(w, part.body)
+	}
+	_ = mw.Close()
 	return b.Bytes()
 }
 
-// emailContent builds the login-code email subject/body, branded with the
-// operator's configured product name (Config.AppName) instead of the
-// package's internal "telesrv" fallback.
-func emailContent(appName, code string, ttl time.Duration) (subject, body string) {
-	subject = fmt.Sprintf("Your %s login code", appName)
-	body = fmt.Sprintf("Your %s login code is %s.\n\nThis code expires in %s. If you did not request it, ignore this email.\n", appName, code, humanTTL(ttl))
-	return subject, body
+func writePart(b *bytes.Buffer, contentType, body string) {
+	b.WriteString("Content-Type: " + contentType + "\r\n")
+	b.WriteString("Content-Transfer-Encoding: quoted-printable\r\n\r\n")
+	writeQuotedPrintable(b, body)
+}
+
+func writeQuotedPrintable(w io.Writer, body string) {
+	qp := quotedprintable.NewWriter(w)
+	_, _ = qp.Write([]byte(strings.ReplaceAll(body, "\n", "\r\n")))
+	_ = qp.Close()
 }
 
 func humanTTL(ttl time.Duration) string {
