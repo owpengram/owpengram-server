@@ -749,7 +749,7 @@ func (r *Router) forwardSourcesFromPrivateMessages(ctx context.Context, userID i
 			return nil, domain.ErrChatForwardsRestricted
 		}
 		forward := cloneDomainMessageForward(msg.Forward)
-		if forward == nil {
+		if forward == nil && !isOwnSavedMessagesNote(userID, fromPeer, msg) {
 			forward = &domain.MessageForward{From: msg.From, Date: msg.Date}
 			r.applyForwardAuthorPrivacy(ctx, userID, forward)
 		}
@@ -764,6 +764,21 @@ func (r *Router) forwardSourcesFromPrivateMessages(ctx context.Context, userID i
 		})
 	}
 	return out, nil
+}
+
+// isOwnSavedMessagesNote reports a message the user wrote in Saved Messages
+// themselves. Telegram forwards such notes without a forward header, and the
+// clients preview them that way without sending drop_author, so adding a header
+// here would show "Forwarded from" the user against what they saw. A dice keeps
+// the header, as in Telegram.
+func isOwnSavedMessagesNote(userID int64, fromPeer domain.Peer, msg domain.Message) bool {
+	if fromPeer.Type != domain.PeerTypeUser || fromPeer.ID != userID {
+		return false
+	}
+	if msg.From.Type != domain.PeerTypeUser || msg.From.ID != userID {
+		return false
+	}
+	return msg.Media == nil || msg.Media.Kind != domain.MessageMediaKindDice
 }
 
 func cloneDomainMessageForward(in *domain.MessageForward) *domain.MessageForward {

@@ -96,7 +96,10 @@ func TestSavedForwardSourceScopeProtectionAndDeletedReplay(t *testing.T) {
 					}
 					full := out.(*tg.Updates)
 					msg := full.Updates[1].(*tg.UpdateNewMessage).Message.(*tg.Message)
-					if msg.Message != seed.SenderMessage.Body || msg.FwdFrom.FromID.(*tg.PeerUser).UserID != a.ID || msg.FwdFrom.Date != seed.SenderMessage.Date || msg.ReplyTo.(*tg.MessageReplyHeader).ReplyToMsgID != target.RecipientMessage.ID {
+					// The user's own Saved Messages note forwards without a header,
+					// as in Telegram (its clients preview it that way).
+					_, hasHeader := msg.GetFwdFrom()
+					if msg.Message != seed.SenderMessage.Body || hasHeader || msg.ReplyTo.(*tg.MessageReplyHeader).ReplyToMsgID != target.RecipientMessage.ID {
 						t.Fatalf("forward metadata: %+v", msg)
 					}
 					after := savedForwardEvents(t, events, a.ID, b.ID)
