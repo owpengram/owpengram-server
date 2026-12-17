@@ -217,8 +217,10 @@ func (s *ChannelStore) EditChannelMessage(_ context.Context, req domain.EditChan
 			}
 		}
 		if msg.ReplyTo != nil && msg.ReplyTo.MessageID > 0 {
-			if target, ok := s.findMessageLocked(req.ChannelID, msg.ReplyTo.MessageID); ok && target.SenderUserID != 0 {
-				keep[target.SenderUserID] = struct{}{}
+			if target, ok := s.findMessageLocked(req.ChannelID, msg.ReplyTo.MessageID); ok {
+				if author := target.ReplyMentionUserID(); author != 0 {
+					keep[author] = struct{}{}
+				}
 			}
 		}
 		added := make([]int64, 0, len(req.MentionUserIDs))

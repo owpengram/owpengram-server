@@ -716,8 +716,10 @@ func (s *ChannelStore) reconcileChannelEditMentionsTx(ctx context.Context, tx pg
 		}
 	}
 	if msg.ReplyTo != nil && msg.ReplyTo.MessageID > 0 {
-		if target, err := s.getChannelMessage(ctx, tx, channel.ID, msg.ReplyTo.MessageID); err == nil && target.SenderUserID != 0 {
-			keep[target.SenderUserID] = struct{}{}
+		if target, err := s.getChannelMessage(ctx, tx, channel.ID, msg.ReplyTo.MessageID); err == nil {
+			if author := target.ReplyMentionUserID(); author != 0 {
+				keep[author] = struct{}{}
+			}
 		}
 	}
 	rows, err := tx.Query(ctx, `

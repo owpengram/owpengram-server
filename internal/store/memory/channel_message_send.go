@@ -190,9 +190,10 @@ func (s *ChannelStore) SendChannelMessage(_ context.Context, req domain.SendChan
 	if !channel.Broadcast || channel.Megagroup {
 		mentionTargets := req.MentionUserIDs
 		if msg.ReplyTo != nil && msg.ReplyTo.MessageID > 0 {
-			if target, ok := s.findMessageLocked(req.ChannelID, msg.ReplyTo.MessageID); ok &&
-				target.SenderUserID != 0 && target.SenderUserID != req.UserID {
-				mentionTargets = append(append([]int64(nil), mentionTargets...), target.SenderUserID)
+			if target, ok := s.findMessageLocked(req.ChannelID, msg.ReplyTo.MessageID); ok {
+				if author := target.ReplyMentionUserID(); author != 0 && author != req.UserID {
+					mentionTargets = append(append([]int64(nil), mentionTargets...), author)
+				}
 			}
 		}
 		s.addChannelUnreadMentionsLocked(req.ChannelID, msg, req.UserID, mentionTargets)

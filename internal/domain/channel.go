@@ -2511,3 +2511,21 @@ type ChannelReadParticipantsResult struct {
 	Message      ChannelMessage
 	Participants []ChannelReadParticipant
 }
+
+// ReplyMentionUserID is the user a reply to m implicitly mentions (the @ badge and the
+// notification that pierces a muted group), or 0. Only a message shown as written by that
+// user counts: a channel post, a discussion group's automatic copy of one (From = the
+// channel, SenderUserID = the admin who posted it), an anonymous admin's message and one
+// sent as a channel all hide the admin, as in Telegram, so a reply to them mentions nobody.
+func (m ChannelMessage) ReplyMentionUserID() int64 {
+	if m.SenderUserID == 0 || m.Post {
+		return 0
+	}
+	if m.From.Type != PeerTypeUser || m.From.ID != m.SenderUserID {
+		return 0
+	}
+	if m.SendAs != nil && m.SendAs.ID != 0 && (m.SendAs.Type != PeerTypeUser || m.SendAs.ID != m.SenderUserID) {
+		return 0
+	}
+	return m.SenderUserID
+}

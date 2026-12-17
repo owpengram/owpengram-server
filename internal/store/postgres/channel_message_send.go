@@ -294,9 +294,10 @@ func (s *ChannelStore) sendChannelMessageOnce(ctx context.Context, req domain.Se
 	// 回复某人 = 隐式 mention 该消息作者（官方语义：被回复者收到 @ 角标
 	// 且通知穿透群静音）。
 	if replyTo != nil && replyTo.MessageID > 0 {
-		if target, err := s.getChannelMessage(ctx, tx, req.ChannelID, replyTo.MessageID); err == nil &&
-			target.SenderUserID != 0 && target.SenderUserID != req.UserID {
-			mentionTargets = append(append([]int64(nil), mentionTargets...), target.SenderUserID)
+		if target, err := s.getChannelMessage(ctx, tx, req.ChannelID, replyTo.MessageID); err == nil {
+			if author := target.ReplyMentionUserID(); author != 0 && author != req.UserID {
+				mentionTargets = append(append([]int64(nil), mentionTargets...), author)
+			}
 		}
 	}
 	if channel.Broadcast && !channel.Megagroup {
