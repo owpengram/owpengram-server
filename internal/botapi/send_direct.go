@@ -166,5 +166,5 @@ func (h *handler) writeSentMessage(w http.ResponseWriter, r *http.Request, botID
 	if self, err := h.gateway.BotAPISelf(r.Context(), botID); err == nil && self.ID != 0 {
 		users = append(users, self)
 	}
-	writeAPIOK(w, apiMessage(msg, users))
+	h.writeAPIMessage(w, r, botID, msg, users)
 }

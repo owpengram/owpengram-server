@@ -67,6 +67,7 @@ func (r *Router) botAPIQueuedUpdates(ctx context.Context, botID int64, offset in
 	if len(events) == 0 {
 		return nil, nil
 	}
+	r.botAPIAttachReplies(ctx, botID, events)
 	return r.enrichUpdateEvents(ctx, botID, events), nil
 }
 
@@ -372,9 +373,9 @@ func botAPIQueuedUpdateEventFromMessages(botID int64, item domain.BotAPIUpdate, 
 
 func botAPIUpdateEventType(kind domain.BotAPIUpdateKind) (domain.UpdateEventType, bool) {
 	switch kind {
-	case domain.BotAPIUpdateMessage:
+	case domain.BotAPIUpdateMessage, domain.BotAPIUpdateChannelPost:
 		return domain.UpdateEventNewMessage, true
-	case domain.BotAPIUpdateEditedMessage:
+	case domain.BotAPIUpdateEditedMessage, domain.BotAPIUpdateEditedChannelPost:
 		return domain.UpdateEventEditMessage, true
 	case domain.BotAPIUpdateCallbackQuery:
 		return domain.UpdateEventBotCallbackQuery, true
@@ -481,7 +482,7 @@ func (r *Router) enqueueBotAPIChannelMessageUpdateForBots(ctx context.Context, r
 		}
 		if _, created, err := r.deps.BotAPIUpdates.EnqueueBotAPIUpdate(ctx, domain.EnqueueBotAPIUpdateRequest{
 			BotUserID: botID,
-			Kind:      domain.BotAPIUpdateMessage,
+			Kind:      botAPIChannelMessageKind(res.Channel, res.Message, false),
 			Peer:      domain.Peer{Type: domain.PeerTypeChannel, ID: res.Message.ChannelID},
 			MessageID: res.Message.ID,
 			SourcePts: res.Event.Pts,
@@ -530,7 +531,7 @@ func (r *Router) enqueueBotAPIChannelEditMessageUpdate(ctx context.Context, orig
 		}
 		if _, created, err := r.deps.BotAPIUpdates.EnqueueBotAPIUpdate(ctx, domain.EnqueueBotAPIUpdateRequest{
 			BotUserID: botID,
-			Kind:      domain.BotAPIUpdateEditedMessage,
+			Kind:      botAPIChannelMessageKind(res.Channel, res.Message, true),
 			Peer:      domain.Peer{Type: domain.PeerTypeChannel, ID: res.Message.ChannelID},
 			MessageID: res.Message.ID,
 			SourcePts: res.Event.Pts,

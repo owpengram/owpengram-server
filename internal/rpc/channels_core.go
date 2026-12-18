@@ -206,6 +206,7 @@ func (r *Router) onChannelsGetFullChannel(ctx context.Context, input tg.InputCha
 		r.applyNotifySettingsToChannelFull(ctx, userID, ref.ID, &full)
 		r.applyStarGiftsCountToChannelFull(ctx, ref.ID, &full)
 		r.applyBotVerificationToChannelFull(ctx, ref.ID, &full)
+		r.applyScopedBotCommandsToChannelFull(ctx, userID, ref.ID, cached.isAdmin, &full)
 		r.applyAndroidChannelReactionEditorCompat(ctx, &full, cached.canChangeInfo)
 		chats := append([]tg.ChatClass(nil), cached.chats...)
 		chats = r.appendLinkedDiscussionChat(ctx, userID, ref.ID, chats)
@@ -250,6 +251,7 @@ func (r *Router) onChannelsGetFullChannel(ctx context.Context, input tg.InputCha
 	r.channelFullProjectionCache.StoreIfEpoch(userID, view.Channel.ID, channelFullProjection{
 		accessHash:    view.Channel.AccessHash,
 		canChangeInfo: canChangeInfo,
+		isAdmin:       channelMemberIsAdmin(view.Self),
 		full:          *full,
 		chats:         append([]tg.ChatClass(nil), chats...),
 		userIDs:       userIDs,
@@ -265,6 +267,7 @@ func (r *Router) onChannelsGetFullChannel(ctx context.Context, input tg.InputCha
 	// After StoreIfEpoch on purpose: the mark stays out of the per-(viewer,channel)
 	// projection cache so a revoked badge cannot outlive the change by a cache TTL.
 	r.applyBotVerificationToChannelFull(ctx, view.Channel.ID, full)
+	r.applyScopedBotCommandsToChannelFull(ctx, userID, view.Channel.ID, channelMemberIsAdmin(view.Self), full)
 	r.applyAndroidChannelReactionEditorCompat(ctx, full, canChangeInfo)
 	users := r.tgUsersForIDs(ctx, userID, userIDs)
 	r.applyPeerReadModels(ctx, userID, users, chats)

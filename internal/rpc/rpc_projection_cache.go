@@ -128,6 +128,7 @@ type channelFullProjectionKey struct {
 type channelFullProjection struct {
 	accessHash    int64
 	canChangeInfo bool
+	isAdmin       bool
 	full          tg.ChannelFull
 	chats         []tg.ChatClass
 	userIDs       []int64
@@ -183,6 +184,7 @@ func cloneChannelFullProjection(in channelFullProjection) channelFullProjection 
 	return channelFullProjection{
 		accessHash:    in.accessHash,
 		canChangeInfo: in.canChangeInfo,
+		isAdmin:       in.isAdmin,
 		full:          cloneChannelFull(in.full),
 		chats:         cloneChatClasses(in.chats),
 		userIDs:       cloneInt64s(in.userIDs),

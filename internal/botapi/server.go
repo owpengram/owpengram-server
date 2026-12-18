@@ -378,7 +378,15 @@ func (h *handler) getMe(w http.ResponseWriter, r *http.Request, botID int64) {
 		writeAPIError(w, http.StatusBadRequest, apiErrorDescription(err))
 		return
 	}
-	writeAPIOK(w, apiUser(u))
+	out := apiUser(u)
+	var profile domain.BotProfile
+	if h.bots != nil {
+		if loaded, found, err := h.bots.BotInfo(r.Context(), botID); err == nil && found {
+			profile = loaded
+		}
+	}
+	apiBotFullInfo(out, profile)
+	writeAPIOK(w, out)
 }
 
 func (h *handler) getUpdates(w http.ResponseWriter, r *http.Request, botID int64) {
@@ -1013,7 +1021,7 @@ func (h *handler) editMessageText(w http.ResponseWriter, r *http.Request, botID 
 	if self, err := h.gateway.BotAPISelf(r.Context(), botID); err == nil && self.ID != 0 {
 		users = append(users, self)
 	}
-	writeAPIOK(w, apiMessage(msg, users))
+	h.writeAPIMessage(w, r, botID, msg, users)
 }
 
 func (h *handler) deleteMessage(w http.ResponseWriter, r *http.Request, botID int64) {
@@ -1393,41 +1401,6 @@ func (h *handler) authenticate(ctx context.Context, token string) (int64, bool) 
 		return 0, false
 	}
 	return botID, true
-}
-
-func (h *handler) setChatMenuButton(w http.ResponseWriter, r *http.Request, botID int64) {
-	if h.bots == nil {
-		writeAPIError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR")
-		return
-	}
-	values, err := requestValues(r)
-	if err != nil {
-		writeAPIError(w, http.StatusBadRequest, "BAD_REQUEST")
-		return
-	}
-	button, err := menuButtonFromAPI(values["menu_button"])
-	if err != nil {
-		writeAPIError(w, http.StatusBadRequest, "BUTTON_INVALID")
-		return
-	}
-	if _, err := h.bots.SetBotMenuButton(r.Context(), botID, button); err != nil {
-		writeAPIError(w, http.StatusBadRequest, "BUTTON_INVALID")
-		return
-	}
-	writeAPIOK(w, true)
-}
-
-func (h *handler) getChatMenuButton(w http.ResponseWriter, r *http.Request, botID int64) {
-	if h.bots == nil {
-		writeAPIError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR")
-		return
-	}
-	button, err := h.bots.GetBotMenuButton(r.Context(), botID)
-	if err != nil {
-		writeAPIError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR")
-		return
-	}
-	writeAPIOK(w, apiMenuButton(button))
 }
 
 func (h *handler) setUserEmojiStatus(w http.ResponseWriter, r *http.Request, botID int64) {

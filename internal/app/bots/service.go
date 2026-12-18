@@ -865,17 +865,9 @@ func (s *Service) RevokeBotToken(ctx context.Context, ownerUserID, botUserID int
 // BotFather /setcommands 共用收口）。校验命令名/描述/数量；写库（含 version bump）
 // 成功后给在线相关用户推 updateBotCommands。返回 bump 后的 bot_info_version。
 func (s *Service) SetBotCommands(ctx context.Context, botUserID int64, commands []domain.BotCommand) (int, error) {
-	if len(commands) > domain.MaxBotCommands {
-		return 0, domain.ErrBotCommandInvalid
-	}
-	clean := make([]domain.BotCommand, 0, len(commands))
-	for _, c := range commands {
-		cmd := strings.ToLower(strings.TrimSpace(strings.TrimPrefix(c.Command, "/")))
-		desc := strings.TrimSpace(c.Description)
-		if !domain.ValidBotCommandName(cmd) || desc == "" || len(desc) > domain.MaxBotCommandDescriptionLen {
-			return 0, domain.ErrBotCommandInvalid
-		}
-		clean = append(clean, domain.BotCommand{Command: cmd, Description: desc, Ephemeral: c.Ephemeral})
+	clean, err := cleanBotCommands(commands)
+	if err != nil {
+		return 0, err
 	}
 	// 同值短路：bot 框架启动时普遍无条件重发相同命令集，跳过可避免无意义的
 	// bot_info_version bump（驱动全体客户端多打一轮 getFullUser）与多余推送。
@@ -973,24 +965,9 @@ func (s *Service) GetBotInfo(ctx context.Context, botUserID int64) (name, about,
 
 // SetBotMenuButton 设置 bot 的 menu button（per-bot 全局），返回新 bot_info_version。
 func (s *Service) SetBotMenuButton(ctx context.Context, botUserID int64, button domain.BotMenuButton) (int, error) {
-	switch button.Type {
-	case domain.BotMenuButtonDefault, domain.BotMenuButtonCommands:
-		button.Text, button.URL = "", ""
-	case domain.BotMenuButtonWebView:
-		button.Text = strings.TrimSpace(button.Text)
-		button.URL = strings.TrimSpace(button.URL)
-		if button.Text == "" || len(button.Text) > domain.MaxBotMenuButtonTextLen ||
-			button.URL == "" || len(button.URL) > domain.MaxBotMenuButtonURLLen {
-			return 0, domain.ErrBotMenuButtonInvalid
-		}
-		// 强制 https（对齐官方 BUTTON_URL_INVALID）：menu button URL 经
-		// userFull.bot_info.menu_button 下发给所有交互用户的客户端 webview 入口，
-		// 拒绝 javascript:/file:/intent: 等非 https scheme，防 bot 投毒。
-		if u, err := url.Parse(button.URL); err != nil || u.Scheme != "https" || u.Host == "" {
-			return 0, domain.ErrBotMenuButtonInvalid
-		}
-	default:
-		return 0, domain.ErrBotMenuButtonInvalid
+	button, err := normalizeBotMenuButton(button)
+	if err != nil {
+		return 0, err
 	}
 	version, err := s.bots.UpdateBotMenuButton(ctx, botUserID, button)
 	if err != nil {
@@ -1003,6 +980,48 @@ func (s *Service) SetBotMenuButton(ctx context.Context, botUserID int64, button 
 	}
 	s.invalidateBotReadCaches(ctx, botUserID)
 	return version, nil
+}
+
+// normalizeBotMenuButton validates a menu button and drops the fields its
+// type does not use.
+func normalizeBotMenuButton(button domain.BotMenuButton) (domain.BotMenuButton, error) {
+	switch button.Type {
+	case domain.BotMenuButtonDefault, domain.BotMenuButtonCommands:
+		button.Text, button.URL = "", ""
+	case domain.BotMenuButtonWebView:
+		button.Text = strings.TrimSpace(button.Text)
+		button.URL = strings.TrimSpace(button.URL)
+		if button.Text == "" || len(button.Text) > domain.MaxBotMenuButtonTextLen ||
+			button.URL == "" || len(button.URL) > domain.MaxBotMenuButtonURLLen {
+			return domain.BotMenuButton{}, domain.ErrBotMenuButtonInvalid
+		}
+		// 强制 https（对齐官方 BUTTON_URL_INVALID）：menu button URL 经
+		// userFull.bot_info.menu_button 下发给所有交互用户的客户端 webview 入口，
+		// 拒绝 javascript:/file:/intent: 等非 https scheme，防 bot 投毒。
+		if u, err := url.Parse(button.URL); err != nil || u.Scheme != "https" || u.Host == "" {
+			return domain.BotMenuButton{}, domain.ErrBotMenuButtonInvalid
+		}
+	default:
+		return domain.BotMenuButton{}, domain.ErrBotMenuButtonInvalid
+	}
+	return button, nil
+}
+
+// cleanBotCommands validates a command list and normalizes the names.
+func cleanBotCommands(commands []domain.BotCommand) ([]domain.BotCommand, error) {
+	if len(commands) > domain.MaxBotCommands {
+		return nil, domain.ErrBotCommandInvalid
+	}
+	clean := make([]domain.BotCommand, 0, len(commands))
+	for _, c := range commands {
+		cmd := strings.ToLower(strings.TrimSpace(strings.TrimPrefix(c.Command, "/")))
+		desc := strings.TrimSpace(c.Description)
+		if !domain.ValidBotCommandName(cmd) || desc == "" || len(desc) > domain.MaxBotCommandDescriptionLen {
+			return nil, domain.ErrBotCommandInvalid
+		}
+		clean = append(clean, domain.BotCommand{Command: cmd, Description: desc, Ephemeral: c.Ephemeral})
+	}
+	return clean, nil
 }
 
 // GetBotMenuButton 返回 bot 的 menu button。

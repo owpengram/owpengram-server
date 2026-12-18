@@ -755,9 +755,13 @@ func validateBotAPIUpdateRequest(req domain.EnqueueBotAPIUpdateRequest) error {
 	}
 	// A pre-checkout query is message-less by design: the bot is asked before any
 	// payment exists, so it carries no peer and no message id.
-	if req.Kind != domain.BotAPIUpdateMessage && req.Kind != domain.BotAPIUpdateEditedMessage &&
+	if !req.Kind.IsMessageKind() &&
 		req.Kind != domain.BotAPIUpdateCallbackQuery && req.Kind != domain.BotAPIUpdatePreCheckoutQuery {
 		return fmt.Errorf("invalid bot api update kind %q", req.Kind)
+	}
+	if (req.Kind == domain.BotAPIUpdateChannelPost || req.Kind == domain.BotAPIUpdateEditedChannelPost) &&
+		(req.Peer.Type != domain.PeerTypeChannel || req.Ephemeral != nil) {
+		return fmt.Errorf("invalid bot api channel post")
 	}
 	switch req.Peer.Type {
 	case domain.PeerTypeUser, domain.PeerTypeChannel:

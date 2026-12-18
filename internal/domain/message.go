@@ -167,6 +167,10 @@ type Message struct {
 	// 存量回填兜底 hidden author 占位 user 2666000。非 self-chat 行恒零值。
 	SavedPeer Peer
 	PaidStars int64
+	// PostAuthor is the signature of a channel post. Only the Bot API projection
+	// of a channel message fills it (ChannelMessage.PostAuthor); private
+	// messages never carry one.
+	PostAuthor string `json:",omitempty"`
 }
 
 // NewHistoryClearMessage 把一个 owner 视角的现有 box 原位投影为
