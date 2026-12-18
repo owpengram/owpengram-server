@@ -384,6 +384,53 @@ func (h *handler) dispatch(w http.ResponseWriter, r *http.Request, botID int64, 
 		h.editMessageLiveLocation(w, r, botID, true)
 	case "setmessagereaction":
 		h.setMessageReaction(w, r, botID)
+	// wave2-profile
+	case "setmyname":
+		h.setMyInfo(w, r, botID, botInfoName)
+	case "getmyname":
+		h.getMyInfo(w, r, botID, botInfoName)
+	case "setmydescription":
+		h.setMyInfo(w, r, botID, botInfoDescription)
+	case "getmydescription":
+		h.getMyInfo(w, r, botID, botInfoDescription)
+	case "setmyshortdescription":
+		h.setMyInfo(w, r, botID, botInfoShortDescription)
+	case "getmyshortdescription":
+		h.getMyInfo(w, r, botID, botInfoShortDescription)
+	case "setmydefaultadministratorrights":
+		h.setMyDefaultAdministratorRights(w, r, botID)
+	case "getmydefaultadministratorrights":
+		h.getMyDefaultAdministratorRights(w, r, botID)
+	case "setmyprofilephoto":
+		h.setMyProfilePhoto(w, r, botID)
+	case "removemyprofilephoto":
+		h.removeMyProfilePhoto(w, r, botID)
+	case "logout", "close":
+		h.logOutOrClose(w)
+	case "getmystarbalance":
+		h.getMyStarBalance(w, r, botID)
+	case "getstartransactions":
+		h.getStarTransactions(w, r, botID)
+	case "createforumtopic":
+		h.createForumTopic(w, r, botID)
+	case "editforumtopic":
+		h.forumTopicAction(w, r, botID, forumTopicEdit)
+	case "closeforumtopic":
+		h.forumTopicAction(w, r, botID, forumTopicClose)
+	case "reopenforumtopic":
+		h.forumTopicAction(w, r, botID, forumTopicReopen)
+	case "deleteforumtopic":
+		h.forumTopicAction(w, r, botID, forumTopicDelete)
+	case "unpinallforumtopicmessages":
+		h.forumTopicAction(w, r, botID, forumTopicUnpinAll)
+	case "unpinallgeneralforumtopicmessages":
+		h.forumTopicAction(w, r, botID, forumGeneralUnpinAll)
+	case "getforumtopiciconstickers":
+		h.getForumTopicIconStickers(w, r, botID)
+	case "getstickerset":
+		h.getStickerSet(w, r, botID)
+	case "getcustomemojistickers":
+		h.getCustomEmojiStickers(w, r, botID)
 	default:
 		writeAPIError(w, http.StatusNotFound, "METHOD_NOT_FOUND")
 	}
@@ -460,27 +507,35 @@ func (h *handler) getUpdates(w http.ResponseWriter, r *http.Request, botID int64
 			writeAPIError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR")
 			return
 		} else if configured {
-			writeAPIError(w, http.StatusConflict, apiConflictWebhookActive)
+			h.writeGetUpdatesConflict(r.Context(), w, botID, apiConflictWebhookActive)
 			return
 		}
 	}
 	// The newest getUpdates wins; the one it replaces answers 409.
 	poll, err := h.polls.start(r.Context(), botID, errPollTerminatedByGetUpdates)
 	if err != nil {
-		h.writePollTerminated(w, err)
+		if errors.Is(err, errPollTerminatedByGetUpdates) || errors.Is(err, errPollTerminatedBySetWebhook) {
+			h.writeGetUpdatesConflict(r.Context(), w, botID, err.Error())
+		}
 		return
 	}
 	defer poll.finish()
+	// wave2-profile: a 409 may be held back 3 s (writeGetUpdatesConflict);
+	// the poll is finished first so the request that replaced it never waits.
+	conflict := func(text string) {
+		poll.finish()
+		h.writeGetUpdatesConflict(r.Context(), w, botID, text)
+	}
 	ctx := poll.ctx
 	leaseTTL := time.Duration(timeoutSeconds)*time.Second + 30*time.Second
 	renewLease, releaseLease, err := h.takePollLease(ctx, botID, leaseTTL)
 	if err != nil {
 		if cause := poll.terminated(); cause != nil {
-			writeAPIError(w, http.StatusConflict, cause.Error())
+			conflict(cause.Error())
 			return
 		}
 		if errors.Is(err, errPollTerminatedByGetUpdates) {
-			writeAPIError(w, http.StatusConflict, err.Error())
+			conflict(err.Error())
 			return
 		}
 		writeAPIError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR")
@@ -508,7 +563,7 @@ func (h *handler) getUpdates(w http.ResponseWriter, r *http.Request, botID int64
 		version := botAPIUpdateWaitVersion(h.gateway, botID)
 		events, err := h.gateway.BotAPIUpdates(ctx, botID, offset)
 		if cause := poll.terminated(); cause != nil {
-			writeAPIError(w, http.StatusConflict, cause.Error())
+			conflict(cause.Error())
 			return
 		}
 		if ctx.Err() != nil {
@@ -518,25 +573,26 @@ func (h *handler) getUpdates(w http.ResponseWriter, r *http.Request, botID int64
 			writeAPIError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR")
 			return
 		}
-		updates := apiUpdates(events, limit)
+		// wave2-profile: message updates older than 24 hours are not delivered.
+		updates := apiUpdates(dropExpiredBotAPIUpdates(events, botAPITransportNow()), limit)
 		if len(updates) > 0 || timeoutSeconds == 0 || time.Now().After(deadline) {
 			writeAPIOK(w, updates)
 			return
 		}
 		waitForBotAPIUpdate(ctx, h.gateway, botID, version, time.Until(deadline))
 		if cause := poll.terminated(); cause != nil {
-			writeAPIError(w, http.StatusConflict, cause.Error())
+			conflict(cause.Error())
 			return
 		}
 		if !renewLease() {
 			// Another gateway instance took the stream over.
 			if hasWebhooks {
 				if _, configured, err := webhooks.BotAPIWebhook(ctx, botID); err == nil && configured {
-					writeAPIError(w, http.StatusConflict, apiConflictTerminatedBySetHook)
+					conflict(apiConflictTerminatedBySetHook)
 					return
 				}
 			}
-			writeAPIError(w, http.StatusConflict, apiConflictOtherGetUpdates)
+			conflict(apiConflictOtherGetUpdates)
 			return
 		}
 	}
@@ -1251,6 +1307,12 @@ func (h *handler) setWebhook(w http.ResponseWriter, r *http.Request, botID int64
 			return
 		}
 		writeAPIOK(w, true)
+		return
+	}
+	// wave2-profile: one setWebhook with a url per second (Client.cpp
+	// next_allowed_set_webhook_time_), checked before the url is validated.
+	if !h.allowSetWebhook(botID) {
+		writeAPIRetryAfter(w, 1)
 		return
 	}
 	if err := validateWebhookURL(rawURL); err != nil {

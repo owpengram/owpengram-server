@@ -187,6 +187,12 @@ func (d *webhookDispatcher) deliver(parent context.Context, candidate domain.Bot
 		// Confirm by the Bot API update_id, the id the bot sees: pre-checkout
 		// queries and ephemeral messages have no pts.
 		updateID := botAPIEventUpdateID(events[i])
+		// wave2-profile: like Telegram, a message update older than 24 hours
+		// is dropped instead of delivered.
+		if botAPIUpdateExpired(events[i], botAPITransportNow()) {
+			results <- delivery{index: i, updateID: updateID}
+			continue
+		}
 		item, _, ok := apiUpdate(events[i])
 		if !ok {
 			// getUpdates skips an update it cannot project; the webhook must

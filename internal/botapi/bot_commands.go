@@ -25,6 +25,12 @@ type ScopedBotSettingsService interface {
 // botCommandScopeFromAPI mirrors Client.cpp get_bot_command_scope: no scope
 // is the default scope; chat scopes need chat_id, chat_member also user_id.
 func botCommandScopeFromAPI(raw string) (domain.BotCommandScope, error) {
+	return botCommandScopeFromAPIResolving(raw, nil)
+}
+
+// botCommandScopeFromAPIResolving is botCommandScopeFromAPI with a resolver
+// for "@username" chat ids (wave2-profile).
+func botCommandScopeFromAPIResolving(raw string, resolve scopeChatResolver) (domain.BotCommandScope, error) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" || raw == "null" {
 		return domain.BotCommandScope{Type: domain.BotCommandScopeDefault}, nil
@@ -49,9 +55,9 @@ func botCommandScopeFromAPI(raw string) (domain.BotCommandScope, error) {
 	if err != nil || strings.TrimSpace(rawChatID) == "" {
 		return domain.BotCommandScope{}, errors.New("BOT_COMMAND_SCOPE_INVALID")
 	}
-	chatID, err := strconv.ParseInt(strings.TrimSpace(rawChatID), 10, 64)
+	chatID, err := scopeChatID(rawChatID, resolve)
 	if err != nil {
-		return domain.BotCommandScope{}, errors.New("CHAT_ID_INVALID")
+		return domain.BotCommandScope{}, err
 	}
 	peer, ok := botAPIChatPeer(chatID)
 	if !ok {
@@ -96,8 +102,8 @@ type botCommandTarget struct {
 	lang  string
 }
 
-func botCommandTargetFromAPI(values map[string]string) (botCommandTarget, error) {
-	scope, err := botCommandScopeFromAPI(values["scope"])
+func botCommandTargetFromAPI(values map[string]string, resolve scopeChatResolver) (botCommandTarget, error) {
+	scope, err := botCommandScopeFromAPIResolving(values["scope"], resolve)
 	if err != nil {
 		return botCommandTarget{}, err
 	}
@@ -140,7 +146,7 @@ func (h *handler) setMyCommands(w http.ResponseWriter, r *http.Request, botID in
 		writeAPIError(w, http.StatusBadRequest, "BAD_REQUEST")
 		return
 	}
-	target, err := botCommandTargetFromAPI(values)
+	target, err := botCommandTargetFromAPI(values, h.scopeChatResolver(r.Context(), botID))
 	if err != nil {
 		writeAPIError(w, http.StatusBadRequest, err.Error())
 		return
@@ -186,7 +192,7 @@ func (h *handler) deleteMyCommands(w http.ResponseWriter, r *http.Request, botID
 		writeAPIError(w, http.StatusBadRequest, "BAD_REQUEST")
 		return
 	}
-	target, err := botCommandTargetFromAPI(values)
+	target, err := botCommandTargetFromAPI(values, h.scopeChatResolver(r.Context(), botID))
 	if err != nil {
 		writeAPIError(w, http.StatusBadRequest, err.Error())
 		return
@@ -217,7 +223,7 @@ func (h *handler) getMyCommands(w http.ResponseWriter, r *http.Request, botID in
 		writeAPIError(w, http.StatusBadRequest, "BAD_REQUEST")
 		return
 	}
-	target, err := botCommandTargetFromAPI(values)
+	target, err := botCommandTargetFromAPI(values, h.scopeChatResolver(r.Context(), botID))
 	if err != nil {
 		writeAPIError(w, http.StatusBadRequest, err.Error())
 		return
