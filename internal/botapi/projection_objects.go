@@ -109,6 +109,12 @@ func apiMessageUpdateKey(msg domain.Message, channels []domain.Channel, edited b
 func apiMessageWithReply(msg domain.Message, reply *domain.Message, users []domain.User, channels []domain.Channel) map[string]any {
 	out := apiMessage(msg, users, channels)
 	delete(out, "reply_to_message")
+	if apiPinnedMessageService(msg) {
+		// wave2-updates: a pin service message carries the pinned message in
+		// pinned_message, not in reply_to_message.
+		apiAttachPinnedMessage(out, msg, reply, users, channels)
+		return out
+	}
 	if reply != nil && msg.ReplyTo != nil && reply.ID == msg.ReplyTo.MessageID && reply.ID > 0 {
 		replied := apiMessage(*reply, users, channels)
 		delete(replied, "reply_to_message")

@@ -155,7 +155,7 @@ func (r *Router) botAPIQueuedChannelMessages(ctx context.Context, botID int64, i
 		}
 		byID := make(map[int]domain.ChannelMessage, len(history.Messages))
 		for _, msg := range history.Messages {
-			if msg.ID <= 0 || msg.Deleted || msg.Action != nil {
+			if msg.ID <= 0 || msg.Deleted {
 				continue
 			}
 			byID[msg.ID] = msg
@@ -586,6 +586,9 @@ func botAPIMessageProjectable(msg domain.Message) bool {
 	if msg.Body != "" {
 		return true
 	}
+	if msg.ChannelAction != nil {
+		return botAPIChannelActionProjectable(msg, *msg.ChannelAction)
+	}
 	return botAPIMessageMediaProjectable(msg.Media)
 }
 
@@ -608,6 +611,16 @@ func botAPIMessageMediaProjectable(media *domain.MessageMedia) bool {
 		return media.Poll != nil
 	case domain.MessageMediaKindGeoLive:
 		return media.GeoLive != nil
+	case domain.MessageMediaKindDice:
+		return media.Dice != nil && media.Dice.Emoticon != ""
+	case domain.MessageMediaKindStory:
+		return media.Story != nil && media.Story.ID > 0 && media.Story.Peer.ID != 0
+	case domain.MessageMediaKindGiveaway:
+		return media.Giveaway != nil && len(media.Giveaway.Channels) > 0
+	case domain.MessageMediaKindInvoice:
+		return media.ProductInvoice != nil
+	case domain.MessageMediaKindTodo:
+		return media.Todo != nil
 	case domain.MessageMediaKindService:
 		if media.ServiceAction == nil {
 			return false
@@ -617,6 +630,11 @@ func botAPIMessageMediaProjectable(media *domain.MessageMedia) bool {
 			return media.ServiceAction.WebViewData != nil
 		case domain.MessageServiceActionRequestedPeer:
 			return botAPIRequestedPeerProjectable(media.ServiceAction.RequestedPeer)
+		case domain.MessageServiceActionBotAllowed:
+			return true
+		case domain.MessageServiceActionPinMessage:
+			// Projected as pinned_message; the pinned message is the reply target.
+			return true
 		case domain.MessageServiceActionPayment:
 			// The service message has no media of its own; it is only reachable
 			// as successful_payment, so it would otherwise be filtered out here

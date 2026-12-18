@@ -53,6 +53,7 @@ func (r *Router) updatePrivatePinnedMessage(ctx context.Context, userID int64, p
 		// 不回滚置顶（与官方时间线装饰语义一致）。req.ID 即 owner 视角
 		// box id（store 已校验存在），共享升级场景 Self() 可能为空仍需发。
 		if sent, sendErr := r.sendPinServiceMessage(ctx, userID, peer.ID, req.ID, req.Silent); sendErr == nil && sent.SenderMessage.ID != 0 {
+			r.enqueueBotAPIPrivateMessageUpdateAsync(ctx, sent) // wave2-updates: pinned_message to a bot
 			if msg := tgMessage(sent.SenderMessage); msg != nil {
 				updates = append(updates, &tg.UpdateNewMessage{
 					Message:  msg,

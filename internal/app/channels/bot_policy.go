@@ -317,7 +317,9 @@ func (s *Service) botCanSeeChannelMessage(ctx context.Context, botUserID int64, 
 	if msg.Mentioned || containsInt64(mentionUserIDs, botUserID) {
 		return true, nil
 	}
-	if msg.Action != nil && containsInt64(msg.Action.UserIDs, botUserID) {
+	// Privacy mode never hides service messages (joins, leaves, title and
+	// photo changes, pins, ...): Telegram delivers all of them to every bot.
+	if msg.Action != nil {
 		return true, nil
 	}
 	if messageIsCommand(msg.Body) {

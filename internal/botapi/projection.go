@@ -290,7 +290,8 @@ func apiMessageProjectable(msg domain.Message) bool {
 	if apiSuccessfulPayment(msg.Media) != nil {
 		return true
 	}
-	return msg.Body != "" || (msg.RichMessage != nil && len(msg.RichMessage.BotAPIProjection) > 0) || len(apiMessageMedia(msg.Media, nil, nil)) > 0
+	return msg.Body != "" || (msg.RichMessage != nil && len(msg.RichMessage.BotAPIProjection) > 0) || len(apiMessageMedia(msg.Media, nil, nil)) > 0 ||
+		apiServiceMessageProjectable(msg)
 }
 
 func apiUser(u domain.User) map[string]any {
@@ -342,6 +343,7 @@ func apiMessage(msg domain.Message, users []domain.User, channelLists ...[]domai
 		out["from"] = apiUser(from)
 	}
 	apiMessageObjectFields(out, msg, userByID, channelByID)
+	apiServiceMessageFields(out, msg, userByID, channelByID)
 	// A settled invoice reaches the bot as successful_payment, which is where it
 	// gets telegram_payment_charge_id for a later refundStarPayment.
 	if payment := apiSuccessfulPayment(msg.Media); payment != nil {
@@ -744,7 +746,7 @@ func apiMessageMedia(media *domain.MessageMedia, users map[int64]domain.User, ch
 			return nil
 		}
 	default:
-		return nil
+		return apiExtraMessageMedia(media, users, channels)
 	}
 }
 

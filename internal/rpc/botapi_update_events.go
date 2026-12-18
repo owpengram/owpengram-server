@@ -78,3 +78,27 @@ func (r *Router) enqueueBotAPIEventAsync(ctx context.Context, botID int64, kind 
 		r.enqueueBotAPIEvent(jobCtx, botID, kind, event)
 	})
 }
+
+// botAPIChannelActionProjectable reports whether a channel service message
+// reaches bots: the actions with a Bot API Message field (new_chat_members,
+// left_chat_member, new_chat_title, new_chat_photo, delete_chat_photo,
+// *_chat_created, forum_topic_*, video_chat_*, boost_added, checklist_tasks_*,
+// direct_message_price_changed). Owner-local and admin-log-only actions do not.
+func botAPIChannelActionProjectable(msg domain.Message, action domain.ChannelMessageAction) bool {
+	switch action.Type {
+	case domain.ChannelActionCreate, domain.ChannelActionEditTitle, domain.ChannelActionChatDeletePhoto,
+		domain.ChannelActionTopicCreate, domain.ChannelActionTopicEdit, domain.ChannelActionGroupCall,
+		domain.ChannelActionGroupCallScheduled, domain.ChannelActionInviteToGroupCall,
+		domain.ChannelActionBoostApply, domain.ChannelActionPaidMessagesPrice,
+		domain.ChannelActionTodoCompletions, domain.ChannelActionTodoAppendTasks:
+		return true
+	case domain.ChannelActionChatAddUser, domain.ChannelActionChatJoined, domain.ChannelActionChatJoinedByLink:
+		return len(action.UserIDs) > 0 || (msg.From.Type == domain.PeerTypeUser && msg.From.ID != 0)
+	case domain.ChannelActionChatDelete:
+		return len(action.UserIDs) > 0 && action.UserIDs[0] != 0
+	case domain.ChannelActionChatEditPhoto:
+		return action.Photo != nil
+	default:
+		return false
+	}
+}

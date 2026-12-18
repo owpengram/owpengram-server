@@ -737,6 +737,8 @@ func botAPIMessageFromChannel(botID int64, msg domain.ChannelMessage) domain.Mes
 		RichMessage: msg.RichMessage,
 		Pinned:      msg.Pinned,
 		PostAuthor:  msg.PostAuthor,
+		// wave2-updates: service actions reach the bot as Message fields.
+		ChannelAction: msg.Action,
 	}
 }
 
