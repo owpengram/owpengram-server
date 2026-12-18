@@ -112,15 +112,18 @@ func TestBotAPIInlineCallbackAndWebhookStateRoundTrip(t *testing.T) {
 	config := domain.BotAPIWebhook{
 		BotUserID: bot.ID, URL: "https://example.test/hook", SecretToken: "safe_secret",
 		MaxConnections: 8, AllowedUpdates: []domain.BotAPIUpdateKind{domain.BotAPIUpdateCallbackQuery}, AllowedUpdatesSet: true,
+		Certificate: []byte("-----BEGIN CERTIFICATE-----"), IPAddress: "203.0.113.7",
 	}
 	if err := s.SetBotAPIWebhook(ctx, config, false); err != nil {
 		t.Fatal(err)
 	}
 	stored, found, err := s.BotAPIWebhook(ctx, bot.ID)
 	if err != nil || !found || stored.URL != config.URL || stored.SecretToken != config.SecretToken ||
-		stored.MaxConnections != 8 || len(stored.AllowedUpdates) != 1 {
+		stored.MaxConnections != 8 || len(stored.AllowedUpdates) != 1 ||
+		!bytes.Equal(stored.Certificate, config.Certificate) || stored.IPAddress != "203.0.113.7" {
 		t.Fatalf("webhook=%#v found=%v err=%v", stored, found, err)
 	}
+	config.Certificate, config.IPAddress = nil, ""
 	config.URL = "https://example.test/reconfigured"
 	config.AllowedUpdates = nil
 	config.AllowedUpdatesSet = false
@@ -128,7 +131,8 @@ func TestBotAPIInlineCallbackAndWebhookStateRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	stored, found, err = s.BotAPIWebhook(ctx, bot.ID)
-	if err != nil || !found || stored.URL != config.URL || len(stored.AllowedUpdates) != 1 || stored.AllowedUpdates[0] != domain.BotAPIUpdateCallbackQuery {
+	if err != nil || !found || stored.URL != config.URL || len(stored.AllowedUpdates) != 1 || stored.AllowedUpdates[0] != domain.BotAPIUpdateCallbackQuery ||
+		stored.Certificate != nil || stored.IPAddress != "" {
 		t.Fatalf("preserved webhook=%#v found=%v err=%v", stored, found, err)
 	}
 	if acquired, err := s.AcquireBotAPIWebhookLease(ctx, bot.ID, "one", time.Minute); err != nil || !acquired {
@@ -207,6 +211,22 @@ func TestBotAPIPollLeaseCrossStoreInstance(t *testing.T) {
 	}
 	if acquired, err := b.AcquireBotAPIPollLease(ctx, bot.ID, "two", time.Minute); err != nil || !acquired {
 		t.Fatalf("successor acquire=%v err=%v", acquired, err)
+	}
+	// A newer getUpdates takes the lease over; the older one's renewal fails.
+	if err := a.TakeOverBotAPIPollLease(ctx, bot.ID, "three", time.Minute); err != nil {
+		t.Fatal(err)
+	}
+	if renewed, err := b.RenewBotAPIPollLease(ctx, bot.ID, "two", time.Minute); err != nil || renewed {
+		t.Fatalf("taken-over renew=%v err=%v", renewed, err)
+	}
+	if renewed, err := a.RenewBotAPIPollLease(ctx, bot.ID, "three", time.Minute); err != nil || !renewed {
+		t.Fatalf("owner renew=%v err=%v", renewed, err)
+	}
+	if err := a.ReleaseBotAPIPollLease(ctx, bot.ID, "three"); err != nil {
+		t.Fatal(err)
+	}
+	if renewed, err := b.RenewBotAPIPollLease(ctx, bot.ID, "two", time.Minute); err != nil || renewed {
+		t.Fatalf("renew of a released lease=%v err=%v", renewed, err)
 	}
 }
 

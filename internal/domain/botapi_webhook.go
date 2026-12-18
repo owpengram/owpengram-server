@@ -14,8 +14,13 @@ type BotAPIWebhook struct {
 	// setWebhook parameter from omission, which must preserve the previous
 	// getUpdates/setWebhook policy atomically at the store boundary.
 	AllowedUpdatesSet bool
-	FailureCount      int
-	LastErrorDate     int
-	LastErrorMessage  string
-	NextAttemptAt     time.Time
+	// Certificate is the public key certificate uploaded with setWebhook
+	// (PEM or DER); deliveries trust it instead of the system roots.
+	Certificate []byte
+	// IPAddress, when set, is dialled instead of resolving the URL host.
+	IPAddress        string
+	FailureCount     int
+	LastErrorDate    int
+	LastErrorMessage string
+	NextAttemptAt    time.Time
 }

@@ -40,6 +40,30 @@ func TestBotAPIPollLeaseCompareOwnerAndExpiry(t *testing.T) {
 	}
 }
 
+func TestBotAPIPollLeaseTakeOverAndRenew(t *testing.T) {
+	ctx := context.Background()
+	store := NewBotAPIUpdateStore()
+	if acquired, err := store.AcquireBotAPIPollLease(ctx, 1001, "old", time.Minute); err != nil || !acquired {
+		t.Fatalf("acquire=%v err=%v", acquired, err)
+	}
+	if renewed, err := store.RenewBotAPIPollLease(ctx, 1001, "old", time.Minute); err != nil || !renewed {
+		t.Fatalf("owner renew=%v err=%v", renewed, err)
+	}
+	if err := store.TakeOverBotAPIPollLease(ctx, 1001, "new", time.Minute); err != nil {
+		t.Fatal(err)
+	}
+	if renewed, err := store.RenewBotAPIPollLease(ctx, 1001, "old", time.Minute); err != nil || renewed {
+		t.Fatalf("taken-over renew=%v err=%v", renewed, err)
+	}
+	if err := store.ReleaseBotAPIPollLease(ctx, 1001, "new"); err != nil {
+		t.Fatal(err)
+	}
+	// A free lease is not silently re-acquired by the request that lost it.
+	if renewed, err := store.RenewBotAPIPollLease(ctx, 1001, "old", time.Minute); err != nil || renewed {
+		t.Fatalf("released renew=%v err=%v", renewed, err)
+	}
+}
+
 func TestBotAPIWebhookLeaseWakeAndAtomicDrop(t *testing.T) {
 	ctx := context.Background()
 	store := NewBotAPIUpdateStore()
