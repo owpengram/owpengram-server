@@ -201,6 +201,9 @@ type BotAPIUpdate struct {
 	// Peer and MessageID stay zero and the projection reads only this field.
 	PreCheckout *BotPreCheckoutQuery
 	Ephemeral   *BotAPIEphemeralPayload
+	// Event carries the non-message kinds (IsEventKind). Peer and MessageID
+	// stay zero for them.
+	Event *BotAPIEvent
 }
 
 // EnqueueBotAPIUpdateRequest describes a message-like update that should be
@@ -215,4 +218,5 @@ type EnqueueBotAPIUpdateRequest struct {
 	Callback    *BotCallbackQuery
 	PreCheckout *BotPreCheckoutQuery
 	Ephemeral   *BotAPIEphemeralPayload
+	Event       *BotAPIEvent
 }

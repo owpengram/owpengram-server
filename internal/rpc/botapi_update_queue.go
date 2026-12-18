@@ -178,6 +178,14 @@ func botAPIQueuedUpdateKind(botID int64, item domain.BotAPIUpdate, now time.Time
 	if item.Ephemeral != nil && !botAPIQueuedEphemeralValid(botID, item, now) {
 		return "", false
 	}
+	if item.Kind.IsEventKind() {
+		// Event kinds carry their own payload and no message (see
+		// botapi_update_events.go); they never fall through to the peer checks.
+		if !botAPIQueuedEventValid(item, now) {
+			return "", false
+		}
+		return eventType, true
+	}
 	if item.Kind == domain.BotAPIUpdatePreCheckoutQuery {
 		query := item.PreCheckout
 		if query == nil || query.ID == 0 || query.BotUserID != botID || query.UserID <= 0 ||
@@ -250,6 +258,9 @@ func botAPIQueuedUpdateEventFromMessages(botID int64, item domain.BotAPIUpdate, 
 	eventType, ok := botAPIQueuedUpdateKind(botID, item, now)
 	if !ok {
 		return domain.UpdateEvent{}, false
+	}
+	if item.Kind.IsEventKind() {
+		return botAPIQueuedEventUpdate(botID, item), true
 	}
 	if item.Ephemeral != nil {
 		message := item.Ephemeral.EphemeralMessage()
@@ -382,6 +393,9 @@ func botAPIUpdateEventType(kind domain.BotAPIUpdateKind) (domain.UpdateEventType
 	case domain.BotAPIUpdatePreCheckoutQuery:
 		return domain.UpdateEventBotPreCheckoutQuery, true
 	default:
+		if kind.IsEventKind() {
+			return domain.UpdateEventBotAPIEvent, true
+		}
 		return "", false
 	}
 }

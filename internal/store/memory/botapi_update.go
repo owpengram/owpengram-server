@@ -262,6 +262,9 @@ func (s *BotAPIUpdateStore) EnqueueBotAPIUpdate(_ context.Context, req domain.En
 		if _, ok := allowed[req.Kind]; !ok {
 			return domain.BotAPIUpdate{}, false, nil
 		}
+	} else if domain.BotAPIUpdateKindOptIn(req.Kind) {
+		// Telegram's default set leaves the opt-in kinds out.
+		return domain.BotAPIUpdate{}, false, nil
 	}
 	if existingID, ok := s.byKey[key]; ok {
 		for _, row := range s.rows {
@@ -281,6 +284,7 @@ func (s *BotAPIUpdateStore) EnqueueBotAPIUpdate(_ context.Context, req domain.En
 		Callback:    cloneBotAPICallback(req.Callback),
 		PreCheckout: cloneBotAPIPreCheckout(req.PreCheckout),
 		Ephemeral:   cloneBotAPIEphemeral(req.Ephemeral),
+		Event:       req.Event.Clone(),
 	}
 	s.nextID++
 	s.rows = append(s.rows, row)
@@ -448,9 +452,16 @@ func validateBotAPIUpdateRequest(req domain.EnqueueBotAPIUpdateRequest) error {
 	}
 	// A pre-checkout query is message-less by design: the bot is asked before any
 	// payment exists, so it carries no peer and no message id.
-	if !req.Kind.IsMessageKind() &&
+	if !req.Kind.IsMessageKind() && !req.Kind.IsEventKind() &&
 		req.Kind != domain.BotAPIUpdateCallbackQuery && req.Kind != domain.BotAPIUpdatePreCheckoutQuery {
 		return fmt.Errorf("invalid bot api update kind %q", req.Kind)
+	}
+	if req.Kind.IsEventKind() != (req.Event != nil) {
+		return fmt.Errorf("invalid bot api event update")
+	}
+	if req.Event != nil && (!req.Event.Validate(req.Kind) || req.Peer != (domain.Peer{}) || req.MessageID != 0 ||
+		req.SourcePts != 0 || req.Callback != nil || req.PreCheckout != nil || req.Ephemeral != nil) {
+		return fmt.Errorf("invalid bot api event update")
 	}
 	if (req.Kind == domain.BotAPIUpdateChannelPost || req.Kind == domain.BotAPIUpdateEditedChannelPost) &&
 		(req.Peer.Type != domain.PeerTypeChannel || req.Ephemeral != nil) {
@@ -509,6 +520,9 @@ func botAPIUpdateKey(req domain.EnqueueBotAPIUpdateRequest) string {
 	if req.PreCheckout != nil {
 		return fmt.Sprintf("%d:%s:%d", req.BotUserID, req.Kind, req.PreCheckout.ID)
 	}
+	if req.Event != nil {
+		return fmt.Sprintf("%d:%s:event:%s", req.BotUserID, req.Kind, req.Event.Key)
+	}
 	if req.Ephemeral != nil {
 		return fmt.Sprintf("%d:%s:ephemeral:%s:%d:%d:%d", req.BotUserID, req.Kind, req.Peer.Type, req.Peer.ID, req.MessageID, req.Ephemeral.Message.Version)
 	}
@@ -519,6 +533,7 @@ func cloneBotAPIUpdate(row domain.BotAPIUpdate) domain.BotAPIUpdate {
 	row.Callback = cloneBotAPICallback(row.Callback)
 	row.PreCheckout = cloneBotAPIPreCheckout(row.PreCheckout)
 	row.Ephemeral = cloneBotAPIEphemeral(row.Ephemeral)
+	row.Event = row.Event.Clone()
 	return row
 }
 

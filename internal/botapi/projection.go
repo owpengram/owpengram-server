@@ -201,6 +201,8 @@ func apiUpdate(event domain.UpdateEvent) (map[string]any, string, bool) {
 				"invoice_payload": query.Payload,
 			},
 		}, "pre_checkout_query", true
+	case domain.UpdateEventBotAPIEvent:
+		return apiEventUpdate(event, updateID)
 	default:
 		return nil, "", false
 	}
