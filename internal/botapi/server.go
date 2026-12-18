@@ -340,6 +340,9 @@ func (h *handler) dispatch(w http.ResponseWriter, r *http.Request, botID int64, 
 		// Shipping never becomes part of a Stars purchase: telesrv settles XTR
 		// only, so no shipping query exists and any id is unknown.
 		writeAPIError(w, http.StatusBadRequest, "QUERY_ID_INVALID")
+	// wave2-updates
+	case "answerinlinequery":
+		h.answerInlineQuery(w, r, botID)
 	default:
 		writeAPIError(w, http.StatusNotFound, "METHOD_NOT_FOUND")
 	}
@@ -1470,7 +1473,7 @@ func (h *handler) answerWebAppQuery(w http.ResponseWriter, r *http.Request, botI
 		writeAPIError(w, http.StatusBadRequest, "QUERY_ID_INVALID")
 		return
 	}
-	result, err := inlineResultFromAPI(values["result"])
+	result, err := h.inlineResultForWebApp(r, botID, values["result"]) // wave2-updates: every result type
 	if err != nil {
 		writeAPIError(w, http.StatusBadRequest, err.Error())
 		return
@@ -1502,7 +1505,7 @@ func (h *handler) savePreparedInlineMessage(w http.ResponseWriter, r *http.Reque
 		writeAPIError(w, http.StatusBadRequest, "USER_ID_INVALID")
 		return
 	}
-	result, err := inlineResultFromAPI(values["result"])
+	result, err := h.inlineResultForWebApp(r, botID, values["result"]) // wave2-updates: every result type
 	if err != nil {
 		writeAPIError(w, http.StatusBadRequest, err.Error())
 		return

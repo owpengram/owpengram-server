@@ -115,7 +115,7 @@ func TestAnswerWebAppQueryRejectsUnsupportedResult(t *testing.T) {
 	h := (&handler{bots: bots, webapps: webapps}).routes()
 	body := `{
 		"web_app_query_id": "web-query-1",
-		"result": {"type": "photo", "id": "bad", "photo_url": "https://example.com/p.jpg"}
+		"result": {"type": "game", "id": "bad", "game_short_name": "tetris"}
 	}`
 	rec := performBotAPIRequest(t, h, bots.profile, "answerWebAppQuery", body)
 	if rec.Code != http.StatusBadRequest {

@@ -173,6 +173,7 @@ func (r *Router) onMessagesGetInlineBotResults(ctx context.Context, req *tg.Mess
 		push.Geo = &geo
 	}
 	r.publishInlineBotQuery(ctx, push)
+	r.enqueueBotAPIInlineQuery(ctx, push) // wave2-updates
 
 	waitCtx, cancel := context.WithTimeout(ctx, botInlineQueryTTL)
 	defer cancel()
@@ -276,6 +277,7 @@ func (r *Router) onMessagesSendInlineBotResult(ctx context.Context, req *tg.Mess
 	}
 	if !duplicate {
 		r.pushInlineBotSendFeedback(ctx, userID, results, result, updates)
+		r.enqueueBotAPIChosenInlineResult(ctx, userID, results, result, updates) // wave2-updates
 		r.inlines.consumeContext(ctx, req.QueryID)
 		r.autoSaveSentGif(ctx, userID, media)
 	}
