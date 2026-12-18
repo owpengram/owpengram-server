@@ -112,6 +112,22 @@ var apiErrorTexts = map[string]apiErrorText{
 	"IP_ADDRESS_INVALID":        {0, "invalid IP address specified"},
 	"CERTIFICATE_INVALID":       {0, "bad webhook: can't parse the certificate"},
 	"CERTIFICATE_TOO_BIG":       {0, "certificate size is too big"},
+
+	// wave2-msgs: forward/copy, albums, polls, live locations, reactions.
+	"CHAT_FORWARDS_RESTRICTED":          {0, "message can't be forwarded"},
+	"MESSAGE_COPY_FORBIDDEN":            {0, "message can't be copied"},
+	"MEDIA_GROUP_INVALID":               {0, "can't parse media JSON object"},
+	"MEDIA_GROUP_SIZE_INVALID":          {0, "media must include 2-10 items"},
+	"MESSAGE_POLL_CLOSED":               {0, "poll has already been closed"},
+	"BROADCAST_PUBLIC_VOTERS_FORBIDDEN": {0, "non-anonymous polls can't be sent to channel chats"},
+	"MEDIA_PREV_INVALID":                {0, "message can't be edited"},
+	"POLL_QUESTION_INVALID":             {0, "poll question must be non-empty"},
+	"POLL_OPTIONS_INVALID":              {0, "can't parse options JSON object"},
+	"POLL_ANSWERS_INVALID":              {0, "poll must have 2-12 options"},
+	"POLL_OPTION_INVALID":               {0, "poll options must be non-empty"},
+	"POLL_TYPE_INVALID":                 {0, "unsupported poll type specified"},
+	"POLL_CORRECT_OPTION_INVALID":       {0, "wrong correct option ID specified"},
+	"POLL_OPEN_PERIOD_INVALID":          {0, "wrong open period specified"},
 }
 
 // apiMethodErrorTexts overrides apiErrorTexts for one marker on a group of
@@ -124,7 +140,16 @@ var apiMethodErrorTexts = map[string]map[string]apiErrorText{
 		"stoppoll":                {0, "message with poll to stop not found"},
 		"forwardmessage":          {0, "message to forward not found"},
 		"copymessage":             {0, "message to copy not found"},
+		"forwardmessages":         {0, "messages to forward not found"},
+		"copymessages":            {0, "messages to copy not found"},
+		"setmessagereaction":      {0, "message to react not found"},
 		"pinchatmessage":          {0, "message to pin not found"},
+	},
+	"CHAT_FORWARDS_RESTRICTED": {
+		"copymessage*": {0, "message can't be copied"},
+	},
+	"MESSAGE_AUTHOR_REQUIRED": {
+		"stoppoll": {0, "poll can't be stopped"},
 	},
 	"MESSAGE_NOT_FOUND": {
 		"editmessage*":  {0, "message to edit not found"},

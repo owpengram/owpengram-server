@@ -66,11 +66,13 @@ func botAPIFileInput(raw string, files map[string]uploadedFile, field string, va
 	if !ok {
 		return domain.BotAPIFileInput{}, false
 	}
-	return domain.BotAPIFileInput{
+	input := domain.BotAPIFileInput{
 		LocationKey: locationKey, RemoteURL: remoteURL, FileName: fileName, MimeType: mimeType, Bytes: fileBytes,
 		Width: apiInt(values["width"], 0), Height: apiInt(values["height"], 0), Duration: apiInt(values["duration"], 0),
 		Title: values["title"], Performer: values["performer"], Emoji: values["emoji"],
-	}, true
+	}
+	botAPIFileInputExtras(&input, values, files)
+	return input, true
 }
 
 func (h *handler) writeEphemeralMessage(w http.ResponseWriter, r *http.Request, botID int64, message domain.EphemeralMessage) {

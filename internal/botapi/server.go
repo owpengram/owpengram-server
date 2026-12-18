@@ -340,6 +340,31 @@ func (h *handler) dispatch(w http.ResponseWriter, r *http.Request, botID int64, 
 		// Shipping never becomes part of a Stars purchase: telesrv settles XTR
 		// only, so no shipping query exists and any id is unknown.
 		writeAPIError(w, http.StatusBadRequest, "QUERY_ID_INVALID")
+	// wave2-msgs
+	case "forwardmessage":
+		h.forwardMessages(w, r, botID, false)
+	case "forwardmessages":
+		h.forwardMessages(w, r, botID, true)
+	case "copymessage":
+		h.copyMessages(w, r, botID, false)
+	case "copymessages":
+		h.copyMessages(w, r, botID, true)
+	case "sendmediagroup":
+		h.sendMediaGroup(w, r, botID)
+	case "sendpoll":
+		h.sendPoll(w, r, botID)
+	case "stoppoll":
+		h.stopPoll(w, r, botID)
+	case "senddice":
+		h.sendDice(w, r, botID)
+	case "editmessagemedia":
+		h.editMessageMedia(w, r, botID)
+	case "editmessagelivelocation":
+		h.editMessageLiveLocation(w, r, botID, false)
+	case "stopmessagelivelocation":
+		h.editMessageLiveLocation(w, r, botID, true)
+	case "setmessagereaction":
+		h.setMessageReaction(w, r, botID)
 	default:
 		writeAPIError(w, http.StatusNotFound, "METHOD_NOT_FOUND")
 	}

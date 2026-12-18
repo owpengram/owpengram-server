@@ -17,6 +17,11 @@ type botAPIOutgoing struct {
 	entities []domain.MessageEntity
 	media    *domain.MessageMedia
 	rich     *domain.MessageRichMessage
+	// forward is the forward header of forwardMessage(s); nil otherwise.
+	forward *domain.MessageForward
+	// groupedID puts the message into an album (sendMediaGroup, and copies
+	// or forwards of an album).
+	groupedID int64
 }
 
 // botAPIDeliver writes one Bot API message through the same private/channel
@@ -70,7 +75,7 @@ func (r *Router) botAPIDeliver(ctx context.Context, botID int64, peer domain.Pee
 
 func (r *Router) botAPIDeliverOnce(ctx context.Context, botID int64, peer domain.Peer, out botAPIOutgoing, replyMarkup *domain.MessageReplyMarkup, opts domain.BotAPISendOptions, reply *domain.MessageReply) (domain.Message, error) {
 	if peer.Type == domain.PeerTypeChannel {
-		return r.botAPISendChannelMessage(ctx, botID, peer.ID, out.text, out.entities, out.media, out.rich, replyMarkup, opts.Silent, opts.NoForwards, reply)
+		return r.botAPISendChannelOutgoing(ctx, botID, peer.ID, out, replyMarkup, opts.Silent, opts.NoForwards, reply)
 	}
 	res, err := r.deps.Messages.SendPrivateText(ctx, botID, domain.SendPrivateTextRequest{
 		SenderUserID:    botID,
@@ -83,6 +88,8 @@ func (r *Router) botAPIDeliverOnce(ctx context.Context, botID int64, peer domain
 		Silent:          opts.Silent,
 		NoForwards:      opts.NoForwards,
 		ReplyTo:         reply,
+		Forward:         out.forward,
+		GroupedID:       out.groupedID,
 		Date:            int(time.Now().Unix()),
 		ReplyMarkup:     replyMarkup,
 		Effect:          opts.EffectID,
@@ -141,6 +148,14 @@ func botAPIThreadReply(peer domain.Peer, thread int) *domain.MessageReply {
 // private sources.
 func (r *Router) botAPIReply(ctx context.Context, botID int64, peer domain.Peer, thread int, params domain.BotAPIReplyParameters) (*domain.MessageReply, error) {
 	source := peer
+	if params.ChatID == 0 && params.ChatUsername != "" {
+		// reply_parameters.chat_id as "@username" (Client.cpp check_chat).
+		chatID, err := r.BotAPIResolveChatUsername(ctx, botID, params.ChatUsername)
+		if err != nil {
+			return nil, errors.New("REPLY_MESSAGE_ID_INVALID")
+		}
+		params.ChatID = chatID
+	}
 	if params.ChatID != 0 {
 		parsed, ok := botAPIPeerFromChatID(params.ChatID)
 		if !ok {

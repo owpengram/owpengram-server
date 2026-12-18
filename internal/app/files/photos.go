@@ -789,8 +789,17 @@ func (s *Service) CreateDocumentFromBytes(ctx context.Context, data []byte, spec
 		DCID:          s.dc,
 		Attributes:    spec.Attributes,
 	}
-	if thumb, ok := s.generateVideoThumbFallbackFromBlob(ctx, docID, objectKey, size, spec); ok {
-		doc.Thumbs = []domain.PhotoSize{thumb}
+	if len(spec.ThumbBytes) > 0 {
+		// A thumbnail that is not an image is dropped, as an MTProto
+		// upload's unreadable thumb is.
+		if thumb, err := s.putDocumentThumb(ctx, docID, spec.ThumbBytes); err == nil {
+			doc.Thumbs = []domain.PhotoSize{thumb}
+		}
+	}
+	if len(doc.Thumbs) == 0 {
+		if thumb, ok := s.generateVideoThumbFallbackFromBlob(ctx, docID, objectKey, size, spec); ok {
+			doc.Thumbs = []domain.PhotoSize{thumb}
+		}
 	}
 	if err := s.media.PutDocument(ctx, doc); err != nil {
 		return domain.Document{}, err

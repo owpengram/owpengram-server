@@ -32,6 +32,9 @@ type BotAPIReplyParameters struct {
 	// ChatID is the Bot API chat id of the replied-to message when it lives in
 	// another chat; zero means the destination chat.
 	ChatID int64
+	// ChatUsername is reply_parameters.chat_id given as "@username"
+	// (without the "@"); the gateway resolves it like a chat_id.
+	ChatUsername string
 	// AllowSendingWithoutReply sends the message without a reply instead of
 	// failing when the replied-to message does not exist.
 	AllowSendingWithoutReply bool
