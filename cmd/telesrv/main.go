@@ -2268,6 +2268,7 @@ func run(logger *zap.Logger) error {
 		FreezeNotifier:         router,
 		Channels:               channelsService,
 		ChannelNotifier:        router,
+		Feed:                   feedStore,
 		Messages:               messagesService,
 		Photos:                 filesService,
 		StickerSets:            filesService,

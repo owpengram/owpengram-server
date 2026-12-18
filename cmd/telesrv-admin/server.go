@@ -181,6 +181,7 @@ func (s *server) routes() http.Handler {
 	mux.Handle("POST /api/actions/set-verified", s.scopedRoute(permissionVerificationReview, http.HandlerFunc(s.handleSetVerifiedAPI)))
 	mux.Handle("POST /api/actions/set-account-flags", s.scopedRoute(permissionAccountsManage, http.HandlerFunc(s.handleSetUserFlagsAPI)))
 	mux.Handle("POST /api/actions/set-channel-flags", s.scopedRoute(permissionChannelsManage, http.HandlerFunc(s.handleSetChannelFlagsAPI)))
+	mux.Handle("POST /api/actions/set-channel-feed-excluded", s.scopedRoute(permissionChannelsManage, http.HandlerFunc(s.handleSetChannelFeedExcludedAPI)))
 	mux.Handle("POST /api/actions/set-support", s.scopedRoute(permissionAccountsManage, http.HandlerFunc(s.handleSetSupportAPI)))
 	mux.Handle("POST /api/actions/set-account-username", s.scopedRoute(permissionAccountsManage, http.HandlerFunc(s.handleSetUsernameAPI)))
 	mux.Handle("POST /api/actions/set-account-profile", s.scopedRoute(permissionAccountsManage, http.HandlerFunc(s.handleSetProfileAPI)))
@@ -1596,6 +1597,28 @@ type setChannelFlagsAPIRequest struct {
 	ChannelID int64  `json:"channel_id"`
 	Scam      bool   `json:"scam"`
 	Fake      bool   `json:"fake"`
+}
+
+type setChannelFeedExcludedAPIRequest struct {
+	CommandID string `json:"command_id"`
+	Reason    string `json:"reason"`
+	Confirm   bool   `json:"confirm"`
+	ChannelID int64  `json:"channel_id"`
+	Excluded  bool   `json:"excluded"`
+}
+
+func (s *server) handleSetChannelFeedExcludedAPI(w http.ResponseWriter, r *http.Request) {
+	var body setChannelFeedExcludedAPIRequest
+	if !decodeAction(w, r, &body) {
+		return
+	}
+	req := admin.SetChannelFeedExcludedRequest{
+		CommandMeta: s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "set-channel-feed-excluded"),
+		ChannelID:   body.ChannelID,
+		Excluded:    body.Excluded,
+	}
+	result, err := s.callAdminAPI(r.Context(), "/v1/channels/set-feed-excluded", req)
+	writeCommandResultAPI(w, result, err)
 }
 
 func (s *server) handleSetChannelFlagsAPI(w http.ResponseWriter, r *http.Request) {

@@ -234,7 +234,7 @@ func TestForYouFeedbackHiddenAndAlbums(t *testing.T) {
 	for i := 0; i < 2; i++ {
 		e.randomID++
 		res, err := e.channels.SendMessage(e.ctx, e.owner.ID, domain.SendChannelMessageRequest{
-			ChannelID: b.ID, RandomID: e.randomID, Message: "album part", Date: forYouTestNow - 90, GroupedID: 777,
+			ChannelID: b.ID, RandomID: e.randomID, Message: "album part with a caption", Date: forYouTestNow - 90, GroupedID: 777,
 		})
 		if err != nil {
 			t.Fatalf("album part: %v", err)
@@ -359,8 +359,8 @@ func TestForYouInterestsRankMatchingChannelsFirst(t *testing.T) {
 		interests: []int{6}, // Sports
 		candidates: domain.ForYouCandidates{
 			Posts: []domain.ForYouCandidate{
-				{ChannelID: 10, MsgID: 1, Date: forYouTestNow - 60, Views: 100, TextLength: 100},
-				{ChannelID: 20, MsgID: 1, Date: forYouTestNow - 3600, Views: 100, TextLength: 100},
+				{ChannelID: 10, MsgID: 1, Date: forYouTestNow - 60, Views: 100, TextLength: 100, Text: "today we bake a lemon pie"},
+				{ChannelID: 20, MsgID: 1, Date: forYouTestNow - 3600, Views: 100, TextLength: 100, Text: "the derby ended two to one"},
 			},
 			Channels: map[int64]domain.ForYouChannel{
 				10: {ID: 10, Title: "Recipes every day", Username: "recipes"},
@@ -392,6 +392,75 @@ func TestClassifyFeedChannelUsesWholeWordsForShortStems(t *testing.T) {
 	for _, c := range cases {
 		if got := classifyFeedChannel(c.ch)[c.cat]; got != c.want {
 			t.Errorf("classify(%+v)[%d] = %v, want %v", c.ch, c.cat, got, c.want)
+		}
+	}
+}
+
+func TestForYouSkipsChannelsWithoutAudienceOrAvatar(t *testing.T) {
+	e := newFeedTestEnv(t)
+	good := e.channel("Daily Tech", "daily_tech")
+	goodPost := e.post(good, "tech post with enough words in it", forYouTestNow-3600)
+
+	// Public, but only its creator reads it and it has no avatar.
+	created, err := e.channels.CreateChannel(e.ctx, e.owner.ID, domain.CreateChannelRequest{
+		Title: "Lonely", Broadcast: true, Date: 1700010000 - domain.ForYouMinChannelAgeSeconds,
+	})
+	if err != nil {
+		t.Fatalf("create lonely: %v", err)
+	}
+	lonely, err := e.channels.UpdateUsername(e.ctx, e.owner.ID, domain.UpdateChannelUsernameRequest{
+		UserID: e.owner.ID, ChannelID: created.Channel.ID, Username: "lonely_feed",
+	})
+	if err != nil {
+		t.Fatalf("publish lonely: %v", err)
+	}
+	e.post(lonely, "nobody reads this channel at all", forYouTestNow-60)
+	// A real audience, but a title that is no name.
+	dot := e.channel(".", "dot_feed")
+	e.post(dot, "a channel called just a dot", forYouTestNow-60)
+	// Taken out of For You by an operator.
+	banned := e.channel("Spam Central", "spam_central")
+	e.post(banned, "buy followers cheap right now", forYouTestNow-60)
+	if changed, err := e.feed.SetChannelFeedExcluded(e.ctx, banned.ID, true); err != nil || !changed {
+		t.Fatalf("exclude = %v, %v", changed, err)
+	}
+
+	keys, _ := forYouKeys(t, e.forYou(&tg.FeedGetForYouRequest{Limit: 10}))
+	if len(keys) != 1 || keys[0] != (domain.FeedPostKey{ChannelID: good.ID, MsgID: goodPost}) {
+		t.Fatalf("For You = %v, want only the good channel's post", keys)
+	}
+
+	// Brought back, the excluded channel is recommended again.
+	if changed, err := e.feed.SetChannelFeedExcluded(e.ctx, banned.ID, false); err != nil || !changed {
+		t.Fatalf("include = %v, %v", changed, err)
+	}
+	keys, _ = forYouKeys(t, e.forYou(&tg.FeedGetForYouRequest{Limit: 10, Refresh: true}))
+	found := false
+	for _, k := range keys {
+		found = found || k.ChannelID == banned.ID
+	}
+	if !found {
+		t.Fatalf("For You after inclusion = %v, want the channel back", keys)
+	}
+}
+
+func TestForYouSkipsLowContentPostsAndCapsChannels(t *testing.T) {
+	e := newFeedTestEnv(t)
+	ch := e.channel("Daily Tech", "daily_tech")
+	e.post(ch, "Пля", forYouTestNow-60)
+	e.post(ch, "@respect owner", forYouTestNow-70)
+	e.post(ch, "https://example.com/some/long/link", forYouTestNow-80)
+	var good []int
+	for i := 0; i < 4; i++ {
+		good = append(good, e.post(ch, "Скоро перенесу канал из телеги", forYouTestNow-3600*(i+1)))
+	}
+	keys, _ := forYouKeys(t, e.forYou(&tg.FeedGetForYouRequest{Limit: 10}))
+	if len(keys) != forYouMaxPerChannel {
+		t.Fatalf("one batch = %v, want %d posts of the channel", keys, forYouMaxPerChannel)
+	}
+	for _, k := range keys {
+		if k.MsgID != good[0] && k.MsgID != good[1] && k.MsgID != good[2] && k.MsgID != good[3] {
+			t.Fatalf("low-content post %d recommended", k.MsgID)
 		}
 	}
 }

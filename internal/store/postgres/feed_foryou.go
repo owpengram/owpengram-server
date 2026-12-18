@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -27,6 +28,10 @@ func (s *FeedStore) ListForYouCandidates(ctx context.Context, viewerUserID int64
 		perChannel = domain.MaxForYouPostsPerChannel
 	}
 	query := strings.ToLower(strings.TrimSpace(req.Query))
+	createdBefore := req.CreatedBefore
+	if createdBefore <= 0 {
+		createdBefore = math.MaxInt32
+	}
 	rows, err := s.db.Query(ctx, `
 WITH src AS (
   SELECT c.id, c.title, c.about, COALESCE(c.username, '') AS username, c.participants_count,
@@ -37,6 +42,21 @@ WITH src AS (
   FROM channels c
   WHERE NOT c.deleted AND c.broadcast AND NOT c.megagroup AND NOT c.scam AND NOT c.fake
     AND COALESCE(c.username, '') <> ''
+    -- Quality gates: a real audience (creator and admins not counted; the
+    -- count stops at the threshold), an avatar, some age, an owner in good
+    -- standing, and not taken out of For You by an operator.
+    AND (c.verified OR (c.participants_count >= $6 AND (
+      SELECT count(*) FROM (
+        SELECT 1 FROM channel_members mm
+        WHERE mm.channel_id = c.id AND mm.status = 'active' AND mm.role = 'member'
+        LIMIT $6) enough) >= $6))
+    AND COALESCE(c.photo_id, 0) <> 0
+    AND c.date <= $7
+    AND NOT EXISTS (SELECT 1 FROM feed_excluded_channels fx WHERE fx.channel_id = c.id)
+    AND NOT EXISTS (
+      SELECT 1 FROM account_restrictions ar
+      WHERE ar.user_id = c.creator_user_id AND ar.frozen
+        AND (ar.frozen_until IS NULL OR ar.frozen_until > now()))
     AND NOT EXISTS (SELECT 1 FROM feed_hidden_channels h WHERE h.user_id = $1 AND h.channel_id = c.id)
     AND NOT EXISTS (
       SELECT 1 FROM channel_members cm
@@ -46,12 +66,27 @@ WITH src AS (
   LIMIT $3
 )
 SELECT src.id, src.title, src.about, src.username, src.participants_count, src.following,
-       m.id, m.grouped_id, m.message_date, m.views_count, m.has_media, m.text_length, m.reactions
+       m.id, m.grouped_id, m.message_date, m.views_count, m.has_media, m.text_length, m.reactions,
+       m.text_head, m.media_class
 FROM src
 CROSS JOIN LATERAL (
   SELECT m.id, m.grouped_id, m.message_date, m.views_count,
          (m.media <> '{}'::jsonb AND m.media <> 'null'::jsonb) AS has_media,
          char_length(m.body) AS text_length,
+         left(m.body, $8) AS text_head,
+         -- Mirrors domain.ForYouMediaClassOf.
+         CASE
+           WHEN m.media = '{}'::jsonb OR m.media = 'null'::jsonb OR COALESCE(m.media->>'kind', '') = '' THEN ''
+           WHEN m.media->>'kind' = 'photo' THEN 'visual'
+           WHEN m.media->>'kind' IN ('dice', 'story') THEN 'junk'
+           WHEN m.media->>'kind' = 'document'
+                AND (m.media->'document'->'attributes' @> '[{"kind":"sticker"}]'
+                  OR m.media->'document'->'attributes' @> '[{"kind":"custom_emoji"}]') THEN 'junk'
+           WHEN m.media->>'kind' = 'document'
+                AND (COALESCE(m.media->'document'->>'mime_type', '') LIKE 'video/%'
+                  OR m.media->'document'->'attributes' @> '[{"kind":"video"}]') THEN 'visual'
+           ELSE 'other'
+         END AS media_class,
          (SELECT count(*) FROM channel_message_reactions r
           WHERE r.channel_id = m.channel_id AND r.message_id = m.id)::int AS reactions
   FROM channel_messages m
@@ -68,7 +103,8 @@ CROSS JOIN LATERAL (
 ) m
 -- Outside the LATERAL: the history scan stops after the newest rows instead
 -- of walking a quiet channel's whole past looking for recent posts.
-WHERE m.message_date >= $2`, viewerUserID, req.Since, maxChannels, perChannel, query)
+WHERE m.message_date >= $2`, viewerUserID, req.Since, maxChannels, perChannel, query,
+		req.MinMembers, createdBefore, domain.ForYouCandidateTextRunes)
 	if err != nil {
 		return out, fmt.Errorf("list for you candidates: %w", err)
 	}
@@ -76,11 +112,14 @@ WHERE m.message_date >= $2`, viewerUserID, req.Since, maxChannels, perChannel, q
 	for rows.Next() {
 		var ch domain.ForYouChannel
 		var post domain.ForYouCandidate
+		var mediaClass string
 		if err := rows.Scan(&ch.ID, &ch.Title, &ch.About, &ch.Username, &ch.Participants, &ch.Following,
-			&post.MsgID, &post.GroupedID, &post.Date, &post.Views, &post.HasMedia, &post.TextLength, &post.Reactions); err != nil {
+			&post.MsgID, &post.GroupedID, &post.Date, &post.Views, &post.HasMedia, &post.TextLength, &post.Reactions,
+			&post.Text, &mediaClass); err != nil {
 			return out, fmt.Errorf("scan for you candidate: %w", err)
 		}
 		post.ChannelID = ch.ID
+		post.MediaClass = domain.ForYouMediaClass(mediaClass)
 		out.Channels[ch.ID] = ch
 		out.Posts = append(out.Posts, post)
 	}
@@ -283,4 +322,29 @@ ON CONFLICT (user_id, auth_key_id, channel_id, msg_id) DO UPDATE SET
 		return fmt.Errorf("record for you served: %w", err)
 	}
 	return nil
+}
+
+// SetChannelFeedExcluded takes a channel out of For You or puts it back; it
+// reports whether anything changed.
+func (s *FeedStore) SetChannelFeedExcluded(ctx context.Context, channelID int64, excluded bool) (bool, error) {
+	var tag interface{ RowsAffected() int64 }
+	var err error
+	if excluded {
+		tag, err = s.db.Exec(ctx, `INSERT INTO feed_excluded_channels (channel_id) VALUES ($1) ON CONFLICT DO NOTHING`, channelID)
+	} else {
+		tag, err = s.db.Exec(ctx, `DELETE FROM feed_excluded_channels WHERE channel_id = $1`, channelID)
+	}
+	if err != nil {
+		return false, fmt.Errorf("set channel feed excluded: %w", err)
+	}
+	return tag.RowsAffected() > 0, nil
+}
+
+// ChannelFeedExcluded reports whether an operator took the channel out of For You.
+func (s *FeedStore) ChannelFeedExcluded(ctx context.Context, channelID int64) (bool, error) {
+	var excluded bool
+	if err := s.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM feed_excluded_channels WHERE channel_id = $1)`, channelID).Scan(&excluded); err != nil {
+		return false, fmt.Errorf("channel feed excluded: %w", err)
+	}
+	return excluded, nil
 }

@@ -2,6 +2,7 @@ package memory
 
 import (
 	"context"
+	"math"
 	"sort"
 	"strings"
 
@@ -70,7 +71,15 @@ func (s *FeedStore) ListForYouCandidates(_ context.Context, viewerUserID int64, 
 			disliked[key.key] = true
 		}
 	}
+	excluded := make(map[int64]bool, len(s.feedExcluded))
+	for id := range s.feedExcluded {
+		excluded[id] = true
+	}
 	s.mu.Unlock()
+	createdBefore := req.CreatedBefore
+	if createdBefore <= 0 {
+		createdBefore = math.MaxInt32
+	}
 
 	cs := s.channels
 	cs.mu.RLock()
@@ -78,6 +87,12 @@ func (s *FeedStore) ListForYouCandidates(_ context.Context, viewerUserID int64, 
 	channels := make([]domain.Channel, 0, len(cs.channels))
 	for _, ch := range cs.channels {
 		if ch.Deleted || !ch.Broadcast || ch.Megagroup || ch.Scam || ch.Fake || ch.Username == "" || hidden[ch.ID] {
+			continue
+		}
+		// Quality gates, as in the Postgres query (the memory store keeps no
+		// account freezes, so the owner's standing is not checked here).
+		if excluded[ch.ID] || ch.PhotoID == 0 || ch.Date > createdBefore ||
+			(!ch.Verified && memoryOrdinaryMembers(cs.members[ch.ID]) < req.MinMembers) {
 			continue
 		}
 		if member, ok := cs.members[ch.ID][viewerUserID]; ok &&
@@ -139,6 +154,8 @@ func (s *FeedStore) ListForYouCandidates(_ context.Context, viewerUserID int64, 
 				Reactions:  reactions,
 				HasMedia:   hasMedia,
 				TextLength: len([]rune(msg.Body)),
+				Text:       truncateForYouText(msg.Body),
+				MediaClass: domain.ForYouMediaClassOf(msg.Media),
 			})
 			out.Channels[ch.ID] = info
 		}
@@ -285,4 +302,45 @@ func (s *FeedStore) RecordForYouServed(_ context.Context, userID, authKeyID, ses
 		served[key] = domain.ForYouServed{Key: key, SessionID: sessionID, ServedAt: now}
 	}
 	return nil
+}
+
+func memoryOrdinaryMembers(members map[int64]domain.ChannelMember) int {
+	n := 0
+	for _, m := range members {
+		if m.Status == domain.ChannelMemberActive && m.Role == domain.ChannelRoleMember {
+			n++
+		}
+	}
+	return n
+}
+
+func truncateForYouText(body string) string {
+	runes := []rune(body)
+	if len(runes) > domain.ForYouCandidateTextRunes {
+		runes = runes[:domain.ForYouCandidateTextRunes]
+	}
+	return string(runes)
+}
+
+func (s *FeedStore) SetChannelFeedExcluded(_ context.Context, channelID int64, excluded bool) (bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.feedExcluded[channelID] == excluded {
+		return false, nil
+	}
+	if excluded {
+		if s.feedExcluded == nil {
+			s.feedExcluded = make(map[int64]bool)
+		}
+		s.feedExcluded[channelID] = true
+	} else {
+		delete(s.feedExcluded, channelID)
+	}
+	return true, nil
+}
+
+func (s *FeedStore) ChannelFeedExcluded(_ context.Context, channelID int64) (bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.feedExcluded[channelID], nil
 }

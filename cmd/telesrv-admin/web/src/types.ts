@@ -336,6 +336,7 @@ export type ChannelDetail = {
   Channel: ChannelRow;
   ChannelJSON: string;
   AuditLogs: AuditLogRow[];
+  FeedExcluded: boolean;
 };
 
 export type BotRow = {

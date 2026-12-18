@@ -37,7 +37,7 @@ import (
 const (
 	forYouFreshHalfLifeHours  = 36.0
 	forYouSearchHalfLifeHours = 30 * 24.0
-	forYouMaxPerChannel       = 3
+	forYouMaxPerChannel       = 2
 	// forYouInterestPickerIndex is where the interest picker is inserted in
 	// the first batch of a session when the account has not answered it.
 	forYouInterestPickerIndex = 3
@@ -80,10 +80,12 @@ func (r *Router) onFeedGetForYou(ctx context.Context, req *tg.FeedGetForYouReque
 		since = now - domain.ForYouSearchWindowSeconds
 	}
 	candidates, err := r.deps.Feed.ListForYouCandidates(ctx, userID, domain.ForYouCandidatesRequest{
-		Since:       since,
-		Query:       query,
-		MaxChannels: domain.MaxForYouCandidateChannels,
-		PerChannel:  domain.MaxForYouPostsPerChannel,
+		Since:         since,
+		Query:         query,
+		MaxChannels:   domain.MaxForYouCandidateChannels,
+		PerChannel:    domain.MaxForYouPostsPerChannel,
+		MinMembers:    domain.ForYouMinChannelMembers,
+		CreatedBefore: now - domain.ForYouMinChannelAgeSeconds,
 	})
 	if err != nil {
 		r.logFeedError("for you candidates", err)
@@ -257,6 +259,9 @@ type forYouUnit struct {
 	media  bool
 	text   int
 	score  float64
+	// qualifies: the post (any part of an album) passes the For You quality
+	// gates.
+	qualifies bool
 }
 
 func forYouUnits(posts []domain.ForYouCandidate) []*forYouUnit {
@@ -275,6 +280,7 @@ func forYouUnits(posts []domain.ForYouCandidate) []*forYouUnit {
 				u.reacts += p.Reactions
 				u.media = u.media || p.HasMedia
 				u.text = max(u.text, p.TextLength)
+				u.qualifies = u.qualifies || domain.ForYouPostQualifies(p.MediaClass, p.Text)
 				continue
 			}
 		}
@@ -286,6 +292,8 @@ func forYouUnits(posts []domain.ForYouCandidate) []*forYouUnit {
 			reacts: p.Reactions,
 			media:  p.HasMedia,
 			text:   p.TextLength,
+
+			qualifies: domain.ForYouPostQualifies(p.MediaClass, p.Text),
 		}
 		if p.GroupedID != 0 {
 			albums[[2]int64{p.ChannelID, p.GroupedID}] = u
@@ -312,6 +320,9 @@ func rankForYou(in forYouRankInput) []domain.ForYouPick {
 	units := forYouUnits(in.candidates.Posts)
 	pool := units[:0]
 	for _, u := range units {
+		if !u.qualifies || !domain.ForYouTitleQualifies(in.candidates.Channels[u.pick.ChannelID].Title) {
+			continue
+		}
 		if in.servedIn(in.sessionServed, u) {
 			continue
 		}

@@ -252,6 +252,8 @@ type ChannelDetail struct {
 	Channel     ChannelRow
 	ChannelJSON string
 	AuditLogs   []AuditLogRow
+	// FeedExcluded: an operator took the channel out of For You.
+	FeedExcluded bool
 }
 
 type StickerSetRow struct {
@@ -1034,6 +1036,9 @@ WHERE c.id = $1
 		return out, fmt.Errorf("get channel: %w", err)
 	}
 	out.ChannelJSON = prettyJSON(raw)
+	if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM feed_excluded_channels WHERE channel_id = $1)`, channelID).Scan(&out.FeedExcluded); err != nil {
+		return out, fmt.Errorf("channel feed exclusion: %w", err)
+	}
 	out.AuditLogs, err = s.channelAuditLogs(ctx, channelID)
 	if err != nil {
 		return out, err

@@ -179,6 +179,11 @@ type ForYouCandidatesRequest struct {
 	Query       string
 	MaxChannels int
 	PerChannel  int
+	// MinMembers is the least number of ordinary subscribers (creator and
+	// admins not counted) of a channel that is not verified.
+	MinMembers int
+	// CreatedBefore keeps out channels created after this date.
+	CreatedBefore int
 }
 
 // ForYouCandidate is one recommendable post with the signals the ranking
@@ -192,6 +197,9 @@ type ForYouCandidate struct {
 	Reactions  int
 	HasMedia   bool
 	TextLength int
+	// Text is the start of the post's text (ForYouCandidateTextRunes).
+	Text       string
+	MediaClass ForYouMediaClass
 }
 
 // ForYouChannel is a candidate source channel.

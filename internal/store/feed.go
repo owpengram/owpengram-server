@@ -59,6 +59,11 @@ type FeedStore interface {
 	// ListFeedPostsByPicks returns the picked posts (albums whole) with their
 	// channels and the viewer's reactions.
 	ListFeedPostsByPicks(ctx context.Context, viewerUserID int64, picks []domain.ForYouPick) (domain.ChannelHistory, error)
+	// SetChannelFeedExcluded takes a channel out of For You (an operator
+	// action) or puts it back; it reports whether anything changed.
+	SetChannelFeedExcluded(ctx context.Context, channelID int64, excluded bool) (bool, error)
+	// ChannelFeedExcluded reports whether the channel is out of For You.
+	ChannelFeedExcluded(ctx context.Context, channelID int64) (bool, error)
 
 	// GetFeedInterests returns the chosen interest categories and whether
 	// the account answered the picker at all.

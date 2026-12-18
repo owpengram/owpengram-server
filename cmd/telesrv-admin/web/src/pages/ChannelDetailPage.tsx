@@ -1,5 +1,5 @@
 import { ArrowLeft, BadgeCheck, ImagePlus, ScrollText } from "../components/icons";
-import { Comments, Gear, Gift, Lock, Person, Picture, Xmark } from "@gravity-ui/icons";
+import { Comments, EyeSlash, Gear, Gift, Lock, Person, Picture, Xmark } from "@gravity-ui/icons";
 import { useEffect, useState, type ReactNode } from "react";
 import { api, errorMessage } from "../api";
 import { ActionButton } from "../components/ActionButton";
@@ -156,6 +156,7 @@ export function ChannelDetailPage({ id, navigate, initialTab }: { id: number; na
             <Summary label={"Channel flags"} value={`broadcast=${ch.Broadcast} megagroup=${ch.Megagroup} forum=${ch.Forum}`} />
             <Summary label="top / pinned / PTS" value={`${ch.TopMessageID} / ${ch.PinnedMessageID} / ${ch.PTS}`} />
             <Summary label={"Created"} value={formatUnix(ch.Date) || "-"} />
+            {ch.Broadcast && <Summary label={"For You"} value={detail.FeedExcluded ? "Removed by an operator" : "Recommendable"} />}
             <Summary label={"Updated"} value={formatDate(ch.UpdatedAt) || "-"} />
           </div>
           <section className="section-block">
@@ -185,6 +186,16 @@ export function ChannelDetailPage({ id, navigate, initialTab }: { id: number; na
                     onDone={load}
                   />
                   <ScamFakeActions idKey="channel_id" id={ch.ID} path="/api/actions/set-channel-flags" scam={ch.Scam} fake={ch.Fake} onDone={load} />
+                  {ch.Broadcast && (
+                    <ActionButton
+                      label={detail.FeedExcluded ? "Return to For You" : "Remove from For You"}
+                      icon={<EyeSlash />}
+                      tone="warn"
+                      path="/api/actions/set-channel-feed-excluded"
+                      payload={() => ({ channel_id: ch.ID, excluded: !detail.FeedExcluded })}
+                      onDone={load}
+                    />
+                  )}
                 </div>
               </div>
             </section>

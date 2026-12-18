@@ -65,7 +65,7 @@ func (e *feedTestEnv) as(userID int64) context.Context { return WithUserID(e.ctx
 func (e *feedTestEnv) channel(title, username string) domain.Channel {
 	e.t.Helper()
 	created, err := e.channels.CreateChannel(e.ctx, e.owner.ID, domain.CreateChannelRequest{
-		Title: title, Broadcast: true, Date: 1700010000,
+		Title: title, Broadcast: true, Date: 1700010000 - domain.ForYouMinChannelAgeSeconds,
 	})
 	if err != nil {
 		e.t.Fatalf("create channel %q: %v", title, err)
@@ -77,9 +77,29 @@ func (e *feedTestEnv) channel(title, username string) domain.Channel {
 		if err != nil {
 			e.t.Fatalf("publish %q: %v", username, err)
 		}
-		return ch
+		return e.recommendable(ch)
 	}
 	return created.Channel
+}
+
+// recommendable gives a public channel what For You asks of a source: an
+// avatar and a few ordinary subscribers.
+func (e *feedTestEnv) recommendable(ch domain.Channel) domain.Channel {
+	e.t.Helper()
+	updated, err := e.cstore.SetChannelPhotoAdmin(e.ctx, ch.ID, domain.Photo{ID: 7700000 + ch.ID, DCID: 2})
+	if err != nil {
+		e.t.Fatalf("channel photo: %v", err)
+	}
+	for i := 0; i < domain.ForYouMinChannelMembers; i++ {
+		if _, err := e.channels.JoinChannel(e.ctx, 9300100+int64(i), ch.ID, 1700010000); err != nil {
+			e.t.Fatalf("subscriber %d: %v", i, err)
+		}
+	}
+	updated, err = e.cstore.GetChannelByID(e.ctx, ch.ID)
+	if err != nil {
+		e.t.Fatalf("reload channel: %v", err)
+	}
+	return updated
 }
 
 func (e *feedTestEnv) post(ch domain.Channel, text string, date int) int {

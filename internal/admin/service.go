@@ -51,6 +51,7 @@ const (
 	ActionSetChannelEmojiStatus    = "channel.set_emoji_status"
 	ActionSetChannelVerified       = "channel.set_verified"
 	ActionSetChannelFlags          = "channel.set_flags"
+	ActionSetChannelFeedExcluded   = "channel.set_feed_excluded"
 	ActionRevokeSessions           = "account.revoke_sessions"
 	ActionDeletePrivateMessages    = "messages.delete_private_messages"
 	ActionDeletePrivateHistory     = "messages.delete_private_history"
@@ -303,6 +304,11 @@ type ChannelsService interface {
 	AdminSetColor(ctx context.Context, channelID int64, forProfile bool, color domain.ChannelPeerColor) (domain.Channel, error)
 	AdminSetEmojiStatus(ctx context.Context, channelID int64, status domain.ChannelEmojiStatus) (domain.Channel, error)
 	AdminSetPhoto(ctx context.Context, channelID int64, photo domain.Photo) (domain.Channel, error)
+}
+
+// FeedModerationService is the operator's control over For You.
+type FeedModerationService interface {
+	SetChannelFeedExcluded(ctx context.Context, channelID int64, excluded bool) (bool, error)
 }
 
 type ChannelNotifier interface {
@@ -625,7 +631,9 @@ type Dependencies struct {
 	ChannelJoiner           ChannelJoiner
 	AutoSubscribeCandidates AutoSubscribeCandidates
 	AutoSubscribeChannels   []int64
-	Now                     func() time.Time
+	// Feed backs "Remove from For You" on a channel.
+	Feed FeedModerationService
+	Now  func() time.Time
 }
 
 type Service struct {
@@ -642,6 +650,7 @@ type Service struct {
 	freezeNotifier         AccountFreezeNotifier
 	channels               ChannelsService
 	channelNotifier        ChannelNotifier
+	feed                   FeedModerationService
 	messages               MessagesService
 	photos                 AvatarResolver
 	stickerSets            StickerSetsService
@@ -712,6 +721,9 @@ func (s *Service) Configure(deps Dependencies) *Service {
 	}
 	if deps.ChannelNotifier != nil {
 		s.channelNotifier = deps.ChannelNotifier
+	}
+	if deps.Feed != nil {
+		s.feed = deps.Feed
 	}
 	if deps.Messages != nil {
 		s.messages = deps.Messages
@@ -1118,6 +1130,14 @@ type SetChannelFlagsRequest struct {
 	ChannelID int64 `json:"channel_id"`
 	Scam      bool  `json:"scam"`
 	Fake      bool  `json:"fake"`
+}
+
+// SetChannelFeedExcludedRequest takes a channel out of the For You feed
+// (Excluded) or puts it back. The channel itself keeps working.
+type SetChannelFeedExcludedRequest struct {
+	CommandMeta
+	ChannelID int64 `json:"channel_id"`
+	Excluded  bool  `json:"excluded"`
 }
 
 type SetSupportRequest struct {
@@ -2951,6 +2971,41 @@ func (s *Service) SetChannelFlags(ctx context.Context, req SetChannelFlagsReques
 			details["notify_error"] = err.Error()
 		}
 		return CommandResult{Message: "channel flags updated", Details: details}, nil
+	})
+}
+
+// SetChannelFeedExcluded takes a broadcast channel out of For You or puts it
+// back; subscribers and the Added feed are not affected.
+func (s *Service) SetChannelFeedExcluded(ctx context.Context, req SetChannelFeedExcludedRequest) (CommandResult, error) {
+	if req.ChannelID <= 0 {
+		return CommandResult{}, fmt.Errorf("channel_id is required")
+	}
+	if s == nil || s.channels == nil || s.feed == nil {
+		return CommandResult{}, fmt.Errorf("admin feed dependency is not configured")
+	}
+	target := domain.Peer{Type: domain.PeerTypeChannel, ID: req.ChannelID}
+	return s.runCommand(ctx, req.CommandMeta, ActionSetChannelFeedExcluded, 0, target, req, func() (CommandResult, error) {
+		ch, err := s.channels.GetChannelByID(ctx, req.ChannelID)
+		if err != nil {
+			return CommandResult{}, err
+		}
+		if !ch.Broadcast || ch.Megagroup || ch.Monoforum {
+			return CommandResult{}, domain.ErrChannelInvalid
+		}
+		details := map[string]any{"title": ch.Title, "username": ch.Username, "excluded": req.Excluded}
+		if req.DryRun {
+			return CommandResult{Message: "dry-run completed", Details: details}, nil
+		}
+		changed, err := s.feed.SetChannelFeedExcluded(ctx, req.ChannelID, req.Excluded)
+		if err != nil {
+			return CommandResult{}, err
+		}
+		details["changed"] = changed
+		msg := "channel is back in For You"
+		if req.Excluded {
+			msg = "channel removed from For You"
+		}
+		return CommandResult{Message: msg, Details: details}, nil
 	})
 }
 

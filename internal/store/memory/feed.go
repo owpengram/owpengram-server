@@ -28,6 +28,8 @@ type FeedStore struct {
 	reads         map[feedReadKey]domain.FeedPosition
 	hidden        map[feedUserChannelKey]int
 	forYou        forYouState
+	// feedExcluded: channels an operator took out of For You.
+	feedExcluded map[int64]bool
 }
 
 // NewFeedStore creates a FeedStore over channels (may be nil: post queries then
@@ -39,6 +41,7 @@ func NewFeedStore(channels *ChannelStore) *FeedStore {
 		settings:      make(map[int64]domain.FeedSettings),
 		reads:         make(map[feedReadKey]domain.FeedPosition),
 		hidden:        make(map[feedUserChannelKey]int),
+		feedExcluded:  make(map[int64]bool),
 	}
 }
 
