@@ -84,7 +84,15 @@ func (r *Router) setBotDefaultAdminRightsMTProto(ctx context.Context, forChannel
 	if !ok {
 		return false, rightsNotModifiedErr()
 	}
-	if err := svc.SetBotDefaultAdminRights(ctx, botID, forChannels, domainChannelAdminRights(rights)); err != nil {
+	want := domainChannelAdminRights(rights)
+	if !forChannels {
+		want.PostMessages, want.EditMessages, want.ManageDirectMessages = false, false, false
+	}
+	// Setting the rights already stored is RIGHTS_NOT_MODIFIED, as in Telegram.
+	if current, _, err := svc.GetBotDefaultAdminRights(ctx, botID, forChannels); err == nil && current == want {
+		return false, rightsNotModifiedErr()
+	}
+	if err := svc.SetBotDefaultAdminRights(ctx, botID, forChannels, want); err != nil {
 		return false, setBotInfoErr(err)
 	}
 	r.invalidateRPCProjectionForUser(botID)
