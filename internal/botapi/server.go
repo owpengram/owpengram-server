@@ -50,9 +50,11 @@ type GatewayService interface {
 	// is what dropPendingUpdates does in the Bot API.
 	BotAPIDropPendingUpdates(ctx context.Context, botID int64) error
 	BotAPIUpdates(ctx context.Context, botID int64, offset int64) ([]domain.UpdateEvent, error)
-	BotAPISendMessage(ctx context.Context, botID, chatID int64, text string, entities []domain.MessageEntity, replyMarkup *domain.MessageReplyMarkup, disableWebPagePreview, silent bool, replyToMessageID int) (domain.Message, error)
-	BotAPISendRichMessage(ctx context.Context, botID, chatID int64, rich domain.BotAPIRichMessageInput, replyMarkup *domain.MessageReplyMarkup, silent, noForwards bool, replyToMessageID int, effectID int64) (domain.Message, error)
-	BotAPISendMedia(ctx context.Context, botID, chatID int64, kind, locationKey, remoteURL, fileName, mimeType string, fileBytes []byte, caption string, entities []domain.MessageEntity, replyMarkup *domain.MessageReplyMarkup, silent bool, replyToMessageID int) (domain.Message, error)
+	BotAPISendMessage(ctx context.Context, botID, chatID int64, text string, entities []domain.MessageEntity, replyMarkup *domain.MessageReplyMarkup, opts domain.BotAPISendOptions) (domain.Message, error)
+	BotAPISendRichMessage(ctx context.Context, botID, chatID int64, rich domain.BotAPIRichMessageInput, replyMarkup *domain.MessageReplyMarkup, opts domain.BotAPISendOptions) (domain.Message, error)
+	// BotAPISendMedia sends one file (photo, document, audio, video, ...) or
+	// one request-described media (location, live location, venue, contact).
+	BotAPISendMedia(ctx context.Context, botID, chatID int64, input domain.BotAPISendMediaInput, replyMarkup *domain.MessageReplyMarkup, opts domain.BotAPISendOptions) (domain.Message, error)
 	BotAPIEditMessageText(ctx context.Context, botID, chatID int64, messageID int, text string, entities []domain.MessageEntity, setReplyMarkup bool, replyMarkup *domain.MessageReplyMarkup, disableWebPagePreview bool) (domain.Message, error)
 	BotAPIEditRichMessage(ctx context.Context, botID, chatID int64, messageID int, rich domain.BotAPIRichMessageInput, setReplyMarkup bool, replyMarkup *domain.MessageReplyMarkup) (domain.Message, error)
 	BotAPIEditInlineMessageText(ctx context.Context, botID int64, inlineMessageID domain.BotInlineMessageID, text string, entities []domain.MessageEntity, setReplyMarkup bool, replyMarkup *domain.MessageReplyMarkup, disableWebPagePreview bool) (bool, error)
@@ -273,11 +275,11 @@ func (h *handler) handle(w http.ResponseWriter, r *http.Request) {
 	case "sendvoice":
 		h.sendMedia(w, r, botID, "voice")
 	case "sendcontact":
-		h.sendEphemeralContact(w, r, botID)
+		h.sendContact(w, r, botID)
 	case "sendlocation":
-		h.sendEphemeralLocation(w, r, botID, false)
+		h.sendLocation(w, r, botID, false)
 	case "sendvenue":
-		h.sendEphemeralLocation(w, r, botID, true)
+		h.sendLocation(w, r, botID, true)
 	case "editmessagetext":
 		h.editMessageText(w, r, botID)
 	case "editmessagecaption":
@@ -686,17 +688,17 @@ func (h *handler) sendMessage(w http.ResponseWriter, r *http.Request, botID int6
 		h.writeEphemeralMessage(w, r, botID, message)
 		return
 	}
-	replyTo := apiInt(values["reply_to_message_id"], 0)
-	msg, err := h.gateway.BotAPISendMessage(r.Context(), botID, chatID, text, entities, markup, apiBool(values["disable_web_page_preview"]), apiBool(values["disable_notification"]), replyTo)
+	opts, err := parseSendOptions(values)
+	if err != nil {
+		writeAPIError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	msg, err := h.gateway.BotAPISendMessage(r.Context(), botID, chatID, text, entities, markup, opts)
 	if err != nil {
 		writeAPIError(w, http.StatusBadRequest, apiErrorDescription(err))
 		return
 	}
-	users := []domain.User(nil)
-	if self, err := h.gateway.BotAPISelf(r.Context(), botID); err == nil && self.ID != 0 {
-		users = append(users, self)
-	}
-	writeAPIOK(w, apiMessage(msg, users))
+	h.writeSentMessage(w, r, botID, msg)
 }
 
 func (h *handler) sendRichMessage(w http.ResponseWriter, r *http.Request, botID int64) {
@@ -714,16 +716,18 @@ func (h *handler) sendRichMessage(w http.ResponseWriter, r *http.Request, botID 
 		writeAPIError(w, http.StatusBadRequest, "CHAT_ID_INVALID")
 		return
 	}
-	if strings.TrimSpace(values["business_connection_id"]) != "" {
-		writeAPIError(w, http.StatusBadRequest, "BUSINESS_CONNECTION_INVALID")
+	// Ephemeral rich messages are not supported yet; refusing keeps a message
+	// meant for one user from being posted to the whole chat.
+	if _, isEphemeral, err := parseEphemeralSendTarget(values); err != nil || isEphemeral {
+		if err == nil {
+			err = errors.New("RICH_MESSAGE_OPTION_UNSUPPORTED")
+		}
+		writeAPIError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	if apiInt(values["message_thread_id"], 0) != 0 || apiInt(values["direct_messages_topic_id"], 0) != 0 {
-		writeAPIError(w, http.StatusBadRequest, "MESSAGE_THREAD_INVALID")
-		return
-	}
-	if apiBool(values["allow_paid_broadcast"]) || strings.TrimSpace(values["suggested_post_parameters"]) != "" {
-		writeAPIError(w, http.StatusBadRequest, "RICH_MESSAGE_OPTION_UNSUPPORTED")
+	opts, err := parseSendOptions(values)
+	if err != nil {
+		writeAPIError(w, http.StatusBadRequest, err.Error())
 		return
 	}
 	rich, err := richMessageInputFromAPI(values["rich_message"])
@@ -739,29 +743,12 @@ func (h *handler) sendRichMessage(w http.ResponseWriter, r *http.Request, botID 
 			return
 		}
 	}
-	replyTo, err := richReplyMessageID(values)
-	if err != nil {
-		writeAPIError(w, http.StatusBadRequest, err.Error())
-		return
-	}
-	effectID, err := apiInt64(values["message_effect_id"])
-	if err != nil {
-		writeAPIError(w, http.StatusBadRequest, "EFFECT_ID_INVALID")
-		return
-	}
-	msg, err := h.gateway.BotAPISendRichMessage(
-		r.Context(), botID, chatID, rich, markup,
-		apiBool(values["disable_notification"]), apiBool(values["protect_content"]), replyTo, effectID,
-	)
+	msg, err := h.gateway.BotAPISendRichMessage(r.Context(), botID, chatID, rich, markup, opts)
 	if err != nil {
 		writeAPIError(w, http.StatusBadRequest, apiErrorDescription(err))
 		return
 	}
-	users := []domain.User(nil)
-	if self, err := h.gateway.BotAPISelf(r.Context(), botID); err == nil && self.ID != 0 {
-		users = append(users, self)
-	}
-	writeAPIOK(w, apiMessage(msg, users))
+	h.writeSentMessage(w, r, botID, msg)
 }
 
 func (h *handler) sendMedia(w http.ResponseWriter, r *http.Request, botID int64, kind string) {
@@ -779,10 +766,16 @@ func (h *handler) sendMedia(w http.ResponseWriter, r *http.Request, botID int64,
 		writeAPIError(w, http.StatusBadRequest, "CHAT_ID_INVALID")
 		return
 	}
-	caption, entities, err := botAPIFormattedTextRaw(values["caption"], values["parse_mode"], values["caption_entities"], domain.BotCaptionLengthLimit(), false)
-	if err != nil {
-		writeAPIError(w, http.StatusBadRequest, err.Error())
-		return
+	// sendSticker and sendVideoNote have no caption in the Bot API; like any
+	// unknown parameter, a caption sent to them is ignored.
+	var caption string
+	var entities []domain.MessageEntity
+	if kind != "sticker" && kind != "video_note" {
+		caption, entities, err = botAPIFormattedTextRaw(values["caption"], values["parse_mode"], values["caption_entities"], domain.BotCaptionLengthLimit(), false)
+		if err != nil {
+			writeAPIError(w, http.StatusBadRequest, err.Error())
+			return
+		}
 	}
 	var markup *domain.MessageReplyMarkup
 	if raw := strings.TrimSpace(values["reply_markup"]); raw != "" {
@@ -841,17 +834,19 @@ func (h *handler) sendMedia(w http.ResponseWriter, r *http.Request, botID int64,
 		h.writeEphemeralMessage(w, r, botID, message)
 		return
 	}
-	locationKey, remoteURL, fileName, mimeType, fileBytes := file.LocationKey, file.RemoteURL, file.FileName, file.MimeType, file.Bytes
-	msg, err := h.gateway.BotAPISendMedia(r.Context(), botID, chatID, kind, locationKey, remoteURL, fileName, mimeType, fileBytes, caption, entities, markup, apiBool(values["disable_notification"]), apiInt(values["reply_to_message_id"], 0))
+	opts, err := parseSendOptions(values)
+	if err != nil {
+		writeAPIError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	msg, err := h.gateway.BotAPISendMedia(r.Context(), botID, chatID, domain.BotAPISendMediaInput{
+		Kind: kind, File: file, SecondaryFile: secondary, Caption: caption, Entities: entities,
+	}, markup, opts)
 	if err != nil {
 		writeAPIError(w, http.StatusBadRequest, apiErrorDescription(err))
 		return
 	}
-	users := []domain.User(nil)
-	if self, err := h.gateway.BotAPISelf(r.Context(), botID); err == nil && self.ID != 0 {
-		users = append(users, self)
-	}
-	writeAPIOK(w, apiMessage(msg, users))
+	h.writeSentMessage(w, r, botID, msg)
 }
 
 func (h *handler) editMessageText(w http.ResponseWriter, r *http.Request, botID int64) {
@@ -906,6 +901,14 @@ func (h *handler) editMessageText(w http.ResponseWriter, r *http.Request, botID 
 		writeAPIError(w, http.StatusBadRequest, err.Error())
 		return
 	}
+	// link_preview_options (or the legacy disable_web_page_preview) reaches
+	// the edit as "no preview"; the other preview options only shape a
+	// preview the edit path does not build.
+	linkPreview, err := parseLinkPreviewOptions(values)
+	if err != nil {
+		writeAPIError(w, http.StatusBadRequest, err.Error())
+		return
+	}
 	var markup *domain.MessageReplyMarkup
 	_, setReplyMarkup := values["reply_markup"]
 	if raw := strings.TrimSpace(values["reply_markup"]); raw != "" {
@@ -925,7 +928,7 @@ func (h *handler) editMessageText(w http.ResponseWriter, r *http.Request, botID 
 		if rawRich != "" {
 			ok, err = h.gateway.BotAPIEditInlineRichMessage(r.Context(), botID, inlineID, rich, setReplyMarkup, markup)
 		} else {
-			ok, err = h.gateway.BotAPIEditInlineMessageText(r.Context(), botID, inlineID, text, entities, setReplyMarkup, markup, apiBool(values["disable_web_page_preview"]))
+			ok, err = h.gateway.BotAPIEditInlineMessageText(r.Context(), botID, inlineID, text, entities, setReplyMarkup, markup, linkPreview.Disabled)
 		}
 		if err != nil {
 			writeAPIError(w, http.StatusBadRequest, apiErrorDescription(err))
@@ -938,7 +941,7 @@ func (h *handler) editMessageText(w http.ResponseWriter, r *http.Request, botID 
 	if rawRich != "" {
 		msg, err = h.gateway.BotAPIEditRichMessage(r.Context(), botID, chatID, messageID, rich, setReplyMarkup, markup)
 	} else {
-		msg, err = h.gateway.BotAPIEditMessageText(r.Context(), botID, chatID, messageID, text, entities, setReplyMarkup, markup, apiBool(values["disable_web_page_preview"]))
+		msg, err = h.gateway.BotAPIEditMessageText(r.Context(), botID, chatID, messageID, text, entities, setReplyMarkup, markup, linkPreview.Disabled)
 	}
 	if err != nil {
 		writeAPIError(w, http.StatusBadRequest, apiErrorDescription(err))

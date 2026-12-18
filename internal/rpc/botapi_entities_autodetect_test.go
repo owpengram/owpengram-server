@@ -134,7 +134,7 @@ func TestBotAPISendMessagePersistsBotCommandEntities(t *testing.T) {
 	fixture := newBotAPIReceiveFixture(t, false)
 	message := "Нажми /buy для покупки"
 
-	sent, err := fixture.router.BotAPISendMessage(fixture.ctx, fixture.bot.ID, fixture.owner.ID, message, nil, nil, false, false, 0)
+	sent, err := fixture.router.BotAPISendMessage(fixture.ctx, fixture.bot.ID, fixture.owner.ID, message, nil, nil, domain.BotAPISendOptions{})
 	if err != nil {
 		t.Fatalf("BotAPISendMessage: %v", err)
 	}

@@ -185,8 +185,10 @@ func (r *Router) ConfirmBotAPIWebhookDelivery(ctx context.Context, botID, update
 
 // BotAPISendMessage sends a text message as a bot through the normal private
 // or channel message state machine. Positive chat_id is a user private chat;
-// -1000000000000-channel_id is a supergroup/channel chat.
-func (r *Router) BotAPISendMessage(ctx context.Context, botID, chatID int64, text string, entities []domain.MessageEntity, replyMarkup *domain.MessageReplyMarkup, disableWebPagePreview, silent bool, replyToMessageID int) (domain.Message, error) {
+// -1000000000000-channel_id is a supergroup/channel chat. The link preview
+// follows link_preview_options like messages.sendMessage follows no_webpage
+// and invert_media.
+func (r *Router) BotAPISendMessage(ctx context.Context, botID, chatID int64, text string, entities []domain.MessageEntity, replyMarkup *domain.MessageReplyMarkup, opts domain.BotAPISendOptions) (domain.Message, error) {
 	if r == nil || botID == 0 {
 		return domain.Message{}, errors.New("BOT_INVALID")
 	}
@@ -213,45 +215,16 @@ func (r *Router) BotAPISendMessage(ctx context.Context, botID, chatID int64, tex
 	if entities, err = r.gateCustomEmojiDomainEntities(ctx, botID, peer, entities); err != nil {
 		return domain.Message{}, err
 	}
-	var reply *domain.MessageReply
-	if replyToMessageID > 0 {
-		reply = &domain.MessageReply{Peer: peer, MessageID: replyToMessageID}
-	}
-	if peer.Type == domain.PeerTypeChannel {
-		return r.botAPISendChannelMessage(ctx, botID, peer.ID, text, entities, nil, nil, replyMarkup, silent, false, reply)
-	}
-	if r.deps.Messages == nil {
-		return domain.Message{}, errors.New("BOT_INVALID")
-	}
-	if r.deps.Users != nil && peer.ID != botID {
-		if _, found, err := r.deps.Users.ByID(ctx, botID, peer.ID); err != nil {
-			return domain.Message{}, err
-		} else if !found {
-			return domain.Message{}, errors.New("CHAT_ID_INVALID")
-		}
-	}
-	res, err := r.deps.Messages.SendPrivateText(ctx, botID, domain.SendPrivateTextRequest{
-		SenderUserID:    botID,
-		RecipientUserID: peer.ID,
-		RandomID:        randomNonZeroInt64(),
-		Message:         text,
-		Entities:        append([]domain.MessageEntity(nil), entities...),
-		Silent:          silent,
-		ReplyTo:         reply,
-		Date:            int(time.Now().Unix()),
-		ReplyMarkup:     replyMarkup,
-	})
-	if err != nil {
-		return domain.Message{}, err
-	}
-	return res.SenderMessage, nil
+	return r.botAPIDeliver(ctx, botID, peer, botAPIOutgoing{
+		text: text, entities: entities, media: r.botAPILinkPreviewMedia(ctx, text, entities, opts.LinkPreview),
+	}, replyMarkup, opts)
 }
 
 // BotAPISendRichMessage sends one durable rich message through the same
 // private/channel state machines as messages.sendMessage. The HTTP input is
 // parsed into canonical PageBlocks before any message row, pts or outbox entry
 // is written.
-func (r *Router) BotAPISendRichMessage(ctx context.Context, botID, chatID int64, input domain.BotAPIRichMessageInput, replyMarkup *domain.MessageReplyMarkup, silent, noForwards bool, replyToMessageID int, effectID int64) (domain.Message, error) {
+func (r *Router) BotAPISendRichMessage(ctx context.Context, botID, chatID int64, input domain.BotAPIRichMessageInput, replyMarkup *domain.MessageReplyMarkup, opts domain.BotAPISendOptions) (domain.Message, error) {
 	if r == nil || botID == 0 {
 		return domain.Message{}, errors.New("BOT_INVALID")
 	}
@@ -265,7 +238,7 @@ func (r *Router) BotAPISendRichMessage(ctx context.Context, botID, chatID int64,
 	if err := r.validateReplyMarkupForPeer(ctx, botID, peer, replyMarkup); err != nil {
 		return domain.Message{}, err
 	}
-	if effectID != 0 && (peer.Type != domain.PeerTypeUser || r.messageEffectInvalid(ctx, effectID)) {
+	if opts.EffectID != 0 && (peer.Type != domain.PeerTypeUser || r.messageEffectInvalid(ctx, opts.EffectID)) {
 		return domain.Message{}, effectIDInvalidErr()
 	}
 	wire, err := tgInputRichMessageFromBotAPI(input)
@@ -279,38 +252,16 @@ func (r *Router) BotAPISendRichMessage(ctx context.Context, botID, chatID int64,
 	if richMessage.IsZero() {
 		return domain.Message{}, richMessageInvalidErr()
 	}
-	var reply *domain.MessageReply
-	if replyToMessageID > 0 {
-		reply = &domain.MessageReply{Peer: peer, MessageID: replyToMessageID}
-	}
-	if peer.Type == domain.PeerTypeChannel {
-		return r.botAPISendChannelMessage(ctx, botID, peer.ID, "", nil, nil, richMessage, replyMarkup, silent, noForwards, reply)
-	}
-	if r.deps.Messages == nil {
-		return domain.Message{}, errors.New("BOT_INVALID")
-	}
-	if r.deps.Users != nil && peer.ID != botID {
-		if _, found, err := r.deps.Users.ByID(ctx, botID, peer.ID); err != nil {
-			return domain.Message{}, err
-		} else if !found {
-			return domain.Message{}, errors.New("CHAT_ID_INVALID")
-		}
-	}
-	res, err := r.deps.Messages.SendPrivateText(ctx, botID, domain.SendPrivateTextRequest{
-		SenderUserID: botID, RecipientUserID: peer.ID, RandomID: randomNonZeroInt64(),
-		RichMessage: richMessage, Silent: silent, NoForwards: noForwards, ReplyTo: reply,
-		Date: int(time.Now().Unix()), ReplyMarkup: replyMarkup, Effect: effectID,
-	})
-	if err != nil {
-		return domain.Message{}, err
-	}
-	return res.SenderMessage, nil
+	return r.botAPIDeliver(ctx, botID, peer, botAPIOutgoing{rich: richMessage}, replyMarkup, opts)
 }
 
-// BotAPISendMedia sends a photo/document message through the same files service
-// and private/channel message state machines used by MTProto sendMedia.
-func (r *Router) BotAPISendMedia(ctx context.Context, botID, chatID int64, kind, locationKey, remoteURL, fileName, mimeType string, fileBytes []byte, caption string, entities []domain.MessageEntity, replyMarkup *domain.MessageReplyMarkup, silent bool, replyToMessageID int) (domain.Message, error) {
-	if r == nil || r.deps.Files == nil || botID == 0 {
+// BotAPISendMedia sends one Bot API media message (sendPhoto, sendDocument,
+// sendAudio, sendVideo, sendAnimation, sendVoice, sendVideoNote, sendSticker,
+// sendLivePhoto, and the request-described sendLocation / sendVenue /
+// sendContact) through the same files service and private/channel message
+// state machines used by MTProto sendMedia.
+func (r *Router) BotAPISendMedia(ctx context.Context, botID, chatID int64, input domain.BotAPISendMediaInput, replyMarkup *domain.MessageReplyMarkup, opts domain.BotAPISendOptions) (domain.Message, error) {
+	if r == nil || botID == 0 || (input.DirectMedia == nil && r.deps.Files == nil) {
 		return domain.Message{}, errors.New("BOT_INVALID")
 	}
 	peer, ok := botAPIPeerFromChatID(chatID)
@@ -323,52 +274,80 @@ func (r *Router) BotAPISendMedia(ctx context.Context, botID, chatID int64, kind,
 	if err := r.validateReplyMarkupForPeer(ctx, botID, peer, replyMarkup); err != nil {
 		return domain.Message{}, err
 	}
+	caption := input.Caption
 	if utf8.RuneCountInString(caption) > domain.MaxMessageTextLength {
 		return domain.Message{}, errors.New("MESSAGE_TOO_LONG")
 	}
 	// caption 与正文同口径：/buy 等命令、@mention、裸域名都要有服务端实体才蓝显。
-	entities = r.augmentBotAPIAutoEntities(caption, entities)
+	entities := r.augmentBotAPIAutoEntities(caption, input.Entities)
 	entities, err := r.gateCustomEmojiDomainEntities(ctx, botID, peer, entities)
 	if err != nil {
 		return domain.Message{}, err
 	}
-	media, err := r.botAPIMedia(ctx, botID, kind, locationKey, remoteURL, fileName, mimeType, fileBytes)
-	if err != nil {
-		return domain.Message{}, err
-	}
-	var reply *domain.MessageReply
-	if replyToMessageID > 0 {
-		reply = &domain.MessageReply{Peer: peer, MessageID: replyToMessageID}
-	}
-	if peer.Type == domain.PeerTypeChannel {
-		return r.botAPISendChannelMessage(ctx, botID, peer.ID, caption, entities, media, nil, replyMarkup, silent, false, reply)
-	}
-	if r.deps.Messages == nil {
-		return domain.Message{}, errors.New("BOT_INVALID")
-	}
-	if r.deps.Users != nil && peer.ID != botID {
-		if _, found, err := r.deps.Users.ByID(ctx, botID, peer.ID); err != nil {
+	var media *domain.MessageMedia
+	if input.DirectMedia != nil {
+		media = botAPIDirectMedia(*input.DirectMedia)
+		if media == nil {
+			return domain.Message{}, errors.New("MEDIA_INVALID")
+		}
+	} else {
+		media, err = r.botAPIFileMedia(ctx, botID, input.Kind, input.File, input.SecondaryFile)
+		if err != nil {
 			return domain.Message{}, err
-		} else if !found {
-			return domain.Message{}, errors.New("CHAT_ID_INVALID")
 		}
 	}
-	res, err := r.deps.Messages.SendPrivateText(ctx, botID, domain.SendPrivateTextRequest{
-		SenderUserID:    botID,
-		RecipientUserID: peer.ID,
-		RandomID:        randomNonZeroInt64(),
-		Message:         caption,
-		Entities:        append([]domain.MessageEntity(nil), entities...),
-		Media:           media,
-		Silent:          silent,
-		ReplyTo:         reply,
-		Date:            int(time.Now().Unix()),
-		ReplyMarkup:     replyMarkup,
-	})
-	if err != nil {
-		return domain.Message{}, err
+	switch input.Kind {
+	case "photo", "live_photo", "video", "animation":
+		// has_spoiler and show_caption_above_media exist only for these.
+		media.Spoiler = opts.Spoiler
+		media.InvertMedia = opts.InvertMedia && caption != ""
 	}
-	return res.SenderMessage, nil
+	return r.botAPIDeliver(ctx, botID, peer, botAPIOutgoing{text: caption, entities: entities, media: media}, replyMarkup, opts)
+}
+
+// botAPIDirectMedia copies request-described media (location, live
+// location, venue, contact) and gives its geo point the access hash MTProto
+// clients expect, as messages.sendMedia does.
+func botAPIDirectMedia(in domain.MessageMedia) *domain.MessageMedia {
+	media := in
+	switch media.Kind {
+	case domain.MessageMediaKindGeo:
+		if media.Geo == nil {
+			return nil
+		}
+		geo := *media.Geo
+		media.Geo = &geo
+		if geo.AccessHash == 0 {
+			media.Geo.AccessHash, _ = randomGeoAccessHash()
+		}
+	case domain.MessageMediaKindGeoLive:
+		if media.GeoLive == nil {
+			return nil
+		}
+		live := *media.GeoLive
+		media.GeoLive = &live
+		if live.Geo.AccessHash == 0 {
+			media.GeoLive.Geo.AccessHash, _ = randomGeoAccessHash()
+		}
+	case domain.MessageMediaKindVenue:
+		if media.Venue == nil {
+			return nil
+		}
+		venue := *media.Venue
+		media.Venue = &venue
+		if venue.Geo.AccessHash == 0 {
+			media.Venue.Geo.AccessHash, _ = randomGeoAccessHash()
+		}
+	case domain.MessageMediaKindContact:
+		if media.Contact == nil {
+			return nil
+		}
+		contact := *media.Contact
+		media.Contact = &contact
+	default:
+		return nil
+	}
+	return &media
 }
 
 func (r *Router) BotAPISendEphemeral(ctx context.Context, input domain.BotAPIEphemeralSendInput) (domain.EphemeralMessage, error) {
@@ -409,7 +388,7 @@ func (r *Router) BotAPISendEphemeral(ctx context.Context, input domain.BotAPIEph
 				content.Media.Venue.Geo.AccessHash, _ = randomGeoAccessHash()
 			}
 		} else if input.Kind != "message" {
-			media, err := r.botAPIEphemeralMedia(buildCtx, input.BotUserID, input.Kind, input.File, input.SecondaryFile)
+			media, err := r.botAPIFileMedia(buildCtx, input.BotUserID, input.Kind, input.File, input.SecondaryFile)
 			if err != nil {
 				return domain.EphemeralContent{}, err
 			}
@@ -453,7 +432,7 @@ func (r *Router) BotAPIEditEphemeral(ctx context.Context, input domain.BotAPIEph
 	message, err := r.deps.Ephemeral.EditFieldsFromBotLazy(ctx, input.BotUserID, input.ReceiverUserID, peer, input.MessageID, input.Mode, func(buildCtx context.Context) (domain.EditEphemeralFields, error) {
 		built := fields
 		if input.MediaKind != "" {
-			media, err := r.botAPIEphemeralMedia(buildCtx, input.BotUserID, input.MediaKind, input.File, input.SecondaryFile)
+			media, err := r.botAPIFileMedia(buildCtx, input.BotUserID, input.MediaKind, input.File, input.SecondaryFile)
 			if err != nil {
 				return domain.EditEphemeralFields{}, err
 			}
@@ -509,7 +488,10 @@ func ephemeralBotAPIError(err error) error {
 	}
 }
 
-func (r *Router) botAPIEphemeralMedia(ctx context.Context, botID int64, kind string, file, secondary domain.BotAPIFileInput) (*domain.MessageMedia, error) {
+// botAPIFileMedia builds the media of a Bot API file send (ordinary or
+// ephemeral): photos through the photo pipeline, everything else as a
+// document with the attributes of its kind.
+func (r *Router) botAPIFileMedia(ctx context.Context, botID int64, kind string, file, secondary domain.BotAPIFileInput) (*domain.MessageMedia, error) {
 	if kind == "live_photo" {
 		photo, err := r.botAPIMedia(ctx, botID, "photo", file.LocationKey, file.RemoteURL, file.FileName, file.MimeType, file.Bytes)
 		if err != nil {
@@ -533,6 +515,7 @@ func (r *Router) botAPIDocumentMedia(ctx context.Context, botID int64, kind stri
 	if r.deps.Files == nil {
 		return nil, errors.New("MEDIA_INVALID")
 	}
+	file = botAPIProbeUpload(kind, file)
 	attrs, forceFile, ok := botAPIDocumentKindAttributes(kind, file)
 	if !ok {
 		return nil, errors.New("MEDIA_INVALID")
@@ -748,6 +731,8 @@ func botAPIChannelSendErr(err error) error {
 	}
 }
 
+// botAPIMedia builds photo media from an upload, a URL or a photo file_id;
+// every other kind is a document (botAPIDocumentMedia).
 func (r *Router) botAPIMedia(ctx context.Context, botID int64, kind, locationKey, remoteURL, fileName, mimeType string, fileBytes []byte) (*domain.MessageMedia, error) {
 	ctx = domain.WithContentUploader(ctx, botID)
 	switch kind {
@@ -776,35 +761,6 @@ func (r *Router) botAPIMedia(ctx context.Context, botID int64, kind, locationKey
 			return nil, botAPIMediaErr(err)
 		}
 		return &domain.MessageMedia{Kind: domain.MessageMediaKindPhoto, Photo: &photo}, nil
-	case "document":
-		var doc domain.Document
-		var err error
-		switch {
-		case len(fileBytes) > 0:
-			doc, err = r.deps.Files.CreateDocumentFromBytes(ctx, fileBytes, domain.DocumentSpec{
-				MimeType:   mimeType,
-				Attributes: botAPIDocumentAttributes(fileName),
-				ForceFile:  true,
-			})
-		case remoteURL != "":
-			doc, err = r.deps.Files.CreateDocumentFromURL(ctx, remoteURL)
-		case locationKey != "":
-			id, ok := botAPIDocumentID(locationKey)
-			if !ok {
-				return nil, errors.New("FILE_ID_INVALID")
-			}
-			var found bool
-			doc, found, err = r.deps.Files.GetDocument(ctx, id)
-			if err == nil && !found {
-				err = errors.New("FILE_ID_INVALID")
-			}
-		default:
-			err = errors.New("FILE_ID_INVALID")
-		}
-		if err != nil {
-			return nil, botAPIMediaErr(err)
-		}
-		return &domain.MessageMedia{Kind: domain.MessageMediaKindDocument, Document: &doc}, nil
 	default:
 		return nil, errors.New("MEDIA_INVALID")
 	}

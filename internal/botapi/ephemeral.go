@@ -17,40 +17,37 @@ type ephemeralSendTarget struct {
 	topMessageID       int
 }
 
+// parseEphemeralSendTarget decides whether a send method targets one user
+// only. ephemeral_message_parameters wins over the legacy top-level fields;
+// whenever the bot asked for an ephemeral message the request either becomes
+// one or fails, it never falls back to a message the whole chat sees.
 func parseEphemeralSendTarget(values map[string]string) (ephemeralSendTarget, bool, error) {
 	var result ephemeralSendTarget
-	receiverRaw := strings.TrimSpace(values["receiver_user_id"])
-	callbackRaw := strings.TrimSpace(values["callback_query_id"])
-	var reply struct {
-		MessageID          int `json:"message_id"`
-		EphemeralMessageID int `json:"ephemeral_message_id"`
+	params, err := parseEphemeralMessageParameters(values)
+	if err != nil {
+		return result, false, err
 	}
-	if raw := strings.TrimSpace(values["reply_parameters"]); raw != "" {
-		if json.Unmarshal([]byte(raw), &reply) != nil || reply.MessageID < 0 || reply.EphemeralMessageID < 0 ||
-			(reply.MessageID != 0 && reply.EphemeralMessageID != 0) {
-			return result, false, errors.New("REPLY_PARAMETERS_INVALID")
-		}
+	reply, ephemeralReplyID, err := parseReplyParameters(values)
+	if err != nil {
+		return result, false, err
 	}
-	if receiverRaw == "" {
-		if callbackRaw != "" || reply.EphemeralMessageID != 0 {
+	if params.receiverUserID == 0 {
+		// Telegram resolves a bare callback_query_id to the user who pressed
+		// the button; this server only knows that user through
+		// receiver_user_id, so the request is refused rather than posted.
+		if params.callbackQueryID != 0 || ephemeralReplyID != 0 {
 			return result, false, errors.New("USER_ID_INVALID")
 		}
 		return result, false, nil
 	}
-	receiver, err := strconv.ParseInt(receiverRaw, 10, 64)
-	if err != nil || receiver <= 0 {
-		return result, false, errors.New("USER_ID_INVALID")
-	}
-	result.receiverUserID = receiver
-	result.replyToEphemeralID = reply.EphemeralMessageID
-	if reply.MessageID != 0 {
+	result.receiverUserID = params.receiverUserID
+	result.callbackQueryID = params.callbackQueryID
+	result.replyToEphemeralID = ephemeralReplyID
+	// Ephemeral messages can only reply to ephemeral messages here. The legacy
+	// reply_to_message_id has always been ignored on this path; an explicit
+	// reply_parameters.message_id is refused instead of being dropped.
+	if _, explicit := values["reply_parameters"]; explicit && reply.MessageID != 0 {
 		return result, false, errors.New("REPLY_PARAMETERS_INVALID")
-	}
-	if callbackRaw != "" {
-		result.callbackQueryID, err = strconv.ParseInt(callbackRaw, 10, 64)
-		if err != nil || result.callbackQueryID == 0 {
-			return result, false, errors.New("QUERY_ID_INVALID")
-		}
 	}
 	if result.callbackQueryID != 0 && result.replyToEphemeralID != 0 {
 		return result, false, errors.New("REPLY_PARAMETERS_INVALID")
@@ -87,110 +84,6 @@ func (h *handler) writeEphemeralMessage(w http.ResponseWriter, r *http.Request, 
 		return
 	}
 	writeAPIOK(w, projected)
-}
-
-func (h *handler) sendEphemeralContact(w http.ResponseWriter, r *http.Request, botID int64) {
-	values, err := requestValues(r)
-	if err != nil {
-		writeAPIError(w, http.StatusBadRequest, "BAD_REQUEST")
-		return
-	}
-	target, ephemeral, err := parseEphemeralSendTarget(values)
-	if err != nil || !ephemeral {
-		if err == nil {
-			err = errors.New("EPHEMERAL_TARGET_REQUIRED")
-		}
-		writeAPIError(w, http.StatusBadRequest, err.Error())
-		return
-	}
-	chatID, ok := parsePositiveOrNegativeID(values["chat_id"])
-	if !ok || strings.TrimSpace(values["phone_number"]) == "" || strings.TrimSpace(values["first_name"]) == "" || len(values["vcard"]) > 2048 {
-		writeAPIError(w, http.StatusBadRequest, "MEDIA_INVALID")
-		return
-	}
-	markup, _, err := optionalInlineReplyMarkup(values)
-	if err != nil {
-		writeAPIError(w, http.StatusBadRequest, err.Error())
-		return
-	}
-	gateway, ok := h.gateway.(EphemeralGatewayService)
-	if !ok {
-		writeAPIError(w, http.StatusNotImplemented, "METHOD_NOT_FOUND")
-		return
-	}
-	message, err := gateway.BotAPISendEphemeral(r.Context(), domain.BotAPIEphemeralSendInput{
-		BotUserID: botID, ChatID: chatID, ReceiverUserID: target.receiverUserID,
-		CallbackQueryID: target.callbackQueryID, ReplyToEphemeralID: target.replyToEphemeralID, TopMessageID: target.topMessageID,
-		Kind: "contact", ReplyMarkup: markup, DirectMedia: &domain.MessageMedia{Kind: domain.MessageMediaKindContact, Contact: &domain.MessageContact{
-			PhoneNumber: values["phone_number"], FirstName: values["first_name"], LastName: values["last_name"], Vcard: values["vcard"],
-		}},
-	})
-	if err != nil {
-		writeAPIError(w, http.StatusBadRequest, apiErrorDescription(err))
-		return
-	}
-	h.writeEphemeralMessage(w, r, botID, message)
-}
-
-func (h *handler) sendEphemeralLocation(w http.ResponseWriter, r *http.Request, botID int64, venue bool) {
-	values, err := requestValues(r)
-	if err != nil {
-		writeAPIError(w, http.StatusBadRequest, "BAD_REQUEST")
-		return
-	}
-	target, ephemeral, err := parseEphemeralSendTarget(values)
-	if err != nil || !ephemeral {
-		if err == nil {
-			err = errors.New("EPHEMERAL_TARGET_REQUIRED")
-		}
-		writeAPIError(w, http.StatusBadRequest, err.Error())
-		return
-	}
-	chatID, ok := parsePositiveOrNegativeID(values["chat_id"])
-	latitude, latErr := strconv.ParseFloat(strings.TrimSpace(values["latitude"]), 64)
-	longitude, longErr := strconv.ParseFloat(strings.TrimSpace(values["longitude"]), 64)
-	accuracy, accuracyErr := strconv.ParseFloat(defaultString(values["horizontal_accuracy"], "0"), 64)
-	if !ok || latErr != nil || longErr != nil || accuracyErr != nil || latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180 || accuracy < 0 || accuracy > 1500 || apiInt(values["live_period"], 0) != 0 {
-		writeAPIError(w, http.StatusBadRequest, "MEDIA_INVALID")
-		return
-	}
-	markup, _, err := optionalInlineReplyMarkup(values)
-	if err != nil {
-		writeAPIError(w, http.StatusBadRequest, err.Error())
-		return
-	}
-	geo := domain.MessageGeoPoint{Lat: latitude, Long: longitude, AccuracyRadius: int(accuracy)}
-	media := &domain.MessageMedia{Kind: domain.MessageMediaKindGeo, Geo: &geo}
-	if venue {
-		if strings.TrimSpace(values["title"]) == "" || strings.TrimSpace(values["address"]) == "" {
-			writeAPIError(w, http.StatusBadRequest, "MEDIA_INVALID")
-			return
-		}
-		provider, venueID, venueType := "", "", ""
-		if values["foursquare_id"] != "" || values["foursquare_type"] != "" {
-			provider, venueID, venueType = "foursquare", values["foursquare_id"], values["foursquare_type"]
-		} else if values["google_place_id"] != "" || values["google_place_type"] != "" {
-			provider, venueID, venueType = "gplaces", values["google_place_id"], values["google_place_type"]
-		}
-		media = &domain.MessageMedia{Kind: domain.MessageMediaKindVenue, Venue: &domain.MessageVenue{
-			Geo: geo, Title: values["title"], Address: values["address"], Provider: provider, VenueID: venueID, VenueType: venueType,
-		}}
-	}
-	gateway, ok := h.gateway.(EphemeralGatewayService)
-	if !ok {
-		writeAPIError(w, http.StatusNotImplemented, "METHOD_NOT_FOUND")
-		return
-	}
-	message, err := gateway.BotAPISendEphemeral(r.Context(), domain.BotAPIEphemeralSendInput{
-		BotUserID: botID, ChatID: chatID, ReceiverUserID: target.receiverUserID,
-		CallbackQueryID: target.callbackQueryID, ReplyToEphemeralID: target.replyToEphemeralID, TopMessageID: target.topMessageID,
-		Kind: "location", ReplyMarkup: markup, DirectMedia: media,
-	})
-	if err != nil {
-		writeAPIError(w, http.StatusBadRequest, apiErrorDescription(err))
-		return
-	}
-	h.writeEphemeralMessage(w, r, botID, message)
 }
 
 func (h *handler) editEphemeralMessage(w http.ResponseWriter, r *http.Request, botID int64, mode string) {

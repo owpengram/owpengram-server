@@ -65,27 +65,6 @@ func richMessageInputFromAPI(raw string) (domain.BotAPIRichMessageInput, error) 
 	return out, nil
 }
 
-func richReplyMessageID(values map[string]string) (int, error) {
-	legacy := apiInt(values["reply_to_message_id"], 0)
-	raw := strings.TrimSpace(values["reply_parameters"])
-	if raw == "" {
-		if legacy < 0 {
-			return 0, errors.New("REPLY_MESSAGE_ID_INVALID")
-		}
-		return legacy, nil
-	}
-	if legacy != 0 {
-		return 0, errors.New("REPLY_PARAMETERS_INVALID")
-	}
-	var payload struct {
-		MessageID int `json:"message_id"`
-	}
-	if err := json.Unmarshal([]byte(raw), &payload); err != nil || payload.MessageID <= 0 {
-		return 0, errors.New("REPLY_PARAMETERS_INVALID")
-	}
-	return payload.MessageID, nil
-}
-
 func apiInt64(raw string) (int64, error) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {

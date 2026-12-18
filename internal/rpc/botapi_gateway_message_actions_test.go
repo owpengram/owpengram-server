@@ -17,7 +17,7 @@ func TestBotAPIEditMessageReplyMarkupAndCaption(t *testing.T) {
 	keyboard := &domain.MessageReplyMarkup{Type: domain.MessageReplyMarkupInline, Inline: [][]domain.MarkupButton{{{
 		Type: domain.MarkupButtonCallback, Text: "Next", Data: []byte("page:2"),
 	}}}}
-	text, err := fixture.router.BotAPISendMessage(fixture.ctx, fixture.bot.ID, fixture.owner.ID, "Page 1", nil, nil, false, false, 0)
+	text, err := fixture.router.BotAPISendMessage(fixture.ctx, fixture.bot.ID, fixture.owner.ID, "Page 1", nil, nil, domain.BotAPISendOptions{})
 	if err != nil {
 		t.Fatalf("BotAPISendMessage: %v", err)
 	}
@@ -65,7 +65,7 @@ func TestBotAPIEditMessageReplyMarkupAndCaption(t *testing.T) {
 func TestBotAPIEditMessageReplyMarkupInSupergroup(t *testing.T) {
 	fixture := newBotAPIReceiveFixture(t, false)
 	chatID := -botAPIChannelChatIDBase - fixture.channel.ID
-	sent, err := fixture.router.BotAPISendMessage(fixture.ctx, fixture.bot.ID, chatID, "Vote", nil, nil, false, false, 0)
+	sent, err := fixture.router.BotAPISendMessage(fixture.ctx, fixture.bot.ID, chatID, "Vote", nil, nil, domain.BotAPISendOptions{})
 	if err != nil {
 		t.Fatalf("BotAPISendMessage channel: %v", err)
 	}

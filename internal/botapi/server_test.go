@@ -1488,6 +1488,7 @@ type fakeBotAPIGateway struct {
 	sendNoWebpage            bool
 	sendSilent               bool
 	sendReplyTo              int
+	sendOptions              domain.BotAPISendOptions
 	sendMessage              domain.Message
 	sendRichCalled           bool
 	sendRichInput            domain.BotAPIRichMessageInput
@@ -1500,6 +1501,11 @@ type fakeBotAPIGateway struct {
 	sendMediaCaption         string
 	sendMediaEntities        []domain.MessageEntity
 	sendMediaMessage         domain.Message
+	sendMediaInput           domain.BotAPISendMediaInput
+	sendMediaMarkup          *domain.MessageReplyMarkup
+	sendMediaOptions         domain.BotAPISendOptions
+	sendMediaErr             error
+	editNoWebpage            bool
 	editCalled               bool
 	editText                 string
 	editEntities             []domain.MessageEntity
@@ -1600,39 +1606,44 @@ func (f *fakeBotAPIGateway) ConfirmBotAPIWebhookDelivery(_ context.Context, _ in
 	return nil
 }
 
-func (f *fakeBotAPIGateway) BotAPISendMessage(_ context.Context, botID, chatID int64, text string, entities []domain.MessageEntity, replyMarkup *domain.MessageReplyMarkup, disableWebPagePreview, silent bool, replyToMessageID int) (domain.Message, error) {
+func (f *fakeBotAPIGateway) BotAPISendMessage(_ context.Context, botID, chatID int64, text string, entities []domain.MessageEntity, replyMarkup *domain.MessageReplyMarkup, opts domain.BotAPISendOptions) (domain.Message, error) {
 	f.sendCalled = true
 	f.sendBotID = botID
 	f.sendChatID = chatID
 	f.sendText = text
 	f.sendEntities = append([]domain.MessageEntity(nil), entities...)
 	f.sendMarkup = replyMarkup
-	f.sendNoWebpage = disableWebPagePreview
-	f.sendSilent = silent
-	f.sendReplyTo = replyToMessageID
+	f.sendNoWebpage = opts.LinkPreview.Disabled
+	f.sendSilent = opts.Silent
+	f.sendReplyTo = opts.Reply.MessageID
+	f.sendOptions = opts
 	return f.sendMessage, nil
 }
 
-func (f *fakeBotAPIGateway) BotAPISendRichMessage(_ context.Context, botID, chatID int64, rich domain.BotAPIRichMessageInput, replyMarkup *domain.MessageReplyMarkup, silent, noForwards bool, replyToMessageID int, effectID int64) (domain.Message, error) {
+func (f *fakeBotAPIGateway) BotAPISendRichMessage(_ context.Context, botID, chatID int64, rich domain.BotAPIRichMessageInput, replyMarkup *domain.MessageReplyMarkup, opts domain.BotAPISendOptions) (domain.Message, error) {
 	f.sendRichCalled = true
 	f.sendBotID = botID
 	f.sendChatID = chatID
 	f.sendRichInput = rich
 	f.sendRichMarkup = replyMarkup
-	f.sendSilent = silent
-	f.sendReplyTo = replyToMessageID
+	f.sendSilent = opts.Silent
+	f.sendReplyTo = opts.Reply.MessageID
+	f.sendOptions = opts
 	return f.sendMessage, nil
 }
 
-func (f *fakeBotAPIGateway) BotAPISendMedia(_ context.Context, botID, chatID int64, kind, locationKey, remoteURL, fileName, mimeType string, fileBytes []byte, caption string, entities []domain.MessageEntity, replyMarkup *domain.MessageReplyMarkup, silent bool, replyToMessageID int) (domain.Message, error) {
+func (f *fakeBotAPIGateway) BotAPISendMedia(_ context.Context, botID, chatID int64, input domain.BotAPISendMediaInput, replyMarkup *domain.MessageReplyMarkup, opts domain.BotAPISendOptions) (domain.Message, error) {
 	f.sendMediaCalled = true
-	f.sendMediaKind = kind
+	f.sendMediaKind = input.Kind
 	f.sendMediaChatID = chatID
-	f.sendMediaFileName = fileName
-	f.sendMediaBytes = append([]byte(nil), fileBytes...)
-	f.sendMediaCaption = caption
-	f.sendMediaEntities = append([]domain.MessageEntity(nil), entities...)
-	return f.sendMediaMessage, nil
+	f.sendMediaFileName = input.File.FileName
+	f.sendMediaBytes = append([]byte(nil), input.File.Bytes...)
+	f.sendMediaCaption = input.Caption
+	f.sendMediaEntities = append([]domain.MessageEntity(nil), input.Entities...)
+	f.sendMediaInput = input
+	f.sendMediaMarkup = replyMarkup
+	f.sendMediaOptions = opts
+	return f.sendMediaMessage, f.sendMediaErr
 }
 
 func (f *fakeBotAPIGateway) BotAPIEditMessageText(_ context.Context, botID, chatID int64, messageID int, text string, entities []domain.MessageEntity, setReplyMarkup bool, replyMarkup *domain.MessageReplyMarkup, disableWebPagePreview bool) (domain.Message, error) {
@@ -1640,6 +1651,7 @@ func (f *fakeBotAPIGateway) BotAPIEditMessageText(_ context.Context, botID, chat
 	f.editText = text
 	f.editEntities = append([]domain.MessageEntity(nil), entities...)
 	f.editSetMarkup = setReplyMarkup
+	f.editNoWebpage = disableWebPagePreview
 	return f.editMessage, nil
 }
 
