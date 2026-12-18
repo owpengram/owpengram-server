@@ -1299,41 +1299,6 @@ func (h *handler) authenticate(ctx context.Context, token string) (int64, bool) 
 	return botID, true
 }
 
-func (h *handler) setChatMenuButton(w http.ResponseWriter, r *http.Request, botID int64) {
-	if h.bots == nil {
-		writeAPIError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR")
-		return
-	}
-	values, err := requestValues(r)
-	if err != nil {
-		writeAPIError(w, http.StatusBadRequest, "BAD_REQUEST")
-		return
-	}
-	button, err := menuButtonFromAPI(values["menu_button"])
-	if err != nil {
-		writeAPIError(w, http.StatusBadRequest, "BUTTON_INVALID")
-		return
-	}
-	if _, err := h.bots.SetBotMenuButton(r.Context(), botID, button); err != nil {
-		writeAPIError(w, http.StatusBadRequest, "BUTTON_INVALID")
-		return
-	}
-	writeAPIOK(w, true)
-}
-
-func (h *handler) getChatMenuButton(w http.ResponseWriter, r *http.Request, botID int64) {
-	if h.bots == nil {
-		writeAPIError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR")
-		return
-	}
-	button, err := h.bots.GetBotMenuButton(r.Context(), botID)
-	if err != nil {
-		writeAPIError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR")
-		return
-	}
-	writeAPIOK(w, apiMenuButton(button))
-}
-
 func (h *handler) setUserEmojiStatus(w http.ResponseWriter, r *http.Request, botID int64) {
 	if h.bots == nil || h.users == nil {
 		writeAPIError(w, http.StatusNotImplemented, "BLOCKED_USER_EMOJI_STATUS_SERVICE_MISSING")

@@ -184,6 +184,7 @@ func (r *Router) onUsersGetFullUser(ctx context.Context, id tg.InputUserClass) (
 		r.applyStoriesPinnedAvailableToUserFull(ctx, currentUserID, u.ID, &full)
 		r.applyNotifySettingsToUserFull(ctx, currentUserID, u.ID, &full)
 		r.applyBotVerificationToUserFull(ctx, u.ID, &full)
+		r.applyScopedBotSettingsToUserFull(ctx, currentUserID, u, &full)
 		applyPrivateContactRestrictionToUserFull(&full, contactRestriction)
 		r.applyReadDatesPrivateToUserFull(ctx, currentUserID, u, &full)
 		chats := r.applyPersonalChannelToUserFull(ctx, currentUserID, u.PersonalChannelID, &full)
@@ -213,6 +214,9 @@ func (r *Router) onUsersGetFullUser(ctx context.Context, id tg.InputUserClass) (
 	// is not baked into the per-(viewer,target) cache, so a revoked badge is gone on
 	// the next response instead of lingering for the cache TTL.
 	r.applyBotVerificationToUserFull(ctx, u.ID, &full)
+	// Per-chat/per-language commands and menu button: after the cache, since the
+	// language comes from the calling client.
+	r.applyScopedBotSettingsToUserFull(ctx, currentUserID, u, &full)
 	applyPrivateContactRestrictionToUserFull(&full, contactRestriction)
 	r.applyReadDatesPrivateToUserFull(ctx, currentUserID, u, &full)
 	chats := r.applyPersonalChannelToUserFull(ctx, currentUserID, u.PersonalChannelID, &full)

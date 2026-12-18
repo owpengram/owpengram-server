@@ -30,6 +30,9 @@ type BotStore struct {
 	emojiPerms     map[[2]int64]bool
 	customMethod   map[string]domain.BotWebViewCustomMethodQuery
 	invoices       *botInvoiceLedger
+	// Scoped command lists and per-user menu buttons (bot_scoped.go), created lazily.
+	scopedCommands  map[int64]map[domain.BotCommandBucket][]domain.BotCommand
+	userMenuButtons map[[2]int64]domain.BotMenuButton
 }
 
 type botAppShortKey struct {

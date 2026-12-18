@@ -36,6 +36,9 @@ func (r *Router) onMessagesRequestWebView(ctx context.Context, req *tg.MessagesR
 	if err != nil {
 		return nil, err
 	}
+	if req.FromBotMenu {
+		profile = r.botProfileForViewerMenu(ctx, userID, bot.ID, profile)
+	}
 	rawURL, err := webViewRequestURL(req.GetURL, req.FromBotMenu, profile)
 	if err != nil {
 		return nil, err
