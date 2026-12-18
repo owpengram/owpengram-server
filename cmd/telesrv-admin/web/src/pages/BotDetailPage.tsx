@@ -4,6 +4,7 @@ import { api, errorMessage } from "../api";
 import { ActionButton } from "../components/ActionButton";
 import { Avatar } from "../components/Avatar";
 import { AvatarModal } from "../components/AvatarModal";
+import { BotAPIStats } from "../components/BotAPIStats";
 import { CopyBotTokenModal } from "../components/CopyBotTokenModal";
 import { Alert, AuditTable, Badge, LoadingSurface, PageFrame, SectionHead, Summary } from "../components/ui";
 import { ScamFakeActions, ScamFakeBadges } from "../components/flags";
@@ -111,6 +112,7 @@ export function BotDetailPage({ id, navigate }: { id: number; navigate: Navigate
           </div>
           {detail.About && <p className="about-text">{detail.About}</p>}
           {detail.Description && detail.Description.trim() !== detail.About.trim() && <p className="about-text">{detail.Description}</p>}
+          <BotAPIStats botID={bot.ID} />
         </div>
       )}
 

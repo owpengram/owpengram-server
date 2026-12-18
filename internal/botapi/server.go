@@ -158,6 +158,7 @@ func Start(ctx context.Context, addr string, bots BotsService, users UsersServic
 			logger.Warn("Bot API gateway exited", zap.Error(err))
 		}
 	}()
+	go handler.stats.run(ctx, logger.Named("stats"))
 	if webhooks, ok := gateway.(GatewayWebhookControl); ok {
 		go runWebhookDispatcher(ctx, webhooks, gateway, handler.webhookClient, handler.webhookPrivateNetworks, handler, logger.Named("webhook"))
 	}
@@ -184,6 +185,9 @@ type handler struct {
 	webhookPrivateNetworks bool
 	// flood enforces the send limits; nil disables them.
 	flood *floodLimiter
+	// stats counts responses per bot/method/status (WithRequestStats); nil
+	// disables counting.
+	stats *requestStats
 }
 
 const (
@@ -211,16 +215,27 @@ func (h *handler) routes() http.Handler {
 
 func (h *handler) handle(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxBotAPIRequestBytes)
+	var (
+		botID  int64
+		method string
+	)
+	if h.stats != nil {
+		sw := &statsWriter{ResponseWriter: w}
+		w = sw
+		defer func() { h.stats.record(botID, method, sw.finalStatus(), sw.marker) }()
+	}
 	if strings.HasPrefix(r.URL.Path, "/file/bot") {
+		method = "(file)"
 		h.downloadFile(w, r)
 		return
 	}
 	token, method, ok := splitBotPath(r.URL.Path)
 	if !ok {
+		method = "(bad path)"
 		writeAPIError(w, http.StatusNotFound, "METHOD_NOT_FOUND")
 		return
 	}
-	botID, ok := h.authenticate(r.Context(), token)
+	botID, ok = h.authenticate(r.Context(), token)
 	if !ok {
 		writeAPIError(w, http.StatusUnauthorized, "ACCESS_TOKEN_INVALID")
 		return

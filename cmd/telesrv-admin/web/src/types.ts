@@ -352,6 +352,22 @@ export type BotRow = {
   UpdatedAt: string;
 };
 
+export type BotAPIRequestStatRow = {
+  bot_user_id: number;
+  bot_username: string;
+  method: string;
+  status: number;
+  error: string;
+  count: number;
+  last_at: string;
+};
+
+export type BotAPIRequestStatsResponse = {
+  days: number;
+  bot_id: number;
+  rows: BotAPIRequestStatRow[];
+};
+
 export type BotDetail = {
   Bot: BotRow;
   About: string;

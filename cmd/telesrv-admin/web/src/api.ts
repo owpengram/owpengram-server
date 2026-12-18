@@ -29,6 +29,7 @@ import type {
   DashboardResponse,
   AdminLoginResult,
   AdminSession,
+  BotAPIRequestStatsResponse,
   BotDetail,
   BotListResponse,
   BotVerificationCountsResponse,
@@ -214,6 +215,8 @@ export const api = {
   bots: (params: URLSearchParams) => request<BotListResponse>(`/api/bots?${params.toString()}`),
   broadcasts: (params: URLSearchParams) => request<BroadcastListResponse>(`/api/broadcasts?${params.toString()}`),
   bot: (id: number) => request<BotDetail>(`/api/bots/${id}`),
+  botAPIStats: (days: number, botID?: number) =>
+    request<BotAPIRequestStatsResponse>(`/api/bot-api-stats?days=${days}${botID !== undefined ? `&bot_id=${botID}` : ""}`),
   collectibleUsernames: (params: URLSearchParams) =>
     request<CollectibleUsernameListResponse>(`/api/collectible-usernames?${params.toString()}`),
   collectibleUsername: (id: string) =>

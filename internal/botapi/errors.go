@@ -198,6 +198,7 @@ func apiMethodOf(w http.ResponseWriter) string {
 }
 
 func writeAPIError(w http.ResponseWriter, status int, description string) {
+	noteAPIErrorMarker(w, description)
 	resp := telegramAPIError(status, description, apiMethodOf(w))
 	writeJSON(w, resp.Code, resp.body())
 }

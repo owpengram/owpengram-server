@@ -2,6 +2,7 @@ import { ArrowsRotateRight, ChevronLeft, ChevronRight, Magnifier, Plus } from "@
 import { useEffect, useState } from "react";
 import { api, errorMessage } from "../api";
 import { Avatar } from "../components/Avatar";
+import { BotAPIStats } from "../components/BotAPIStats";
 import { CreateBotModal } from "../components/CreateBotModal";
 import { DataTable, FilterChip, type Column } from "../components/DataTable";
 import { Alert, Badge, PageFrame } from "../components/ui";
@@ -204,6 +205,8 @@ export function BotsPage({ navigate }: { navigate: Navigate }) {
           </button>
         </div>
       </div>
+
+      <BotAPIStats onOpenBot={(id) => navigate(`/bots/${id}`)} />
 
       {createModalOpen && (
         <CreateBotModal
