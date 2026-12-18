@@ -382,6 +382,7 @@ func (r *Router) announceSessionOnline(ctx context.Context, userID int64) {
 	if bot, known := r.userBotStatus(ctx, userID); !known || bot {
 		return
 	}
+	r.rememberBotAPILanguageCode(ctx, userID) // wave2-updates: User.language_code
 	r.seedFrozenPresence(ctx, userID)
 	status, notify := r.setPresenceFromContext(ctx, userID, false, presencePersistAsync)
 	if !notify {

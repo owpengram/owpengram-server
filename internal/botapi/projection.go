@@ -313,6 +313,9 @@ func apiUser(u domain.User) map[string]any {
 	if u.PremiumActiveAt(time.Now().Unix()) {
 		out["is_premium"] = true
 	}
+	if u.BotAPILanguageCode != "" && !u.Bot { // wave2-updates
+		out["language_code"] = u.BotAPILanguageCode
+	}
 	return out
 }
 

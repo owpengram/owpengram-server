@@ -149,3 +149,17 @@ func TestAPIEventUpdatePollStateCarriesCounts(t *testing.T) {
 		t.Fatalf("poll = %v", out)
 	}
 }
+
+func TestAPIUserLanguageCode(t *testing.T) {
+	user := apiUser(domain.User{ID: 5, FirstName: "Ann", BotAPILanguageCode: "uk"})
+	if user["language_code"] != "uk" {
+		t.Fatalf("user = %v", user)
+	}
+	bot := apiUser(domain.User{ID: 6, FirstName: "Bot", Bot: true, BotAPILanguageCode: "uk"})
+	if _, ok := bot["language_code"]; ok {
+		t.Fatalf("bot = %v", bot)
+	}
+	if _, ok := apiUser(domain.User{ID: 7, FirstName: "X"})["language_code"]; ok {
+		t.Fatal("empty language_code must be omitted")
+	}
+}

@@ -68,7 +68,9 @@ func (r *Router) botAPIQueuedUpdates(ctx context.Context, botID int64, offset in
 		return nil, nil
 	}
 	r.botAPIAttachReplies(ctx, botID, events)
-	return r.enrichUpdateEvents(ctx, botID, events), nil
+	events = r.enrichUpdateEvents(ctx, botID, events)
+	r.botAPIAttachLanguageCodes(ctx, events) // wave2-updates
+	return events, nil
 }
 
 func (r *Router) botAPIQueuedUpdateEvents(ctx context.Context, botID int64, items []domain.BotAPIUpdate, now time.Time) ([]domain.UpdateEvent, int64) {

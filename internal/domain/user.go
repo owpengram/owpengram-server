@@ -201,6 +201,9 @@ type User struct {
 	// base-user cache; the RPC boundary uses it to attach the synthetic
 	// "frozen" third-party mark alongside the deleted presentation.
 	FrozenForViewer bool
+	// BotAPILanguageCode is the user's client language, filled only for Bot
+	// API projection (User.language_code). Never persisted with the user.
+	BotAPILanguageCode string `json:"-"`
 }
 
 // UserRestrictionReason is the protocol-neutral form of Telegram's

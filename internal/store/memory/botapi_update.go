@@ -22,6 +22,8 @@ type BotAPIUpdateStore struct {
 	pollLeases        map[int64]botAPIPollLease
 	webhooks          map[int64]domain.BotAPIWebhook
 	webhookLeases     map[int64]botAPIPollLease
+	// langCodes is User.language_code per user (wave2-updates).
+	langCodes map[int64]string
 }
 
 type botAPIPollLease struct {
