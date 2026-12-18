@@ -7,6 +7,7 @@ import (
 	"errors"
 	"strconv"
 	"strings"
+	"time"
 
 	"telesrv/internal/domain"
 	"telesrv/internal/store"
@@ -104,10 +105,11 @@ func apiUpdate(event domain.UpdateEvent) (map[string]any, string, bool) {
 		if !apiMessageProjectable(event.Message) {
 			return nil, "", false
 		}
+		key := apiMessageUpdateKey(event.Message, event.Channels, false)
 		return map[string]any{
 			"update_id": updateID,
-			"message":   apiMessage(event.Message, event.Users, event.Channels),
-		}, "message", true
+			key:         apiMessageWithReply(event.Message, event.BotAPIReplyTo, event.Users, event.Channels),
+		}, key, true
 	case domain.UpdateEventEditMessage:
 		if event.EphemeralMessage != nil {
 			message, ok := apiEphemeralMessage(*event.EphemeralMessage, event.Users, event.Channels)
@@ -119,10 +121,11 @@ func apiUpdate(event domain.UpdateEvent) (map[string]any, string, bool) {
 		if !apiMessageProjectable(event.Message) {
 			return nil, "", false
 		}
+		key := apiMessageUpdateKey(event.Message, event.Channels, true)
 		return map[string]any{
-			"update_id":      updateID,
-			"edited_message": apiMessage(event.Message, event.Users, event.Channels),
-		}, "edited_message", true
+			"update_id": updateID,
+			key:         apiMessageWithReply(event.Message, event.BotAPIReplyTo, event.Users, event.Channels),
+		}, key, true
 	case domain.UpdateEventBotCallbackQuery:
 		callback := event.BotCallbackQuery
 		if callback == nil || callback.ID == 0 || callback.UserID == 0 {
@@ -142,7 +145,10 @@ func apiUpdate(event domain.UpdateEvent) (map[string]any, string, bool) {
 			"id":            strconv.FormatInt(callback.ID, 10),
 			"from":          apiUser(from),
 			"chat_instance": strconv.FormatInt(callback.ChatInstance, 10),
-			"data":          string(callback.Data),
+		}
+		// Telegram leaves data out for a button that has none.
+		if len(callback.Data) > 0 {
+			query["data"] = string(callback.Data)
 		}
 		if callback.InlineMessage != nil {
 			inlineMessageID, ok := encodeBotAPIInlineMessageID(*callback.InlineMessage)
@@ -163,7 +169,7 @@ func apiUpdate(event domain.UpdateEvent) (map[string]any, string, bool) {
 			if callback.MessageID <= 0 || event.Message.ID != callback.MessageID {
 				return nil, "", false
 			}
-			query["message"] = apiMessage(event.Message, event.Users, event.Channels)
+			query["message"] = apiMessageWithReply(event.Message, event.BotAPIReplyTo, event.Users, event.Channels)
 		}
 		return map[string]any{
 			"update_id":      updateID,
@@ -301,6 +307,9 @@ func apiUser(u domain.User) map[string]any {
 	if u.Username != "" {
 		out["username"] = u.Username
 	}
+	if u.PremiumActiveAt(time.Now().Unix()) {
+		out["is_premium"] = true
+	}
 	return out
 }
 
@@ -318,7 +327,7 @@ func apiMessage(msg domain.Message, users []domain.User, channelLists ...[]domai
 	out := map[string]any{
 		"message_id": msg.ID,
 		"date":       msg.Date,
-		"chat":       apiChat(msg.Peer, userByID),
+		"chat":       apiChat(msg.Peer, userByID, channelByID),
 	}
 	if msg.From.Type == domain.PeerTypeUser && msg.From.ID != 0 {
 		from := userByID[msg.From.ID]
@@ -330,6 +339,7 @@ func apiMessage(msg domain.Message, users []domain.User, channelLists ...[]domai
 		}
 		out["from"] = apiUser(from)
 	}
+	apiMessageObjectFields(out, msg, userByID, channelByID)
 	// A settled invoice reaches the bot as successful_payment, which is where it
 	// gets telegram_payment_charge_id for a later refundStarPayment.
 	if payment := apiSuccessfulPayment(msg.Media); payment != nil {
@@ -367,7 +377,7 @@ func apiMessage(msg domain.Message, users []domain.User, channelLists ...[]domai
 		out["reply_to_message"] = map[string]any{
 			"message_id": msg.ReplyTo.MessageID,
 			"date":       0,
-			"chat":       apiChat(msg.ReplyTo.Peer, userByID),
+			"chat":       apiChat(msg.ReplyTo.Peer, userByID, channelByID),
 		}
 	}
 	if markup := apiReplyMarkup(msg.ReplyMarkup); markup != nil {
@@ -388,36 +398,6 @@ func apiMediaUsesCaption(media map[string]any) bool {
 		}
 	}
 	return false
-}
-
-func apiChat(peer domain.Peer, users map[int64]domain.User) map[string]any {
-	switch peer.Type {
-	case domain.PeerTypeUser:
-		out := map[string]any{
-			"id":   peer.ID,
-			"type": "private",
-		}
-		if u := users[peer.ID]; u.ID != 0 {
-			out["first_name"] = apiUserFirstName(u)
-			if u.LastName != "" {
-				out["last_name"] = u.LastName
-			}
-			if u.Username != "" {
-				out["username"] = u.Username
-			}
-		}
-		return out
-	case domain.PeerTypeChannel:
-		return map[string]any{
-			"id":   -1000000000000 - peer.ID,
-			"type": "supergroup",
-		}
-	default:
-		return map[string]any{
-			"id":   peer.ID,
-			"type": "private",
-		}
-	}
 }
 
 func apiUserFirstName(u domain.User) string {
@@ -875,6 +855,8 @@ func apiPoll(poll domain.MessagePoll, users map[int64]domain.User) map[string]an
 		"options": options, "total_voter_count": totalVoters, "is_closed": poll.Closed,
 		"is_anonymous": !poll.PublicVoters, "type": pollType,
 		"allows_multiple_answers": poll.MultipleChoice, "allows_revoting": !poll.RevotingDisabled,
+		// The server has no members-only polls.
+		"members_only": false,
 	}
 	if entities := apiMessageEntities(poll.QuestionEntities, users); len(entities) > 0 {
 		out["question_entities"] = entities

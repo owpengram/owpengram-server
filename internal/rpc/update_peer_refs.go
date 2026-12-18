@@ -92,6 +92,9 @@ func (r *Router) enrichPreparedUpdateEvents(ctx context.Context, viewerUserID in
 			addDomainPeerRef(peer, 0, userIDs, channelIDs)
 		}
 		collectMessagePeerRefs(out[i].Message, 0, userIDs, channelIDs)
+		if reply := out[i].BotAPIReplyTo; reply != nil {
+			collectMessagePeerRefs(*reply, 0, userIDs, channelIDs)
+		}
 		if message := out[i].EphemeralMessage; message != nil {
 			collectEphemeralMessagePeerRefs(*message, userIDs, channelIDs)
 			if message.BotAPIReply != nil {

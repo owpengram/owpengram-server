@@ -10,7 +10,23 @@ const (
 	BotAPIUpdateEditedMessage    BotAPIUpdateKind = "edited_message"
 	BotAPIUpdateCallbackQuery    BotAPIUpdateKind = "callback_query"
 	BotAPIUpdatePreCheckoutQuery BotAPIUpdateKind = "pre_checkout_query"
+	// BotAPIUpdateChannelPost and BotAPIUpdateEditedChannelPost are messages
+	// in a broadcast channel. Telegram keeps them apart from message /
+	// edited_message so allowed_updates can select them separately.
+	BotAPIUpdateChannelPost       BotAPIUpdateKind = "channel_post"
+	BotAPIUpdateEditedChannelPost BotAPIUpdateKind = "edited_channel_post"
 )
+
+// IsMessageKind reports whether the kind carries a chat message:
+// message, edited_message, channel_post or edited_channel_post.
+func (k BotAPIUpdateKind) IsMessageKind() bool {
+	switch k {
+	case BotAPIUpdateMessage, BotAPIUpdateEditedMessage, BotAPIUpdateChannelPost, BotAPIUpdateEditedChannelPost:
+		return true
+	default:
+		return false
+	}
+}
 
 // BotPreCheckoutQuery is the protocol-neutral payload shared by the MTProto
 // updateBotPrecheckoutQuery and the HTTP Bot API PreCheckoutQuery projection.

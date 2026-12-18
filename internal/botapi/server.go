@@ -374,7 +374,15 @@ func (h *handler) getMe(w http.ResponseWriter, r *http.Request, botID int64) {
 		writeAPIError(w, http.StatusBadRequest, apiErrorDescription(err))
 		return
 	}
-	writeAPIOK(w, apiUser(u))
+	out := apiUser(u)
+	var profile domain.BotProfile
+	if h.bots != nil {
+		if loaded, found, err := h.bots.BotInfo(r.Context(), botID); err == nil && found {
+			profile = loaded
+		}
+	}
+	apiBotFullInfo(out, profile)
+	writeAPIOK(w, out)
 }
 
 func (h *handler) getUpdates(w http.ResponseWriter, r *http.Request, botID int64) {
@@ -696,7 +704,7 @@ func (h *handler) sendMessage(w http.ResponseWriter, r *http.Request, botID int6
 	if self, err := h.gateway.BotAPISelf(r.Context(), botID); err == nil && self.ID != 0 {
 		users = append(users, self)
 	}
-	writeAPIOK(w, apiMessage(msg, users))
+	h.writeAPIMessage(w, r, botID, msg, users)
 }
 
 func (h *handler) sendRichMessage(w http.ResponseWriter, r *http.Request, botID int64) {
@@ -761,7 +769,7 @@ func (h *handler) sendRichMessage(w http.ResponseWriter, r *http.Request, botID 
 	if self, err := h.gateway.BotAPISelf(r.Context(), botID); err == nil && self.ID != 0 {
 		users = append(users, self)
 	}
-	writeAPIOK(w, apiMessage(msg, users))
+	h.writeAPIMessage(w, r, botID, msg, users)
 }
 
 func (h *handler) sendMedia(w http.ResponseWriter, r *http.Request, botID int64, kind string) {
@@ -851,7 +859,7 @@ func (h *handler) sendMedia(w http.ResponseWriter, r *http.Request, botID int64,
 	if self, err := h.gateway.BotAPISelf(r.Context(), botID); err == nil && self.ID != 0 {
 		users = append(users, self)
 	}
-	writeAPIOK(w, apiMessage(msg, users))
+	h.writeAPIMessage(w, r, botID, msg, users)
 }
 
 func (h *handler) editMessageText(w http.ResponseWriter, r *http.Request, botID int64) {
@@ -948,7 +956,7 @@ func (h *handler) editMessageText(w http.ResponseWriter, r *http.Request, botID 
 	if self, err := h.gateway.BotAPISelf(r.Context(), botID); err == nil && self.ID != 0 {
 		users = append(users, self)
 	}
-	writeAPIOK(w, apiMessage(msg, users))
+	h.writeAPIMessage(w, r, botID, msg, users)
 }
 
 func (h *handler) deleteMessage(w http.ResponseWriter, r *http.Request, botID int64) {

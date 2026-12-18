@@ -698,10 +698,7 @@ func (r *Router) botAPISendChannelMessage(ctx context.Context, botID, channelID 
 }
 
 func botAPIMessageFromChannel(botID int64, msg domain.ChannelMessage) domain.Message {
-	from := msg.From
-	if from.Type == "" && msg.SenderUserID != 0 {
-		from = domain.Peer{Type: domain.PeerTypeUser, ID: msg.SenderUserID}
-	}
+	from := botAPIChannelMessageSender(msg)
 	return domain.Message{
 		ID:          msg.ID,
 		RandomID:    msg.RandomID,
@@ -728,6 +725,7 @@ func botAPIMessageFromChannel(botID int64, msg domain.ChannelMessage) domain.Mes
 		ReplyMarkup: msg.ReplyMarkup,
 		RichMessage: msg.RichMessage,
 		Pinned:      msg.Pinned,
+		PostAuthor:  msg.PostAuthor,
 	}
 }
 

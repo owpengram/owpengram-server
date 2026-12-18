@@ -132,6 +132,10 @@ type UpdateEvent struct {
 	// from MTProto Pts: Bot API ephemeral envelopes never advance account state.
 	BotAPIUpdateID   int64
 	EphemeralMessage *EphemeralMessage
+	// BotAPIReplyTo is the message Message replies to, in the same chat, as the
+	// Bot API delivers it in reply_to_message. It is loaded only on the Bot API
+	// read path and is never stored or sent over MTProto.
+	BotAPIReplyTo *Message `json:"-"`
 }
 
 // LacksWirePts 表示该事件占用了账号 pts，但它对应的 TL update 构造器没有
