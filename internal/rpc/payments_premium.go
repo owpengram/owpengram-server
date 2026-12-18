@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"sort"
+	"strings"
 
 	"github.com/owpengram/owpengram-td/tg"
 	"github.com/owpengram/owpengram-td/tgerr"
@@ -130,9 +131,20 @@ func (r *Router) premiumPaymentForm(ctx context.Context, userID int64, input tg.
 	if invoice.Kind == domain.PremiumPurchaseSelf {
 		wireInvoice.SetSubscriptionPeriod(invoice.DurationDays * 24 * 60 * 60)
 	}
+	description := invoice.Description
+	if src, ok := r.deps.ServiceBotCallbacks.(premiumPaidStarsNotices); ok {
+		if paid, on := src.PaidStarsForPremium(ctx, userID); on {
+			stars := branding.StarsName()
+			note := fmt.Sprintf("Paid only with %s you bought: you have %d.", stars, paid)
+			if paid < invoice.AmountStars {
+				note = fmt.Sprintf("⚠️ Premium is paid only with %s you bought. You have %d of %d: top up first.", stars, paid, invoice.AmountStars)
+			}
+			description = strings.TrimSpace(description + "\n\n" + note)
+		}
+	}
 	return &tg.PaymentsPaymentFormStars{
 		FormID: form.ID, BotID: botID, Title: invoice.Title,
-		Description: invoice.Description, Invoice: wireInvoice,
+		Description: description, Invoice: wireInvoice,
 		Users: tgUsersForViewer(userID, users),
 	}, nil
 }
@@ -164,10 +176,24 @@ func (r *Router) sendPremiumStarsForm(ctx context.Context, userID, formID int64,
 		Date: int(r.clock.Now().Unix()),
 	})
 	if err != nil {
+		if errors.Is(err, domain.ErrStarsPaidOnly) {
+			if src, ok := r.deps.ServiceBotCallbacks.(premiumPaidStarsNotices); ok {
+				price := invoice.AmountStars
+				go src.NotifyPaidStarsRequired(context.WithoutCancel(ctx), userID, price)
+			}
+		}
 		return nil, premiumPaymentErr(err)
 	}
 	r.pushPremiumStatusUpdate(ctx, result.User)
 	return &tg.PaymentsPaymentResult{Updates: &tg.Updates{Date: int(r.clock.Now().Unix())}}, nil
+}
+
+// premiumPaidStarsNotices is the @PremiumBot side of the paid-only rule
+// (bots.Service): the bought-Stars budget for the checkout form and the chat
+// message after a refused payment.
+type premiumPaidStarsNotices interface {
+	PaidStarsForPremium(ctx context.Context, userID int64) (int64, bool)
+	NotifyPaidStarsRequired(ctx context.Context, userID, price int64)
 }
 
 // resolvePremiumInvoice prices and validates a checkout request; the amount,

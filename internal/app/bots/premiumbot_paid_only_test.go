@@ -59,3 +59,33 @@ func TestPremiumUsernamePaidOnlyOffByDefault(t *testing.T) {
 		t.Fatalf("pay = %+v %v", ans, err)
 	}
 }
+
+func TestPremiumPaidOnlyBuyPageAndRefusalNotice(t *testing.T) {
+	f := newPremiumBotFixture(t, WithStarsPaidOnly(true))
+	f.svc.SetStarsSource(&paidFakeStars{fakeStarsSource: f.stars, paid: 120})
+
+	buy := f.svc.premiumBuyPage(context.Background())
+	if !strings.Contains(buy.Text, "Premium is paid only with") {
+		t.Fatalf("buy page lacks the paid-only warning:\n%s", buy.Text)
+	}
+	if paid, ok := f.svc.PaidStarsForPremium(context.Background(), f.userID); !ok || paid != 120 {
+		t.Fatalf("PaidStarsForPremium = %d %v", paid, ok)
+	}
+	f.svc.NotifyPaidStarsRequired(context.Background(), f.userID, 500)
+	msgs := f.botMessages(t)
+	if len(msgs) == 0 {
+		t.Fatal("no refusal notice in the @PremiumBot chat")
+	}
+	last := msgs[len(msgs)-1]
+	if !strings.Contains(last.Body, "Premium wasn't bought") || !strings.Contains(last.Body, "You have 120 bought") {
+		t.Fatalf("notice = %q", last.Body)
+	}
+
+	off := newPremiumBotFixture(t)
+	if strings.Contains(off.svc.premiumBuyPage(context.Background()).Text, "paid only") {
+		t.Fatal("paid-only warning shown while the mode is off")
+	}
+	if _, ok := off.svc.PaidStarsForPremium(context.Background(), off.userID); ok {
+		t.Fatal("PaidStarsForPremium reported a budget while the mode is off")
+	}
+}

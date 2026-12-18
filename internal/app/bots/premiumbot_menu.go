@@ -185,6 +185,37 @@ func (s *Service) paidStarsAvailable(ctx context.Context, userID int64) (int64, 
 	return paid, true
 }
 
+// PaidStarsForPremium is the buyer's purchased Stars budget for the Premium
+// checkout form; ok=false when paid-only mode is off or unknown.
+func (s *Service) PaidStarsForPremium(ctx context.Context, userID int64) (int64, bool) {
+	if s == nil {
+		return 0, false
+	}
+	return s.paidStarsAvailable(ctx, userID)
+}
+
+// NotifyPaidStarsRequired explains in the @PremiumBot chat why a Premium
+// payment was refused and offers the Top Up page.
+func (s *Service) NotifyPaidStarsRequired(ctx context.Context, userID, price int64) {
+	if s == nil || userID <= 0 {
+		return
+	}
+	paid, _ := s.paidStarsAvailable(ctx, userID)
+	mu := s.serviceBotReplyLock(domain.PremiumBotUserID, userID)
+	mu.Lock()
+	defer mu.Unlock()
+	stars := branding.StarsName()
+	var t premiumText
+	t.bold("⚠️ Premium wasn't bought")
+	t.plain(fmt.Sprintf("\n\nPremium costs %d %s and is paid only with %s you bought. You have ", price, premiumStarsShort(), stars))
+	t.bold(strconv.FormatInt(paid, 10))
+	t.plain(" bought " + stars + ".\n\nFree " + stars + " (the sign-up bonus and /claim) and " + stars +
+		" received from other people still pay for gifts and everything else. Top up to buy Premium.")
+	s.sendServiceBotReply(ctx, domain.PremiumBotUserID, userID, t.reply(premiumKeyboard(
+		[]domain.MarkupButton{premiumCallbackButton("⭐ Top Up "+stars, premiumCBStars)},
+	)))
+}
+
 // paidOnlyNote explains the rule in one line.
 const paidOnlyNote = "Premium and usernames are paid only with Stars you bought. Free and received Stars still pay for gifts and everything else."
 
@@ -329,6 +360,11 @@ func (s *Service) premiumBuyPage(ctx context.Context) botReply {
 			fmt.Sprintf("💎 %s · %d %s", label, plan.AmountStars, premiumStarsShort()),
 			fmt.Sprintf("%s%d", premiumCBInvoice, plan.Months),
 		)})
+	}
+	if s.starsPaidOnly {
+		t.plain("\n\n⚠️ Premium is paid only with " + branding.StarsName() + " you bought (")
+		t.bold("⭐ " + branding.StarsName() + " → Top Up")
+		t.plain("). Free and received " + branding.StarsName() + " don't count.")
 	}
 	t.plain("\n\nTo gift Premium to someone else, use ")
 	t.bold("Gift Premium")
