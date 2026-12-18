@@ -306,6 +306,7 @@ X-CSRF-Token: <csrf from /api/session>
 | --- | --- | --- |
 | `create-bot` | `owner_user_id` (int64), `name` (string), `username` (string) | — |
 | `delete-bot` | `bot_user_id` (int64) | — |
+| `set-bot-info` | `bot_user_id` (int64), `name` (*string, 1–64), `about` (*string, ≤120), `description` (*string, ≤512) — omitted fields stay unchanged, an empty `about`/`description` clears it | — |
 | `export-bot-token` | `bot_user_id` (int64) | `bots.token.read` |
 | `create-broadcast` | `message` (string), `target_mode` (string), `user_ids` ([]int64, opt.) | — |
 

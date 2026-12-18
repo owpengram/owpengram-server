@@ -1639,8 +1639,8 @@ func run(logger *zap.Logger) error {
 	// literally unbranded even in the original seed) in their bio
 	// (users.about) and description (bots.description). Align them with
 	// the active branding on startup so the seeded text is replaced.
-	// SetBotInfo writes both fields; the sync is a no-op when the text
-	// already matches.
+	// Only seeded text is replaced: an about/description an operator set
+	// in the admin console is kept.
 	for _, botID := range []int64{domain.ChatBotUserID, domain.StickersBotUserID, domain.PremiumBotUserID} {
 		var wantAbout, wantDesc string
 		switch botID {
@@ -1654,15 +1654,21 @@ func run(logger *zap.Logger) error {
 			wantAbout = domain.PremiumBotDescription()
 			wantDesc = wantAbout
 		}
-		if _, curAbout, curDesc, err := botsService.GetBotInfo(ctx, botID); err == nil && curAbout == wantAbout && curDesc == wantDesc {
+		_, curAbout, curDesc, err := botsService.GetBotInfo(ctx, botID)
+		if err != nil {
+			logger.Warn("sync bot branding", zap.Int64("bot", botID), zap.Error(err))
 			continue
 		}
-		if _, err := botsService.SetBotInfo(ctx, botID, domain.BotInfoUpdate{
-			SetAbout:       true,
+		update := domain.BotInfoUpdate{
+			SetAbout:       curAbout != wantAbout && domain.IsSeededSystemBotText(botID, curAbout),
 			About:          wantAbout,
-			SetDescription: true,
+			SetDescription: curDesc != wantDesc && domain.IsSeededSystemBotText(botID, curDesc),
 			Description:    wantDesc,
-		}); err != nil {
+		}
+		if !update.SetAbout && !update.SetDescription {
+			continue
+		}
+		if _, err := botsService.SetBotInfo(ctx, botID, update); err != nil {
 			logger.Warn("sync bot branding", zap.Int64("bot", botID), zap.Error(err))
 		}
 	}
@@ -1807,6 +1813,18 @@ func run(logger *zap.Logger) error {
 	// The files service is built before the users service; the upload size
 	// tier (TELESRV_UPLOAD_MAX_FILE_BYTES_*) needs the Premium check.
 	filesService.SetPremiumChecker(usersService.PremiumActive)
+	// Publish the stored identity of every built-in bot, so paths that
+	// synthesise these accounts in-process agree with the database.
+	for _, botID := range domain.SystemUserIDs() {
+		if !domain.IsSystemBotID(botID) {
+			continue
+		}
+		if bot, found, err := usersService.AdminUser(ctx, botID); err != nil {
+			logger.Warn("load system bot profile", zap.Int64("bot", botID), zap.Error(err))
+		} else if found {
+			domain.SetSystemBotProfile(bot)
+		}
+	}
 	privacyService.ConfigureReadModels(usersService, channelStore)
 	aiProviderLimiters := newAIProviderLimiters(cfg)
 	aiComposeService := aiapp.NewService(aiComposeStore, newAIComposeOptions(cfg, rateLimiter, usersService.PremiumActive, aiProviderLimiters, logger)...)

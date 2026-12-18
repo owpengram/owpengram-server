@@ -161,7 +161,16 @@ async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
     headers
   });
   const text = await response.text();
-  const data = text ? JSON.parse(text) : null;
+  let data: any = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    // Not the panel's own answer: a reverse proxy in front of it replied with an
+    // HTML page. Say what happened instead of surfacing a JSON syntax error.
+    throw new APIError(response.status, response.status === 413
+      ? "The file is too large for the web server in front of the panel (HTTP 413). Raise its upload limit (nginx: client_max_body_size) or choose a smaller file."
+      : `Unexpected non-JSON response from the server (HTTP ${response.status})`);
+  }
   if (!response.ok) {
     const message = data?.error || data?.Error || data?.message || response.statusText;
     throw new APIError(response.status, message);

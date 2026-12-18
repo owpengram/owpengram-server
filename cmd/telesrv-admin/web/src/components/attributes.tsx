@@ -47,6 +47,69 @@ export function UsernameAction({ idKey, id, path, current, onDone }: {
   );
 }
 
+// Mirrors domain.MaxBotNameLength / MaxBotAboutLen / MaxBotDescriptionLen, which
+// count code points, hence [...value].length rather than value.length.
+const botNameMax = 64;
+const botAboutMax = 120;
+const botDescriptionMax = 512;
+
+// BotInfoAction edits a bot's display name, about (profile bio) and description
+// (shown before the chat is started). Only the changed fields are sent.
+export function BotInfoAction({ id, name, about, description, onDone }: {
+  id: number;
+  name: string;
+  about: string;
+  description: string;
+  onDone: () => void;
+}) {
+  const [nextName, setNextName] = useState(name);
+  const [nextAbout, setNextAbout] = useState(about);
+  const [nextDescription, setNextDescription] = useState(description);
+
+  useEffect(() => {
+    setNextName(name);
+    setNextAbout(about);
+    setNextDescription(description);
+  }, [id, name, about, description]);
+
+  const patch: Record<string, unknown> = {};
+  if (nextName.trim() !== name) patch.name = nextName.trim();
+  if (nextAbout.trim() !== about) patch.about = nextAbout.trim();
+  if (nextDescription.trim() !== description) patch.description = nextDescription.trim();
+
+  const count = (value: string) => [...value.trim()].length;
+  const invalid = !nextName.trim()
+    || ("name" in patch && count(nextName) > botNameMax)
+    || ("about" in patch && count(nextAbout) > botAboutMax)
+    || ("description" in patch && count(nextDescription) > botDescriptionMax);
+
+  return (
+    <div className="attr-block">
+      <label className="duration-field">
+        <span>{`Name (${count(nextName)}/${botNameMax})`}</span>
+        <input value={nextName} onChange={(e) => setNextName(e.target.value)} placeholder="Bot name" />
+      </label>
+      <label className="duration-field">
+        <span>{`About, shown in the profile (${count(nextAbout)}/${botAboutMax})`}</span>
+        <textarea rows={2} value={nextAbout} onChange={(e) => setNextAbout(e.target.value)} placeholder="Empty clears it" />
+      </label>
+      <label className="duration-field">
+        <span>{`Description, shown before the chat starts (${count(nextDescription)}/${botDescriptionMax})`}</span>
+        <textarea rows={4} value={nextDescription} onChange={(e) => setNextDescription(e.target.value)} placeholder="Empty clears it" />
+      </label>
+      <ActionButton
+        label={"Save name and description"}
+        icon={<UserRound size={15} />}
+        tone="neutral"
+        path="/api/actions/set-bot-info"
+        payload={() => ({ bot_user_id: id, ...patch })}
+        disabled={invalid || Object.keys(patch).length === 0}
+        onDone={onDone}
+      />
+    </div>
+  );
+}
+
 // ProfileNameAction force-sets a user's first and last name.
 export function ProfileNameAction({ id, path, currentFirstName, currentLastName, onDone }: {
   id: number;

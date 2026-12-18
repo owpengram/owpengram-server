@@ -199,6 +199,7 @@ func (s *server) routes() http.Handler {
 	mux.Handle("POST /api/actions/create-bot", s.scopedRoute(permissionBotsManage, http.HandlerFunc(s.handleCreateBotAPI)))
 	mux.Handle("POST /api/actions/create-broadcast", s.scopedRoute(permissionBroadcastsSend, http.HandlerFunc(s.handleCreateBroadcastAPI)))
 	mux.Handle("POST /api/actions/delete-bot", s.scopedRoute(permissionBotsManage, http.HandlerFunc(s.handleDeleteBotAPI)))
+	mux.Handle("POST /api/actions/set-bot-info", s.scopedRoute(permissionBotsManage, http.HandlerFunc(s.handleSetBotInfoAPI)))
 	mux.Handle("POST /api/actions/export-bot-token", s.scopedRoute(permissionBotTokenRead, http.HandlerFunc(s.handleExportBotTokenAPI)))
 	mux.Handle("POST /api/actions/set-channel-verified", s.scopedRoute(permissionVerificationReview, http.HandlerFunc(s.handleSetChannelVerifiedAPI)))
 	mux.Handle("POST /api/actions/revoke-sessions", s.scopedRoute(permissionAccountsManage, http.HandlerFunc(s.handleRevokeSessionsAPI)))
@@ -1204,6 +1205,32 @@ func (s *server) handleDeleteBotAPI(w http.ResponseWriter, r *http.Request) {
 		BotUserID:   body.BotUserID,
 	}
 	result, err := s.callAdminAPI(r.Context(), "/v1/bots/delete", req)
+	writeCommandResultAPI(w, result, err)
+}
+
+type setBotInfoAPIRequest struct {
+	CommandID   string  `json:"command_id"`
+	Reason      string  `json:"reason"`
+	Confirm     bool    `json:"confirm"`
+	BotUserID   int64   `json:"bot_user_id"`
+	Name        *string `json:"name"`
+	About       *string `json:"about"`
+	Description *string `json:"description"`
+}
+
+func (s *server) handleSetBotInfoAPI(w http.ResponseWriter, r *http.Request) {
+	var body setBotInfoAPIRequest
+	if !decodeAction(w, r, &body) {
+		return
+	}
+	req := admin.SetBotInfoRequest{
+		CommandMeta: s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "set-bot-info"),
+		BotUserID:   body.BotUserID,
+		Name:        body.Name,
+		About:       body.About,
+		Description: body.Description,
+	}
+	result, err := s.callAdminAPI(r.Context(), "/v1/bots/set-info", req)
 	writeCommandResultAPI(w, result, err)
 }
 

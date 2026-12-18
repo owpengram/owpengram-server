@@ -41,7 +41,7 @@ func (s *Service) SeedPremiumBotAvatar(ctx context.Context) (bool, error) {
 		return false, err
 	}
 	wrote := true
-	photo, ok, err := s.SetCurrentProfilePhoto(ctx, domain.PeerTypeUser, domain.PremiumBotUserID, photoID, int(time.Now().Unix()))
+	photo, ok, err := s.activateSeedBotAvatar(ctx, domain.PremiumBotUserID, photoID, domain.PremiumBotUserLegacyPhotoID)
 	if err != nil {
 		return false, err
 	}

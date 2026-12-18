@@ -7,7 +7,7 @@ import { AvatarModal } from "../components/AvatarModal";
 import { CopyBotTokenModal } from "../components/CopyBotTokenModal";
 import { Alert, AuditTable, Badge, LoadingSurface, PageFrame, SectionHead, Summary } from "../components/ui";
 import { ScamFakeActions, ScamFakeBadges } from "../components/flags";
-import { ColorAction, EmojiStatusAction, UsernameAction } from "../components/attributes";
+import { BotInfoAction, ColorAction, EmojiStatusAction, UsernameAction } from "../components/attributes";
 import { displayUsername, formatDate } from "../lib/format";
 import type { Navigate } from "../routing";
 import type { BotDetail } from "../types";
@@ -131,6 +131,13 @@ export function BotDetailPage({ id, navigate }: { id: number; navigate: Navigate
                   />
                   <ScamFakeActions idKey="user_id" id={bot.ID} path="/api/actions/set-account-flags" scam={bot.Scam} fake={bot.Fake} onDone={load} />
                 </div>
+              </div>
+            </section>
+
+            <section className="section-block">
+              <SectionHead title={"Name & Description"} />
+              <div className="card-body">
+                <BotInfoAction id={bot.ID} name={bot.FirstName} about={detail.About} description={detail.Description} onDone={load} />
               </div>
             </section>
 

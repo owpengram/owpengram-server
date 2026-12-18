@@ -593,6 +593,9 @@ type fakeBotService struct {
 	createCalls int
 	deleteCalls int
 	exportCalls int
+	infoCalls   int
+	description string
+	users       *fakeUsersService
 }
 
 func (f *fakeBotService) AdminCreateBot(_ context.Context, _ int64, name, username string) (domain.User, string, error) {
@@ -603,6 +606,27 @@ func (f *fakeBotService) AdminCreateBot(_ context.Context, _ int64, name, userna
 func (f *fakeBotService) DeleteBot(_ context.Context, botUserID int64) (domain.User, error) {
 	f.deleteCalls++
 	return domain.User{ID: botUserID, Bot: true, Deleted: true}, nil
+}
+
+func (f *fakeBotService) GetBotInfo(_ context.Context, botUserID int64) (string, string, string, error) {
+	u := f.users.users[botUserID]
+	return u.FirstName, u.About, f.description, nil
+}
+
+func (f *fakeBotService) SetBotInfo(_ context.Context, botUserID int64, upd domain.BotInfoUpdate) (int, error) {
+	f.infoCalls++
+	u := f.users.users[botUserID]
+	if upd.SetName {
+		u.FirstName = upd.Name
+	}
+	if upd.SetAbout {
+		u.About = upd.About
+	}
+	if upd.SetDescription {
+		f.description = upd.Description
+	}
+	f.users.users[botUserID] = u
+	return 2, nil
 }
 
 func (f *fakeBotService) AdminExportBotToken(_ context.Context, botUserID int64) (string, error) {

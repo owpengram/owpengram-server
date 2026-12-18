@@ -83,6 +83,10 @@ func (r *Router) NotifyUserChanged(ctx context.Context, u domain.User) error {
 		return nil
 	}
 	r.invalidateRPCProjectionForUser(u.ID)
+	if u.Bot {
+		// Groups embed their bots' about/description in channelFull.
+		r.invalidateChannelFullBotInfoCache()
+	}
 	r.pushPremiumStatusUpdate(ctx, u)
 	return nil
 }

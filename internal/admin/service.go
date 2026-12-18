@@ -18,6 +18,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"telesrv/internal/app/giftpack"
 	"telesrv/internal/domain"
@@ -58,6 +59,7 @@ const (
 	ActionCreateBot                = "bot.create"
 	ActionCreateBroadcast          = "broadcast.create"
 	ActionDeleteBot                = "bot.delete"
+	ActionSetBotInfo               = "bot.set_info"
 	ActionExportBotToken           = "bot.export_token"
 	ActionSetStickerSetArchived    = "stickers.set_archived"
 	ActionSetStickerSetSortOrder   = "stickers.set_sort_order"
@@ -522,6 +524,10 @@ type BotService interface {
 	// check (config.ReservedUsernames): admins may assign them.
 	AdminCreateBot(ctx context.Context, ownerUserID int64, name, username string) (domain.User, string, error)
 	DeleteBot(ctx context.Context, botUserID int64) (domain.User, error)
+	// GetBotInfo/SetBotInfo read and write a bot's display name, about (profile
+	// bio) and description (shown before the chat is started).
+	GetBotInfo(ctx context.Context, botUserID int64) (name, about, description string, err error)
+	SetBotInfo(ctx context.Context, botUserID int64, upd domain.BotInfoUpdate) (int, error)
 	// AdminExportBotToken returns a non-system bot's current token with no
 	// ownership check. Used by ExportBotToken; the token never enters the
 	// audit/replay record (see CommandResult.transientDetails).
@@ -1160,6 +1166,17 @@ type SetProfileRequest struct {
 	UserID    int64  `json:"user_id"`
 	FirstName string `json:"first_name"`
 	LastName  string `json:"last_name"`
+}
+
+// SetBotInfoRequest edits a bot's display name, about and description. It is a
+// partial patch: a nil field is left unchanged, an empty about/description
+// clears it.
+type SetBotInfoRequest struct {
+	CommandMeta
+	BotUserID   int64   `json:"bot_user_id"`
+	Name        *string `json:"name,omitempty"`
+	About       *string `json:"about,omitempty"`
+	Description *string `json:"description,omitempty"`
 }
 
 type SetPhoneRequest struct {
@@ -2027,6 +2044,7 @@ func (s *Service) SetUsername(ctx context.Context, req SetUsernameRequest) (Comm
 		if err != nil {
 			return CommandResult{}, err
 		}
+		domain.SetSystemBotProfile(updated)
 		details["updated_username"] = updated.Username
 		if err := s.notifyUserChanged(ctx, updated); err != nil {
 			details["notify_error"] = err.Error()
@@ -2186,7 +2204,9 @@ func (s *Service) SetAccountAvatar(ctx context.Context, req SetAccountAvatarRequ
 	if req.UserID <= 0 {
 		return CommandResult{}, fmt.Errorf("user_id is required")
 	}
-	if domain.IsSystemUserID(req.UserID) {
+	// Built-in bots are editable; the official service account's avatar
+	// belongs to Server Settings -> Server identity.
+	if domain.IsSystemUserID(req.UserID) && !domain.IsSystemBotID(req.UserID) {
 		return CommandResult{}, fmt.Errorf("system user avatar cannot be changed")
 	}
 	if s == nil || s.users == nil || s.photos == nil {
@@ -2214,6 +2234,7 @@ func (s *Service) SetAccountAvatar(ctx context.Context, req SetAccountAvatarRequ
 		if _, _, err := s.photos.SetCurrentProfilePhotoKind(ctx, domain.PeerTypeUser, req.UserID, domain.ProfilePhotoKindProfile, photo.ID, int(s.now().Unix())); err != nil {
 			return CommandResult{Details: details}, err
 		}
+		domain.SetSystemBotPhoto(req.UserID, photo)
 		details["photo_id"] = strconv.FormatInt(photo.ID, 10)
 		if err := s.notifyUserChanged(ctx, u); err != nil {
 			details["notify_error"] = err.Error()
@@ -2232,7 +2253,9 @@ func (s *Service) SetAccountAvatarVideo(ctx context.Context, req SetAccountAvata
 	if req.UserID <= 0 {
 		return CommandResult{}, fmt.Errorf("user_id is required")
 	}
-	if domain.IsSystemUserID(req.UserID) {
+	// Built-in bots are editable; the official service account's avatar
+	// belongs to Server Settings -> Server identity.
+	if domain.IsSystemUserID(req.UserID) && !domain.IsSystemBotID(req.UserID) {
 		return CommandResult{}, fmt.Errorf("system user avatar cannot be changed")
 	}
 	if s == nil || s.users == nil || s.photos == nil {
@@ -2260,6 +2283,7 @@ func (s *Service) SetAccountAvatarVideo(ctx context.Context, req SetAccountAvata
 		if _, _, err := s.photos.SetCurrentProfilePhotoKind(ctx, domain.PeerTypeUser, req.UserID, domain.ProfilePhotoKindProfile, photo.ID, int(s.now().Unix())); err != nil {
 			return CommandResult{Details: details}, err
 		}
+		domain.SetSystemBotPhoto(req.UserID, photo)
 		details["photo_id"] = strconv.FormatInt(photo.ID, 10)
 		if err := s.notifyUserChanged(ctx, u); err != nil {
 			details["notify_error"] = err.Error()
@@ -2473,6 +2497,85 @@ func (s *Service) DeleteBot(ctx context.Context, req DeleteBotRequest) (CommandR
 			details["notify_error"] = err.Error()
 		}
 		return CommandResult{Message: "bot deleted", Details: details}, nil
+	})
+}
+
+// SetBotInfo edits a bot's display name, about and description. Built-in bots
+// are allowed: their stored identity overrides the compiled seed.
+func (s *Service) SetBotInfo(ctx context.Context, req SetBotInfoRequest) (CommandResult, error) {
+	if s == nil || s.bots == nil || s.users == nil {
+		return CommandResult{}, fmt.Errorf("admin bot dependency is not configured")
+	}
+	if req.BotUserID <= 0 {
+		return CommandResult{}, fmt.Errorf("bot_user_id is required")
+	}
+	update := domain.BotInfoUpdate{}
+	for _, field := range []struct {
+		label    string
+		value    *string
+		max      int
+		required bool
+		set      *bool
+		out      *string
+	}{
+		{"name", req.Name, domain.MaxBotNameLength, true, &update.SetName, &update.Name},
+		{"about", req.About, domain.MaxBotAboutLen, false, &update.SetAbout, &update.About},
+		{"description", req.Description, domain.MaxBotDescriptionLen, false, &update.SetDescription, &update.Description},
+	} {
+		if field.value == nil {
+			continue
+		}
+		value := strings.TrimSpace(*field.value)
+		if field.required && value == "" {
+			return CommandResult{}, fmt.Errorf("bot %s is required", field.label)
+		}
+		if utf8.RuneCountInString(value) > field.max {
+			return CommandResult{}, fmt.Errorf("bot %s must be at most %d characters", field.label, field.max)
+		}
+		*field.set, *field.out = true, value
+	}
+	if !update.SetName && !update.SetAbout && !update.SetDescription {
+		return CommandResult{}, fmt.Errorf("nothing to change: name, about or description is required")
+	}
+	return s.runCommand(ctx, req.CommandMeta, ActionSetBotInfo, req.BotUserID, domain.Peer{}, req, func() (CommandResult, error) {
+		u, found, err := s.users.AdminUser(ctx, req.BotUserID)
+		if err != nil {
+			return CommandResult{}, err
+		}
+		if !found || !u.Bot {
+			return CommandResult{}, domain.ErrBotNotFound
+		}
+		name, about, description, err := s.bots.GetBotInfo(ctx, req.BotUserID)
+		if err != nil {
+			return CommandResult{}, err
+		}
+		details := map[string]any{"bot_user_id": req.BotUserID}
+		if update.SetName {
+			details["previous_name"], details["new_name"] = name, update.Name
+		}
+		if update.SetAbout {
+			details["previous_about"], details["new_about"] = about, update.About
+		}
+		if update.SetDescription {
+			details["previous_description"], details["new_description"] = description, update.Description
+		}
+		if req.DryRun {
+			return CommandResult{Message: "bot info update validated", Details: details}, nil
+		}
+		if _, err := s.bots.SetBotInfo(ctx, req.BotUserID, update); err != nil {
+			return CommandResult{Details: details}, err
+		}
+		updated, found, err := s.users.AdminUser(ctx, req.BotUserID)
+		if err != nil || !found {
+			// The write is committed; only the live refresh is degraded.
+			details["notify_error"] = "bot info saved, but the updated profile could not be reloaded"
+			return CommandResult{Message: "bot info updated", Details: details}, nil
+		}
+		domain.SetSystemBotProfile(updated)
+		if err := s.notifyUserChanged(ctx, updated); err != nil {
+			details["notify_error"] = err.Error()
+		}
+		return CommandResult{Message: "bot info updated", Details: details}, nil
 	})
 }
 

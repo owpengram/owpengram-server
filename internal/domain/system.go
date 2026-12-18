@@ -500,7 +500,18 @@ func VenueBotUser() User {
 
 // SystemUserByID 返回内置系统账号；非系统账号返回 ok=false。
 // 所有对 777000 的硬编码注入点统一经此函数，新增内置账号只改这里。
+//
+// Built-in bots carry the operator's admin-console edits (see
+// system_override.go); systemUserSeed returns the compiled defaults.
 func SystemUserByID(id int64) (User, bool) {
+	u, ok := systemUserSeed(id)
+	if !ok {
+		return User{}, false
+	}
+	return applySystemBotOverride(u), true
+}
+
+func systemUserSeed(id int64) (User, bool) {
 	switch id {
 	case OfficialSystemUserID:
 		return OfficialSystemUser(), true
@@ -525,7 +536,7 @@ func SystemUserByID(id int64) (User, bool) {
 }
 
 func IsSystemUserID(id int64) bool {
-	_, ok := SystemUserByID(id)
+	_, ok := systemUserSeed(id)
 	return ok
 }
 
@@ -553,15 +564,16 @@ func SystemUserIDs() []int64 {
 // otherwise enforce a minimum length shorter than some reserved system
 // handles need (@gif is 3 characters -- shorter than
 // MinCollectibleUsernameLength's 4-character floor for an ordinary lookup).
+// Matching is against the compiled seed names.
 func SystemUserByUsername(username string) (User, bool) {
 	username = NormalizeUsername(username)
 	if username == "" {
 		return User{}, false
 	}
 	for _, id := range SystemUserIDs() {
-		u, ok := SystemUserByID(id)
+		u, ok := systemUserSeed(id)
 		if ok && strings.EqualFold(u.Username, username) {
-			return u, true
+			return applySystemBotOverride(u), true
 		}
 	}
 	return User{}, false

@@ -114,7 +114,9 @@ func (r *Router) premiumPaymentForm(ctx context.Context, userID int64, input tg.
 		hasBot = hasBot || u.ID == botID
 	}
 	if !hasBot {
-		users = append(users, domain.PremiumBotUser())
+		if bot, ok := domain.SystemUserByID(domain.PremiumBotUserID); ok {
+			users = append(users, bot)
+		}
 	}
 	wireInvoice := tg.Invoice{
 		Currency: domain.PremiumCurrencyStars,
