@@ -687,6 +687,17 @@ func (r *Router) BotAPIStopPoll(ctx context.Context, botID, chatID int64, messag
 	if target.media == nil || target.media.Kind != domain.MessageMediaKindPoll || target.media.Poll == nil {
 		return domain.Message{}, errors.New("MESSAGE_ID_INVALID")
 	}
+	if r.deps.Polls != nil {
+		// Closing is idempotent in the store; Telegram refuses a second stop.
+		if def, found, err := r.deps.Polls.GetPollDefinition(ctx, target.media.Poll.ID); err == nil && found {
+			if def.CreatorUserID != botID {
+				return domain.Message{}, errors.New("MESSAGE_AUTHOR_REQUIRED")
+			}
+			if def.Closed {
+				return domain.Message{}, errors.New(botAPIErrPollClosed)
+			}
+		}
+	}
 	closed, err := r.botAPIClosePoll(ctx, botID, peer, messageID)
 	if err != nil {
 		return domain.Message{}, err
