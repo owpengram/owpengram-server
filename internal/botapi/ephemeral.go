@@ -103,7 +103,7 @@ func (h *handler) sendEphemeralContact(w http.ResponseWriter, r *http.Request, b
 		writeAPIError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	chatID, ok := parsePositiveOrNegativeID(values["chat_id"])
+	chatID, ok := h.resolveChatID(r.Context(), botID, values["chat_id"])
 	if !ok || strings.TrimSpace(values["phone_number"]) == "" || strings.TrimSpace(values["first_name"]) == "" || len(values["vcard"]) > 2048 {
 		writeAPIError(w, http.StatusBadRequest, "MEDIA_INVALID")
 		return
@@ -146,7 +146,7 @@ func (h *handler) sendEphemeralLocation(w http.ResponseWriter, r *http.Request, 
 		writeAPIError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	chatID, ok := parsePositiveOrNegativeID(values["chat_id"])
+	chatID, ok := h.resolveChatID(r.Context(), botID, values["chat_id"])
 	latitude, latErr := strconv.ParseFloat(strings.TrimSpace(values["latitude"]), 64)
 	longitude, longErr := strconv.ParseFloat(strings.TrimSpace(values["longitude"]), 64)
 	accuracy, accuracyErr := strconv.ParseFloat(defaultString(values["horizontal_accuracy"], "0"), 64)
@@ -199,7 +199,7 @@ func (h *handler) editEphemeralMessage(w http.ResponseWriter, r *http.Request, b
 		writeAPIError(w, http.StatusBadRequest, "BAD_REQUEST")
 		return
 	}
-	chatID, ok := parsePositiveOrNegativeID(values["chat_id"])
+	chatID, ok := h.resolveChatID(r.Context(), botID, values["chat_id"])
 	receiverID, receiverErr := strconv.ParseInt(strings.TrimSpace(values["receiver_user_id"]), 10, 64)
 	messageID := apiInt(values["ephemeral_message_id"], 0)
 	if !ok || receiverErr != nil || receiverID <= 0 || messageID <= 0 {
@@ -309,7 +309,7 @@ func (h *handler) deleteEphemeralMessage(w http.ResponseWriter, r *http.Request,
 		writeAPIError(w, http.StatusBadRequest, "BAD_REQUEST")
 		return
 	}
-	chatID, ok := parsePositiveOrNegativeID(values["chat_id"])
+	chatID, ok := h.resolveChatID(r.Context(), botID, values["chat_id"])
 	receiverID, receiverErr := strconv.ParseInt(strings.TrimSpace(values["receiver_user_id"]), 10, 64)
 	messageID := apiInt(values["ephemeral_message_id"], 0)
 	if !ok || receiverErr != nil || receiverID <= 0 || messageID <= 0 {

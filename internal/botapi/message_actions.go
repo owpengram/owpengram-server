@@ -24,7 +24,7 @@ func (h *handler) sendChatAction(w http.ResponseWriter, r *http.Request, botID i
 		writeAPIError(w, http.StatusBadRequest, "BUSINESS_CONNECTION_INVALID")
 		return
 	}
-	chatID, ok := parsePositiveOrNegativeID(values["chat_id"])
+	chatID, ok := h.resolveChatID(r.Context(), botID, values["chat_id"])
 	if !ok {
 		writeAPIError(w, http.StatusBadRequest, "CHAT_ID_INVALID")
 		return
@@ -41,15 +41,15 @@ func (h *handler) sendChatAction(w http.ResponseWriter, r *http.Request, botID i
 	}
 	sent, err := gateway.BotAPISendChatAction(r.Context(), botID, chatID, action, threadID)
 	if err != nil {
-		writeAPIError(w, http.StatusBadRequest, apiErrorDescription(err))
+		writeGatewayError(w, err)
 		return
 	}
 	writeAPIOK(w, sent)
 }
 
 // editMessageCaption implements the Bot API editMessageCaption for a message
-// identified by chat_id + message_id. An omitted caption removes it, as in the
-// official Bot API.
+// identified by chat_id + message_id or by inline_message_id. An omitted
+// caption removes it, as in the official Bot API.
 func (h *handler) editMessageCaption(w http.ResponseWriter, r *http.Request, botID int64) {
 	gateway, ok := h.gateway.(MessageActionGatewayService)
 	if !ok {
@@ -61,7 +61,7 @@ func (h *handler) editMessageCaption(w http.ResponseWriter, r *http.Request, bot
 		writeAPIError(w, http.StatusBadRequest, "BAD_REQUEST")
 		return
 	}
-	chatID, messageID, ok := messageActionTarget(w, values)
+	target, ok := h.messageActionTarget(w, r, botID, values)
 	if !ok {
 		return
 	}
@@ -75,17 +75,31 @@ func (h *handler) editMessageCaption(w http.ResponseWriter, r *http.Request, bot
 		writeAPIError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	msg, err := gateway.BotAPIEditMessageCaption(r.Context(), botID, chatID, messageID, caption, entities, setMarkup, markup)
+	if target.inline != nil {
+		inlineGateway, ok := h.gateway.(InlineMessageActionGatewayService)
+		if !ok {
+			writeAPIError(w, http.StatusNotImplemented, "METHOD_NOT_FOUND")
+			return
+		}
+		edited, err := inlineGateway.BotAPIEditInlineMessageCaption(r.Context(), botID, *target.inline, caption, entities, setMarkup, markup)
+		if err != nil {
+			writeGatewayError(w, err)
+			return
+		}
+		writeAPIOK(w, edited)
+		return
+	}
+	msg, err := gateway.BotAPIEditMessageCaption(r.Context(), botID, target.chatID, target.messageID, caption, entities, setMarkup, markup)
 	if err != nil {
-		writeAPIError(w, http.StatusBadRequest, apiErrorDescription(err))
+		writeGatewayError(w, err)
 		return
 	}
 	h.writeEditedMessage(w, r, botID, msg)
 }
 
 // editMessageReplyMarkup implements the Bot API editMessageReplyMarkup for a
-// message identified by chat_id + message_id. An omitted reply_markup removes
-// the inline keyboard, as in the official Bot API.
+// message identified by chat_id + message_id or by inline_message_id. An
+// omitted reply_markup removes the inline keyboard, as in the official Bot API.
 func (h *handler) editMessageReplyMarkup(w http.ResponseWriter, r *http.Request, botID int64) {
 	gateway, ok := h.gateway.(MessageActionGatewayService)
 	if !ok {
@@ -97,7 +111,7 @@ func (h *handler) editMessageReplyMarkup(w http.ResponseWriter, r *http.Request,
 		writeAPIError(w, http.StatusBadRequest, "BAD_REQUEST")
 		return
 	}
-	chatID, messageID, ok := messageActionTarget(w, values)
+	target, ok := h.messageActionTarget(w, r, botID, values)
 	if !ok {
 		return
 	}
@@ -106,37 +120,65 @@ func (h *handler) editMessageReplyMarkup(w http.ResponseWriter, r *http.Request,
 		writeAPIError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	msg, err := gateway.BotAPIEditMessageReplyMarkup(r.Context(), botID, chatID, messageID, markup)
+	if target.inline != nil {
+		inlineGateway, ok := h.gateway.(InlineMessageActionGatewayService)
+		if !ok {
+			writeAPIError(w, http.StatusNotImplemented, "METHOD_NOT_FOUND")
+			return
+		}
+		edited, err := inlineGateway.BotAPIEditInlineMessageReplyMarkup(r.Context(), botID, *target.inline, markup)
+		if err != nil {
+			writeGatewayError(w, err)
+			return
+		}
+		writeAPIOK(w, edited)
+		return
+	}
+	msg, err := gateway.BotAPIEditMessageReplyMarkup(r.Context(), botID, target.chatID, target.messageID, markup)
 	if err != nil {
-		writeAPIError(w, http.StatusBadRequest, apiErrorDescription(err))
+		writeGatewayError(w, err)
 		return
 	}
 	h.writeEditedMessage(w, r, botID, msg)
 }
 
-// messageActionTarget reads chat_id + message_id. inline_message_id is not
-// supported by these two edit methods yet, so it is refused rather than
-// ignored.
-func messageActionTarget(w http.ResponseWriter, values map[string]string) (int64, int, bool) {
-	if strings.TrimSpace(values["inline_message_id"]) != "" {
-		writeAPIError(w, http.StatusBadRequest, "INLINE_MESSAGE_ID_UNSUPPORTED")
-		return 0, 0, false
-	}
+// messageActionTarget is the message an edit method acts on: chat_id +
+// message_id, or inline_message_id (then neither of the other two may be set,
+// as in editMessageText).
+type messageActionTarget struct {
+	chatID    int64
+	messageID int
+	inline    *domain.BotInlineMessageID
+}
+
+func (h *handler) messageActionTarget(w http.ResponseWriter, r *http.Request, botID int64, values map[string]string) (messageActionTarget, bool) {
 	if strings.TrimSpace(values["business_connection_id"]) != "" {
 		writeAPIError(w, http.StatusBadRequest, "BUSINESS_CONNECTION_INVALID")
-		return 0, 0, false
+		return messageActionTarget{}, false
 	}
-	chatID, ok := parsePositiveOrNegativeID(values["chat_id"])
+	if rawInlineID := strings.TrimSpace(values["inline_message_id"]); rawInlineID != "" {
+		if strings.TrimSpace(values["chat_id"]) != "" || strings.TrimSpace(values["message_id"]) != "" {
+			writeAPIError(w, http.StatusBadRequest, "MESSAGE_IDENTIFIER_INVALID")
+			return messageActionTarget{}, false
+		}
+		inlineID, err := decodeBotAPIInlineMessageID(rawInlineID)
+		if err != nil {
+			writeAPIError(w, http.StatusBadRequest, err.Error())
+			return messageActionTarget{}, false
+		}
+		return messageActionTarget{inline: &inlineID}, true
+	}
+	chatID, ok := h.resolveChatID(r.Context(), botID, values["chat_id"])
 	if !ok {
 		writeAPIError(w, http.StatusBadRequest, "CHAT_ID_INVALID")
-		return 0, 0, false
+		return messageActionTarget{}, false
 	}
 	messageID := apiInt(values["message_id"], 0)
 	if messageID <= 0 {
 		writeAPIError(w, http.StatusBadRequest, "MESSAGE_ID_INVALID")
-		return 0, 0, false
+		return messageActionTarget{}, false
 	}
-	return chatID, messageID, true
+	return messageActionTarget{chatID: chatID, messageID: messageID}, true
 }
 
 func (h *handler) writeEditedMessage(w http.ResponseWriter, r *http.Request, botID int64, msg domain.Message) {

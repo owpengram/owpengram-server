@@ -136,7 +136,7 @@ func (r *Router) botAPIEditSentMessage(ctx context.Context, botID, chatID int64,
 			SetReplyMarkup: setReplyMarkup, ReplyMarkup: replyMarkup, EditDate: editDate,
 		})
 		if err != nil {
-			return domain.Message{}, channelEditErr(err)
+			return domain.Message{}, r.botAPIChannelEditErr(ctx, peer.ID, err)
 		}
 		r.enqueueChannelEditMessageFanout(ctx, botID, res)
 		return botAPIMessageFromChannel(botID, res.Message), nil
@@ -180,7 +180,7 @@ func (r *Router) botAPISentMessage(ctx context.Context, botID int64, peer domain
 		}
 		history, err := r.deps.Channels.GetMessages(ctx, botID, peer.ID, []int{messageID})
 		if err != nil {
-			return botAPIStoredMessage{}, channelEditErr(err)
+			return botAPIStoredMessage{}, r.botAPIChannelEditErr(ctx, peer.ID, err)
 		}
 		for _, msg := range history.Messages {
 			if msg.ID == messageID {
