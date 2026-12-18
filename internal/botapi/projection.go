@@ -378,6 +378,54 @@ func apiMessage(msg domain.Message, users []domain.User, channelLists ...[]domai
 			out[k] = v
 		}
 	}
+	if msg.Media != nil {
+		if msg.Media.Spoiler && apiMediaSupportsSpoiler(media) {
+			out["has_media_spoiler"] = true
+		}
+		if msg.Media.InvertMedia && msg.Body != "" && apiMediaSupportsSpoiler(media) {
+			out["show_caption_above_media"] = true
+		}
+		if options := apiLinkPreviewOptions(msg.Media); options != nil {
+			out["link_preview_options"] = options
+		}
+	}
+	return out
+}
+
+// apiMediaSupportsSpoiler reports whether the projected media is one of the
+// kinds Bot API gives has_media_spoiler and show_caption_above_media.
+func apiMediaSupportsSpoiler(media map[string]any) bool {
+	for _, key := range []string{"photo", "live_photo", "animation", "video"} {
+		if _, ok := media[key]; ok {
+			return true
+		}
+	}
+	return false
+}
+
+// apiLinkPreviewOptions projects a text message's link preview as the
+// Message.link_preview_options object: the previewed URL and the size and
+// placement the sender chose.
+func apiLinkPreviewOptions(media *domain.MessageMedia) map[string]any {
+	if media == nil || media.Kind != domain.MessageMediaKindWebPage || media.WebPage == nil {
+		return nil
+	}
+	out := map[string]any{}
+	if media.WebPage.URL != "" {
+		out["url"] = media.WebPage.URL
+	}
+	if media.WebPage.ForceSmallMedia {
+		out["prefer_small_media"] = true
+	}
+	if media.WebPage.ForceLargeMedia {
+		out["prefer_large_media"] = true
+	}
+	if media.InvertMedia {
+		out["show_above_text"] = true
+	}
+	if len(out) == 0 {
+		return nil
+	}
 	return out
 }
 
@@ -646,7 +694,9 @@ func apiMessageMedia(media *domain.MessageMedia, users map[int64]domain.User, ch
 					break
 				}
 			}
-			return map[string]any{"live_photo": live}
+			// Like TDLib's JsonMessage, a live photo also carries its still
+			// photo, so bots that only know Message.photo still see it.
+			return map[string]any{"live_photo": live, "photo": photos}
 		}
 		return map[string]any{"photo": photos}
 	case domain.MessageMediaKindDocument:
@@ -681,7 +731,9 @@ func apiMessageMedia(media *domain.MessageMedia, users map[int64]domain.User, ch
 		if media.Venue == nil {
 			return nil
 		}
-		return map[string]any{"venue": apiVenue(*media.Venue)}
+		// Bot API: "for backward compatibility, when this field is set, the
+		// location field will also be set".
+		return map[string]any{"venue": apiVenue(*media.Venue), "location": apiLocation(media.Venue.Geo, nil)}
 	case domain.MessageMediaKindGeoLive:
 		if media.GeoLive == nil {
 			return nil
