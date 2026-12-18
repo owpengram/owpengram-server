@@ -298,7 +298,7 @@ func (r *Router) onChannelsGetChannelRecommendations(ctx context.Context, req *t
 	if err != nil {
 		return nil, channelInvalidErr(err)
 	}
-	chats := tgChannels(userID, res.Channels)
+	chats := r.recommendedChannelChats(ctx, userID, res.Channels)
 	r.applyUsernamesToPeerObjects(ctx, nil, chats)
 	if res.Count > len(chats) {
 		return &tg.MessagesChatsSlice{Count: res.Count, Chats: chats}, nil
@@ -604,4 +604,36 @@ func channelUsernameErr(err error) error {
 	default:
 		return channelAdminErr(err)
 	}
+}
+
+// recommendedChannelChats renders recommended channels as full objects
+// projected for the viewer, as Telegram does: a channel the viewer has not
+// joined carries left. A min object has no left flag, so Telegram Desktop took
+// the viewer for a subscriber, opened the channel as joined, then found out
+// otherwise and closed it; only the second open showed the Join button.
+func (r *Router) recommendedChannelChats(ctx context.Context, userID int64, channels []domain.Channel) []tg.ChatClass {
+	if len(channels) == 0 {
+		return []tg.ChatClass{}
+	}
+	ids := make([]int64, 0, len(channels))
+	for _, ch := range channels {
+		ids = append(ids, ch.ID)
+	}
+	views, err := r.deps.Channels.GetChannels(ctx, userID, ids)
+	if err != nil {
+		return tgChannels(userID, channels)
+	}
+	byID := make(map[int64]domain.ChannelView, len(views))
+	for _, view := range views {
+		byID[view.Channel.ID] = view
+	}
+	out := make([]tg.ChatClass, 0, len(channels))
+	for _, ch := range channels {
+		if view, ok := byID[ch.ID]; ok {
+			out = append(out, tgChannelChatForView(userID, view))
+			continue
+		}
+		out = append(out, tgChannelChatMin(userID, ch))
+	}
+	return out
 }

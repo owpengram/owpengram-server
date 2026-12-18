@@ -561,6 +561,27 @@ func TestChannelsGetChannelRecommendationsRPC(t *testing.T) {
 		}
 	}
 
+	// Other reads only the source and candidate 5: the rest must come as full
+	// channels marked left, or desktop opens them as joined and then closes them.
+	got, err = r.onChannelsGetChannelRecommendations(WithUserID(ctx, other.ID), recommendationsReq(source))
+	if err != nil {
+		t.Fatalf("recommendations for a non-subscriber: %v", err)
+	}
+	otherSlice, ok := got.(*tg.MessagesChatsSlice)
+	if !ok {
+		t.Fatalf("recommendations for a non-subscriber = %T, want messages.chatsSlice", got)
+	}
+	for _, chat := range otherSlice.Chats {
+		channel := chat.(*tg.Channel)
+		if channel.Min {
+			t.Fatalf("recommended channel %d is min, want the viewer's projection", channel.ID)
+		}
+		joined := channel.ID == candidates[5].ID
+		if channel.Left == joined {
+			t.Fatalf("recommended channel %d left=%v, want %v", channel.ID, channel.Left, !joined)
+		}
+	}
+
 	got, err = r.onChannelsGetChannelRecommendations(WithUserID(ctx, owner.ID), recommendationsReq(group))
 	if err != nil {
 		t.Fatalf("megagroup recommendations by source err = %v, want none", err)
