@@ -24,6 +24,9 @@ var (
 	_ ChatUsernameResolver              = (*rpc.Router)(nil)
 	_ DeleteMessagesGatewayService      = (*rpc.Router)(nil)
 	_ InlineMessageActionGatewayService = (*rpc.Router)(nil)
+
+	// wave2-chat
+	_ ChatGatewayService = (*rpc.Router)(nil)
 )
 
 func TestProductionRouterExposesStarGiftSurface(t *testing.T) {
