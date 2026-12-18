@@ -344,6 +344,16 @@ func (s *BotAPIUpdateStore) EnqueueBotAPIUpdate(ctx context.Context, req domain.
 	var ephemeralPayload []byte
 	var preCheckoutPayload []byte
 	var preCheckoutID string
+	var eventPayload []byte
+	var eventKey string
+	if req.Event != nil {
+		var err error
+		eventPayload, err = json.Marshal(req.Event)
+		if err != nil {
+			return domain.BotAPIUpdate{}, false, fmt.Errorf("marshal bot api event payload: %w", err)
+		}
+		eventKey = req.Event.Key
+	}
 	if req.PreCheckout != nil {
 		var err error
 		preCheckoutPayload, err = json.Marshal(req.PreCheckout)
@@ -377,20 +387,33 @@ WITH inserted AS (
   bot_user_id, update_kind, peer_type, peer_id, message_id, source_pts, date,
   callback_query_id, callback_user_id, callback_chat_instance, callback_data,
   callback_inline_dc_id, callback_inline_owner_id, callback_inline_message_id, callback_inline_access_hash,
-  ephemeral_payload, pre_checkout_payload
-) SELECT $1, $2::varchar(32), $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16::jsonb, $17::jsonb
+  ephemeral_payload, pre_checkout_payload, event_payload
+) SELECT $1, $2::varchar(32), $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16::jsonb, $17::jsonb, $18::jsonb
 WHERE NOT EXISTS (
   SELECT 1
   FROM bot_api_update_states
   WHERE bot_user_id = $1
     AND allowed_updates IS NOT NULL
+    AND cardinality(allowed_updates) > 0
     AND NOT ($2::text = ANY(allowed_updates))
+)
+-- Telegram's default update set (no allowed_updates) leaves out chat_member,
+-- message_reaction and message_reaction_count: a bot gets them only by name.
+AND (
+  $2::text NOT IN ('chat_member', 'message_reaction', 'message_reaction_count')
+  OR EXISTS (
+    SELECT 1
+    FROM bot_api_update_states
+    WHERE bot_user_id = $1
+      AND allowed_updates IS NOT NULL
+      AND $2::text = ANY(allowed_updates)
+  )
 )
  ON CONFLICT DO NOTHING
  RETURNING id, bot_user_id, update_kind, peer_type, peer_id, message_id, source_pts, date,
            callback_query_id, callback_user_id, callback_chat_instance, callback_data,
            callback_inline_dc_id, callback_inline_owner_id, callback_inline_message_id, callback_inline_access_hash,
-           ephemeral_payload, pre_checkout_payload
+           ephemeral_payload, pre_checkout_payload, event_payload
 ), wake_webhook AS (
  UPDATE bot_api_webhooks
  SET next_attempt_at = now(), updated_at = now()
@@ -400,12 +423,12 @@ WHERE NOT EXISTS (
 SELECT id, bot_user_id, update_kind, peer_type, peer_id, message_id, source_pts, date,
        callback_query_id, callback_user_id, callback_chat_instance, callback_data,
        callback_inline_dc_id, callback_inline_owner_id, callback_inline_message_id, callback_inline_access_hash,
-       ephemeral_payload, pre_checkout_payload
+       ephemeral_payload, pre_checkout_payload, event_payload
 FROM inserted
 `, req.BotUserID, string(req.Kind), string(req.Peer.Type), req.Peer.ID, req.MessageID, req.SourcePts, req.Date,
 		callbackQueryID, callbackUserID, callbackChatInstance, callbackData,
 		callbackInlineDCID, callbackInlineOwnerID, callbackInlineMessageID, callbackInlineAccessHash, ephemeralPayload,
-		preCheckoutPayload))
+		preCheckoutPayload, eventPayload))
 	if err == nil {
 		return row, true, nil
 	}
@@ -416,7 +439,7 @@ FROM inserted
 SELECT id, bot_user_id, update_kind, peer_type, peer_id, message_id, source_pts, date,
        callback_query_id, callback_user_id, callback_chat_instance, callback_data,
        callback_inline_dc_id, callback_inline_owner_id, callback_inline_message_id, callback_inline_access_hash,
-       ephemeral_payload, pre_checkout_payload
+       ephemeral_payload, pre_checkout_payload, event_payload
 FROM bot_api_updates
 WHERE bot_user_id = $1
   AND update_kind = $2
@@ -425,14 +448,16 @@ WHERE bot_user_id = $1
     OR
     (update_kind = 'pre_checkout_query' AND pre_checkout_payload->>'id' = $9::text)
     OR
-    (update_kind <> 'callback_query' AND update_kind <> 'pre_checkout_query'
+    (event_payload IS NOT NULL AND event_payload->>'key' = $10::text)
+    OR
+    (update_kind <> 'callback_query' AND update_kind <> 'pre_checkout_query' AND event_payload IS NULL
      AND peer_type = $3 AND peer_id = $4 AND message_id = $5 AND (
       (ephemeral_payload IS NULL AND $8::jsonb IS NULL AND source_pts = $6)
       OR (ephemeral_payload = $8::jsonb)
     ))
   )
 `, req.BotUserID, string(req.Kind), string(req.Peer.Type), req.Peer.ID, req.MessageID, req.SourcePts,
-		callbackQueryID, ephemeralPayload, preCheckoutID))
+		callbackQueryID, ephemeralPayload, preCheckoutID, eventKey))
 	if err != nil {
 		if err == pgx.ErrNoRows {
 			return domain.BotAPIUpdate{}, false, nil
@@ -453,12 +478,12 @@ func (s *BotAPIUpdateStore) ListTailBotAPIUpdates(ctx context.Context, botUserID
 SELECT id, bot_user_id, update_kind, peer_type, peer_id, message_id, source_pts, date,
        callback_query_id, callback_user_id, callback_chat_instance, callback_data,
        callback_inline_dc_id, callback_inline_owner_id, callback_inline_message_id, callback_inline_access_hash,
-       ephemeral_payload, pre_checkout_payload
+       ephemeral_payload, pre_checkout_payload, event_payload
 FROM (
   SELECT id, bot_user_id, update_kind, peer_type, peer_id, message_id, source_pts, date,
          callback_query_id, callback_user_id, callback_chat_instance, callback_data,
          callback_inline_dc_id, callback_inline_owner_id, callback_inline_message_id, callback_inline_access_hash,
-         ephemeral_payload, pre_checkout_payload
+         ephemeral_payload, pre_checkout_payload, event_payload
   FROM bot_api_updates
   WHERE bot_user_id = $1
     AND id > COALESCE((SELECT confirmed_update_id FROM bot_api_update_states WHERE bot_user_id = $1), 0)
@@ -500,7 +525,7 @@ func (s *BotAPIUpdateStore) ListBotAPIUpdates(ctx context.Context, botUserID, fr
 SELECT id, bot_user_id, update_kind, peer_type, peer_id, message_id, source_pts, date,
        callback_query_id, callback_user_id, callback_chat_instance, callback_data,
        callback_inline_dc_id, callback_inline_owner_id, callback_inline_message_id, callback_inline_access_hash,
-       ephemeral_payload, pre_checkout_payload
+       ephemeral_payload, pre_checkout_payload, event_payload
 FROM bot_api_updates
 WHERE bot_user_id = $1 AND id >= $2
 ORDER BY id
@@ -702,11 +727,11 @@ func scanBotAPIUpdateRows(row botAPIUpdateScanner) (domain.BotAPIUpdate, error) 
 	var callbackInlineDCID, callbackInlineMessageID int
 	var callbackInlineOwnerID, callbackInlineAccessHash int64
 	var callbackData []byte
-	var ephemeralPayload, preCheckoutPayload []byte
+	var ephemeralPayload, preCheckoutPayload, eventPayload []byte
 	if err := row.Scan(&item.ID, &item.BotUserID, &kind, &peerType, &item.Peer.ID, &item.MessageID, &item.SourcePts, &item.Date,
 		&callbackQueryID, &callbackUserID, &callbackChatInstance, &callbackData,
 		&callbackInlineDCID, &callbackInlineOwnerID, &callbackInlineMessageID, &callbackInlineAccessHash,
-		&ephemeralPayload, &preCheckoutPayload); err != nil {
+		&ephemeralPayload, &preCheckoutPayload, &eventPayload); err != nil {
 		return domain.BotAPIUpdate{}, err
 	}
 	item.Kind = domain.BotAPIUpdateKind(kind)
@@ -729,6 +754,14 @@ func scanBotAPIUpdateRows(row botAPIUpdateScanner) (domain.BotAPIUpdate, error) 
 		var query domain.BotPreCheckoutQuery
 		if err := json.Unmarshal(preCheckoutPayload, &query); err == nil {
 			item.PreCheckout = &query
+		}
+	}
+	if len(eventPayload) != 0 && item.Kind.IsEventKind() {
+		// An event that no longer decodes is skipped at projection time, never
+		// allowed to fail the whole list (and so block the queue).
+		var event domain.BotAPIEvent
+		if err := json.Unmarshal(eventPayload, &event); err == nil {
+			item.Event = &event
 		}
 	}
 	if len(ephemeralPayload) != 0 {
@@ -755,9 +788,16 @@ func validateBotAPIUpdateRequest(req domain.EnqueueBotAPIUpdateRequest) error {
 	}
 	// A pre-checkout query is message-less by design: the bot is asked before any
 	// payment exists, so it carries no peer and no message id.
-	if !req.Kind.IsMessageKind() &&
+	if !req.Kind.IsMessageKind() && !req.Kind.IsEventKind() &&
 		req.Kind != domain.BotAPIUpdateCallbackQuery && req.Kind != domain.BotAPIUpdatePreCheckoutQuery {
 		return fmt.Errorf("invalid bot api update kind %q", req.Kind)
+	}
+	if req.Kind.IsEventKind() != (req.Event != nil) {
+		return fmt.Errorf("invalid bot api event update")
+	}
+	if req.Event != nil && (!req.Event.Validate(req.Kind) || req.Peer != (domain.Peer{}) || req.MessageID != 0 ||
+		req.SourcePts != 0 || req.Callback != nil || req.PreCheckout != nil || req.Ephemeral != nil) {
+		return fmt.Errorf("invalid bot api event update")
 	}
 	if (req.Kind == domain.BotAPIUpdateChannelPost || req.Kind == domain.BotAPIUpdateEditedChannelPost) &&
 		(req.Peer.Type != domain.PeerTypeChannel || req.Ephemeral != nil) {

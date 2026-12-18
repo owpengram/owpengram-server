@@ -104,6 +104,17 @@ func (r *Router) enrichPreparedUpdateEvents(ctx context.Context, viewerUserID in
 		if out[i].BotCallbackQuery != nil && out[i].BotCallbackQuery.UserID != 0 {
 			userIDs[out[i].BotCallbackQuery.UserID] = struct{}{}
 		}
+		if event := out[i].BotAPIEvent; event != nil {
+			eventUsers, eventPeers := event.PeerRefs()
+			for _, id := range eventUsers {
+				if id != 0 {
+					userIDs[id] = struct{}{}
+				}
+			}
+			for _, peer := range eventPeers {
+				addDomainPeerRef(peer, 0, userIDs, channelIDs)
+			}
+		}
 		collectDialogDraftPeerRefs(out[i].Draft, userIDs, channelIDs)
 		if strictUsers {
 			// Durable envelopes may contain raw base users that older event

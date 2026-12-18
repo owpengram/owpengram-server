@@ -315,6 +315,7 @@ var pickerPrompts = map[string]string{
 	botFatherCmdSetCommands:    "Choose a bot to change the list of commands.",
 	botFatherCmdSetInline:      "Choose a bot to change inline queries status.",
 	botFatherCmdSetInlineGeo:   "Choose a bot to change inline location request settings.",
+	botFatherCmdSetInlineFB:    "Choose a bot to change inline feedback settings.",
 	botFatherCmdSetJoinGroups:  "Choose a bot to change group membership settings.",
 	botFatherCmdSetPrivacy:     "Choose a bot to change group messages settings.",
 	botFatherCmdDeleteBot:      "Choose a bot to delete. Send the bot's username:",
@@ -487,14 +488,11 @@ func (s *Service) handleBotFatherCommand(ctx context.Context, userID int64, cmd 
 	case botFatherCmdToken, botFatherCmdRevoke, botFatherCmdDeleteBot,
 		botFatherCmdSetName, botFatherCmdSetDescription, botFatherCmdSetAbout,
 		botFatherCmdSetCommands, botFatherCmdSetInline, botFatherCmdSetInlineGeo,
-		botFatherCmdSetJoinGroups, botFatherCmdSetPrivacy,
+		botFatherCmdSetJoinGroups, botFatherCmdSetPrivacy, botFatherCmdSetInlineFB,
 		botFatherCmdSetLogin, botFatherCmdLoginInfo, botFatherCmdResetLogin:
 		return s.startBotPicker(ctx, userID, cmd)
 	case "confirm":
 		return s.handleBotFatherConfirmCommand(ctx, userID)
-	case botFatherCmdSetInlineFB:
-		_ = s.bots.DeleteBotChatState(ctx, domain.BotFatherUserID, userID)
-		return botReply{Text: "Inline feedback settings are not supported yet. Use /setinline to enable or disable inline mode."}
 	case botFatherCmdSetUserPic:
 		_ = s.bots.DeleteBotChatState(ctx, domain.BotFatherUserID, userID)
 		return botReply{Text: "Sorry, changing a bot's profile photo is not supported on this server yet. Send /help for a list of commands."}
@@ -715,7 +713,7 @@ func (s *Service) applyBotChoice(ctx context.Context, state domain.BotChatState,
 		return tokenReply(head, credentials.Secret, "\n\n"+prompt)
 	case botFatherCmdSetName, botFatherCmdSetDescription, botFatherCmdSetAbout,
 		botFatherCmdSetCommands, botFatherCmdSetInline, botFatherCmdSetInlineGeo,
-		botFatherCmdSetJoinGroups, botFatherCmdSetPrivacy, botFatherCmdMenuButton:
+		botFatherCmdSetJoinGroups, botFatherCmdSetPrivacy, botFatherCmdMenuButton, botFatherCmdSetInlineFB:
 		// 选中 bot 后进入收值 step，把目标 bot 暂存进 Draft。
 		state.Step = botFatherStepValue
 		if state.Draft == nil {
@@ -728,6 +726,13 @@ func (s *Service) applyBotChoice(ctx context.Context, state domain.BotChatState,
 			return internalReply()
 		}
 		switch state.Command {
+		case botFatherCmdSetInlineFB:
+			enabled, err := s.InlineFeedback(ctx, chosen.ID)
+			if err != nil {
+				s.log.Error("botfather: get inline feedback", zap.Int64("bot_user_id", chosen.ID), zap.Error(err))
+				return internalReply()
+			}
+			return botReply{Text: inlineFeedbackPrompt(chosen.Username, enabled), ReplyMarkup: botFatherToggleKeyboard()}
 		case botFatherCmdSetInlineGeo, botFatherCmdSetJoinGroups, botFatherCmdSetPrivacy:
 			profile, found, err := s.bots.GetBot(ctx, chosen.ID)
 			if err != nil {
@@ -872,6 +877,8 @@ func (s *Service) handleSetValue(ctx context.Context, state domain.BotChatState,
 		reply, err = s.applySetInline(ctx, botID, text)
 	case botFatherCmdSetInlineGeo:
 		reply, err = s.applySetInlineGeo(ctx, botID, text)
+	case botFatherCmdSetInlineFB:
+		reply, err = s.applySetInlineFeedback(ctx, botID, text)
 	case botFatherCmdSetJoinGroups:
 		reply, err = s.applyToggle(ctx, botID, text, true)
 	case botFatherCmdSetPrivacy:

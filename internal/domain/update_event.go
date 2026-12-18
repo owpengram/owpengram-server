@@ -136,6 +136,10 @@ type UpdateEvent struct {
 	// Bot API delivers it in reply_to_message. It is loaded only on the Bot API
 	// read path and is never stored or sent over MTProto.
 	BotAPIReplyTo *Message `json:"-"`
+	// BotAPIEvent is a non-message Bot API update (my_chat_member, poll_answer,
+	// inline_query, ...); BotAPIEventKind names which.
+	BotAPIEvent     *BotAPIEvent     `json:"-"`
+	BotAPIEventKind BotAPIUpdateKind `json:"-"`
 }
 
 // LacksWirePts 表示该事件占用了账号 pts，但它对应的 TL update 构造器没有

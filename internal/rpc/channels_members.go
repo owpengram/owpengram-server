@@ -403,6 +403,7 @@ func (r *Router) onChannelsInviteToChannel(ctx context.Context, req *tg.Channels
 	r.pushChannelUpdates(ctx, userID, res.Channel.ID, nil, func(viewerUserID int64) *tg.Updates {
 		return r.channelOperationUpdatesWithPeerCache(ctx, viewerUserID, res, cache)
 	})
+	r.botAPIChannelMembersJoined(ctx, userID, res, false) // wave2-updates
 	return &tg.MessagesInvitedUsers{Updates: updates, MissingInvitees: missingInvitees}, nil
 }
 
@@ -431,6 +432,7 @@ func (r *Router) onChannelsJoinChannel(ctx context.Context, input tg.InputChanne
 	if err != nil {
 		if errors.Is(err, domain.ErrInviteRequestSent) && res.Channel.ID != 0 {
 			r.pushPendingJoinRequestsToAdmins(ctx, res.Channel)
+			r.botAPIChannelJoinRequested(ctx, userID, res.Channel, "") // wave2-updates
 		}
 		return nil, channelInviteErr(err)
 	}
@@ -442,6 +444,7 @@ func (r *Router) onChannelsJoinChannel(ctx context.Context, input tg.InputChanne
 	r.pushChannelUpdates(ctx, userID, res.Channel.ID, res.Recipients, func(viewerUserID int64) *tg.Updates {
 		return r.channelOperationUpdates(ctx, viewerUserID, res)
 	})
+	r.botAPIChannelMembersJoined(ctx, userID, res, false) // wave2-updates
 	// Layer 227：channels.joinChannel 返回 messages.ChatInviteJoinResult；
 	// 正常加入即 chatInviteJoinResultOk 包裹本次操作的 updates。
 	return &tg.MessagesChatInviteJoinResultOk{Updates: updates}, nil
@@ -479,6 +482,7 @@ func (r *Router) leaveChannelAsMember(ctx context.Context, userID, channelID int
 	r.pushChannelUpdates(ctx, userID, res.Channel.ID, res.Recipients, func(viewerUserID int64) *tg.Updates {
 		return r.channelOperationUpdates(ctx, viewerUserID, res)
 	})
+	r.botAPIChannelMemberLeft(ctx, userID, res) // wave2-updates
 	return updates, nil
 }
 
@@ -575,6 +579,7 @@ func (r *Router) onChannelsEditAdmin(ctx context.Context, req *tg.ChannelsEditAd
 	r.pushChannelUpdates(ctx, userID, res.Channel.ID, res.Recipients, func(viewerUserID int64) *tg.Updates {
 		return r.channelParticipantUpdatesWithPeerCache(ctx, viewerUserID, userID, res.Channel, res.Previous, res.Participant, res.Date, cache)
 	})
+	r.botAPIChannelMemberChanged(ctx, userID, res.Channel, res.Previous, res.Participant, res.Date, false) // wave2-updates
 	return updates, nil
 }
 
@@ -630,6 +635,11 @@ func (r *Router) onChannelsEditBanned(ctx context.Context, req *tg.ChannelsEditB
 	}
 	updates := build(userID)
 	r.pushChannelUpdates(ctx, userID, res.Channel.ID, res.Recipients, build)
+	// wave2-updates: the kick service message and the member change reach bots.
+	if res.ServiceEvent.Pts != 0 && res.Message.ID > 0 {
+		r.enqueueBotAPIChannelServiceMessage(ctx, userID, res.Channel, res.Message, res.ServiceEvent)
+	}
+	r.botAPIChannelMemberChanged(ctx, userID, res.Channel, res.Previous, res.Participant, res.Date, false)
 	return updates, nil
 }
 
@@ -734,6 +744,9 @@ func (r *Router) onMessagesHideChatJoinRequest(ctx context.Context, req *tg.Mess
 		return r.channelOperationUpdates(ctx, viewerUserID, res)
 	})
 	r.pushPendingJoinRequestsToAdmins(ctx, res.Channel)
+	if req.Approved {
+		r.botAPIChannelMembersJoined(ctx, userID, res, true) // wave2-updates
+	}
 	return updates, nil
 }
 

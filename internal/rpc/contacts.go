@@ -300,6 +300,7 @@ func (r *Router) onContactsBlock(ctx context.Context, req *tg.ContactsBlockReque
 		if err := r.fanoutStoryBlocklistChange(ctx, userID, peer.ID, true); err != nil {
 			return false, err
 		}
+		r.botAPIPrivateBlockChanged(ctx, userID, peer.ID, true) // wave2-updates
 	}
 	if settings, err := r.deps.Contacts.GetPeerSettings(ctx, userID, peer); err == nil {
 		_ = r.recordPeerSettings(ctx, userID, peer, settings)
@@ -334,6 +335,7 @@ func (r *Router) onContactsUnblock(ctx context.Context, req *tg.ContactsUnblockR
 		if err := r.fanoutStoryBlocklistChange(ctx, userID, peer.ID, false); err != nil {
 			return false, err
 		}
+		r.botAPIPrivateBlockChanged(ctx, userID, peer.ID, false) // wave2-updates
 	}
 	if settings, err := r.deps.Contacts.GetPeerSettings(ctx, userID, peer); err == nil {
 		_ = r.recordPeerSettings(ctx, userID, peer, settings)

@@ -356,8 +356,15 @@ func TestBotFatherSetInlineFlow(t *testing.T) {
 	if p, _, _ := bots.GetBot(ctx, bot.ID); p.InlineGeo {
 		t.Fatalf("inline_geo = true, want disabled")
 	}
-	if reply := sendToBotFather(t, svc, messages, owner, "/setinlinefeedback"); !strings.Contains(reply, "not supported yet") {
-		t.Fatalf("/setinlinefeedback reply = %q, want explicit stub", reply)
+	sendToBotFather(t, svc, messages, owner, "/setinlinefeedback")
+	if reply := sendToBotFather(t, svc, messages, owner, "@inline_flow_bot"); !strings.Contains(reply, "DISABLED") {
+		t.Fatalf("/setinlinefeedback prompt = %q, want current value", reply)
+	}
+	if reply := sendToBotFather(t, svc, messages, owner, "Enable"); !strings.Contains(reply, "ENABLED") {
+		t.Fatalf("/setinlinefeedback enable reply = %q", reply)
+	}
+	if on, _ := svc.InlineFeedback(ctx, bot.ID); !on {
+		t.Fatal("inline feedback not enabled")
 	}
 }
 

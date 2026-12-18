@@ -171,6 +171,10 @@ type Message struct {
 	// of a channel message fills it (ChannelMessage.PostAuthor); private
 	// messages never carry one.
 	PostAuthor string `json:",omitempty"`
+	// ChannelAction is the service action of a channel/supergroup message. Only
+	// the Bot API projection of a channel message fills it, so the bot sees
+	// new_chat_members, new_chat_title and the other service fields.
+	ChannelAction *ChannelMessageAction `json:"-"`
 }
 
 // NewHistoryClearMessage 把一个 owner 视角的现有 box 原位投影为
