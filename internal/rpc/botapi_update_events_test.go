@@ -346,3 +346,27 @@ func TestBotAPIBroadcastReactionsAreCounts(t *testing.T) {
 		t.Fatalf("message_reaction_count = %+v", counts)
 	}
 }
+
+func TestBotAPITitleChangeReachesBot(t *testing.T) {
+	f := newBotAPIReceiveFixture(t, false)
+	if _, err := f.router.onChannelsEditTitle(WithUserID(f.ctx, f.owner.ID), &tg.ChannelsEditTitleRequest{
+		Channel: &tg.InputChannel{ChannelID: f.channel.ID, AccessHash: f.channel.AccessHash},
+		Title:   "Renamed",
+	}); err != nil {
+		t.Fatalf("edit title: %v", err)
+	}
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		events, err := f.router.BotAPIUpdates(f.ctx, f.bot.ID, 0)
+		if err != nil {
+			t.Fatalf("BotAPIUpdates: %v", err)
+		}
+		for _, event := range events {
+			if action := event.Message.ChannelAction; action != nil && action.Type == domain.ChannelActionEditTitle && action.Title == "Renamed" {
+				return
+			}
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatal("new_chat_title service message did not reach the bot")
+}
