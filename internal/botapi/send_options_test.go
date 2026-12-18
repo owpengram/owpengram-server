@@ -73,7 +73,7 @@ func TestSendMessageParsesSendOptions(t *testing.T) {
 		{name: "bad reply_parameters", body: `{"chat_id":2001,"text":"x","reply_parameters":"[1]"}`, err: "REPLY_PARAMETERS_INVALID"},
 		{name: "reply to both", body: `{"chat_id":2001,"text":"x","reply_parameters":{"message_id":1,"ephemeral_message_id":2}}`, err: "REPLY_PARAMETERS_INVALID"},
 		{name: "public reply to an ephemeral message", body: `{"chat_id":2001,"text":"x","reply_parameters":{"ephemeral_message_id":2}}`, err: "USER_ID_INVALID"},
-		{name: "bad reply chat", body: `{"chat_id":2001,"text":"x","reply_parameters":{"message_id":1,"chat_id":"@someone"}}`, err: "CHAT_ID_INVALID"},
+		{name: "bad reply chat", body: `{"chat_id":2001,"text":"x","reply_parameters":{"message_id":1,"chat_id":"someone"}}`, err: "CHAT_ID_INVALID"},
 		{name: "bad preview", body: `{"chat_id":2001,"text":"x","link_preview_options":"yes"}`, err: "LINK_PREVIEW_OPTIONS_INVALID"},
 	}
 	for _, test := range tests {

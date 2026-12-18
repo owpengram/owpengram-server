@@ -373,7 +373,9 @@ func apiMessage(msg domain.Message, users []domain.User, channelLists ...[]domai
 	if msg.EditDate > 0 {
 		out["edit_date"] = msg.EditDate
 	}
-	if msg.ReplyTo != nil && msg.ReplyTo.MessageID > 0 {
+	if external := apiExternalReply(msg, userByID, channelByID); external != nil {
+		out["external_reply"] = external
+	} else if msg.ReplyTo != nil && msg.ReplyTo.MessageID > 0 {
 		out["reply_to_message"] = map[string]any{
 			"message_id": msg.ReplyTo.MessageID,
 			"date":       0,
@@ -683,7 +685,9 @@ func apiMessageMedia(media *domain.MessageMedia, users map[int64]domain.User, ch
 		if media.Document == nil {
 			return nil
 		}
-		return apiDocumentMedia(*media.Document)
+		return apiAddVideoCover(apiDocumentMedia(*media.Document), media)
+	case domain.MessageMediaKindDice:
+		return apiDiceMedia(media)
 	case domain.MessageMediaKindContact:
 		if media.Contact == nil {
 			return nil

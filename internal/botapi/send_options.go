@@ -115,11 +115,15 @@ func parseReplyParameters(values map[string]string) (domain.BotAPIReplyParameter
 		return out, 0, invalid
 	}
 	if chat, ok := fields["chat_id"]; ok && !jsonNull(chat) {
-		chatID, err := jsonOptionalInt64(chat)
-		if err != nil || chatID == 0 {
-			return out, 0, errors.New("CHAT_ID_INVALID")
+		if username, isUsername := botAPIReplyChatUsername(chat); isUsername {
+			out.ChatUsername = username
+		} else {
+			chatID, err := jsonOptionalInt64(chat)
+			if err != nil || chatID == 0 {
+				return out, 0, errors.New("CHAT_ID_INVALID")
+			}
+			out.ChatID = chatID
 		}
-		out.ChatID = chatID
 	}
 	quote, err := jsonOptionalString(fields["quote"])
 	if err != nil {

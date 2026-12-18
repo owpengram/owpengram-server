@@ -114,6 +114,10 @@ type DocumentSpec struct {
 	// NosoundVideo 对应 inputMediaUploadedDocument.nosound_video。真实 GIF 仍会
 	// 转成 MP4，但该标志存在时按普通无声视频落库，不附 animated 属性（album 路径）。
 	NosoundVideo bool
+	// ThumbBytes is a thumbnail that arrived with the file itself (Bot API
+	// thumbnail of a multipart upload); CreateDocumentFromBytes stores it as
+	// doc:<id>:m like Thumb. Not part of upload intent hashes.
+	ThumbBytes []byte `json:"-"`
 }
 
 // FileDownloadRequest 是 upload.getFile 解析后的下载请求；
@@ -835,6 +839,10 @@ type MessageMedia struct {
 	// InvertMedia 映射 message.invert_media：媒体（典型为链接预览）渲染在文本上方。
 	// 存于媒体快照而非消息行，避免新增消息表列；读时投影为 tg.Message.invert_media。
 	InvertMedia bool `json:"invert_media,omitempty"`
+	// VideoCover and VideoTimestamp are messageMediaDocument.video_cover and
+	// video_timestamp: a cover photo and start position of a video.
+	VideoCover     *Photo `json:"video_cover,omitempty"`
+	VideoTimestamp int    `json:"video_timestamp,omitempty"`
 	// ProductInvoice is a bot's XTR product sale (Bot API sendInvoice).
 	ProductInvoice *Invoice `json:"product_invoice,omitempty"`
 	// PremiumInvoice is a Premium plan offered by the built-in Premium bot.

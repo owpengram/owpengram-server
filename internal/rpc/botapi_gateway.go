@@ -554,6 +554,7 @@ func (r *Router) botAPIDocumentMedia(ctx context.Context, botID int64, kind stri
 		// already carries the animated attribute.
 		document, err = r.deps.Files.CreateDocumentFromBytes(ctx, file.Bytes, domain.DocumentSpec{
 			MimeType: file.MimeType, Attributes: attrs, ForceFile: forceFile, NosoundVideo: kind == "video",
+			ThumbBytes: botAPIDocumentThumbnail(kind, file),
 		})
 	case file.RemoteURL != "":
 		document, err = r.deps.Files.CreateDocumentFromURL(ctx, file.RemoteURL)
@@ -577,7 +578,11 @@ func (r *Router) botAPIDocumentMedia(ctx context.Context, botID int64, kind stri
 	if !botAPIDocumentMatchesKind(document, kind) {
 		return nil, errors.New("MEDIA_INVALID")
 	}
-	return messageMediaFromDocument(document, false, 0), nil
+	media := messageMediaFromDocument(document, false, 0)
+	if err := r.botAPIApplyVideoCover(ctx, botID, kind, file, media); err != nil {
+		return nil, err
+	}
+	return media, nil
 }
 
 func botAPIDocumentKindAttributes(kind string, file domain.BotAPIFileInput) ([]domain.DocumentAttribute, bool, bool) {
@@ -604,7 +609,10 @@ func botAPIDocumentKindAttributes(kind string, file domain.BotAPIFileInput) ([]d
 	case "sticker":
 		return append(filename, domain.DocumentAttribute{Kind: domain.DocAttrSticker, W: w, H: h, Alt: file.Emoji}), false, true
 	case "video":
-		return append(filename, domain.DocumentAttribute{Kind: domain.DocAttrVideo, W: w, H: h, Duration: float64(duration), SupportsStreaming: true}), false, true
+		// supports_streaming: the server default is streamable; an explicit
+		// false from the bot is kept, as MTProto keeps the client's flag.
+		streaming := !file.SupportsStreamingSet || file.SupportsStreaming
+		return append(filename, domain.DocumentAttribute{Kind: domain.DocAttrVideo, W: w, H: h, Duration: float64(duration), SupportsStreaming: streaming}), false, true
 	case "video_note":
 		return append(filename, domain.DocumentAttribute{Kind: domain.DocAttrVideo, W: w, H: h, Duration: float64(duration), RoundMessage: true, SupportsStreaming: true}), false, true
 	case "voice":
@@ -673,18 +681,24 @@ func botAPIPeerFromChatID(chatID int64) (domain.Peer, bool) {
 }
 
 func (r *Router) botAPISendChannelMessage(ctx context.Context, botID, channelID int64, text string, entities []domain.MessageEntity, media *domain.MessageMedia, richMessage *domain.MessageRichMessage, replyMarkup *domain.MessageReplyMarkup, silent, noForwards bool, reply *domain.MessageReply) (domain.Message, error) {
+	return r.botAPISendChannelOutgoing(ctx, botID, channelID, botAPIOutgoing{text: text, entities: entities, media: media, rich: richMessage}, replyMarkup, silent, noForwards, reply)
+}
+
+func (r *Router) botAPISendChannelOutgoing(ctx context.Context, botID, channelID int64, out botAPIOutgoing, replyMarkup *domain.MessageReplyMarkup, silent, noForwards bool, reply *domain.MessageReply) (domain.Message, error) {
 	if r.deps.Channels == nil {
 		return domain.Message{}, errors.New("CHAT_ID_INVALID")
 	}
-	mentionUserIDs := r.mentionUserIDsFromDomain(ctx, botID, text, entities)
+	mentionUserIDs := r.mentionUserIDsFromDomain(ctx, botID, out.text, out.entities)
 	res, err := r.deps.Channels.SendMessage(ctx, botID, domain.SendChannelMessageRequest{
 		UserID:              botID,
 		ChannelID:           channelID,
 		RandomID:            randomNonZeroInt64(),
-		Message:             text,
-		Entities:            append([]domain.MessageEntity(nil), entities...),
-		Media:               media,
-		RichMessage:         richMessage,
+		Message:             out.text,
+		Entities:            append([]domain.MessageEntity(nil), out.entities...),
+		Media:               out.media,
+		RichMessage:         out.rich,
+		Forward:             out.forward,
+		GroupedID:           out.groupedID,
 		MentionUserIDs:      mentionUserIDs,
 		SkipRecipientLookup: true,
 		PostAuthor:          r.channelPostAuthorName(ctx, botID),

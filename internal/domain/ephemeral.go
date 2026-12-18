@@ -220,6 +220,18 @@ type BotAPIFileInput struct {
 	Title       string
 	Performer   string
 	Emoji       string
+	// Thumbnail is the bytes of an uploaded thumbnail (Bot API thumbnail).
+	// Telegram only accepts it with a newly uploaded file; it is ignored for
+	// file_id and URL sends.
+	Thumbnail []byte
+	// Cover is the video cover (Bot API cover), StartTimestamp the start
+	// timestamp (start_timestamp). Videos only.
+	Cover          *BotAPIFileInput
+	StartTimestamp int
+	// SupportsStreamingSet reports that the bot sent supports_streaming;
+	// otherwise videos keep the server default (streamable).
+	SupportsStreamingSet bool
+	SupportsStreaming    bool
 }
 
 type BotAPIEphemeralSendInput struct {
