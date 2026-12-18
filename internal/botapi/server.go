@@ -241,6 +241,10 @@ func (h *handler) dispatch(w http.ResponseWriter, r *http.Request, botID int64, 
 	if !allowed {
 		return
 	}
+	// wave2-chat
+	if h.dispatchChat(w, r, botID, method) {
+		return
+	}
 	switch method {
 	case "getme":
 		h.getMe(w, r, botID)
