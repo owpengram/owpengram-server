@@ -488,10 +488,33 @@ func TestChannelsGetChannelRecommendationsRPC(t *testing.T) {
 		return channel
 	}
 
-	source := createPublicBroadcast(owner, "Source Recommendations", "source_recs", 1000)
-	for i := 0; i < 12; i++ {
-		createPublicBroadcast(owner, "Candidate "+strconv.Itoa(i), "rec"+strconv.Itoa(i)+"public", 2000+i)
+	reader, err := userStore.Create(ctx, domain.User{AccessHash: 53, Phone: "15550001053", FirstName: "Reader"})
+	if err != nil {
+		t.Fatalf("create reader: %v", err)
 	}
+	join := func(user domain.User, channel domain.Channel) {
+		t.Helper()
+		if _, err := channelSvc.JoinChannel(ctx, user.ID, channel.ID, 4000); err != nil {
+			t.Fatalf("%s joins %s: %v", user.FirstName, channel.Title, err)
+		}
+	}
+
+	// Similar channels share subscribers with the source: the owner is in all
+	// of them, the reader in the source and candidates 0..10, so those share two
+	// subscribers and candidate 11 (owner only) is not similar. Other also reads
+	// the source and candidate 5, which shares the most and comes first.
+	source := createPublicBroadcast(owner, "Source Recommendations", "source_recs", 1000)
+	join(reader, source)
+	join(other, source)
+	candidates := make([]domain.Channel, 0, 12)
+	for i := 0; i < 12; i++ {
+		candidate := createPublicBroadcast(owner, "Candidate "+strconv.Itoa(i), "rec"+strconv.Itoa(i)+"public", 2000+i)
+		if i < 11 {
+			join(reader, candidate)
+		}
+		candidates = append(candidates, candidate)
+	}
+	join(other, candidates[5])
 	groupCreated, err := channelSvc.CreateChannel(ctx, owner.ID, domain.CreateChannelRequest{
 		Title:     "Public Group",
 		Megagroup: true,
@@ -522,16 +545,19 @@ func TestChannelsGetChannelRecommendationsRPC(t *testing.T) {
 	if !ok {
 		t.Fatalf("recommendations = %T %+v, want messages.chatsSlice", got, got)
 	}
-	if slice.Count != 12 || len(slice.Chats) != domain.DefaultChannelRecommendationsLimit {
-		t.Fatalf("recommendations count=%d len=%d, want count 12 len %d", slice.Count, len(slice.Chats), domain.DefaultChannelRecommendationsLimit)
+	if slice.Count != 11 || len(slice.Chats) != domain.DefaultChannelRecommendationsLimit {
+		t.Fatalf("recommendations count=%d len=%d, want count 11 len %d", slice.Count, len(slice.Chats), domain.DefaultChannelRecommendationsLimit)
 	}
-	for _, chat := range slice.Chats {
+	for i, chat := range slice.Chats {
 		channel, ok := chat.(*tg.Channel)
 		if !ok {
 			t.Fatalf("recommendation chat = %T, want channel", chat)
 		}
-		if channel.ID == source.ID || !channel.Broadcast || channel.Megagroup || channel.Username == "" {
-			t.Fatalf("recommendation channel = %+v, want public broadcast excluding source", channel)
+		if channel.ID == source.ID || channel.ID == candidates[11].ID || !channel.Broadcast || channel.Megagroup || channel.Username == "" {
+			t.Fatalf("recommendation channel = %+v, want a public broadcast sharing subscribers with the source", channel)
+		}
+		if i == 0 && channel.ID != candidates[5].ID {
+			t.Fatalf("first recommendation = %d, want candidate 5 (most shared subscribers) %d", channel.ID, candidates[5].ID)
 		}
 	}
 
@@ -539,18 +565,9 @@ func TestChannelsGetChannelRecommendationsRPC(t *testing.T) {
 	if err != nil {
 		t.Fatalf("megagroup recommendations by source err = %v, want none", err)
 	}
-	groupSlice, ok := got.(*tg.MessagesChatsSlice)
-	if !ok {
-		t.Fatalf("megagroup recommendations = %T %+v, want messages.chatsSlice", got, got)
-	}
-	for _, chat := range groupSlice.Chats {
-		channel, ok := chat.(*tg.Channel)
-		if !ok {
-			t.Fatalf("megagroup recommendation chat = %T, want channel", chat)
-		}
-		if channel.ID == group.ID {
-			t.Fatalf("megagroup recommendations include the source channel itself: %+v", channel)
-		}
+	// The group's only member is the owner: nothing shares two subscribers with it.
+	if groupBox, ok := got.(*tg.MessagesChats); !ok || len(groupBox.Chats) != 0 {
+		t.Fatalf("megagroup recommendations = %T %+v, want empty messages.chats", got, got)
 	}
 
 	globalA := createPublicBroadcast(other, "Global A", "global_recs_a", 5000)

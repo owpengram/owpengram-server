@@ -284,10 +284,16 @@ func (r *Router) onChannelsGetChannelRecommendations(ctx context.Context, req *t
 			sourceChannelID = source
 		}
 	}
+	// As in Telegram, Premium users get the whole list; others see the first
+	// ones and the count of the rest, which the clients show as a Premium lock.
+	limit := domain.DefaultChannelRecommendationsLimit
+	if r.viewerPremium(ctx, userID) {
+		limit = domain.MaxChannelRecommendationsLimit
+	}
 	res, err := r.deps.Channels.ChannelRecommendations(ctx, userID, domain.ChannelRecommendationsRequest{
 		UserID:          userID,
 		SourceChannelID: sourceChannelID,
-		Limit:           domain.DefaultChannelRecommendationsLimit,
+		Limit:           limit,
 	})
 	if err != nil {
 		return nil, channelInvalidErr(err)

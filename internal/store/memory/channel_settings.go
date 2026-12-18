@@ -646,6 +646,25 @@ func (s *ChannelStore) ListChannelRecommendations(_ context.Context, req domain.
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
+	// With a source channel, similar channels are the ones sharing at least
+	// MinSimilarChannelCommonSubscribers active subscribers with it, ranked by
+	// that overlap (as the postgres store does).
+	common := map[int64]int{}
+	if req.SourceChannelID != 0 {
+		for userID, member := range s.members[req.SourceChannelID] {
+			if member.Status != domain.ChannelMemberActive {
+				continue
+			}
+			for channelID, members := range s.members {
+				if channelID == req.SourceChannelID {
+					continue
+				}
+				if other, ok := members[userID]; ok && other.Status == domain.ChannelMemberActive {
+					common[channelID]++
+				}
+			}
+		}
+	}
 	items := make([]domain.Channel, 0, limit)
 	for channelID, channel := range s.channels {
 		if !recommendableChannel(channel) || channelID == req.SourceChannelID {
@@ -655,10 +674,15 @@ func (s *ChannelStore) ListChannelRecommendations(_ context.Context, req domain.
 			if member, ok := s.members[channelID][req.UserID]; ok && member.Status == domain.ChannelMemberActive {
 				continue
 			}
+		} else if common[channelID] < domain.MinSimilarChannelCommonSubscribers {
+			continue
 		}
 		items = append(items, cloneChannel(channel))
 	}
 	sort.Slice(items, func(i, j int) bool {
+		if common[items[i].ID] != common[items[j].ID] {
+			return common[items[i].ID] > common[items[j].ID]
+		}
 		if items[i].ParticipantsCount != items[j].ParticipantsCount {
 			return items[i].ParticipantsCount > items[j].ParticipantsCount
 		}

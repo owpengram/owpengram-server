@@ -133,6 +133,9 @@ const (
 	DefaultChannelRecommendationsLimit = 10
 	// MaxChannelRecommendationsLimit bounds one channels.getChannelRecommendations payload.
 	MaxChannelRecommendationsLimit = 100
+	// MinSimilarChannelCommonSubscribers is how many active subscribers a channel
+	// must share with the source channel to be listed as similar to it.
+	MinSimilarChannelCommonSubscribers = 2
 	// MaxDiscussionGroupsLimit limits the channels.getGroupsForDiscussion payload.
 	MaxDiscussionGroupsLimit = 200
 	// MaxChannelRepliesLimit limits one messages.getReplies page.

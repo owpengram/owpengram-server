@@ -1043,12 +1043,35 @@ func (s *ChannelStore) ListChannelRecommendations(ctx context.Context, req domai
 	}
 	whereSQL := strings.Join(where, " AND ")
 	args = append(args, probeLimit)
-	rows, err := s.db.Query(ctx, `
-SELECT `+channelColumns+`
+	query := `
+SELECT ` + channelColumns + `
 FROM channels c
-WHERE `+whereSQL+`
+WHERE ` + whereSQL + `
 ORDER BY c.participants_count DESC, c.date DESC, c.id DESC
-LIMIT $3`, args...)
+LIMIT $3`
+	if req.SourceChannelID != 0 {
+		// Similar channels are the ones whose subscribers overlap the source's,
+		// as in Telegram, ranked by the number of shared subscribers. A channel
+		// with too few common subscribers is left out, so a small channel gets
+		// an empty list instead of the server's most popular channels.
+		args = append(args, domain.MinSimilarChannelCommonSubscribers)
+		query = `
+WITH overlap AS (
+  SELECT o.channel_id, COUNT(*) AS common
+  FROM channel_members s
+  JOIN channel_members o ON o.user_id = s.user_id AND o.status = 'active' AND o.channel_id <> s.channel_id
+  WHERE s.channel_id = $2 AND s.status = 'active'
+  GROUP BY o.channel_id
+  HAVING COUNT(*) >= $4
+)
+SELECT ` + channelColumns + `
+FROM overlap x
+JOIN channels c ON c.id = x.channel_id
+WHERE ` + whereSQL + `
+ORDER BY x.common DESC, c.participants_count DESC, c.id DESC
+LIMIT $3`
+	}
+	rows, err := s.db.Query(ctx, query, args...)
 	if err != nil {
 		return domain.ChannelRecommendationsResult{}, fmt.Errorf("list channel recommendations: %w", err)
 	}

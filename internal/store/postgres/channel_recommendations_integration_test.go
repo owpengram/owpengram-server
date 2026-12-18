@@ -42,6 +42,7 @@ func TestChannelRecommendationsUsesBoundedCountAndMemberIndex(t *testing.T) {
 	lastChannelID := firstCandidateID + total - 1
 	t.Cleanup(func() {
 		_, _ = pool.Exec(ctx, "DELETE FROM user_channel_member_index WHERE user_id = $1 AND channel_id BETWEEN $2 AND $3", owner.ID, sourceID, lastChannelID)
+		_, _ = pool.Exec(ctx, "DELETE FROM channel_members WHERE channel_id BETWEEN $1 AND $2", sourceID, lastChannelID)
 		_, _ = pool.Exec(ctx, "DELETE FROM channels WHERE id BETWEEN $1 AND $2", sourceID, lastChannelID)
 		_, _ = pool.Exec(ctx, "DELETE FROM users WHERE id = ANY($1::bigint[])", []int64{owner.ID, creator.ID})
 	})
@@ -73,6 +74,29 @@ VALUES
 		t.Fatalf("insert membership index: %v", err)
 	}
 
+	// Similar channels share subscribers with the source: the owner and the
+	// creator read the source and every candidate but the last, which only the
+	// creator reads and so is not similar.
+	for _, id := range []int64{sourceID} {
+		for _, userID := range []int64{owner.ID, creator.ID} {
+			if _, err := pool.Exec(ctx, `INSERT INTO channel_members (channel_id, user_id, status) VALUES ($1, $2, 'active')`, id, userID); err != nil {
+				t.Fatalf("insert source member: %v", err)
+			}
+		}
+	}
+	for i := 0; i < total; i++ {
+		id := firstCandidateID + int64(i)
+		members := []int64{creator.ID}
+		if i < total-1 {
+			members = append(members, owner.ID)
+		}
+		for _, userID := range members {
+			if _, err := pool.Exec(ctx, `INSERT INTO channel_members (channel_id, user_id, status) VALUES ($1, $2, 'active')`, id, userID); err != nil {
+				t.Fatalf("insert candidate member: %v", err)
+			}
+		}
+	}
+
 	store := NewChannelStore(pool)
 	source, err := store.ListChannelRecommendations(ctx, domain.ChannelRecommendationsRequest{
 		UserID:          owner.ID,
@@ -87,8 +111,8 @@ VALUES
 			source.Count, len(source.Channels), domain.MaxChannelRecommendationsLimit, domain.DefaultChannelRecommendationsLimit)
 	}
 	for _, ch := range source.Channels {
-		if ch.ID == sourceID || !ch.Broadcast || ch.Megagroup || ch.Username == "" {
-			t.Fatalf("source recommendation = %+v, want public broadcast excluding source", ch)
+		if ch.ID == sourceID || ch.ID == lastChannelID || !ch.Broadcast || ch.Megagroup || ch.Username == "" {
+			t.Fatalf("source recommendation = %+v, want public broadcast sharing subscribers with the source", ch)
 		}
 	}
 
