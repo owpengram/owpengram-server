@@ -53,6 +53,7 @@ func (s *BotAPIUpdateStore) SetBotAPIWebhook(_ context.Context, config domain.Bo
 		config.AllowedUpdates = allowedUpdateKinds(s.allowed[config.BotUserID])
 	}
 	config.AllowedUpdates = append([]domain.BotAPIUpdateKind(nil), config.AllowedUpdates...)
+	config.Certificate = append([]byte(nil), config.Certificate...)
 	config.FailureCount, config.LastErrorDate, config.LastErrorMessage = 0, 0, ""
 	config.NextAttemptAt = time.Now()
 	s.webhooks[config.BotUserID] = config
@@ -210,6 +211,31 @@ func (s *BotAPIUpdateStore) AcquireBotAPIPollLease(_ context.Context, botUserID 
 		return false, nil
 	}
 	s.pollLeases[botUserID] = botAPIPollLease{owner: owner, expiresAt: now.Add(ttl)}
+	return true, nil
+}
+
+// TakeOverBotAPIPollLease gives the getUpdates lease to owner whoever holds it.
+func (s *BotAPIUpdateStore) TakeOverBotAPIPollLease(_ context.Context, botUserID int64, owner string, ttl time.Duration) error {
+	if botUserID <= 0 || owner == "" || ttl <= 0 {
+		return fmt.Errorf("invalid bot api poll lease")
+	}
+	s.mu.Lock()
+	s.pollLeases[botUserID] = botAPIPollLease{owner: owner, expiresAt: time.Now().Add(ttl)}
+	s.mu.Unlock()
+	return nil
+}
+
+// RenewBotAPIPollLease extends the lease only while owner still holds it.
+func (s *BotAPIUpdateStore) RenewBotAPIPollLease(_ context.Context, botUserID int64, owner string, ttl time.Duration) (bool, error) {
+	if botUserID <= 0 || owner == "" || ttl <= 0 {
+		return false, fmt.Errorf("invalid bot api poll lease")
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if current, found := s.pollLeases[botUserID]; !found || current.owner != owner {
+		return false, nil
+	}
+	s.pollLeases[botUserID] = botAPIPollLease{owner: owner, expiresAt: time.Now().Add(ttl)}
 	return true, nil
 }
 

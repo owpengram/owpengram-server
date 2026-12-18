@@ -81,7 +81,7 @@ func TestSendMessageParsesSendOptions(t *testing.T) {
 			bots, gateway, h := newSendOptionsTestHandler()
 			rec := performBotAPIRequest(t, h, bots.profile, "sendMessage", test.body)
 			if test.err != "" {
-				if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), test.err) || gateway.sendCalled {
+				if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), wantAPIDesc(400, test.err)) || gateway.sendCalled {
 					t.Fatalf("status=%d body=%s sent=%v, want 400 %s", rec.Code, rec.Body.String(), gateway.sendCalled, test.err)
 				}
 				return
@@ -143,7 +143,7 @@ func TestEphemeralMessageParametersNeverFallBackToPublic(t *testing.T) {
 				method = "sendRichMessage"
 			}
 			rec := performBotAPIRequest(t, h, bots.profile, method, test.body)
-			if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), test.err) {
+			if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), wantAPIDesc(400, test.err)) {
 				t.Fatalf("status=%d body=%s, want 400 %s", rec.Code, rec.Body.String(), test.err)
 			}
 			if gateway.sendCalled || gateway.sendRichCalled || len(gateway.ephemeralSends) != 0 {
@@ -186,7 +186,7 @@ func TestSendDirectMediaCallsGateway(t *testing.T) {
 			body := strings.TrimSuffix(test.body, "}") + `,"protect_content":true,"reply_parameters":{"message_id":3},"reply_markup":{"inline_keyboard":[[{"text":"Go","url":"https://example.com"}]]}}`
 			rec := performBotAPIRequest(t, h, bots.profile, test.method, body)
 			if test.err != "" {
-				if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), test.err) || gateway.sendMediaCalled {
+				if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), wantAPIDesc(400, test.err)) || gateway.sendMediaCalled {
 					t.Fatalf("status=%d body=%s, want 400 %s", rec.Code, rec.Body.String(), test.err)
 				}
 				return

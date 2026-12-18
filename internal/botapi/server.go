@@ -13,7 +13,6 @@ import (
 	neturl "net/url"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"go.uber.org/zap"
@@ -122,7 +121,10 @@ type Option func(*handler)
 // WithPrivateWebhookNetworks permits internal webhook destinations for trusted
 // self-hosted bots. It grants every bot access to the server's network.
 func WithPrivateWebhookNetworks(allow bool) Option {
-	return func(h *handler) { h.webhookClient = webhookHTTPClient(allow) }
+	return func(h *handler) {
+		h.webhookClient = webhookHTTPClient(allow)
+		h.webhookPrivateNetworks = allow
+	}
 }
 
 func Start(ctx context.Context, addr string, bots BotsService, users UsersService, webapps WebAppService, gateway GatewayService, logger *zap.Logger, options ...Option) (*http.Server, error) {
@@ -135,7 +137,7 @@ func Start(ctx context.Context, addr string, bots BotsService, users UsersServic
 	// Stars invoices are an optional gateway surface, reached by type assertion
 	// like the other optional services; a nil value answers METHOD_NOT_FOUND.
 	invoices, _ := gateway.(InvoiceService)
-	handler := &handler{bots: bots, users: users, webapps: webapps, invoices: invoices, gateway: gateway, logger: logger, webhookClient: newWebhookHTTPClient()}
+	handler := &handler{bots: bots, users: users, webapps: webapps, invoices: invoices, gateway: gateway, logger: logger, webhookClient: newWebhookHTTPClient(), flood: newFloodLimiter()}
 	for _, option := range options {
 		option(handler)
 	}
@@ -157,7 +159,7 @@ func Start(ctx context.Context, addr string, bots BotsService, users UsersServic
 		}
 	}()
 	if webhooks, ok := gateway.(GatewayWebhookControl); ok {
-		go runWebhookDispatcher(ctx, webhooks, gateway, handler.webhookClient, logger.Named("webhook"))
+		go runWebhookDispatcher(ctx, webhooks, gateway, handler.webhookClient, handler.webhookPrivateNetworks, handler, logger.Named("webhook"))
 	}
 	go func() {
 		<-ctx.Done()
@@ -177,30 +179,11 @@ type handler struct {
 	logger        *zap.Logger
 	polls         botAPIPollRegistry
 	webhookClient *http.Client
-}
-
-type botAPIPollRegistry struct {
-	mu     sync.Mutex
-	active map[int64]struct{}
-}
-
-func (p *botAPIPollRegistry) acquire(botID int64) bool {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	if p.active == nil {
-		p.active = make(map[int64]struct{})
-	}
-	if _, exists := p.active[botID]; exists {
-		return false
-	}
-	p.active[botID] = struct{}{}
-	return true
-}
-
-func (p *botAPIPollRegistry) release(botID int64) {
-	p.mu.Lock()
-	delete(p.active, botID)
-	p.mu.Unlock()
+	// webhookPrivateNetworks lets webhook deliveries dial private addresses
+	// (WithPrivateWebhookNetworks).
+	webhookPrivateNetworks bool
+	// flood enforces the send limits; nil disables them.
+	flood *floodLimiter
 }
 
 const (
@@ -208,6 +191,10 @@ const (
 	maxBotAPIRequestOverheadBytes = 1 << 20
 	maxBotAPIRequestBytes         = maxBotAPIUploadBytes + maxBotAPIRequestOverheadBytes
 	botAPILongPollFallback        = 5 * time.Second
+	// botAPILongPollMaxTimeout is telegram-bot-api's LONG_POLL_MAX_TIMEOUT.
+	botAPILongPollMaxTimeout = 50
+	// botAPIMaxNegativeOffset matches the queue's tail limit.
+	botAPIMaxNegativeOffset = 10000
 )
 
 type uploadedFile struct {
@@ -241,7 +228,20 @@ func (h *handler) handle(w http.ResponseWriter, r *http.Request) {
 	if !h.checkBotAccess(w, r.Context(), botID) {
 		return
 	}
-	switch strings.ToLower(method) {
+	h.dispatch(w, r, botID, method)
+}
+
+// dispatch runs one Bot API method for an authenticated bot. It serves both
+// /bot<token>/<method> requests and method calls a bot returns in its webhook
+// response (webhook.go).
+func (h *handler) dispatch(w http.ResponseWriter, r *http.Request, botID int64, method string) {
+	method = strings.ToLower(method)
+	w = withAPIMethod(w, method)
+	r, allowed := h.checkFloodLimit(w, r, botID, method)
+	if !allowed {
+		return
+	}
+	switch method {
 	case "getme":
 		h.getMe(w, r, botID)
 	case "setmycommands":
@@ -338,8 +338,8 @@ func (h *handler) handle(w http.ResponseWriter, r *http.Request) {
 		h.answerPreCheckoutQuery(w, r, botID)
 	case "answershippingquery":
 		// Shipping never becomes part of a Stars purchase: telesrv settles XTR
-		// only, so there is no shipping step to answer.
-		writeAPIError(w, http.StatusNotImplemented, "METHOD_NOT_FOUND")
+		// only, so no shipping query exists and any id is unknown.
+		writeAPIError(w, http.StatusBadRequest, "QUERY_ID_INVALID")
 	default:
 		writeAPIError(w, http.StatusNotFound, "METHOD_NOT_FOUND")
 	}
@@ -391,62 +391,50 @@ func (h *handler) getUpdates(w http.ResponseWriter, r *http.Request, botID int64
 		writeAPIError(w, http.StatusBadRequest, "BAD_REQUEST")
 		return
 	}
-	var offset int64
-	if raw := strings.TrimSpace(values["offset"]); raw != "" {
-		offset, err = strconv.ParseInt(raw, 10, 64)
-		if err != nil || offset < -10000 {
-			writeAPIError(w, http.StatusBadRequest, "OFFSET_INVALID")
-			return
-		}
+	// Client.cpp process_get_updates_query: offset, limit and timeout are read
+	// with get_integer_arg (garbage reads as 0) and clamped, never rejected.
+	// A negative offset -N keeps the last N updates; the queue never holds
+	// more than botAPIMaxNegativeOffset, so a larger N means the same.
+	// Our update ids are int64 (Telegram's are int32), so the range is wider.
+	offset := tdInteger(values["offset"], 0, -1<<62, 1<<62)
+	if offset < -botAPIMaxNegativeOffset {
+		offset = -botAPIMaxNegativeOffset
 	}
-	limit := apiInt(values["limit"], 100)
-	if limit <= 0 {
-		limit = 100
-	}
-	if limit > 100 {
-		limit = 100
-	}
-	timeoutSeconds := apiInt(values["timeout"], 0)
-	if timeoutSeconds < 0 {
-		timeoutSeconds = 0
-	}
-	if timeoutSeconds > 50 {
-		timeoutSeconds = 50
-	}
-	if !h.polls.acquire(botID) {
-		writeAPIError(w, http.StatusConflict, "CONFLICT: another getUpdates request is active")
-		return
-	}
-	defer h.polls.release(botID)
-	if leases, ok := h.gateway.(GatewayPollLease); ok {
-		owner := randomBotAPIOwner()
-		leaseTTL := time.Duration(timeoutSeconds)*time.Second + 30*time.Second
-		acquired, err := leases.AcquireBotAPIPollLease(r.Context(), botID, owner, leaseTTL)
-		if err != nil {
-			writeAPIError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR")
-			return
-		}
-		if !acquired {
-			writeAPIError(w, http.StatusConflict, "CONFLICT: another getUpdates request is active")
-			return
-		}
-		defer func() {
-			releaseCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-			defer cancel()
-			if err := leases.ReleaseBotAPIPollLease(releaseCtx, botID, owner); err != nil {
-				h.logger.Warn("release bot api poll lease", zap.Int64("bot_user_id", botID), zap.Error(err))
-			}
-		}()
-	}
-	if webhooks, ok := h.gateway.(GatewayWebhookControl); ok {
+	limit := int(tdInteger(values["limit"], 100, 1, 100))
+	timeoutSeconds := tdInteger(values["timeout"], 0, 0, botAPILongPollMaxTimeout)
+	webhooks, hasWebhooks := h.gateway.(GatewayWebhookControl)
+	if hasWebhooks {
 		if _, configured, err := webhooks.BotAPIWebhook(r.Context(), botID); err != nil {
 			writeAPIError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR")
 			return
 		} else if configured {
-			writeAPIError(w, http.StatusConflict, "CONFLICT: can't use getUpdates method while webhook is active")
+			writeAPIError(w, http.StatusConflict, apiConflictWebhookActive)
 			return
 		}
 	}
+	// The newest getUpdates wins; the one it replaces answers 409.
+	poll, err := h.polls.start(r.Context(), botID, errPollTerminatedByGetUpdates)
+	if err != nil {
+		h.writePollTerminated(w, err)
+		return
+	}
+	defer poll.finish()
+	ctx := poll.ctx
+	leaseTTL := time.Duration(timeoutSeconds)*time.Second + 30*time.Second
+	renewLease, releaseLease, err := h.takePollLease(ctx, botID, leaseTTL)
+	if err != nil {
+		if cause := poll.terminated(); cause != nil {
+			writeAPIError(w, http.StatusConflict, cause.Error())
+			return
+		}
+		if errors.Is(err, errPollTerminatedByGetUpdates) {
+			writeAPIError(w, http.StatusConflict, err.Error())
+			return
+		}
+		writeAPIError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR")
+		return
+	}
+	defer releaseLease()
 	if raw, present := values["allowed_updates"]; present {
 		allowed, err := parseAllowedUpdates(raw)
 		if err != nil {
@@ -458,7 +446,7 @@ func (h *handler) getUpdates(w http.ResponseWriter, r *http.Request, botID int64
 			writeAPIError(w, http.StatusNotImplemented, "ALLOWED_UPDATES_UNSUPPORTED")
 			return
 		}
-		if err := control.BotAPISetAllowedUpdates(r.Context(), botID, allowed); err != nil {
+		if err := control.BotAPISetAllowedUpdates(ctx, botID, allowed); err != nil {
 			writeAPIError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR")
 			return
 		}
@@ -466,7 +454,14 @@ func (h *handler) getUpdates(w http.ResponseWriter, r *http.Request, botID int64
 	deadline := time.Now().Add(time.Duration(timeoutSeconds) * time.Second)
 	for {
 		version := botAPIUpdateWaitVersion(h.gateway, botID)
-		events, err := h.gateway.BotAPIUpdates(r.Context(), botID, offset)
+		events, err := h.gateway.BotAPIUpdates(ctx, botID, offset)
+		if cause := poll.terminated(); cause != nil {
+			writeAPIError(w, http.StatusConflict, cause.Error())
+			return
+		}
+		if ctx.Err() != nil {
+			return // the client went away
+		}
 		if err != nil {
 			writeAPIError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR")
 			return
@@ -476,8 +471,69 @@ func (h *handler) getUpdates(w http.ResponseWriter, r *http.Request, botID int64
 			writeAPIOK(w, updates)
 			return
 		}
-		waitForBotAPIUpdate(r.Context(), h.gateway, botID, version, time.Until(deadline))
+		waitForBotAPIUpdate(ctx, h.gateway, botID, version, time.Until(deadline))
+		if cause := poll.terminated(); cause != nil {
+			writeAPIError(w, http.StatusConflict, cause.Error())
+			return
+		}
+		if !renewLease() {
+			// Another gateway instance took the stream over.
+			if hasWebhooks {
+				if _, configured, err := webhooks.BotAPIWebhook(ctx, botID); err == nil && configured {
+					writeAPIError(w, http.StatusConflict, apiConflictTerminatedBySetHook)
+					return
+				}
+			}
+			writeAPIError(w, http.StatusConflict, apiConflictOtherGetUpdates)
+			return
+		}
 	}
+}
+
+// writePollTerminated answers a request that was itself replaced while it
+// waited to take over the update stream.
+func (h *handler) writePollTerminated(w http.ResponseWriter, err error) {
+	if errors.Is(err, errPollTerminatedByGetUpdates) || errors.Is(err, errPollTerminatedBySetWebhook) {
+		writeAPIError(w, http.StatusConflict, err.Error())
+	}
+}
+
+// takePollLease takes the cross-instance getUpdates lease. With a store that
+// supports it the lease is taken over (the newest request wins, as in
+// Telegram); renew then reports whether this request still owns it.
+func (h *handler) takePollLease(ctx context.Context, botID int64, ttl time.Duration) (renew func() bool, release func(), err error) {
+	leases, ok := h.gateway.(GatewayPollLease)
+	if !ok {
+		return func() bool { return true }, func() {}, nil
+	}
+	owner := randomBotAPIOwner()
+	renewLease := leases.AcquireBotAPIPollLease
+	if takeover, ok := h.gateway.(GatewayPollLeaseTakeover); ok {
+		if err := takeover.TakeOverBotAPIPollLease(ctx, botID, owner, ttl); err != nil {
+			return nil, nil, err
+		}
+		renewLease = takeover.RenewBotAPIPollLease
+	} else {
+		acquired, err := leases.AcquireBotAPIPollLease(ctx, botID, owner, ttl)
+		if err != nil {
+			return nil, nil, err
+		}
+		if !acquired {
+			return nil, nil, errPollTerminatedByGetUpdates
+		}
+	}
+	renew = func() bool {
+		renewed, err := renewLease(ctx, botID, owner, ttl)
+		return err != nil || renewed // a store hiccup is not a takeover
+	}
+	release = func() {
+		releaseCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		if err := leases.ReleaseBotAPIPollLease(releaseCtx, botID, owner); err != nil {
+			h.log().Warn("release bot api poll lease", zap.Int64("bot_user_id", botID), zap.Error(err))
+		}
+	}
+	return renew, release, nil
 }
 
 func randomBotAPIOwner() string {
@@ -560,7 +616,7 @@ func (h *handler) deleteWebhook(w http.ResponseWriter, r *http.Request, botID in
 			return
 		}
 		if !acquired {
-			writeAPIError(w, http.StatusConflict, "CONFLICT: webhook delivery is active")
+			writeAPIRetryAfter(w, 1)
 			return
 		}
 		defer func() { _ = control.ReleaseBotAPIWebhookLease(context.Background(), botID, leaseOwner) }()
@@ -591,6 +647,10 @@ func (h *handler) getWebhookInfo(w http.ResponseWriter, r *http.Request, botID i
 		}
 		if found {
 			result["url"] = config.URL
+			result["has_custom_certificate"] = len(config.Certificate) > 0
+			if config.IPAddress != "" {
+				result["ip_address"] = config.IPAddress
+			}
 			result["max_connections"] = config.MaxConnections
 			if config.AllowedUpdates != nil {
 				allowed := make([]string, 0, len(config.AllowedUpdates))
@@ -1124,7 +1184,7 @@ func (h *handler) downloadFile(w http.ResponseWriter, r *http.Request) {
 func (h *handler) setWebhook(w http.ResponseWriter, r *http.Request, botID int64) {
 	values, files, err := requestValuesWithFiles(r)
 	if err != nil {
-		writeAPIError(w, http.StatusBadRequest, "BAD_REQUEST")
+		writeAPIError(w, http.StatusBadRequest, apiErrorDescription(err))
 		return
 	}
 	control, ok := h.gateway.(GatewayWebhookControl)
@@ -1145,24 +1205,34 @@ func (h *handler) setWebhook(w http.ResponseWriter, r *http.Request, botID int64
 		writeAPIError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	if strings.TrimSpace(values["certificate"]) != "" || len(files) != 0 {
-		writeAPIError(w, http.StatusBadRequest, "CERTIFICATE_PINNING_UNSUPPORTED")
+	// A self-signed certificate is uploaded as the multipart file
+	// "certificate" (or referenced as attach://<name>); deliveries then trust
+	// it (webhook_tls.go).
+	certificate, err := webhookCertificateFromRequest(values["certificate"], files)
+	if err != nil {
+		writeAPIError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	if strings.TrimSpace(values["ip_address"]) != "" {
-		writeAPIError(w, http.StatusBadRequest, "IP_ADDRESS_UNSUPPORTED")
-		return
+	ipAddress := strings.TrimSpace(values["ip_address"])
+	if ipAddress != "" {
+		ip := net.ParseIP(ipAddress)
+		if ip == nil {
+			writeAPIError(w, http.StatusBadRequest, "IP_ADDRESS_INVALID")
+			return
+		}
+		ipAddress = ip.String()
 	}
 	secret := strings.TrimSpace(values["secret_token"])
+	if len(secret) > 256 {
+		writeAPIError(w, http.StatusBadRequest, "SECRET_TOKEN_TOO_LONG")
+		return
+	}
 	if !validWebhookSecret(secret) {
 		writeAPIError(w, http.StatusBadRequest, "SECRET_TOKEN_INVALID")
 		return
 	}
-	maxConnections := apiInt(values["max_connections"], 40)
-	if maxConnections < 1 || maxConnections > 100 {
-		writeAPIError(w, http.StatusBadRequest, "MAX_CONNECTIONS_INVALID")
-		return
-	}
+	// get_integer_arg("max_connections", default, 1, 100): clamped, not rejected.
+	maxConnections := int(tdInteger(values["max_connections"], 40, 1, 100))
 	var allowed []domain.BotAPIUpdateKind
 	_, allowedUpdatesSet := values["allowed_updates"]
 	if raw, present := values["allowed_updates"]; present {
@@ -1175,27 +1245,40 @@ func (h *handler) setWebhook(w http.ResponseWriter, r *http.Request, botID int64
 			allowed = nil
 		}
 	}
-	if !h.polls.acquire(botID) {
-		writeAPIError(w, http.StatusConflict, "CONFLICT: another getUpdates request is active")
+	// A running long poll is terminated with "Conflict: terminated by
+	// setWebhook request" (Client.cpp abort_long_poll(true)) instead of
+	// failing setWebhook.
+	poll, err := h.polls.start(r.Context(), botID, errPollTerminatedBySetWebhook)
+	if err != nil {
+		h.writePollTerminated(w, err)
 		return
 	}
-	defer h.polls.release(botID)
+	defer poll.finish()
 	if leases, ok := h.gateway.(GatewayPollLease); ok {
 		owner := randomBotAPIOwner()
-		acquired, err := leases.AcquireBotAPIPollLease(r.Context(), botID, owner, 30*time.Second)
-		if err != nil {
-			writeAPIError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR")
-			return
+		if takeover, ok := h.gateway.(GatewayPollLeaseTakeover); ok {
+			// Keep the lease until it expires: a poll on another instance
+			// sees it lost and stops.
+			if err := takeover.TakeOverBotAPIPollLease(r.Context(), botID, owner, 30*time.Second); err != nil {
+				writeAPIError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR")
+				return
+			}
+		} else {
+			acquired, err := leases.AcquireBotAPIPollLease(r.Context(), botID, owner, 30*time.Second)
+			if err != nil {
+				writeAPIError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR")
+				return
+			}
+			if !acquired {
+				writeAPIError(w, http.StatusConflict, apiConflictOtherGetUpdates)
+				return
+			}
+			defer func() {
+				releaseCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+				defer cancel()
+				_ = leases.ReleaseBotAPIPollLease(releaseCtx, botID, owner)
+			}()
 		}
-		if !acquired {
-			writeAPIError(w, http.StatusConflict, "CONFLICT: another getUpdates request is active")
-			return
-		}
-		defer func() {
-			releaseCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-			defer cancel()
-			_ = leases.ReleaseBotAPIPollLease(releaseCtx, botID, owner)
-		}()
 	}
 	webhookOwner := randomBotAPIOwner()
 	if _, found, err := control.BotAPIWebhook(r.Context(), botID); err != nil {
@@ -1208,7 +1291,7 @@ func (h *handler) setWebhook(w http.ResponseWriter, r *http.Request, botID int64
 			return
 		}
 		if !acquired {
-			writeAPIError(w, http.StatusConflict, "CONFLICT: webhook delivery is active")
+			writeAPIRetryAfter(w, 1)
 			return
 		}
 		defer func() { _ = control.ReleaseBotAPIWebhookLease(context.Background(), botID, webhookOwner) }()
@@ -1216,6 +1299,7 @@ func (h *handler) setWebhook(w http.ResponseWriter, r *http.Request, botID int64
 	if err := control.BotAPISetWebhook(r.Context(), domain.BotAPIWebhook{
 		BotUserID: botID, URL: rawURL, SecretToken: secret,
 		MaxConnections: maxConnections, AllowedUpdates: allowed, AllowedUpdatesSet: allowedUpdatesSet,
+		Certificate: certificate, IPAddress: ipAddress,
 	}, apiBool(values["drop_pending_updates"])); err != nil {
 		writeAPIError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR")
 		return
@@ -1285,6 +1369,13 @@ func (h *handler) checkBotAccess(w http.ResponseWriter, ctx context.Context, bot
 		return false
 	}
 	return true
+}
+
+func (h *handler) log() *zap.Logger {
+	if h.logger == nil {
+		return zap.NewNop()
+	}
+	return h.logger
 }
 
 func (h *handler) authenticate(ctx context.Context, token string) (int64, bool) {
@@ -1457,13 +1548,31 @@ func requestValues(r *http.Request) (map[string]string, error) {
 	return values, err
 }
 
+// requestValuesWithFiles reads the method parameters. Like telegram-bot-api
+// (HttpReader parses the URL query before the body, HttpQuery::get_arg returns
+// the first match) the query string is merged with any body type and wins on
+// a duplicate key.
 func requestValuesWithFiles(r *http.Request) (map[string]string, map[string]uploadedFile, error) {
+	out, files, err := requestBodyValuesWithFiles(r)
+	if err != nil {
+		return nil, nil, err
+	}
+	for k, v := range r.URL.Query() {
+		if len(v) > 0 {
+			out[k] = v[0]
+		}
+	}
+	return out, files, nil
+}
+
+func requestBodyValuesWithFiles(r *http.Request) (map[string]string, map[string]uploadedFile, error) {
 	out := map[string]string{}
 	if strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
 		var body map[string]any
 		dec := json.NewDecoder(io.LimitReader(r.Body, 1<<20))
 		dec.UseNumber() // exact int64 ids/offsets instead of float64
-		if err := dec.Decode(&body); err != nil {
+		if err := dec.Decode(&body); err != nil && !errors.Is(err, io.EOF) {
+			// An empty body (a GET with a JSON content type) has no parameters.
 			return nil, nil, err
 		}
 		for k, v := range body {
@@ -1488,7 +1597,11 @@ func requestValuesWithFiles(r *http.Request) (map[string]string, map[string]uplo
 		return out, nil, nil
 	}
 	if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
-		if err := r.ParseMultipartForm(maxBotAPIUploadBytes); err != nil {
+		err, _ := r.Context().Value(multipartParseErrorKey{}).(error)
+		if err == nil {
+			err = r.ParseMultipartForm(maxBotAPIUploadBytes)
+		}
+		if err != nil {
 			if strings.Contains(strings.ToLower(err.Error()), "request body too large") {
 				return nil, nil, errors.New("FILE_TOO_BIG")
 			}
@@ -1531,7 +1644,7 @@ func requestValuesWithFiles(r *http.Request) (map[string]string, map[string]uplo
 	if err := r.ParseForm(); err != nil {
 		return nil, nil, err
 	}
-	for k, v := range r.Form {
+	for k, v := range r.PostForm {
 		if len(v) > 0 {
 			out[k] = v[0]
 		}
@@ -1607,104 +1720,10 @@ func writeAPIOK(w http.ResponseWriter, result any) {
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "result": result})
 }
 
-func writeAPIError(w http.ResponseWriter, status int, description string) {
-	writeJSON(w, status, map[string]any{"ok": false, "error_code": status, "description": description})
-}
-
 func writeJSON(w http.ResponseWriter, status int, body any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(body)
-}
-
-func apiErrorDescription(err error) string {
-	if err == nil {
-		return ""
-	}
-	text := strings.ToUpper(err.Error())
-	for _, marker := range []string{
-		// Checked first: the 403 family (apiErrorStatus) and the delete codes.
-		"USER_IS_BLOCKED",
-		"BOT_CANT_INITIATE",
-		"USER_IS_BOT",
-		"INPUT_USER_DEACTIVATED",
-		"BOT_KICKED",
-		"BOT_NOT_MEMBER",
-		"MESSAGE_DELETE_FORBIDDEN",
-		"MESSAGE_IDS_INVALID",
-		"QUERY_ID_INVALID",
-		"USER_ID_INVALID",
-		"RESULT_ID_INVALID",
-		"RESULT_ID_EMPTY",
-		"RESULT_TYPE_INVALID",
-		"MESSAGE_EMPTY",
-		"MESSAGE_TOO_LONG",
-		"RICH_MESSAGE_INVALID",
-		"RICH_MESSAGE_TOO_LONG",
-		"RICH_MESSAGE_DATE_INVALID",
-		"RICH_MESSAGE_BLOCKS_UNSUPPORTED",
-		"RICH_MESSAGE_MEDIA_UNSUPPORTED",
-		"RICH_MESSAGE_OPTION_UNSUPPORTED",
-		"WEBPAGE_MEDIA_EMPTY",
-		"EFFECT_ID_INVALID",
-		"BUTTON_INVALID",
-		"BUTTON_DATA_INVALID",
-		"BUTTON_URL_INVALID",
-		"BOT_INVALID",
-		"CHAT_ID_INVALID",
-		"ENTITY_INVALID",
-		"ENTITIES_TOO_LONG",
-		"ENTITY_BOUNDS_INVALID",
-		"ENTITY_TYPE_UNSUPPORTED",
-		"FILE_ID_INVALID",
-		"FILE_TOO_BIG",
-		"MEDIA_INVALID",
-		"USER_BOT_REQUIRED",
-		"QUERY_ID_INVALID",
-		"MESSAGE_THREAD_ID_INVALID",
-		"MESSAGE_HAS_NO_CAPTION",
-		"MESSAGE_AUTHOR_REQUIRED",
-		"ACTION_INVALID",
-		"MESSAGE_ID_INVALID",
-		"MESSAGE_NOT_MODIFIED",
-		"BOT_COMMAND_INVALID",
-		"EPHEMERAL_MESSAGE_ID_INVALID",
-		"EPHEMERAL_ACTION_EXPIRED",
-		"CHAT_WRITE_FORBIDDEN",
-		"CHAT_ADMIN_REQUIRED",
-		"REPLY_MESSAGE_ID_INVALID",
-		"WEBHOOK_NOT_IMPLEMENTED",
-		"PAYMENT_FORM_INVALID",
-		"INVOICE_INVALID",
-		"INVOICE_ALREADY_EXISTS",
-		"INVOICE_ALREADY_PAID",
-		"INVOICE_REFUNDED",
-		"INVOICE_AMOUNT_INVALID",
-		"CURRENCY_INVALID",
-		"AMOUNT_INVALID",
-		"TITLE_INVALID",
-		"DESCRIPTION_INVALID",
-		"PAYLOAD_INVALID",
-		"CHARGE_ID_INVALID",
-		"CHARGE_ID_NOT_FOUND",
-		"GIFT_ID_INVALID",
-		"MONTH_COUNT_INVALID",
-		"STAR_COUNT_INVALID",
-		"IDEMPOTENCY_KEY_INVALID",
-		"BALANCE_TOO_LOW",
-		"USER_PRIVACY_RESTRICTED",
-		"PREMIUM_GIFT_SELF_INVALID",
-		"PREMIUM_SUBSCRIPTION_ACTIVE",
-		"GIFT_NOT_AVAILABLE",
-		"GIFT_UPGRADE_UNAVAILABLE",
-		"PREMIUM_ACCOUNT_REQUIRED",
-		"STAR_GIFT_UNAVAILABLE",
-	} {
-		if strings.Contains(text, marker) {
-			return marker
-		}
-	}
-	return "BAD_REQUEST"
 }
 
 func randomNonZeroInt64() int64 {

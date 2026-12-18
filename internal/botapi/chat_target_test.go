@@ -97,7 +97,7 @@ func TestChatIDAcceptsUsername(t *testing.T) {
 	}
 	gateway.sendCalled = false
 	rec = performBotAPIRequest(t, h, bots.profile, "sendMessage", `{"chat_id":"@nobody","text":"hi"}`)
-	if code, desc := decodeAPIError(t, rec.Body.Bytes()); rec.Code != http.StatusBadRequest || code != 400 || desc != "CHAT_ID_INVALID" || gateway.sendCalled {
+	if code, desc := decodeAPIError(t, rec.Body.Bytes()); rec.Code != http.StatusBadRequest || code != 400 || desc != wantAPIDesc(400, "CHAT_ID_INVALID") || gateway.sendCalled {
 		t.Fatalf("unknown username status=%d desc=%s sent=%v", rec.Code, desc, gateway.sendCalled)
 	}
 	for _, raw := range []string{`"@"`, `""`, `"abc"`, `0`} {
@@ -148,8 +148,8 @@ func TestGatewayForbiddenErrorsAre403(t *testing.T) {
 		{errors.New("BOT_CANT_INITIATE"), http.StatusForbidden, "BOT_CANT_INITIATE"},
 		{errors.New("USER_IS_BOT"), http.StatusForbidden, "USER_IS_BOT"},
 		{errors.New("INPUT_USER_DEACTIVATED"), http.StatusForbidden, "INPUT_USER_DEACTIVATED"},
-		{errors.New("BOT_KICKED"), http.StatusForbidden, "BOT_KICKED"},
-		{errors.New("BOT_NOT_MEMBER"), http.StatusForbidden, "BOT_NOT_MEMBER"},
+		{errors.New("BOT_KICKED_FROM_SUPERGROUP"), http.StatusForbidden, "BOT_KICKED_FROM_SUPERGROUP"},
+		{errors.New("BOT_NOT_MEMBER_OF_CHANNEL"), http.StatusForbidden, "BOT_NOT_MEMBER_OF_CHANNEL"},
 		{errors.New("CHAT_WRITE_FORBIDDEN"), http.StatusBadRequest, "CHAT_WRITE_FORBIDDEN"},
 		{errors.New("CHAT_ID_INVALID"), http.StatusBadRequest, "CHAT_ID_INVALID"},
 	}
@@ -157,7 +157,7 @@ func TestGatewayForbiddenErrorsAre403(t *testing.T) {
 		gateway.sendErr = tc.err
 		rec := performBotAPIRequest(t, h, bots.profile, "sendMessage", `{"chat_id":2001,"text":"hi"}`)
 		code, desc := decodeAPIError(t, rec.Body.Bytes())
-		if rec.Code != tc.status || code != tc.status || desc != tc.code {
+		if rec.Code != tc.status || code != tc.status || desc != wantAPIDesc(tc.status, tc.code) {
 			t.Fatalf("%v: status=%d error_code=%d desc=%s, want %d %s", tc.err, rec.Code, code, desc, tc.status, tc.code)
 		}
 	}
@@ -190,7 +190,7 @@ func TestDeleteMessagesEndpoint(t *testing.T) {
 	} {
 		gateway.deleteManyCalled = false
 		rec = performBotAPIRequest(t, h, bots.profile, "deleteMessages", body)
-		if code, desc := decodeAPIError(t, rec.Body.Bytes()); rec.Code != http.StatusBadRequest || code != 400 || desc != "MESSAGE_IDS_INVALID" || gateway.deleteManyCalled {
+		if code, desc := decodeAPIError(t, rec.Body.Bytes()); rec.Code != http.StatusBadRequest || code != 400 || desc != wantAPIDesc(400, "MESSAGE_IDS_INVALID") || gateway.deleteManyCalled {
 			t.Fatalf("%s: status=%d desc=%s called=%v", body, rec.Code, desc, gateway.deleteManyCalled)
 		}
 	}
@@ -201,8 +201,8 @@ func TestDeleteMessagesEndpoint(t *testing.T) {
 	}
 
 	plain := (&handler{bots: bots, gateway: gateway.fakeBotAPIGateway}).routes()
-	if rec := performBotAPIRequest(t, plain, bots.profile, "deleteMessages", `{"chat_id":2001,"message_ids":[1]}`); rec.Code != http.StatusNotImplemented {
-		t.Fatalf("plain gateway deleteMessages status=%d, want 501", rec.Code)
+	if rec := performBotAPIRequest(t, plain, bots.profile, "deleteMessages", `{"chat_id":2001,"message_ids":[1]}`); rec.Code != http.StatusNotFound {
+		t.Fatalf("plain gateway deleteMessages status=%d, want 404", rec.Code)
 	}
 }
 
@@ -234,7 +234,7 @@ func TestInlineMessageCaptionAndReplyMarkupEdits(t *testing.T) {
 	}
 	gateway.inlineMarkupCalled = false
 	rec = performBotAPIRequest(t, h, bots.profile, "editMessageReplyMarkup", `{"inline_message_id":"`+raw+`","chat_id":2001,"message_id":9}`)
-	if _, desc := decodeAPIError(t, rec.Body.Bytes()); rec.Code != http.StatusBadRequest || desc != "MESSAGE_IDENTIFIER_INVALID" || gateway.inlineMarkupCalled {
+	if _, desc := decodeAPIError(t, rec.Body.Bytes()); rec.Code != http.StatusBadRequest || desc != wantAPIDesc(400, "MESSAGE_IDENTIFIER_INVALID") || gateway.inlineMarkupCalled {
 		t.Fatalf("inline+chat_id status=%d desc=%s", rec.Code, desc)
 	}
 }

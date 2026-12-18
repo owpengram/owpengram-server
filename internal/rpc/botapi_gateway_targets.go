@@ -150,12 +150,21 @@ func (r *Router) botAPIUserStartedBot(ctx context.Context, botID, userID int64) 
 func (r *Router) botAPIChannelAccessErr(ctx context.Context, channelID int64, err error) (error, bool) {
 	switch {
 	case errors.Is(err, domain.ErrChannelUserBanned):
-		return errors.New(botAPIErrBotKicked), true
+		kind := "_FROM_SUPERGROUP"
+		if r.deps.Channels != nil {
+			if channel, lookupErr := r.deps.Channels.GetJoinableChannel(ctx, domain.OfficialSystemUserID, channelID); lookupErr == nil && channel.Broadcast && !channel.Megagroup {
+				kind = "_FROM_CHANNEL"
+			}
+		}
+		return errors.New(botAPIErrBotKicked + kind), true
 	case errors.Is(err, domain.ErrChannelPrivate):
 		if r.deps.Channels != nil {
 			if channel, lookupErr := r.deps.Channels.GetJoinableChannel(ctx, domain.OfficialSystemUserID, channelID); lookupErr == nil &&
 				!channel.Deleted && channel.Username != "" {
-				return errors.New(botAPIErrBotNotMember), true
+				if channel.Broadcast && !channel.Megagroup {
+					return errors.New(botAPIErrBotNotMember + "_OF_CHANNEL"), true
+				}
+				return errors.New(botAPIErrBotNotMember + "_OF_SUPERGROUP"), true
 			}
 		}
 		return errors.New("CHAT_ID_INVALID"), true

@@ -16,6 +16,9 @@ var (
 	_ PremiumGatewayService      = (*rpc.Router)(nil)
 	_ InvoiceService             = (*rpc.Router)(nil)
 	_ EphemeralGatewayService    = (*rpc.Router)(nil)
+	_ GatewayPollLease           = (*rpc.Router)(nil)
+	_ GatewayPollLeaseTakeover   = (*rpc.Router)(nil)
+	_ GatewayWebhookControl      = (*rpc.Router)(nil)
 
 	_ MessageActionGatewayService       = (*rpc.Router)(nil)
 	_ ChatUsernameResolver              = (*rpc.Router)(nil)

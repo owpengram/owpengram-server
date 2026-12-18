@@ -104,6 +104,25 @@ func (r *Router) AcquireBotAPIPollLease(ctx context.Context, botID int64, owner 
 	return leases.AcquireBotAPIPollLease(ctx, botID, owner, ttl)
 }
 
+// TakeOverBotAPIPollLease gives the getUpdates lease to the newest request.
+// Without a takeover-capable store it acquires the lease when it is free and
+// otherwise leaves it to its current owner.
+func (r *Router) TakeOverBotAPIPollLease(ctx context.Context, botID int64, owner string, ttl time.Duration) error {
+	if takeover, ok := r.deps.BotAPIUpdates.(store.BotAPIPollLeaseTakeoverStore); ok && botID > 0 {
+		return takeover.TakeOverBotAPIPollLease(ctx, botID, owner, ttl)
+	}
+	_, err := r.AcquireBotAPIPollLease(ctx, botID, owner, ttl)
+	return err
+}
+
+// RenewBotAPIPollLease extends a getUpdates lease while owner still holds it.
+func (r *Router) RenewBotAPIPollLease(ctx context.Context, botID int64, owner string, ttl time.Duration) (bool, error) {
+	if takeover, ok := r.deps.BotAPIUpdates.(store.BotAPIPollLeaseTakeoverStore); ok && botID > 0 {
+		return takeover.RenewBotAPIPollLease(ctx, botID, owner, ttl)
+	}
+	return r.AcquireBotAPIPollLease(ctx, botID, owner, ttl)
+}
+
 func (r *Router) ReleaseBotAPIPollLease(ctx context.Context, botID int64, owner string) error {
 	leases, ok := r.deps.BotAPIUpdates.(store.BotAPIPollLeaseStore)
 	if !ok || botID <= 0 {

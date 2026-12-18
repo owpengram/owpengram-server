@@ -15,6 +15,15 @@ type BotAPIPollLeaseStore interface {
 	ReleaseBotAPIPollLease(ctx context.Context, botUserID int64, owner string) error
 }
 
+// BotAPIPollLeaseTakeoverStore lets the newest getUpdates take the poll lease
+// from an older one (Telegram terminates the older request). The older one
+// renews its lease while it waits and stops once the renewal fails.
+type BotAPIPollLeaseTakeoverStore interface {
+	TakeOverBotAPIPollLease(ctx context.Context, botUserID int64, owner string, ttl time.Duration) error
+	// RenewBotAPIPollLease extends the lease only while owner still holds it.
+	RenewBotAPIPollLease(ctx context.Context, botUserID int64, owner string, ttl time.Duration) (bool, error)
+}
+
 // BotAPIWebhookStore coordinates durable webhook configuration and delivery
 // leases. Delivery itself stays at the HTTP edge; this store only owns state.
 type BotAPIWebhookStore interface {

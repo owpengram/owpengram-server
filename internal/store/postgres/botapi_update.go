@@ -37,6 +37,10 @@ func (s *BotAPIUpdateStore) SetBotAPIWebhook(ctx context.Context, config domain.
 			}
 		}
 	}
+	var certificate []byte
+	if len(config.Certificate) > 0 {
+		certificate = config.Certificate
+	}
 	if _, err := s.db.Exec(ctx, `
 WITH policy AS (
   SELECT CASE WHEN $6::boolean THEN $5::text[]
@@ -46,13 +50,15 @@ WITH policy AS (
   INSERT INTO bot_api_webhooks (
     bot_user_id, url, secret_token, max_connections, allowed_updates,
     failure_count, last_error_date, last_error_message, next_attempt_at,
-    delivery_owner, delivery_expires_at, updated_at
+    delivery_owner, delivery_expires_at, updated_at, certificate, ip_address
   )
-  SELECT $1, $2, $3, $4, allowed_updates, 0, 0, '', now(), '', NULL, now()
+  SELECT $1, $2, $3, $4, allowed_updates, 0, 0, '', now(), '', NULL, now(), $8, $9
   FROM policy
   ON CONFLICT (bot_user_id) DO UPDATE
   SET url = EXCLUDED.url,
       secret_token = EXCLUDED.secret_token,
+      certificate = EXCLUDED.certificate,
+      ip_address = EXCLUDED.ip_address,
       max_connections = EXCLUDED.max_connections,
       allowed_updates = EXCLUDED.allowed_updates,
       failure_count = 0,
@@ -82,7 +88,7 @@ SET confirmed_update_id = CASE WHEN $7::boolean
     cursor_initialized = bot_api_update_states.cursor_initialized OR EXCLUDED.cursor_initialized,
     updated_at = now()
 `, config.BotUserID, config.URL, config.SecretToken, config.MaxConnections, allowed,
-		config.AllowedUpdatesSet, dropPending); err != nil {
+		config.AllowedUpdatesSet, dropPending, certificate, config.IPAddress); err != nil {
 		return fmt.Errorf("set bot api webhook: %w", err)
 	}
 	return nil
@@ -119,7 +125,8 @@ SET confirmed_update_id = CASE WHEN $2::boolean
 func (s *BotAPIUpdateStore) BotAPIWebhook(ctx context.Context, botUserID int64) (domain.BotAPIWebhook, bool, error) {
 	config, err := scanBotAPIWebhook(s.db.QueryRow(ctx, `
 SELECT bot_user_id, url, secret_token, max_connections, allowed_updates,
-       failure_count, last_error_date, last_error_message, next_attempt_at
+       failure_count, last_error_date, last_error_message, next_attempt_at,
+       certificate, ip_address
 FROM bot_api_webhooks
 WHERE bot_user_id = $1
 `, botUserID))
@@ -138,7 +145,8 @@ func (s *BotAPIUpdateStore) ListDueBotAPIWebhooks(ctx context.Context, limit int
 	}
 	rows, err := s.db.Query(ctx, `
 SELECT bot_user_id, url, secret_token, max_connections, allowed_updates,
-       failure_count, last_error_date, last_error_message, next_attempt_at
+       failure_count, last_error_date, last_error_message, next_attempt_at,
+       certificate, ip_address
 FROM bot_api_webhooks
 WHERE next_attempt_at <= now()
   AND (delivery_owner = '' OR delivery_expires_at <= now())
@@ -234,7 +242,8 @@ func scanBotAPIWebhook(row botAPIUpdateScanner) (domain.BotAPIWebhook, error) {
 	var config domain.BotAPIWebhook
 	var allowed []string
 	if err := row.Scan(&config.BotUserID, &config.URL, &config.SecretToken, &config.MaxConnections, &allowed,
-		&config.FailureCount, &config.LastErrorDate, &config.LastErrorMessage, &config.NextAttemptAt); err != nil {
+		&config.FailureCount, &config.LastErrorDate, &config.LastErrorMessage, &config.NextAttemptAt,
+		&config.Certificate, &config.IPAddress); err != nil {
 		return domain.BotAPIWebhook{}, err
 	}
 	if allowed != nil {
@@ -271,6 +280,43 @@ RETURNING poll_owner
 		return false, fmt.Errorf("acquire bot api poll lease: %w", err)
 	}
 	return acquiredOwner == owner, nil
+}
+
+// TakeOverBotAPIPollLease gives the getUpdates lease to owner whoever holds
+// it: the newest getUpdates/setWebhook wins, as in Telegram. The previous
+// holder sees the loss on its next AcquireBotAPIPollLease renewal.
+func (s *BotAPIUpdateStore) TakeOverBotAPIPollLease(ctx context.Context, botUserID int64, owner string, ttl time.Duration) error {
+	if botUserID <= 0 || owner == "" || ttl <= 0 {
+		return fmt.Errorf("invalid bot api poll lease")
+	}
+	if _, err := s.db.Exec(ctx, `
+INSERT INTO bot_api_update_states (
+  bot_user_id, confirmed_update_id, poll_owner, poll_expires_at
+) VALUES ($1, 0, $2, now() + make_interval(secs => $3))
+ON CONFLICT (bot_user_id) DO UPDATE
+SET poll_owner = EXCLUDED.poll_owner,
+    poll_expires_at = EXCLUDED.poll_expires_at,
+    updated_at = now()
+`, botUserID, owner, int64((ttl+time.Second-1)/time.Second)); err != nil {
+		return fmt.Errorf("take over bot api poll lease: %w", err)
+	}
+	return nil
+}
+
+// RenewBotAPIPollLease extends the lease only while owner still holds it.
+func (s *BotAPIUpdateStore) RenewBotAPIPollLease(ctx context.Context, botUserID int64, owner string, ttl time.Duration) (bool, error) {
+	if botUserID <= 0 || owner == "" || ttl <= 0 {
+		return false, fmt.Errorf("invalid bot api poll lease")
+	}
+	tag, err := s.db.Exec(ctx, `
+UPDATE bot_api_update_states
+SET poll_expires_at = now() + make_interval(secs => $3), updated_at = now()
+WHERE bot_user_id = $1 AND poll_owner = $2
+`, botUserID, owner, int64((ttl+time.Second-1)/time.Second))
+	if err != nil {
+		return false, fmt.Errorf("renew bot api poll lease: %w", err)
+	}
+	return tag.RowsAffected() == 1, nil
 }
 
 func (s *BotAPIUpdateStore) ReleaseBotAPIPollLease(ctx context.Context, botUserID int64, owner string) error {

@@ -138,10 +138,10 @@ func TestSendGiftMapsGatewayErrorToDescription(t *testing.T) {
 		err  error
 		want string
 	}{
-		"unavailable gift": {errors.New("GIFT_NOT_AVAILABLE"), "GIFT_NOT_AVAILABLE"},
-		"balance":          {errors.New("BALANCE_TOO_LOW"), "BALANCE_TOO_LOW"},
-		"upgrade":          {errors.New("GIFT_UPGRADE_UNAVAILABLE"), "GIFT_UPGRADE_UNAVAILABLE"},
-		"key reuse":        {errors.New("IDEMPOTENCY_KEY_INVALID"), "IDEMPOTENCY_KEY_INVALID"},
+		"unavailable gift": {errors.New("GIFT_NOT_AVAILABLE"), "Bad Request: GIFT_NOT_AVAILABLE"},
+		"balance":          {errors.New("BALANCE_TOO_LOW"), "Bad Request: BALANCE_TOO_LOW"},
+		"upgrade":          {errors.New("GIFT_UPGRADE_UNAVAILABLE"), "Bad Request: GIFT_UPGRADE_UNAVAILABLE"},
+		"key reuse":        {errors.New("IDEMPOTENCY_KEY_INVALID"), "Bad Request: IDEMPOTENCY_KEY_INVALID"},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -170,7 +170,7 @@ func TestSendGiftWithoutCatalogReportsMethodNotFound(t *testing.T) {
 	h := (&handler{bots: bots, gateway: &noStarGiftGateway{}}).routes()
 
 	rec := performBotAPIRequest(t, h, bots.profile, "sendGift", `{"gift_id":"6011","user_id":4242}`)
-	if rec.Code != http.StatusNotImplemented {
+	if rec.Code != http.StatusNotFound || !strings.Contains(rec.Body.String(), "Not Found: method not found") {
 		t.Fatalf("status = %d body = %s", rec.Code, rec.Body.String())
 	}
 }
@@ -190,7 +190,7 @@ func TestSendGiftSubsystemFailureIsInternalError(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
 		t.Fatalf("decode response: %v", err)
 	}
-	if resp.OK || resp.Description != "STAR_GIFT_UNAVAILABLE" {
+	if resp.OK || resp.Description != "Internal Server Error: STAR_GIFT_UNAVAILABLE" {
 		t.Fatalf("response = %s", rec.Body.String())
 	}
 }

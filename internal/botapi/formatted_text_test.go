@@ -296,7 +296,7 @@ func TestBotAPIHTMLParseFailureIsAtomic(t *testing.T) {
 	gateway := &fakeBotAPIGateway{}
 	h := (&handler{bots: bots, gateway: gateway}).routes()
 	rec := performBotAPIRequest(t, h, bots.profile, "sendMessage", `{"chat_id":2001,"text":"<b>broken","parse_mode":"HTML"}`)
-	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "Can't parse entities") || gateway.sendCalled {
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "Bad Request: can't parse entities") || gateway.sendCalled {
 		t.Fatalf("status=%d body=%s gatewayCalled=%v", rec.Code, rec.Body.String(), gateway.sendCalled)
 	}
 }
