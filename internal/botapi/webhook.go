@@ -4,11 +4,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net"
 	"net/http"
+	"strings"
 	"time"
 
 	"go.uber.org/zap"
@@ -33,6 +33,18 @@ type webhookDispatcher struct {
 	logger  *zap.Logger
 	botSem  chan struct{}
 	httpSem chan struct{}
+	// allowPrivate is WithPrivateWebhookNetworks, for clients built per
+	// webhook (custom certificate / ip_address).
+	allowPrivate bool
+	custom       webhookClientCache
+	// replies runs a method call the bot returned in its webhook response;
+	// nil ignores such calls.
+	replies webhookReplyExecutor
+}
+
+// webhookReplyExecutor runs a Bot API method found in a webhook response.
+type webhookReplyExecutor interface {
+	executeWebhookReply(ctx context.Context, botID int64, contentType string, body []byte)
 }
 
 func newWebhookHTTPClient() *http.Client {
@@ -68,7 +80,7 @@ func webhookHTTPClient(allowPrivateNetworks bool) *http.Client {
 	}
 }
 
-func runWebhookDispatcher(ctx context.Context, control GatewayWebhookControl, gateway GatewayService, client *http.Client, logger *zap.Logger) {
+func runWebhookDispatcher(ctx context.Context, control GatewayWebhookControl, gateway GatewayService, client *http.Client, allowPrivate bool, replies webhookReplyExecutor, logger *zap.Logger) {
 	if control == nil || gateway == nil {
 		return
 	}
@@ -81,6 +93,7 @@ func runWebhookDispatcher(ctx context.Context, control GatewayWebhookControl, ga
 	d := &webhookDispatcher{
 		control: control, gateway: gateway, client: client, logger: logger,
 		botSem: make(chan struct{}, webhookBotWorkers), httpSem: make(chan struct{}, webhookHTTPWorkers),
+		allowPrivate: allowPrivate, replies: replies,
 	}
 	d.scan(ctx)
 	ticker := time.NewTicker(webhookScanInterval)
@@ -171,14 +184,21 @@ func (d *webhookDispatcher) deliver(parent context.Context, candidate domain.Bot
 	}
 	results := make(chan delivery, limit)
 	for i := 0; i < limit; i++ {
+		// Confirm by the Bot API update_id, the id the bot sees: pre-checkout
+		// queries and ephemeral messages have no pts.
+		updateID := botAPIEventUpdateID(events[i])
 		item, _, ok := apiUpdate(events[i])
 		if !ok {
-			results <- delivery{index: i, updateID: int64(events[i].Pts), err: errors.New("update projection failed")}
+			// getUpdates skips an update it cannot project; the webhook must
+			// too, or that update would block the queue forever.
+			d.logger.Debug("skip unprojectable bot api update", zap.Int64("bot_user_id", config.BotUserID), zap.Int64("update_id", updateID))
+			results <- delivery{index: i, updateID: updateID}
 			continue
 		}
 		payload, err := json.Marshal(item)
 		if err != nil {
-			results <- delivery{index: i, updateID: int64(events[i].Pts), err: err}
+			d.logger.Warn("skip unencodable bot api update", zap.Int64("bot_user_id", config.BotUserID), zap.Int64("update_id", updateID), zap.Error(err))
+			results <- delivery{index: i, updateID: updateID}
 			continue
 		}
 		go func(index int, updateID int64, payload []byte) {
@@ -190,7 +210,7 @@ func (d *webhookDispatcher) deliver(parent context.Context, candidate domain.Bot
 				return
 			}
 			results <- delivery{index: index, updateID: updateID, err: d.post(ctx, config, payload)}
-		}(i, int64(events[i].Pts), payload)
+		}(i, updateID, payload)
 	}
 	deliveries := make([]delivery, limit)
 	for i := 0; i < limit; i++ {
@@ -204,7 +224,9 @@ func (d *webhookDispatcher) deliver(parent context.Context, candidate domain.Bot
 			firstErr = result.err
 			break
 		}
-		confirmedID = result.updateID
+		if result.updateID > confirmedID {
+			confirmedID = result.updateID
+		}
 	}
 	if confirmedID > 0 {
 		if err := d.control.ConfirmBotAPIWebhookDelivery(ctx, config.BotUserID, confirmedID); err != nil {
@@ -236,16 +258,110 @@ func (d *webhookDispatcher) post(ctx context.Context, config domain.BotAPIWebhoo
 	if config.SecretToken != "" {
 		req.Header.Set("X-Telegram-Bot-Api-Secret-Token", config.SecretToken)
 	}
-	resp, err := d.client.Do(req)
+	client, err := d.clientFor(config)
+	if err != nil {
+		return err
+	}
+	resp, err := client.Do(req)
 	if err != nil {
 		return err
 	}
 	defer resp.Body.Close()
-	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return fmt.Errorf("webhook returned HTTP %d", resp.StatusCode)
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
+		// WebhookActor's last_error_message text.
+		return fmt.Errorf("Wrong response from the webhook: %s", resp.Status)
 	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxWebhookReplyBytes+1))
+	if err != nil || len(bytes.TrimSpace(body)) == 0 || len(body) > maxWebhookReplyBytes || d.replies == nil {
+		// The update was accepted; a broken or oversized reply body is not a
+		// delivery failure (Telegram ignores it as well).
+		return nil
+	}
+	// The bot may answer the update with a method call in the response body
+	// (WebhookActor::handle). Run it; its result goes nowhere, like Telegram.
+	replyCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), webhookReplyTimeout)
+	defer cancel()
+	d.replies.executeWebhookReply(replyCtx, config.BotUserID, resp.Header.Get("Content-Type"), body)
 	return nil
+}
+
+const (
+	maxWebhookReplyBytes = maxBotAPIRequestBytes
+	// webhookReplyTimeout keeps a slow reply inside the delivery lease.
+	webhookReplyTimeout = 10 * time.Second
+)
+
+// botAPIEventUpdateID is the update_id apiUpdate puts in the update.
+func botAPIEventUpdateID(event domain.UpdateEvent) int64 {
+	if event.BotAPIUpdateID > 0 {
+		return event.BotAPIUpdateID
+	}
+	return int64(event.Pts)
+}
+
+// webhookReplyRefusedMethods are never run from a webhook response
+// (WebhookActor::handle refuses them and every get* method).
+var webhookReplyRefusedMethods = map[string]bool{
+	"setwebhook": true, "deletewebhook": true, "close": true, "logout": true,
+}
+
+func (h *handler) executeWebhookReply(ctx context.Context, botID int64, contentType string, body []byte) {
+	contentType = strings.TrimSpace(contentType)
+	if contentType == "" || strings.HasPrefix(strings.ToLower(contentType), "text/plain") {
+		if trimmed := bytes.TrimSpace(body); len(trimmed) > 0 && trimmed[0] == '{' {
+			contentType = "application/json"
+		} else {
+			contentType = "application/x-www-form-urlencoded"
+		}
+	}
+	newRequest := func() *http.Request {
+		req, _ := http.NewRequestWithContext(ctx, http.MethodPost, "/", bytes.NewReader(body))
+		req.Header.Set("Content-Type", contentType)
+		return req
+	}
+	values, err := requestValues(newRequest())
+	if err != nil {
+		return
+	}
+	method := strings.ToLower(strings.TrimSpace(values["method"]))
+	if method == "" || strings.HasPrefix(method, "get") || webhookReplyRefusedMethods[method] {
+		return
+	}
+	recorder := &webhookReplyRecorder{header: http.Header{}}
+	if !h.checkBotAccess(recorder, ctx, botID) {
+		return
+	}
+	h.dispatch(recorder, newRequest(), botID, method)
+	if recorder.status >= http.StatusMultipleChoices {
+		h.log().Debug("webhook reply method failed", zap.Int64("bot_user_id", botID), zap.String("method", method),
+			zap.Int("status", recorder.status), zap.String("response", recorder.body.String()))
+	}
+}
+
+// webhookReplyRecorder keeps the result of a webhook reply method for logging.
+type webhookReplyRecorder struct {
+	header http.Header
+	status int
+	body   bytes.Buffer
+}
+
+func (r *webhookReplyRecorder) Header() http.Header { return r.header }
+
+func (r *webhookReplyRecorder) WriteHeader(status int) {
+	if r.status == 0 {
+		r.status = status
+	}
+}
+
+func (r *webhookReplyRecorder) Write(p []byte) (int, error) {
+	if r.status == 0 {
+		r.status = http.StatusOK
+	}
+	if r.body.Len() < 4096 {
+		r.body.Write(p[:min(len(p), 4096-r.body.Len())])
+	}
+	return len(p), nil
 }
 
 func (d *webhookDispatcher) fail(ctx context.Context, config domain.BotAPIWebhook, owner string, cause error) {

@@ -115,7 +115,7 @@ func TestGetAvailableGiftsWithoutCatalogReportsMethodNotFound(t *testing.T) {
 	h := (&handler{bots: bots, gateway: &noStarGiftGateway{}}).routes()
 
 	rec := performBotAPIRequest(t, h, bots.profile, "getAvailableGifts", `{}`)
-	if rec.Code != http.StatusNotImplemented {
+	if rec.Code != http.StatusNotFound {
 		t.Fatalf("status = %d body = %s", rec.Code, rec.Body.String())
 	}
 }
@@ -133,7 +133,7 @@ func TestGetAvailableGiftsCatalogFailureIsInternal(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
 		t.Fatalf("decode response: %v", err)
 	}
-	if resp.OK || resp.Description != "INTERNAL_SERVER_ERROR" {
+	if resp.OK || resp.Description != "Internal Server Error: internal error" {
 		t.Fatalf("response = %s", rec.Body.String())
 	}
 }

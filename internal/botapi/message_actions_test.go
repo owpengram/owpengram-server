@@ -77,9 +77,10 @@ func TestMessageActionEndpoints(t *testing.T) {
 		t.Fatalf("inline_message_id status=%d body=%s, want 400", rec.Code, rec.Body.String())
 	}
 
-	// A gateway without the optional surface keeps answering METHOD_NOT_FOUND.
+	// A gateway without the optional surface keeps answering METHOD_NOT_FOUND
+	// (404, as Telegram; never 501).
 	plain := (&handler{bots: bots, gateway: gateway.fakeBotAPIGateway}).routes()
-	if rec := performBotAPIRequest(t, plain, bots.profile, "sendChatAction", `{"chat_id":2001,"action":"typing"}`); rec.Code != http.StatusNotImplemented {
-		t.Fatalf("plain gateway sendChatAction status=%d, want 501", rec.Code)
+	if rec := performBotAPIRequest(t, plain, bots.profile, "sendChatAction", `{"chat_id":2001,"action":"typing"}`); rec.Code != http.StatusNotFound {
+		t.Fatalf("plain gateway sendChatAction status=%d, want 404", rec.Code)
 	}
 }

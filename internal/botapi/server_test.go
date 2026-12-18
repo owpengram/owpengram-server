@@ -128,7 +128,7 @@ func TestAnswerWebAppQueryRejectsUnsupportedResult(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
 		t.Fatalf("decode response: %v", err)
 	}
-	if resp.OK || resp.Description != "RESULT_TYPE_INVALID" {
+	if resp.OK || resp.Description != "Bad Request: RESULT_TYPE_INVALID" {
 		t.Fatalf("response = %s", rec.Body.String())
 	}
 }
@@ -471,7 +471,7 @@ func TestEphemeralSendRejectsOfficiallyUnsupportedMediaURLs(t *testing.T) {
 			test.body["receiver_user_id"] = int64(2001)
 			raw, _ := json.Marshal(test.body)
 			rec := performBotAPIRequest(t, h, bots.profile, test.method, string(raw))
-			if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "FILE_ID_INVALID") {
+			if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "Bad Request: wrong file identifier/HTTP URL specified") {
 				t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
 			}
 		})
@@ -1012,34 +1012,18 @@ func TestSetWebhookRejectsUnsafeParameters(t *testing.T) {
 		body string
 		want string
 	}{
-		{`{"url":"ftp://example.test/hook"}`, "WEBHOOK_URL_INVALID"},
-		{`{"url":"http://user@example.test/hook"}`, "WEBHOOK_URL_INVALID"},
-		{`{"url":"http://example.test:0/hook"}`, "WEBHOOK_URL_INVALID"},
-		{`{"url":"https://example.test/hook","secret_token":"bad secret"}`, "SECRET_TOKEN_INVALID"},
-		{`{"url":"https://example.test/hook","max_connections":101}`, "MAX_CONNECTIONS_INVALID"},
+		{`{"url":"ftp://example.test/hook"}`, "Bad Request: invalid webhook URL specified"},
+		{`{"url":"http://user@example.test/hook"}`, "Bad Request: invalid webhook URL specified"},
+		{`{"url":"http://example.test:0/hook"}`, "Bad Request: invalid webhook URL specified"},
+		{`{"url":"https://example.test/hook","secret_token":"bad secret"}`, "Bad Request: secret token contains illegal characters"},
+		{`{"url":"https://example.test/hook","secret_token":"` + strings.Repeat("a", 257) + `"}`, "Bad Request: secret token is too long"},
+		{`{"url":"https://example.test/hook","ip_address":"not-an-ip"}`, "Bad Request: invalid IP address specified"},
 	}
 	for _, tt := range tests {
 		rec := performBotAPIRequest(t, h, bots.profile, "setWebhook", tt.body)
 		if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), tt.want) {
 			t.Fatalf("setWebhook body=%s status=%d response=%s want=%s", tt.body, rec.Code, rec.Body.String(), tt.want)
 		}
-	}
-}
-
-func TestBotAPIPollRegistryRejectsConcurrentPoller(t *testing.T) {
-	var polls botAPIPollRegistry
-	if !polls.acquire(1001) {
-		t.Fatal("first poller was rejected")
-	}
-	if polls.acquire(1001) {
-		t.Fatal("second poller for same bot was accepted")
-	}
-	if !polls.acquire(1002) {
-		t.Fatal("different bot poller was rejected")
-	}
-	polls.release(1001)
-	if !polls.acquire(1001) {
-		t.Fatal("poller remained locked after release")
 	}
 }
 

@@ -430,9 +430,15 @@ func preparedPeerTypesFromAPI(values map[string]string) []string {
 	return out
 }
 
+// apiBool is telegram-bot-api's to_bool: "true", "yes" and "1" in any case
+// are true, everything else (including "t" and "on") is false.
 func apiBool(raw string) bool {
-	v, err := strconv.ParseBool(strings.TrimSpace(raw))
-	return err == nil && v
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "true", "yes", "1":
+		return true
+	default:
+		return false
+	}
 }
 
 func validBotAPIHTTPSURL(raw string) bool {

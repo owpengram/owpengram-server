@@ -123,7 +123,7 @@ func TestWebhookDispatcherOnlyConfirmsSuccessfulPrefixAndSchedulesRetry(t *testi
 	gateway.mu.Lock()
 	failure, retryAt := gateway.failure, gateway.failureNext
 	gateway.mu.Unlock()
-	if base.webhookConfirmed != 21 || failure != "webhook returned HTTP 503" || !retryAt.After(time.Now()) {
+	if base.webhookConfirmed != 21 || failure != "Wrong response from the webhook: 503 Service Unavailable" || !retryAt.After(time.Now()) {
 		t.Fatalf("confirmed=%d failure=%q retry=%v", base.webhookConfirmed, failure, retryAt)
 	}
 	entries := observedLogs.FilterMessage("bot api webhook delivery failed").All()
@@ -131,7 +131,7 @@ func TestWebhookDispatcherOnlyConfirmsSuccessfulPrefixAndSchedulesRetry(t *testi
 		t.Fatalf("delivery failure warning count = %d, want 1", len(entries))
 	}
 	fields := entries[0].ContextMap()
-	if fields["bot_user_id"] != int64(1001) || fields["reason"] != "webhook returned HTTP 503" {
+	if fields["bot_user_id"] != int64(1001) || fields["reason"] != "Wrong response from the webhook: 503 Service Unavailable" {
 		t.Fatalf("delivery failure warning fields = %#v", fields)
 	}
 	if _, ok := fields["url"]; ok {
