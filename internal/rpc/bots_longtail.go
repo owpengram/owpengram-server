@@ -64,18 +64,31 @@ func (r *Router) onBotsAnswerWebhookJSONQuery(ctx context.Context, req *tg.BotsA
 	return false, queryIDInvalidErr()
 }
 
-func (r *Router) onBotsSetBotBroadcastDefaultAdminRights(ctx context.Context, _ tg.ChatAdminRights) (bool, error) {
-	if _, err := r.callerBotID(ctx); err != nil {
-		return false, err
-	}
-	return false, rightsNotModifiedErr()
+func (r *Router) onBotsSetBotBroadcastDefaultAdminRights(ctx context.Context, rights tg.ChatAdminRights) (bool, error) {
+	return r.setBotDefaultAdminRightsMTProto(ctx, true, rights)
 }
 
-func (r *Router) onBotsSetBotGroupDefaultAdminRights(ctx context.Context, _ tg.ChatAdminRights) (bool, error) {
-	if _, err := r.callerBotID(ctx); err != nil {
+func (r *Router) onBotsSetBotGroupDefaultAdminRights(ctx context.Context, rights tg.ChatAdminRights) (bool, error) {
+	return r.setBotDefaultAdminRightsMTProto(ctx, false, rights)
+}
+
+// setBotDefaultAdminRightsMTProto stores the rights the calling bot asks for
+// (the same storage as Bot API setMyDefaultAdministratorRights); without the
+// storage the old RIGHTS_NOT_MODIFIED answer is kept.
+func (r *Router) setBotDefaultAdminRightsMTProto(ctx context.Context, forChannels bool, rights tg.ChatAdminRights) (bool, error) {
+	botID, err := r.callerBotID(ctx)
+	if err != nil {
 		return false, err
 	}
-	return false, rightsNotModifiedErr()
+	svc, ok := r.botProfileLocalized()
+	if !ok {
+		return false, rightsNotModifiedErr()
+	}
+	if err := svc.SetBotDefaultAdminRights(ctx, botID, forChannels, domainChannelAdminRights(rights)); err != nil {
+		return false, setBotInfoErr(err)
+	}
+	r.invalidateRPCProjectionForUser(botID)
+	return true, nil
 }
 
 // onBotsReorderUsernames reorders a bot's collectible usernames. A bot is a user

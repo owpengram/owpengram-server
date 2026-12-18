@@ -415,10 +415,6 @@ func (r *Router) onBotsSetBotInfo(ctx context.Context, req *tg.BotsSetBotInfoReq
 	if err != nil {
 		return false, err
 	}
-	// 非空 lang_code：本地化 name/about/description 接受但不存储（否则写穿全局列）。
-	if req.LangCode != "" {
-		return true, nil
-	}
 	var upd domain.BotInfoUpdate
 	if name, ok := req.GetName(); ok {
 		upd.SetName, upd.Name = true, name
@@ -430,6 +426,24 @@ func (r *Router) onBotsSetBotInfo(ctx context.Context, req *tg.BotsSetBotInfoReq
 		upd.SetDescription, upd.Description = true, description
 	}
 	if !upd.SetName && !upd.SetAbout && !upd.SetDescription {
+		return true, nil
+	}
+	if req.LangCode != "" {
+		// A language's own name/about/description (wave2-profile); without
+		// the per-language storage it is accepted and dropped as before,
+		// never written over the default columns.
+		svc, ok := r.botProfileLocalized()
+		if !ok {
+			return true, nil
+		}
+		if err := svc.SetBotInfoForLang(ctx, botID, req.LangCode, upd); err != nil {
+			if errors.Is(err, domain.ErrBotCommandLangCodeInvalid) || errors.Is(err, domain.ErrBotLocalizedLimit) {
+				return false, langCodeInvalidErr()
+			}
+			return false, setBotInfoErr(err)
+		}
+		r.invalidateChannelFullBotInfoCache()
+		r.invalidateRPCProjectionForUser(botID)
 		return true, nil
 	}
 	if _, err := r.deps.Bots.SetBotInfo(ctx, botID, upd); err != nil {
@@ -445,6 +459,18 @@ func (r *Router) onBotsGetBotInfo(ctx context.Context, req *tg.BotsGetBotInfoReq
 	botID, err := r.resolveBotInfoTarget(ctx, bot, hasBot)
 	if err != nil {
 		return nil, err
+	}
+	if req.LangCode != "" {
+		if svc, ok := r.botProfileLocalized(); ok {
+			info, err := svc.GetBotInfoForLang(ctx, botID, req.LangCode)
+			if errors.Is(err, domain.ErrBotCommandLangCodeInvalid) {
+				return nil, langCodeInvalidErr()
+			}
+			if err != nil {
+				return nil, internalErr()
+			}
+			return &tg.BotsBotInfo{Name: info.Name, About: info.About, Description: info.Description}, nil
+		}
 	}
 	name, about, description, err := r.deps.Bots.GetBotInfo(ctx, botID)
 	if err != nil {

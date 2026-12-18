@@ -122,6 +122,8 @@ func viewerBotLangCode(ctx context.Context) string {
 // It runs after the per-(viewer, bot) projection cache because the language
 // comes from the calling client.
 func (r *Router) applyScopedBotSettingsToUserFull(ctx context.Context, viewerUserID int64, u domain.User, full *tg.UserFull) {
+	// wave2-profile: localized texts and default admin rights.
+	r.applyBotProfileToUserFull(ctx, viewerUserID, u, full)
 	if full == nil || !u.Bot || viewerUserID == 0 || viewerUserID == u.ID {
 		return
 	}

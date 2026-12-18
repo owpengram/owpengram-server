@@ -340,6 +340,29 @@ func (h *handler) dispatch(w http.ResponseWriter, r *http.Request, botID int64, 
 		// Shipping never becomes part of a Stars purchase: telesrv settles XTR
 		// only, so no shipping query exists and any id is unknown.
 		writeAPIError(w, http.StatusBadRequest, "QUERY_ID_INVALID")
+	// wave2-profile
+	case "setmyname":
+		h.setMyInfo(w, r, botID, botInfoName)
+	case "getmyname":
+		h.getMyInfo(w, r, botID, botInfoName)
+	case "setmydescription":
+		h.setMyInfo(w, r, botID, botInfoDescription)
+	case "getmydescription":
+		h.getMyInfo(w, r, botID, botInfoDescription)
+	case "setmyshortdescription":
+		h.setMyInfo(w, r, botID, botInfoShortDescription)
+	case "getmyshortdescription":
+		h.getMyInfo(w, r, botID, botInfoShortDescription)
+	case "setmydefaultadministratorrights":
+		h.setMyDefaultAdministratorRights(w, r, botID)
+	case "getmydefaultadministratorrights":
+		h.getMyDefaultAdministratorRights(w, r, botID)
+	case "setmyprofilephoto":
+		h.setMyProfilePhoto(w, r, botID)
+	case "removemyprofilephoto":
+		h.removeMyProfilePhoto(w, r, botID)
+	case "logout", "close":
+		h.logOutOrClose(w)
 	default:
 		writeAPIError(w, http.StatusNotFound, "METHOD_NOT_FOUND")
 	}
