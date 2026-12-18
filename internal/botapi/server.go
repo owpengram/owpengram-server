@@ -363,6 +363,10 @@ func (h *handler) dispatch(w http.ResponseWriter, r *http.Request, botID int64, 
 		h.removeMyProfilePhoto(w, r, botID)
 	case "logout", "close":
 		h.logOutOrClose(w)
+	case "getmystarbalance":
+		h.getMyStarBalance(w, r, botID)
+	case "getstartransactions":
+		h.getStarTransactions(w, r, botID)
 	default:
 		writeAPIError(w, http.StatusNotFound, "METHOD_NOT_FOUND")
 	}

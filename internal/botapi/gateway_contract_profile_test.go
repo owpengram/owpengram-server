@@ -6,4 +6,5 @@ import "telesrv/internal/rpc"
 // gateway_contract_test.go).
 var (
 	_ ProfileGatewayService = (*rpc.Router)(nil)
+	_ StarsGatewayService   = (*rpc.Router)(nil)
 )

@@ -83,3 +83,17 @@ func (d BotDisplayInfo) WithLocalized(info BotLocalizedInfo) BotDisplayInfo {
 	}
 	return d
 }
+
+// BotStarsLedgerEntry is one entry of a bot's Stars wallet as the Bot API
+// getStarTransactions reports it. ChargeID is the telegram_payment_charge_id
+// of the invoice the entry belongs to (empty for entries without one) and
+// Payload that invoice's payload.
+type BotStarsLedgerEntry struct {
+	ID         int64
+	PeerUserID int64
+	Amount     int64
+	Date       int
+	Reason     StarsTransactionReason
+	ChargeID   string
+	Payload    string
+}
