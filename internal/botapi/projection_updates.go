@@ -31,7 +31,9 @@ func apiEventUpdate(event domain.UpdateEvent, updateID int64) (map[string]any, s
 	case domain.BotAPIUpdateChatJoinRequest:
 		body = apiChatJoinRequest(*payload, users, channels)
 	case domain.BotAPIUpdatePoll:
-		body = apiPoll(*payload.Poll, users)
+		poll := *payload.Poll
+		payload.PollState.Apply(&poll)
+		body = apiPoll(poll, users)
 	case domain.BotAPIUpdatePollAnswer:
 		body = apiPollAnswer(*payload, users, channels)
 	case domain.BotAPIUpdateMessageReaction:

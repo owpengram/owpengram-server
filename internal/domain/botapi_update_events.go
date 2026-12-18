@@ -89,6 +89,9 @@ type BotAPIEvent struct {
 	JoinRequest   *BotAPIChatJoinRequest      `json:"join_request,omitempty"`
 	Poll          *MessagePoll                `json:"poll,omitempty"`
 	PollAnswer    *BotAPIPollAnswer           `json:"poll_answer,omitempty"`
+	// PollState keeps the poll's results, which MessagePoll does not
+	// serialise.
+	PollState *BotAPIPollState `json:"poll_state,omitempty"`
 	Reaction      *BotAPIMessageReaction      `json:"reaction,omitempty"`
 	ReactionCount *BotAPIMessageReactionCount `json:"reaction_count,omitempty"`
 	InlineQuery   *BotAPIInlineQuery          `json:"inline_query,omitempty"`
@@ -145,6 +148,59 @@ type BotAPIPollAnswer struct {
 	OptionIDs []int `json:"option_ids"`
 	// OptionPersistentIDs are the stable ids of the chosen options.
 	OptionPersistentIDs []string `json:"option_persistent_ids,omitempty"`
+}
+
+// BotAPIPollState is the result part of a Poll update.
+type BotAPIPollState struct {
+	TotalVoters      int             `json:"total_voters"`
+	VoterCounts      []int           `json:"voter_counts,omitempty"` // in Answers order
+	Correct          []int           `json:"correct,omitempty"`      // option indexes
+	Solution         string          `json:"solution,omitempty"`
+	SolutionEntities []MessageEntity `json:"solution_entities,omitempty"`
+}
+
+// NewBotAPIPollState snapshots poll.Results for a Poll update.
+func NewBotAPIPollState(poll *MessagePoll) *BotAPIPollState {
+	if poll == nil || poll.Results == nil {
+		return nil
+	}
+	byOption := make(map[string]MessagePollAnswerVoters, len(poll.Results.Voters))
+	for _, item := range poll.Results.Voters {
+		byOption[string(item.Option)] = item
+	}
+	out := &BotAPIPollState{
+		TotalVoters: poll.Results.TotalVoters, VoterCounts: make([]int, len(poll.Answers)),
+		Solution: poll.Results.Solution, SolutionEntities: poll.Results.SolutionEntities,
+	}
+	for i, answer := range poll.Answers {
+		item := byOption[string(answer.Option)]
+		out.VoterCounts[i] = item.Voters
+		if item.Correct {
+			out.Correct = append(out.Correct, i)
+		}
+	}
+	return out
+}
+
+// Apply puts the snapshot back as poll.Results.
+func (s *BotAPIPollState) Apply(poll *MessagePoll) {
+	if s == nil || poll == nil {
+		return
+	}
+	results := &MessagePollResults{TotalVoters: s.TotalVoters, Solution: s.Solution, SolutionEntities: s.SolutionEntities}
+	for i, answer := range poll.Answers {
+		item := MessagePollAnswerVoters{Option: answer.Option}
+		if i < len(s.VoterCounts) {
+			item.Voters = s.VoterCounts[i]
+		}
+		for _, c := range s.Correct {
+			if c == i {
+				item.Correct = true
+			}
+		}
+		results.Voters = append(results.Voters, item)
+	}
+	poll.Results = results
 }
 
 // BotAPIReactionType is a ReactionType: an emoji, a custom emoji or "paid".

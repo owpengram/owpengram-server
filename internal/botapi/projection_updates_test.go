@@ -129,3 +129,23 @@ func TestAPIEventUpdatePollAnswerReactionsAndInline(t *testing.T) {
 		t.Fatalf("chosen_inline_result = %v", chosen)
 	}
 }
+
+func TestAPIEventUpdatePollStateCarriesCounts(t *testing.T) {
+	poll := &domain.MessagePoll{ID: 42, Question: "Q", Quiz: true, Answers: []domain.MessagePollAnswer{
+		{Text: "a", Option: []byte{0}}, {Text: "b", Option: []byte{1}},
+	}}
+	poll.Results = &domain.MessagePollResults{TotalVoters: 3, Voters: []domain.MessagePollAnswerVoters{
+		{Option: []byte{0}, Voters: 1}, {Option: []byte{1}, Voters: 2, Correct: true},
+	}}
+	state := domain.NewBotAPIPollState(poll)
+	stored := *poll
+	stored.Results = nil
+	event := domain.BotAPIEvent{Key: "p", Date: 1, Poll: &stored, PollState: state}
+	// The queue stores the event as JSON: results must survive that.
+	out := apiEventJSON(t, domain.BotAPIUpdatePoll, *event.Clone(), nil, nil)
+	options := out["options"].([]any)
+	if out["id"] != "42" || out["total_voter_count"] != float64(3) ||
+		options[1].(map[string]any)["voter_count"] != float64(2) || out["correct_option_ids"].([]any)[0] != float64(1) {
+		t.Fatalf("poll = %v", out)
+	}
+}

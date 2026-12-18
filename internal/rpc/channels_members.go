@@ -432,6 +432,7 @@ func (r *Router) onChannelsJoinChannel(ctx context.Context, input tg.InputChanne
 	if err != nil {
 		if errors.Is(err, domain.ErrInviteRequestSent) && res.Channel.ID != 0 {
 			r.pushPendingJoinRequestsToAdmins(ctx, res.Channel)
+			r.botAPIChannelJoinRequested(ctx, userID, res.Channel, "") // wave2-updates
 		}
 		return nil, channelInviteErr(err)
 	}

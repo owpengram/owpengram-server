@@ -125,6 +125,7 @@ func (r *Router) onMessagesImportChatInvite(ctx context.Context, hash string) (t
 	if err != nil {
 		if errors.Is(err, domain.ErrInviteRequestSent) && res.Channel.ID != 0 {
 			r.pushPendingJoinRequestsToAdmins(ctx, res.Channel)
+			r.botAPIChannelJoinRequested(ctx, userID, res.Channel, hash) // wave2-updates
 		}
 		return nil, channelInviteErr(err)
 	}

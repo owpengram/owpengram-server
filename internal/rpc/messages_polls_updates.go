@@ -183,6 +183,7 @@ func (r *Router) onEditMessageClosePoll(ctx context.Context, req *tg.MessagesEdi
 		if err != nil {
 			return nil, pollMutationErr(err)
 		}
+		r.botAPIChannelPollChanged(ctx, userID, res, false) // wave2-updates
 		return r.channelPollUpdates(ctx, userID, peer, req.ID, res, true), nil
 	case domain.PeerTypeUser:
 		if r.deps.Messages == nil {
@@ -197,6 +198,7 @@ func (r *Router) onEditMessageClosePoll(ctx context.Context, req *tg.MessagesEdi
 		if err != nil {
 			return nil, pollMutationErr(err)
 		}
+		r.botAPIPrivatePollChanged(ctx, userID, res, false) // wave2-updates
 		return r.privatePollUpdates(ctx, userID, res), nil
 	default:
 		return nil, peerIDInvalidErr()

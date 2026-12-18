@@ -223,3 +223,37 @@ func (r *Router) botAPIPrivateBlockChanged(ctx context.Context, userID, botID in
 	}
 	r.enqueueBotAPIEventAsync(ctx, botID, domain.BotAPIUpdateMyChatMember, event)
 }
+
+// botAPIChannelJoinRequested sends chat_join_request to the bots that are
+// administrators with the right to invite users (Telegram's condition). The
+// request link is shown when the request came through one.
+func (r *Router) botAPIChannelJoinRequested(ctx context.Context, userID int64, channel domain.Channel, inviteHash string) {
+	if r == nil || r.deps.BotAPIUpdates == nil || r.deps.Channels == nil || channel.ID == 0 || userID == 0 {
+		return
+	}
+	date := int(r.clock.Now().Unix())
+	r.botAPIEnqueueQueue.Enqueue(ctx, func(jobCtx context.Context) {
+		adminIDs, err := r.deps.Channels.InviteAdminMemberIDs(jobCtx, channel.ID, domain.MaxChannelRealtimeFanout)
+		if err != nil {
+			return
+		}
+		request := &domain.BotAPIChatJoinRequest{UserID: userID}
+		if inviteHash != "" {
+			request.InviteLink = publicLinkWithBaseURL(r.cfg.PublicBaseURL, "+"+inviteHash)
+		}
+		for _, adminID := range adminIDs {
+			if adminID == 0 || adminID == userID {
+				continue
+			}
+			if isBot, err := r.botAPIKnownBot(jobCtx, adminID); err != nil || !isBot {
+				continue
+			}
+			event := domain.BotAPIEvent{
+				Key:  "jr:" + strconv.FormatInt(channel.ID, 10) + ":" + strconv.FormatInt(userID, 10) + ":" + strconv.Itoa(date),
+				Chat: domain.Peer{Type: domain.PeerTypeChannel, ID: channel.ID}, ActorUserID: userID, Date: date,
+				JoinRequest: request,
+			}
+			r.enqueueBotAPIEvent(jobCtx, adminID, domain.BotAPIUpdateChatJoinRequest, event)
+		}
+	})
+}

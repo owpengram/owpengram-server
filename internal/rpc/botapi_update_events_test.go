@@ -188,3 +188,161 @@ func TestBotAPIPrivateBlockSendsMyChatMember(t *testing.T) {
 		t.Fatalf("my_chat_member = %+v", change)
 	}
 }
+
+func TestBotAPIJoinRequestGoesToInvitingAdminBots(t *testing.T) {
+	f := newBotAPIReceiveFixture(t, false)
+	other := f.createUser(t, "15550008197")
+	f.router.botAPIChannelJoinRequested(f.ctx, other.ID, f.channel, "abc")
+	if events := botAPITestEvents(t, f); len(events) != 0 {
+		t.Fatalf("a non-admin bot got %+v", events)
+	}
+	if _, err := f.channels.EditAdmin(f.ctx, f.owner.ID, domain.EditChannelAdminRequest{
+		UserID: f.owner.ID, ChannelID: f.channel.ID, MemberID: f.bot.ID,
+		AdminRights: domain.ChannelAdminRights{InviteUsers: true}, Date: 30,
+	}); err != nil {
+		t.Fatalf("promote bot: %v", err)
+	}
+	f.router.botAPIChannelJoinRequested(f.ctx, other.ID, f.channel, "abc")
+	events := botAPITestEvents(t, f)
+	if len(events) != 1 || events[0].BotAPIEventKind != domain.BotAPIUpdateChatJoinRequest {
+		t.Fatalf("events = %+v", events)
+	}
+	request := events[0].BotAPIEvent.JoinRequest
+	if request.UserID != other.ID || request.InviteLink == "" {
+		t.Fatalf("join request = %+v", request)
+	}
+}
+
+func TestBotAPIPollVotesReachTheBotThatSentThePoll(t *testing.T) {
+	f := newBotAPIPollFixture(t)
+	groupPeer := &tg.InputPeerChannel{ChannelID: f.channel.ID, AccessHash: f.channel.AccessHash}
+	msg := sendTestPoll(t, f.router, f.bot.ID, groupPeer, 9101, func(media *tg.InputMediaPoll) {
+		media.Poll.PublicVoters = true
+	})
+	pollID := msg.Media.(*tg.MessageMediaPoll).Poll.ID
+
+	if _, err := f.router.onMessagesSendVote(WithUserID(f.ctx, f.owner.ID), &tg.MessagesSendVoteRequest{
+		Peer: groupPeer, MsgID: msg.ID, Options: [][]byte{{1}},
+	}); err != nil {
+		t.Fatalf("sendVote: %v", err)
+	}
+	events := botAPITestEvents(t, f)
+	if len(events) != 2 {
+		t.Fatalf("events = %+v, want poll and poll_answer", events)
+	}
+	state, answer := events[0].BotAPIEvent, events[1].BotAPIEvent
+	if events[0].BotAPIEventKind != domain.BotAPIUpdatePoll || state.Poll.ID != pollID ||
+		state.PollState == nil || state.PollState.TotalVoters != 1 || state.PollState.VoterCounts[1] != 1 {
+		t.Fatalf("poll = %+v state=%+v", state.Poll, state.PollState)
+	}
+	if events[1].BotAPIEventKind != domain.BotAPIUpdatePollAnswer || answer.ActorUserID != f.owner.ID ||
+		len(answer.PollAnswer.OptionIDs) != 1 || answer.PollAnswer.OptionIDs[0] != 1 {
+		t.Fatalf("poll_answer = %+v", answer.PollAnswer)
+	}
+
+	// Retracting a vote is an empty poll_answer.
+	if _, err := f.router.onMessagesSendVote(WithUserID(f.ctx, f.owner.ID), &tg.MessagesSendVoteRequest{
+		Peer: groupPeer, MsgID: msg.ID, Options: [][]byte{},
+	}); err != nil {
+		t.Fatalf("retract: %v", err)
+	}
+	events = botAPITestEvents(t, f)
+	if len(events) != 4 || events[3].BotAPIEventKind != domain.BotAPIUpdatePollAnswer || len(events[3].BotAPIEvent.PollAnswer.OptionIDs) != 0 {
+		t.Fatalf("retract events = %+v", events)
+	}
+}
+
+func TestBotAPIAnonymousPollSendsOnlyPollState(t *testing.T) {
+	f := newBotAPIPollFixture(t)
+	groupPeer := &tg.InputPeerChannel{ChannelID: f.channel.ID, AccessHash: f.channel.AccessHash}
+	msg := sendTestPoll(t, f.router, f.bot.ID, groupPeer, 9102, nil)
+	if _, err := f.router.onMessagesSendVote(WithUserID(f.ctx, f.owner.ID), &tg.MessagesSendVoteRequest{
+		Peer: groupPeer, MsgID: msg.ID, Options: [][]byte{{0}},
+	}); err != nil {
+		t.Fatalf("sendVote: %v", err)
+	}
+	events := botAPITestEvents(t, f)
+	if len(events) != 1 || events[0].BotAPIEventKind != domain.BotAPIUpdatePoll {
+		t.Fatalf("events = %+v, want only poll", events)
+	}
+}
+
+func TestBotAPIGroupReactionReachesAdminBotWhenAllowed(t *testing.T) {
+	f := newBotAPIReceiveFixture(t, true)
+	groupPeer := &tg.InputPeerChannel{ChannelID: f.channel.ID, AccessHash: f.channel.AccessHash}
+	sent, err := f.router.onMessagesSendMessage(WithUserID(f.ctx, f.owner.ID), &tg.MessagesSendMessageRequest{
+		Peer: groupPeer, Message: "react to me", RandomID: 9201,
+	})
+	if err != nil {
+		t.Fatalf("send: %v", err)
+	}
+	msg := newMessageFromUpdates(t, sent)
+	react := func(emoji string) {
+		t.Helper()
+		reaction := []tg.ReactionClass{}
+		if emoji != "" {
+			reaction = append(reaction, &tg.ReactionEmoji{Emoticon: emoji})
+		}
+		req := &tg.MessagesSendReactionRequest{Peer: groupPeer, MsgID: msg.ID}
+		req.SetReaction(reaction)
+		if _, err := f.router.onMessagesSendReaction(WithUserID(f.ctx, f.owner.ID), req); err != nil {
+			t.Fatalf("react %q: %v", emoji, err)
+		}
+	}
+
+	// Not an admin, and not opted in: nothing.
+	react("👍")
+	if events := botAPITestEvents(t, f); len(events) != 0 {
+		t.Fatalf("events = %+v", events)
+	}
+	if _, err := f.channels.EditAdmin(f.ctx, f.owner.ID, domain.EditChannelAdminRequest{
+		UserID: f.owner.ID, ChannelID: f.channel.ID, MemberID: f.bot.ID,
+		AdminRights: domain.ChannelAdminRights{DeleteMessages: true}, Date: 30,
+	}); err != nil {
+		t.Fatalf("promote bot: %v", err)
+	}
+	if err := f.router.BotAPISetAllowedUpdates(f.ctx, f.bot.ID, []domain.BotAPIUpdateKind{domain.BotAPIUpdateMessageReaction}); err != nil {
+		t.Fatalf("allowed: %v", err)
+	}
+	react("❤")
+	events := botAPITestEvents(t, f)
+	if len(events) != 1 || events[0].BotAPIEventKind != domain.BotAPIUpdateMessageReaction {
+		t.Fatalf("events = %+v", events)
+	}
+	change := events[0].BotAPIEvent.Reaction
+	if change.MessageID != msg.ID || len(change.Old) != 1 || change.Old[0].Emoji != "👍" ||
+		len(change.New) != 1 || change.New[0].Emoji != "❤" || events[0].BotAPIEvent.ActorUserID != f.owner.ID {
+		t.Fatalf("message_reaction = %+v", change)
+	}
+}
+
+func TestBotAPIBroadcastReactionsAreCounts(t *testing.T) {
+	f := newBotAPIReceiveFixture(t, true)
+	if _, err := f.channels.EditAdmin(f.ctx, f.owner.ID, domain.EditChannelAdminRequest{
+		UserID: f.owner.ID, ChannelID: f.channel.ID, MemberID: f.bot.ID,
+		AdminRights: domain.ChannelAdminRights{PostMessages: true}, Date: 30,
+	}); err != nil {
+		t.Fatalf("promote bot: %v", err)
+	}
+	if err := f.router.BotAPISetAllowedUpdates(f.ctx, f.bot.ID, []domain.BotAPIUpdateKind{domain.BotAPIUpdateMessageReactionCount}); err != nil {
+		t.Fatalf("allowed: %v", err)
+	}
+	channel := f.channel
+	channel.Broadcast, channel.Megagroup = true, false
+	thumbs := domain.MessageReaction{Type: domain.MessageReactionEmoji, Emoticon: "👍"}
+	f.router.botAPIChannelReactionChanged(f.ctx, f.owner.ID, domain.ChannelMessageReactionsResult{
+		Channel: channel, Message: domain.ChannelMessage{ID: 5, ChannelID: channel.ID},
+		Reactions: domain.ChannelMessageReactions{
+			Results: []domain.ChannelMessageReactionCount{{Reaction: thumbs, Count: 4}},
+			Paid:    &domain.ChannelMessagePaidReactions{TotalStars: 7},
+		},
+	}, nil, []domain.MessageReaction{thumbs}, 40)
+	events := botAPITestEvents(t, f)
+	if len(events) != 1 || events[0].BotAPIEventKind != domain.BotAPIUpdateMessageReactionCount {
+		t.Fatalf("events = %+v", events)
+	}
+	counts := events[0].BotAPIEvent.ReactionCount
+	if counts.MessageID != 5 || len(counts.Reactions) != 2 || counts.Reactions[0].Count != 4 || !counts.Reactions[1].Type.Paid {
+		t.Fatalf("message_reaction_count = %+v", counts)
+	}
+}
