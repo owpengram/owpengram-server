@@ -38,9 +38,9 @@ const (
 	botAPIMaxForwardMessageIDs = 100
 )
 
-// botAPIRPCErr turns an MTProto error of a reused handler into its bare code
+// botAPIMsgsRPCErr turns an MTProto error of a reused handler into its bare code
 // (MEDIA_INVALID, REACTION_INVALID, ...), which the Bot API layer maps.
-func botAPIRPCErr(err error) error {
+func botAPIMsgsRPCErr(err error) error {
 	if err == nil {
 		return nil
 	}
@@ -291,7 +291,7 @@ func (r *Router) botAPIResendMessages(ctx context.Context, botID, chatID, fromCh
 	for i, item := range sources {
 		if item.failure == nil {
 			if err := r.checkMessageTextPolicy(ctx, "messages.forwardMessages", item.source.body); err != nil {
-				item.failure = botAPIRPCErr(err)
+				item.failure = botAPIMsgsRPCErr(err)
 			}
 		}
 		var out botAPIOutgoing
@@ -365,7 +365,7 @@ func (r *Router) botAPICopyContent(ctx context.Context, botID int64, peer domain
 		case media.Kind == domain.MessageMediaKindDice && media.Dice != nil:
 			dice, err := r.resolveInputMedia(ctx, botID, &tg.InputMediaDice{Emoticon: media.Dice.Emoticon})
 			if err != nil {
-				return botAPIOutgoing{}, botAPIRPCErr(err)
+				return botAPIOutgoing{}, botAPIMsgsRPCErr(err)
 			}
 			media = *dice
 		}
@@ -458,7 +458,7 @@ func (r *Router) botAPICopyPoll(ctx context.Context, botID int64, poll *domain.M
 	}
 	media, err := r.resolveInputMedia(ctx, botID, input)
 	if err != nil {
-		return nil, botAPIRPCErr(err)
+		return nil, botAPIMsgsRPCErr(err)
 	}
 	return media, nil
 }
@@ -570,7 +570,7 @@ func (r *Router) BotAPISendDice(ctx context.Context, botID, chatID int64, emoji 
 	}
 	media, err := r.resolveInputMedia(ctx, botID, &tg.InputMediaDice{Emoticon: emoji})
 	if err != nil {
-		return domain.Message{}, botAPIRPCErr(err)
+		return domain.Message{}, botAPIMsgsRPCErr(err)
 	}
 	return r.botAPISendBuiltMedia(ctx, botID, chatID, media, "", nil, replyMarkup, opts)
 }
@@ -649,7 +649,7 @@ func (r *Router) BotAPISendPoll(ctx context.Context, botID, chatID int64, input 
 	}
 	media, err := r.resolveInputMedia(ctx, botID, wire)
 	if err != nil {
-		return domain.Message{}, botAPIRPCErr(err)
+		return domain.Message{}, botAPIMsgsRPCErr(err)
 	}
 	msg, err := r.botAPISendBuiltMedia(ctx, botID, chatID, media, input.Description, input.DescriptionEntities, replyMarkup, opts)
 	if err != nil || !input.Closed {
@@ -996,7 +996,7 @@ func (r *Router) BotAPIEditInlineMessageMedia(ctx context.Context, botID int64, 
 		req.SetReplyMarkup(botAPIInlineEditMarkup(replyMarkup))
 	}
 	ok, err := r.onMessagesEditInlineBotMessage(WithUserID(ctx, botID), req)
-	return ok, botAPIRPCErr(err)
+	return ok, botAPIMsgsRPCErr(err)
 }
 
 // BotAPIEditMessageLiveLocation implements editMessageLiveLocation and
@@ -1151,7 +1151,7 @@ func (r *Router) BotAPISetMessageReaction(ctx context.Context, botID, chatID int
 	}
 	req.SetReaction(wire)
 	if _, err := r.onMessagesSendReaction(WithUserID(ctx, botID), req); err != nil {
-		return false, botAPIRPCErr(err)
+		return false, botAPIMsgsRPCErr(err)
 	}
 	return true, nil
 }
