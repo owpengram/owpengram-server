@@ -290,6 +290,8 @@ func (h *handler) handle(w http.ResponseWriter, r *http.Request) {
 		h.sendChatAction(w, r, botID)
 	case "deletemessage":
 		h.deleteMessage(w, r, botID)
+	case "deletemessages":
+		h.deleteMessages(w, r, botID)
 	case "editephemeralmessagetext":
 		h.editEphemeralMessage(w, r, botID, "text")
 	case "editephemeralmessagemedia":
@@ -643,8 +645,8 @@ func (h *handler) sendMessage(w http.ResponseWriter, r *http.Request, botID int6
 		writeAPIError(w, http.StatusBadRequest, "BAD_REQUEST")
 		return
 	}
-	chatID, err := strconv.ParseInt(strings.TrimSpace(values["chat_id"]), 10, 64)
-	if err != nil || chatID == 0 {
+	chatID, ok := h.resolveChatID(r.Context(), botID, values["chat_id"])
+	if !ok {
 		writeAPIError(w, http.StatusBadRequest, "CHAT_ID_INVALID")
 		return
 	}
@@ -682,7 +684,7 @@ func (h *handler) sendMessage(w http.ResponseWriter, r *http.Request, botID int6
 			TopMessageID: ephemeral.topMessageID, Kind: "message", Text: text, Entities: entities, ReplyMarkup: markup,
 		})
 		if err != nil {
-			writeAPIError(w, http.StatusBadRequest, apiErrorDescription(err))
+			writeGatewayError(w, err)
 			return
 		}
 		h.writeEphemeralMessage(w, r, botID, message)
@@ -695,7 +697,7 @@ func (h *handler) sendMessage(w http.ResponseWriter, r *http.Request, botID int6
 	}
 	msg, err := h.gateway.BotAPISendMessage(r.Context(), botID, chatID, text, entities, markup, opts)
 	if err != nil {
-		writeAPIError(w, http.StatusBadRequest, apiErrorDescription(err))
+		writeGatewayError(w, err)
 		return
 	}
 	h.writeSentMessage(w, r, botID, msg)
@@ -711,8 +713,8 @@ func (h *handler) sendRichMessage(w http.ResponseWriter, r *http.Request, botID 
 		writeAPIError(w, http.StatusBadRequest, "BAD_REQUEST")
 		return
 	}
-	chatID, err := strconv.ParseInt(strings.TrimSpace(values["chat_id"]), 10, 64)
-	if err != nil || chatID == 0 {
+	chatID, ok := h.resolveChatID(r.Context(), botID, values["chat_id"])
+	if !ok {
 		writeAPIError(w, http.StatusBadRequest, "CHAT_ID_INVALID")
 		return
 	}
@@ -745,7 +747,7 @@ func (h *handler) sendRichMessage(w http.ResponseWriter, r *http.Request, botID 
 	}
 	msg, err := h.gateway.BotAPISendRichMessage(r.Context(), botID, chatID, rich, markup, opts)
 	if err != nil {
-		writeAPIError(w, http.StatusBadRequest, apiErrorDescription(err))
+		writeGatewayError(w, err)
 		return
 	}
 	h.writeSentMessage(w, r, botID, msg)
@@ -758,11 +760,11 @@ func (h *handler) sendMedia(w http.ResponseWriter, r *http.Request, botID int64,
 	}
 	values, files, err := requestValuesWithFiles(r)
 	if err != nil {
-		writeAPIError(w, http.StatusBadRequest, apiErrorDescription(err))
+		writeGatewayError(w, err)
 		return
 	}
-	chatID, err := strconv.ParseInt(strings.TrimSpace(values["chat_id"]), 10, 64)
-	if err != nil || chatID == 0 {
+	chatID, ok := h.resolveChatID(r.Context(), botID, values["chat_id"])
+	if !ok {
 		writeAPIError(w, http.StatusBadRequest, "CHAT_ID_INVALID")
 		return
 	}
@@ -786,7 +788,6 @@ func (h *handler) sendMedia(w http.ResponseWriter, r *http.Request, botID int64,
 		}
 	}
 	var file, secondary domain.BotAPIFileInput
-	var ok bool
 	if kind == "live_photo" {
 		file, ok = botAPIFileInput(values["photo"], files, "photo", values)
 		if ok {
@@ -828,7 +829,7 @@ func (h *handler) sendMedia(w http.ResponseWriter, r *http.Request, botID int64,
 			ReplyMarkup: markup, File: file, SecondaryFile: secondary,
 		})
 		if err != nil {
-			writeAPIError(w, http.StatusBadRequest, apiErrorDescription(err))
+			writeGatewayError(w, err)
 			return
 		}
 		h.writeEphemeralMessage(w, r, botID, message)
@@ -843,7 +844,7 @@ func (h *handler) sendMedia(w http.ResponseWriter, r *http.Request, botID int64,
 		Kind: kind, File: file, SecondaryFile: secondary, Caption: caption, Entities: entities,
 	}, markup, opts)
 	if err != nil {
-		writeAPIError(w, http.StatusBadRequest, apiErrorDescription(err))
+		writeGatewayError(w, err)
 		return
 	}
 	h.writeSentMessage(w, r, botID, msg)
@@ -863,8 +864,9 @@ func (h *handler) editMessageText(w http.ResponseWriter, r *http.Request, botID 
 	var chatID int64
 	messageID := 0
 	if rawInlineID == "" {
-		chatID, err = strconv.ParseInt(strings.TrimSpace(values["chat_id"]), 10, 64)
-		if err != nil || chatID == 0 {
+		var ok bool
+		chatID, ok = h.resolveChatID(r.Context(), botID, values["chat_id"])
+		if !ok {
 			writeAPIError(w, http.StatusBadRequest, "CHAT_ID_INVALID")
 			return
 		}
@@ -931,7 +933,7 @@ func (h *handler) editMessageText(w http.ResponseWriter, r *http.Request, botID 
 			ok, err = h.gateway.BotAPIEditInlineMessageText(r.Context(), botID, inlineID, text, entities, setReplyMarkup, markup, linkPreview.Disabled)
 		}
 		if err != nil {
-			writeAPIError(w, http.StatusBadRequest, apiErrorDescription(err))
+			writeGatewayError(w, err)
 			return
 		}
 		writeAPIOK(w, ok)
@@ -944,7 +946,7 @@ func (h *handler) editMessageText(w http.ResponseWriter, r *http.Request, botID 
 		msg, err = h.gateway.BotAPIEditMessageText(r.Context(), botID, chatID, messageID, text, entities, setReplyMarkup, markup, linkPreview.Disabled)
 	}
 	if err != nil {
-		writeAPIError(w, http.StatusBadRequest, apiErrorDescription(err))
+		writeGatewayError(w, err)
 		return
 	}
 	users := []domain.User(nil)
@@ -964,8 +966,8 @@ func (h *handler) deleteMessage(w http.ResponseWriter, r *http.Request, botID in
 		writeAPIError(w, http.StatusBadRequest, "BAD_REQUEST")
 		return
 	}
-	chatID, err := strconv.ParseInt(strings.TrimSpace(values["chat_id"]), 10, 64)
-	if err != nil || chatID == 0 {
+	chatID, ok := h.resolveChatID(r.Context(), botID, values["chat_id"])
+	if !ok {
 		writeAPIError(w, http.StatusBadRequest, "CHAT_ID_INVALID")
 		return
 	}
@@ -974,12 +976,12 @@ func (h *handler) deleteMessage(w http.ResponseWriter, r *http.Request, botID in
 		writeAPIError(w, http.StatusBadRequest, "MESSAGE_ID_INVALID")
 		return
 	}
-	ok, err := h.gateway.BotAPIDeleteMessage(r.Context(), botID, chatID, messageID)
+	deleted, err := h.gateway.BotAPIDeleteMessage(r.Context(), botID, chatID, messageID)
 	if err != nil {
-		writeAPIError(w, http.StatusBadRequest, apiErrorDescription(err))
+		writeGatewayError(w, err)
 		return
 	}
-	writeAPIOK(w, ok)
+	writeAPIOK(w, deleted)
 }
 
 // answerPreCheckoutQuery implements the Bot API answerPreCheckoutQuery. It is the
@@ -1621,6 +1623,15 @@ func apiErrorDescription(err error) string {
 	}
 	text := strings.ToUpper(err.Error())
 	for _, marker := range []string{
+		// Checked first: the 403 family (apiErrorStatus) and the delete codes.
+		"USER_IS_BLOCKED",
+		"BOT_CANT_INITIATE",
+		"USER_IS_BOT",
+		"INPUT_USER_DEACTIVATED",
+		"BOT_KICKED",
+		"BOT_NOT_MEMBER",
+		"MESSAGE_DELETE_FORBIDDEN",
+		"MESSAGE_IDS_INVALID",
 		"QUERY_ID_INVALID",
 		"USER_ID_INVALID",
 		"RESULT_ID_INVALID",

@@ -32,7 +32,7 @@ func (h *handler) sendContact(w http.ResponseWriter, r *http.Request, botID int6
 		writeAPIError(w, http.StatusBadRequest, "BAD_REQUEST")
 		return
 	}
-	chatID, ok := parsePositiveOrNegativeID(values["chat_id"])
+	chatID, ok := h.resolveChatID(r.Context(), botID, values["chat_id"])
 	if !ok {
 		writeAPIError(w, http.StatusBadRequest, "CHAT_ID_INVALID")
 		return
@@ -60,7 +60,7 @@ func (h *handler) sendLocation(w http.ResponseWriter, r *http.Request, botID int
 		writeAPIError(w, http.StatusBadRequest, "BAD_REQUEST")
 		return
 	}
-	chatID, ok := parsePositiveOrNegativeID(values["chat_id"])
+	chatID, ok := h.resolveChatID(r.Context(), botID, values["chat_id"])
 	if !ok {
 		writeAPIError(w, http.StatusBadRequest, "CHAT_ID_INVALID")
 		return

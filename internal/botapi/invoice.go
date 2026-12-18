@@ -24,8 +24,8 @@ func (h *handler) sendInvoice(w http.ResponseWriter, r *http.Request, botID int6
 		writeAPIError(w, http.StatusBadRequest, "BAD_REQUEST")
 		return
 	}
-	chatID, err := strconv.ParseInt(strings.TrimSpace(values["chat_id"]), 10, 64)
-	if err != nil || chatID == 0 {
+	chatID, ok := h.resolveChatID(r.Context(), botID, values["chat_id"])
+	if !ok {
 		writeAPIError(w, http.StatusBadRequest, "CHAT_ID_INVALID")
 		return
 	}
@@ -47,7 +47,7 @@ func (h *handler) sendInvoice(w http.ResponseWriter, r *http.Request, botID int6
 	msg, err := h.invoices.BotAPISendInvoice(r.Context(), botID, chatID,
 		values["title"], values["description"], values["payload"], amount)
 	if err != nil {
-		writeAPIError(w, http.StatusBadRequest, apiErrorDescription(err))
+		writeGatewayError(w, err)
 		return
 	}
 	users := []domain.User(nil)

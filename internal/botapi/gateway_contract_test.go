@@ -16,6 +16,11 @@ var (
 	_ PremiumGatewayService      = (*rpc.Router)(nil)
 	_ InvoiceService             = (*rpc.Router)(nil)
 	_ EphemeralGatewayService    = (*rpc.Router)(nil)
+
+	_ MessageActionGatewayService       = (*rpc.Router)(nil)
+	_ ChatUsernameResolver              = (*rpc.Router)(nil)
+	_ DeleteMessagesGatewayService      = (*rpc.Router)(nil)
+	_ InlineMessageActionGatewayService = (*rpc.Router)(nil)
 )
 
 func TestProductionRouterExposesStarGiftSurface(t *testing.T) {

@@ -17,6 +17,7 @@ func TestBotAPIEditMessageReplyMarkupAndCaption(t *testing.T) {
 	keyboard := &domain.MessageReplyMarkup{Type: domain.MessageReplyMarkupInline, Inline: [][]domain.MarkupButton{{{
 		Type: domain.MarkupButtonCallback, Text: "Next", Data: []byte("page:2"),
 	}}}}
+	botAPITestStartBot(t, fixture.router, fixture.owner.ID, fixture.bot.ID)
 	text, err := fixture.router.BotAPISendMessage(fixture.ctx, fixture.bot.ID, fixture.owner.ID, "Page 1", nil, nil, domain.BotAPISendOptions{})
 	if err != nil {
 		t.Fatalf("BotAPISendMessage: %v", err)

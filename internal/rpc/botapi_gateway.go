@@ -284,6 +284,12 @@ func (r *Router) BotAPISendMedia(ctx context.Context, botID, chatID int64, input
 	if err != nil {
 		return domain.Message{}, err
 	}
+	// Refuse a private recipient before fetching or storing any media.
+	if peer.Type == domain.PeerTypeUser && r.deps.Messages != nil {
+		if err := r.botAPICheckPrivateRecipient(ctx, botID, peer.ID); err != nil {
+			return domain.Message{}, err
+		}
+	}
 	var media *domain.MessageMedia
 	if input.DirectMedia != nil {
 		media = botAPIDirectMedia(*input.DirectMedia)
@@ -670,6 +676,9 @@ func (r *Router) botAPISendChannelMessage(ctx context.Context, botID, channelID 
 		Date:                int(time.Now().Unix()),
 	})
 	if err != nil {
+		if mapped, ok := r.botAPIChannelAccessErr(ctx, channelID, err); ok {
+			return domain.Message{}, mapped
+		}
 		return domain.Message{}, botAPIChannelSendErr(err)
 	}
 	if !res.Duplicate {
@@ -807,13 +816,16 @@ func botAPIMediaErr(err error) error {
 	return errors.New("MEDIA_INVALID")
 }
 
-// BotAPIEditMessageText edits a bot-owned private text message through the
-// normal durable edit state machine. Positive chat_id is a private user chat.
+// BotAPIEditMessageText edits a bot-owned text message through the normal
+// durable edit state machine. Positive chat_id is a private user chat,
+// -1000000000000-channel_id a supergroup or channel (the same channel edit
+// path as the rich and caption edits).
 func (r *Router) BotAPIEditMessageText(ctx context.Context, botID, chatID int64, messageID int, text string, entities []domain.MessageEntity, setReplyMarkup bool, replyMarkup *domain.MessageReplyMarkup, disableWebPagePreview bool) (domain.Message, error) {
-	if r == nil || r.deps.Messages == nil || botID == 0 {
+	if r == nil || botID == 0 {
 		return domain.Message{}, errors.New("BOT_INVALID")
 	}
-	if chatID <= 0 {
+	peer, ok := botAPIPeerFromChatID(chatID)
+	if !ok {
 		return domain.Message{}, errors.New("CHAT_ID_INVALID")
 	}
 	if messageID <= 0 || messageID > domain.MaxMessageBoxID {
@@ -825,7 +837,6 @@ func (r *Router) BotAPIEditMessageText(ctx context.Context, botID, chatID int64,
 	if utf8.RuneCountInString(text) > domain.MaxMessageTextLength {
 		return domain.Message{}, errors.New("MESSAGE_TOO_LONG")
 	}
-	peer := domain.Peer{Type: domain.PeerTypeUser, ID: chatID}
 	if setReplyMarkup {
 		if err := domain.ValidateReplyMarkup(replyMarkup); err != nil {
 			return domain.Message{}, replyMarkupErr(err)
@@ -837,6 +848,17 @@ func (r *Router) BotAPIEditMessageText(ctx context.Context, botID, chatID int64,
 	entities = r.augmentBotAPIAutoEntities(text, entities)
 	entities, err := r.gateCustomEmojiDomainEntities(ctx, botID, peer, entities)
 	if err != nil {
+		return domain.Message{}, err
+	}
+	if peer.Type == domain.PeerTypeChannel {
+		return r.botAPIEditChannelMessageText(ctx, botID, peer.ID, messageID, text, entities, setReplyMarkup, replyMarkup)
+	}
+	if r.deps.Messages == nil {
+		return domain.Message{}, errors.New("BOT_INVALID")
+	}
+	// Private ids are per-box: the message must belong to this chat
+	// ("message to edit not found" otherwise), never to another user's chat.
+	if _, err := r.botAPISentMessage(ctx, botID, peer, messageID); err != nil {
 		return domain.Message{}, err
 	}
 	res, err := r.deps.Messages.EditMessage(ctx, botID, domain.EditMessageRequest{
@@ -853,8 +875,9 @@ func (r *Router) BotAPIEditMessageText(ctx context.Context, botID, chatID int64,
 		SetRichMessage: true,
 	})
 	if err != nil {
-		return domain.Message{}, err
+		return domain.Message{}, messageEditErr(err)
 	}
+	r.enqueueBotAPIPrivateEditUpdatesAsync(ctx, res)
 	self := res.Self()
 	if self.Message.ID == 0 {
 		return domain.Message{}, errors.New("MESSAGE_ID_INVALID")
@@ -902,13 +925,16 @@ func (r *Router) BotAPIEditRichMessage(ctx context.Context, botID, chatID int64,
 			SetRichMessage: true, RichMessage: richMessage, EditDate: int(time.Now().Unix()),
 		})
 		if err != nil {
-			return domain.Message{}, channelEditErr(err)
+			return domain.Message{}, r.botAPIChannelEditErr(ctx, peer.ID, err)
 		}
 		r.enqueueChannelEditMessageFanout(ctx, botID, res)
 		return botAPIMessageFromChannel(botID, res.Message), nil
 	}
 	if r.deps.Messages == nil {
 		return domain.Message{}, errors.New("BOT_INVALID")
+	}
+	if _, err := r.botAPISentMessage(ctx, botID, peer, messageID); err != nil {
+		return domain.Message{}, err
 	}
 	res, err := r.deps.Messages.EditMessage(ctx, botID, domain.EditMessageRequest{
 		OwnerUserID: botID, Peer: peer, ID: messageID, Message: "", EditDate: int(time.Now().Unix()),
@@ -993,30 +1019,6 @@ func (r *Router) BotAPIEditInlineRichMessage(ctx context.Context, botID int64, i
 		req.SetReplyMarkup(markup)
 	}
 	return r.onMessagesEditInlineBotMessage(WithUserID(ctx, botID), req)
-}
-
-// BotAPIDeleteMessage deletes a bot-owned private message with revoke=true so
-// the target user's MTProto clients observe the normal delete update.
-func (r *Router) BotAPIDeleteMessage(ctx context.Context, botID, chatID int64, messageID int) (bool, error) {
-	if r == nil || r.deps.Messages == nil || botID == 0 {
-		return false, errors.New("BOT_INVALID")
-	}
-	if chatID <= 0 {
-		return false, errors.New("CHAT_ID_INVALID")
-	}
-	if messageID <= 0 || messageID > domain.MaxMessageBoxID {
-		return false, errors.New("MESSAGE_ID_INVALID")
-	}
-	_, err := r.deps.Messages.DeleteMessages(ctx, botID, domain.DeleteMessagesRequest{
-		OwnerUserID: botID,
-		IDs:         []int{messageID},
-		Revoke:      true,
-		Date:        int(time.Now().Unix()),
-	})
-	if err != nil {
-		return false, err
-	}
-	return true, nil
 }
 
 // BotAPIAnswerCallbackQuery bridges Bot API answerCallbackQuery to the same

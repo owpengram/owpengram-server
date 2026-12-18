@@ -98,6 +98,11 @@ func (r *Router) BotAPISendInvoice(
 	if !found || recipient.Deleted {
 		return domain.Message{}, errors.New("USER_ID_INVALID")
 	}
+	// An invoice is a private message like any other: blocked / never
+	// started -> 403, as for sendMessage.
+	if err := r.botAPICheckPrivateRecipient(ctx, botID, peer.ID); err != nil {
+		return domain.Message{}, err
+	}
 	result, err := payments.CreateBotInvoiceMessage(ctx, domain.BotInvoice{
 		BotUserID: botID, ChatID: peer.ID, Title: title, Description: description, Amount: amount, Currency: domain.PremiumCurrencyStars, Payload: payload, Date: now,
 	}, domain.SendPrivateTextRequest{SenderUserID: botID, RecipientUserID: peer.ID, RandomID: randomNonZeroInt64(), Media: media, ReplyMarkup: markup, Date: now})

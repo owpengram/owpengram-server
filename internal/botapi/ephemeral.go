@@ -92,7 +92,7 @@ func (h *handler) editEphemeralMessage(w http.ResponseWriter, r *http.Request, b
 		writeAPIError(w, http.StatusBadRequest, "BAD_REQUEST")
 		return
 	}
-	chatID, ok := parsePositiveOrNegativeID(values["chat_id"])
+	chatID, ok := h.resolveChatID(r.Context(), botID, values["chat_id"])
 	receiverID, receiverErr := strconv.ParseInt(strings.TrimSpace(values["receiver_user_id"]), 10, 64)
 	messageID := apiInt(values["ephemeral_message_id"], 0)
 	if !ok || receiverErr != nil || receiverID <= 0 || messageID <= 0 {
@@ -202,7 +202,7 @@ func (h *handler) deleteEphemeralMessage(w http.ResponseWriter, r *http.Request,
 		writeAPIError(w, http.StatusBadRequest, "BAD_REQUEST")
 		return
 	}
-	chatID, ok := parsePositiveOrNegativeID(values["chat_id"])
+	chatID, ok := h.resolveChatID(r.Context(), botID, values["chat_id"])
 	receiverID, receiverErr := strconv.ParseInt(strings.TrimSpace(values["receiver_user_id"]), 10, 64)
 	messageID := apiInt(values["ephemeral_message_id"], 0)
 	if !ok || receiverErr != nil || receiverID <= 0 || messageID <= 0 {

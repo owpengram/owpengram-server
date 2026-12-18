@@ -133,6 +133,7 @@ func TestAugmentBotAPIAutoEntitiesSkipsCommandInsideURL(t *testing.T) {
 func TestBotAPISendMessagePersistsBotCommandEntities(t *testing.T) {
 	fixture := newBotAPIReceiveFixture(t, false)
 	message := "Нажми /buy для покупки"
+	botAPITestStartBot(t, fixture.router, fixture.owner.ID, fixture.bot.ID)
 
 	sent, err := fixture.router.BotAPISendMessage(fixture.ctx, fixture.bot.ID, fixture.owner.ID, message, nil, nil, domain.BotAPISendOptions{})
 	if err != nil {

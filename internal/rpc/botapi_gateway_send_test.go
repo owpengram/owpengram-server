@@ -16,6 +16,7 @@ import (
 // message_effect_id and message_thread_id reach the stored message.
 func TestBotAPISendMessageAppliesSendOptions(t *testing.T) {
 	fixture := newBotAPIReceiveFixture(t, false)
+	botAPITestStartBot(t, fixture.router, fixture.owner.ID, fixture.bot.ID)
 	files := &fakeFiles{effects: []domain.AvailableEffect{{ID: 5104841245755180586}}}
 	fixture.router.deps.Files = files
 	bot, user := fixture.bot.ID, fixture.owner.ID
@@ -123,6 +124,7 @@ func TestBotAPISendMessageIntoForumTopic(t *testing.T) {
 // url, prefer_*_media and show_above_text shape it.
 func TestBotAPISendMessageLinkPreviewOptions(t *testing.T) {
 	fixture := newBotAPIReceiveFixture(t, false)
+	botAPITestStartBot(t, fixture.router, fixture.owner.ID, fixture.bot.ID)
 	fixture.router.deps.Files = &fakeFiles{webPagePreviewOn: true}
 	bot, user := fixture.bot.ID, fixture.owner.ID
 	text := "see https://example.com/page"
@@ -149,6 +151,7 @@ func TestBotAPISendMessageLinkPreviewOptions(t *testing.T) {
 // sendLocation/sendVenue/sendContact are ordinary messages (audit P0-2).
 func TestBotAPISendDirectMediaAsOrdinaryMessages(t *testing.T) {
 	fixture := newBotAPIReceiveFixture(t, false)
+	botAPITestStartBot(t, fixture.router, fixture.owner.ID, fixture.bot.ID)
 	bot, user := fixture.bot.ID, fixture.owner.ID
 	geo := domain.MessageGeoPoint{Lat: 50.45, Long: 30.52}
 	tests := []struct {
@@ -199,6 +202,7 @@ func TestBotAPISendDirectMediaAsOrdinaryMessages(t *testing.T) {
 // attributes of its kind, from an upload, a file_id or a URL.
 func TestBotAPISendMediaFileKinds(t *testing.T) {
 	fixture := newBotAPIReceiveFixture(t, false)
+	botAPITestStartBot(t, fixture.router, fixture.owner.ID, fixture.bot.ID)
 	files := &fakeFiles{}
 	fixture.router.deps.Files = files
 	bot, user := fixture.bot.ID, fixture.owner.ID

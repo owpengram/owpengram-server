@@ -37,12 +37,8 @@ func (r *Router) botAPIDeliver(ctx context.Context, botID int64, peer domain.Pee
 		if r.deps.Messages == nil {
 			return domain.Message{}, errors.New("BOT_INVALID")
 		}
-		if r.deps.Users != nil && peer.ID != botID {
-			if _, found, err := r.deps.Users.ByID(ctx, botID, peer.ID); err != nil {
-				return domain.Message{}, err
-			} else if !found {
-				return domain.Message{}, errors.New("CHAT_ID_INVALID")
-			}
+		if err := r.botAPICheckPrivateRecipient(ctx, botID, peer.ID); err != nil {
+			return domain.Message{}, err
 		}
 	}
 	thread, err := r.botAPIMessageThread(ctx, botID, peer, opts.TopMessageID)

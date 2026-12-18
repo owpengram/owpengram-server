@@ -254,6 +254,7 @@ func TestBotAPIRichMessagePrivateSendEditAndPlainReplacement(t *testing.T) {
 	markup := &domain.MessageReplyMarkup{Type: domain.MessageReplyMarkupInline, Inline: [][]domain.MarkupButton{{{
 		Type: domain.MarkupButtonCallback, Text: "Info", Data: []byte("menu:info"),
 	}}}}
+	botAPITestStartBot(t, fixture.router, fixture.owner.ID, fixture.bot.ID)
 	sent, err := fixture.router.BotAPISendRichMessage(fixture.ctx, fixture.bot.ID, fixture.owner.ID, domain.BotAPIRichMessageInput{
 		HTML: `<h4>Admin</h4><p>Status: active</p>`, SkipEntityDetection: true,
 	}, markup, domain.BotAPISendOptions{})
@@ -614,6 +615,7 @@ type botAPIReceiveFixture struct {
 	router   *Router
 	channels *appchannels.Service
 	messages *appmessages.Service
+	users    *memory.UserStore
 }
 
 func newBotAPIReceiveFixture(t *testing.T, botChatHistory bool) botAPIReceiveFixture {
@@ -663,5 +665,6 @@ func newBotAPIReceiveFixture(t *testing.T, botChatHistory bool) botAPIReceiveFix
 		router:   router,
 		channels: channelsService,
 		messages: messagesService,
+		users:    userStore,
 	}
 }

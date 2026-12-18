@@ -125,7 +125,7 @@ func (h *handler) sendGift(w http.ResponseWriter, r *http.Request, botID int64) 
 		return
 	}
 	userID, userErr := botAPIOptionalInt64(values["user_id"])
-	chatID, chatErr := botAPIOptionalInt64(values["chat_id"])
+	chatID, chatErr := h.resolveOptionalChatID(r.Context(), botID, values["chat_id"])
 	// Neither or both is not a valid request: the selectors are exclusive and
 	// without one there is no recipient.
 	if userErr != nil || chatErr != nil ||
