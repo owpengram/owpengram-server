@@ -157,9 +157,12 @@ type Service struct {
 	cryptoPay cryptoPaySource
 	// cryptoNPCheckouts: @premiumbot's open NOWPayments checkouts per user
 	// and package, so tapping a package again reuses its invoice.
-	cryptoNPMu                sync.Mutex
-	cryptoNPCheckouts         map[premiumNPKey]premiumNPCheckout
-	starsMonthlyClaim         int64
+	cryptoNPMu        sync.Mutex
+	cryptoNPCheckouts map[premiumNPKey]premiumNPCheckout
+	starsMonthlyClaim int64
+	// starsPaidOnly: Premium and collectible usernames take purchased Stars
+	// only (the payment stores enforce it; the bot explains it).
+	starsPaidOnly             bool
 	starsMonthlyClaimCooldown time.Duration
 	telegramLogin             *telegramloginapp.Service
 	hooks                     RouterHooks
@@ -300,6 +303,13 @@ func WithGifCatalogSource(c gifCatalogSource) Option {
 // cooldown; amount<=0 leaves the command reporting itself unavailable (see
 // starsClaimSource/SetStarsSource -- the source dependency is wired
 // separately, post-construction).
+// WithStarsPaidOnly tells @PremiumBot that Premium and collectible usernames
+// are payable only with purchased Stars, so it shows that budget and explains
+// a refusal.
+func WithStarsPaidOnly(on bool) Option {
+	return func(s *Service) { s.starsPaidOnly = on }
+}
+
 func WithStarsMonthlyClaim(amount int64, cooldown time.Duration) Option {
 	return func(s *Service) {
 		s.starsMonthlyClaim = amount

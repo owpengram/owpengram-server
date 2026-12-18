@@ -58,6 +58,16 @@ func (s *MessageStore) PayBotInvoice(ctx context.Context, invoiceID, payerID int
 				return domain.ErrBotInvoiceSettled
 			}
 			peer := domain.Peer{Type: domain.PeerTypeUser, ID: invoice.BotUserID}
+			if s.paidStarsOnlyBots[invoice.BotUserID] {
+				// Lock the payer's balance row first so a concurrent purchase
+				// cannot spend the same purchased Stars twice.
+				if _, err := tx.Exec(ctx, `SELECT 1 FROM stars_balances WHERE user_id=$1 FOR UPDATE`, payerID); err != nil {
+					return err
+				}
+				if err := checkPaidStars(ctx, tx, payerID, invoice.BotUserID, invoice.Amount); err != nil {
+					return err
+				}
+			}
 			if _, err := NewStarsStore(tx).Debit(ctx, payerID, invoice.Amount, domain.StarsReasonBotInvoice, peer, date, invoice.Title, ""); err != nil {
 				return err
 			}

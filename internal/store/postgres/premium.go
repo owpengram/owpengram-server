@@ -25,7 +25,13 @@ const premiumPlanCatalogLockID int64 = 0x7072656d706c616e
 type PremiumStore struct {
 	db    sqlcgen.DBTX
 	botID int64
+	// paidStarsOnly limits Premium bought with Stars to the buyer's purchased
+	// Stars (domain.ErrStarsPaidOnly).
+	paidStarsOnly bool
 }
+
+// SetPaidStarsOnly makes Premium payable only from purchased Stars.
+func (s *PremiumStore) SetPaidStarsOnly(on bool) { s.paidStarsOnly = on }
 
 func NewPremiumStore(db sqlcgen.DBTX) *PremiumStore {
 	return &PremiumStore{db: db, botID: domain.PremiumBotUserID}
@@ -337,6 +343,11 @@ SELECT disallow_premium_gifts FROM account_settings WHERE user_id=$1
 		}
 		if err != nil {
 			return domain.PremiumPaymentForm{}, domain.PremiumEntitlement{}, domain.User{}, domain.StarsBalance{}, fmt.Errorf("load premium buyer balance: %w", err)
+		}
+		if s.paidStarsOnly {
+			if err := checkPaidStars(ctx, tx, form.BuyerUserID, s.botID, form.AmountStars); err != nil {
+				return domain.PremiumPaymentForm{}, domain.PremiumEntitlement{}, domain.User{}, domain.StarsBalance{}, err
+			}
 		}
 		if err := tx.QueryRow(ctx, `UPDATE stars_balances SET balance=balance-$2,updated_at=now()
 WHERE user_id=$1 RETURNING balance`, form.BuyerUserID, form.AmountStars).Scan(&balance); err != nil {

@@ -17,6 +17,8 @@ type MessageStore struct {
 	boxIDs           store.BoxIDAllocator
 	privateSendLanes *userLaneActor
 	log              *zap.Logger
+	// paidStarsOnlyBots: invoices of these bots take purchased Stars only.
+	paidStarsOnlyBots map[int64]bool
 }
 
 type txBeginner interface {
@@ -37,6 +39,20 @@ func WithMessageAllocators(boxIDs store.BoxIDAllocator) MessageStoreOption {
 func WithMessageLogger(log *zap.Logger) MessageStoreOption {
 	return func(s *MessageStore) {
 		s.log = log
+	}
+}
+
+// WithPaidStarsOnlyBotInvoices limits invoices of the given bots to the
+// payer's purchased Stars (domain.ErrStarsPaidOnly). @PremiumBot's collectible
+// usernames use it.
+func WithPaidStarsOnlyBotInvoices(botIDs ...int64) MessageStoreOption {
+	return func(s *MessageStore) {
+		if s.paidStarsOnlyBots == nil {
+			s.paidStarsOnlyBots = make(map[int64]bool, len(botIDs))
+		}
+		for _, id := range botIDs {
+			s.paidStarsOnlyBots[id] = true
+		}
 	}
 }
 

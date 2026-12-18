@@ -159,7 +159,34 @@ type premiumAccount struct {
 	known       bool      // false when the user row could not be read
 	balance     int64
 	hasBalance  bool
+	paid        int64 // purchased Stars left for Premium and usernames
+	hasPaid     bool  // paid-only mode is on and paid could be read
 }
+
+// starsPaidSource reads the purchased Stars budget (stars.Service).
+type starsPaidSource interface {
+	PaidStarsAvailable(ctx context.Context, userID int64) (int64, bool, error)
+}
+
+// paidStarsAvailable is the purchased Stars budget; ok=false when paid-only
+// mode is off or the budget cannot be read (the payment store still decides).
+func (s *Service) paidStarsAvailable(ctx context.Context, userID int64) (int64, bool) {
+	if !s.starsPaidOnly {
+		return 0, false
+	}
+	src, ok := s.stars.(starsPaidSource)
+	if !ok {
+		return 0, false
+	}
+	paid, ok, err := src.PaidStarsAvailable(ctx, userID)
+	if err != nil || !ok {
+		return 0, false
+	}
+	return paid, true
+}
+
+// paidOnlyNote explains the rule in one line.
+const paidOnlyNote = "Premium and usernames are paid only with Stars you bought. Free and received Stars still pay for gifts and everything else."
 
 func (s *Service) premiumAccount(ctx context.Context, userID int64) premiumAccount {
 	var acc premiumAccount
@@ -176,6 +203,7 @@ func (s *Service) premiumAccount(ctx context.Context, userID int64) premiumAccou
 			acc.balance, acc.hasBalance = bal.Balance, true
 		}
 	}
+	acc.paid, acc.hasPaid = s.paidStarsAvailable(ctx, userID)
 	return acc
 }
 
@@ -226,6 +254,9 @@ func (s *Service) premiumMainMenu(ctx context.Context, userID int64) botReply {
 		t.plain("\n💰 ")
 		t.bold(strconv.FormatInt(acc.balance, 10))
 		t.plain(" " + stars)
+		if acc.hasPaid {
+			t.plain(" (bought: " + strconv.FormatInt(acc.paid, 10) + ")")
+		}
 	}
 
 	status := "⭐ Get Premium"
@@ -325,7 +356,13 @@ func (s *Service) premiumStarsPage(ctx context.Context, userID int64) botReply {
 		t.bold(strconv.FormatInt(acc.balance, 10))
 		t.plain(" " + stars + ".\n\n")
 	}
-	t.plain(stars + " pay for Premium and gifts.")
+	if acc.hasPaid {
+		t.plain("Bought " + stars + " left for Premium and usernames: ")
+		t.bold(strconv.FormatInt(acc.paid, 10))
+		t.plain(".\n\n" + paidOnlyNote)
+	} else {
+		t.plain(stars + " pay for Premium and gifts.")
+	}
 	rows := make([][]domain.MarkupButton, 0, 3)
 	if s.cryptoPayOpen() {
 		t.plain("\n\nBuy more with crypto: tap ")

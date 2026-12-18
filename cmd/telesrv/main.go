@@ -1066,6 +1066,9 @@ func run(logger *zap.Logger) error {
 	messageStore := postgres.NewMessageStore(pool,
 		postgres.WithMessageAllocators(boxIDAllocator),
 		postgres.WithMessageLogger(logger.Named("store").Named("messages")))
+	if cfg.StarsPaidOnlyPremiumAndUsernames {
+		postgres.WithPaidStarsOnlyBotInvoices(domain.PremiumBotUserID)(messageStore)
+	}
 	broadcastStore := postgres.NewBroadcastStore(pool)
 	broadcastService := broadcastapp.NewService(broadcastStore,
 		broadcastapp.WithMessageSender(messageStore),
@@ -1625,6 +1628,7 @@ func run(logger *zap.Logger) error {
 		botsapp.WithHideThirdPartyVerification(cfg.HideThirdPartyVerification),
 		botsapp.WithReservedUsernames(cfg.ReservedUsernames),
 		botsapp.WithStarsMonthlyClaim(cfg.StarsMonthlyClaimAmount, cfg.StarsMonthlyClaimInterval),
+		botsapp.WithStarsPaidOnly(cfg.StarsPaidOnlyPremiumAndUsernames),
 		// Collectible usernames for Stars in the @premiumbot menu; the price
 		// list was validated by config.Load.
 		botsapp.WithCollectibleUsernameSales(cfg.CollectibleUsernameSalesEnabled,
@@ -1763,6 +1767,7 @@ func run(logger *zap.Logger) error {
 		starsapp.WithAuthorizations(authzStore), starsapp.WithAntiFarmGuard(cfg.StarsAntiFarmGuardEnabled),
 		starsapp.WithAntiFarmThreshold(cfg.StarsAntiFarmGuardThreshold))
 	premiumStore := postgres.NewPremiumStore(pool)
+	premiumStore.SetPaidStarsOnly(cfg.StarsPaidOnlyPremiumAndUsernames)
 	premiumService := premiumapp.NewService(premiumStore, starsService)
 	botsService.SetPremiumSource(premiumService)
 	botsService.SetStarsSource(starsService)

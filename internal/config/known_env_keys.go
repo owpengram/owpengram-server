@@ -346,6 +346,7 @@ var knownEnvKeys = map[string]struct{}{
 	"TELESRV_STARS_ANTI_FARM_GUARD_THRESHOLD":           {},
 	"TELESRV_STARS_MONTHLY_CLAIM_AMOUNT":                {},
 	"TELESRV_STARS_MONTHLY_CLAIM_INTERVAL":              {},
+	"TELESRV_STARS_PAID_ONLY_PREMIUM_AND_USERNAMES":     {},
 	"TELESRV_STARS_STARTING_GRANT":                      {},
 	"TELESRV_STICKERS_FAVED_LIMIT_DEFAULT":              {},
 	"TELESRV_STICKERS_FAVED_LIMIT_PREMIUM":              {},

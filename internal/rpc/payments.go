@@ -521,7 +521,7 @@ func starsTransactionFromSystemUser(reason domain.StarsTransactionReason) bool {
 // starsErr maps a Stars ledger domain error to a client-recognizable tgerr.
 func starsErr(err error) error {
 	switch {
-	case errors.Is(err, domain.ErrStarsInsufficient):
+	case errors.Is(err, domain.ErrStarsInsufficient), errors.Is(err, domain.ErrStarsPaidOnly):
 		return balanceTooLowErr()
 	case errors.Is(err, domain.ErrStarsInvalidAmount):
 		return starsAmountInvalidErr()

@@ -2,6 +2,7 @@ package rpc
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sort"
 
@@ -352,7 +353,7 @@ func premiumPaymentErr(err error) error {
 		return starsFormAmountMismatchErr()
 	case err == domain.ErrPremiumInvoiceAlreadyPaid:
 		return tgerr.New(400, "INVOICE_ALREADY_PAID")
-	case err == domain.ErrStarsInsufficient:
+	case err == domain.ErrStarsInsufficient, errors.Is(err, domain.ErrStarsPaidOnly):
 		return balanceTooLowErr()
 	default:
 		if until, ok := err.(domain.PremiumSubscriptionActiveError); ok {

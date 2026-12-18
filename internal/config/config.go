@@ -1078,6 +1078,12 @@ type Config struct {
 	// (domain.ParseCollectibleUsernamePrices); empty means
 	// domain.DefaultCollectibleUsernamePrices.
 	CollectibleUsernamePrices string
+	// StarsPaidOnlyPremiumAndUsernames
+	// (TELESRV_STARS_PAID_ONLY_PREMIUM_AND_USERNAMES, default false) lets
+	// Premium and @PremiumBot collectible usernames be paid only with Stars
+	// bought for real money; free Stars (starting grant, /claim) and Stars
+	// earned from other users still pay for everything else.
+	StarsPaidOnlyPremiumAndUsernames bool
 
 	// GroupCallCheckTTL 是群通话参与者保活水位的过期阈值（客户端 Connecting 态
 	// 4s 一跳；M1 起 SFU liveness reporter 同样刷新该水位）。
@@ -1667,9 +1673,10 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		PremiumSweepBatch:                 envIntOr("TELESRV_PREMIUM_SWEEP_BATCH", 500),
 		UpdateCheckEnabled:                envBoolOr("TELESRV_UPDATE_CHECK", true),
 
-		CollectibleUsernameURLTemplate:  strings.TrimSpace(envAllowEmptyOr("TELESRV_COLLECTIBLE_USERNAME_URL_TEMPLATE", "")),
-		CollectibleUsernameSalesEnabled: envBoolOr("TELESRV_COLLECTIBLE_USERNAME_SALES_ENABLED", true),
-		CollectibleUsernamePrices:       strings.TrimSpace(envOr("TELESRV_COLLECTIBLE_USERNAME_PRICES", domain.DefaultCollectibleUsernamePrices)),
+		CollectibleUsernameURLTemplate:   strings.TrimSpace(envAllowEmptyOr("TELESRV_COLLECTIBLE_USERNAME_URL_TEMPLATE", "")),
+		CollectibleUsernameSalesEnabled:  envBoolOr("TELESRV_COLLECTIBLE_USERNAME_SALES_ENABLED", true),
+		CollectibleUsernamePrices:        strings.TrimSpace(envOr("TELESRV_COLLECTIBLE_USERNAME_PRICES", domain.DefaultCollectibleUsernamePrices)),
+		StarsPaidOnlyPremiumAndUsernames: envBoolOr("TELESRV_STARS_PAID_ONLY_PREMIUM_AND_USERNAMES", false),
 
 		// Official verification defaults ship the feature on with the official bar
 		// in place: user accounts are not accepted, a rejection costs a month, and

@@ -119,6 +119,26 @@ func (s *Service) ensureGranted(ctx context.Context, userID int64) (domain.Stars
 	return s.store.GetBalance(ctx, userID)
 }
 
+// paidStarsStore is the optional purchased-Stars budget read.
+type paidStarsStore interface {
+	PaidStarsAvailable(ctx context.Context, userID int64) (int64, error)
+}
+
+// PaidStarsAvailable returns the purchased Stars left for Premium and
+// collectible usernames (domain.StarsPaidAvailable); ok=false when the store
+// cannot tell.
+func (s *Service) PaidStarsAvailable(ctx context.Context, userID int64) (int64, bool, error) {
+	src, ok := s.store.(paidStarsStore)
+	if !ok || userID <= 0 {
+		return 0, false, nil
+	}
+	paid, err := src.PaidStarsAvailable(ctx, userID)
+	if err != nil {
+		return 0, false, err
+	}
+	return paid, true, nil
+}
+
 // GetBalance 返回账号余额，首读时惰性授予起始余额。
 func (s *Service) GetBalance(ctx context.Context, userID int64) (domain.StarsBalance, error) {
 	return s.ensureGranted(ctx, userID)

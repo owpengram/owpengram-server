@@ -371,6 +371,12 @@ func (s *Service) premiumUsernameOfferPage(ctx context.Context, userID int64, of
 	if acc.hasBalance {
 		t.plain("\nYour balance: " + premiumStars(acc.balance))
 	}
+	if acc.hasPaid {
+		t.plain("\nBought Stars available: " + premiumStars(acc.paid))
+		if acc.paid < offer.price {
+			t.plain("\n\n" + paidOnlyNote + " Top up to buy this name.")
+		}
+	}
 	if offer.source == usernameSourceOwn {
 		t.plain("\n\nThis is your current username. Buying it makes it a collectible; it stays yours.")
 	}
@@ -577,6 +583,10 @@ func (s *Service) OnPreCheckoutQuery(ctx context.Context, query domain.BotPreChe
 	}
 	switch offer.verdict {
 	case usernameAvailable:
+		if paid, ok := s.paidStarsAvailable(ctx, query.UserID); ok && paid < query.TotalAmount {
+			return domain.BotPreCheckoutAnswer{Error: fmt.Sprintf(
+				"Usernames are paid only with Stars you bought. You have %d bought Stars; top up in @PremiumBot.", paid)}, true, nil
+		}
 		return domain.BotPreCheckoutAnswer{OK: true}, true, nil
 	case usernameAlreadyYours:
 		return domain.BotPreCheckoutAnswer{Error: "@" + offer.name + " is already yours."}, true, nil

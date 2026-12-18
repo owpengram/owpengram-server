@@ -194,6 +194,17 @@ func (s *StarsStore) ListTransactions(_ context.Context, userID int64, query dom
 	return page, nil
 }
 
+// PaidStarsAvailable mirrors the postgres purchased-Stars budget.
+func (s *StarsStore) PaidStarsAvailable(_ context.Context, userID int64) (int64, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	st := s.states[userID]
+	if st == nil {
+		return 0, nil
+	}
+	return domain.StarsPaidAvailable(st.txns, domain.PremiumBotUserID), nil
+}
+
 func (s *StarsStore) appendTxn(st *starsState, userID, amount int64, reason domain.StarsTransactionReason, peer domain.Peer, date int, title, desc string) {
 	s.nextID++
 	st.txns = append(st.txns, domain.StarsTransaction{
