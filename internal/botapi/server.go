@@ -367,6 +367,20 @@ func (h *handler) dispatch(w http.ResponseWriter, r *http.Request, botID int64, 
 		h.getMyStarBalance(w, r, botID)
 	case "getstartransactions":
 		h.getStarTransactions(w, r, botID)
+	case "createforumtopic":
+		h.createForumTopic(w, r, botID)
+	case "editforumtopic":
+		h.forumTopicAction(w, r, botID, forumTopicEdit)
+	case "closeforumtopic":
+		h.forumTopicAction(w, r, botID, forumTopicClose)
+	case "reopenforumtopic":
+		h.forumTopicAction(w, r, botID, forumTopicReopen)
+	case "deleteforumtopic":
+		h.forumTopicAction(w, r, botID, forumTopicDelete)
+	case "unpinallforumtopicmessages":
+		h.forumTopicAction(w, r, botID, forumTopicUnpinAll)
+	case "unpinallgeneralforumtopicmessages":
+		h.forumTopicAction(w, r, botID, forumGeneralUnpinAll)
 	default:
 		writeAPIError(w, http.StatusNotFound, "METHOD_NOT_FOUND")
 	}
