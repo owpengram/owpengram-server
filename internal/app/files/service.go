@@ -247,18 +247,60 @@ func (s *Service) uploadFileBytesLimit(premium bool) int64 {
 	return domain.CurrentPremiumLimits().UploadFileBytes(premium)
 }
 
-// checkUploadPartLimit rejects a part index (and, for big files, a declared
-// part count) beyond the uploader's per-file limit, before anything is
-// written. The Premium lookup only happens past the free tier.
-func (s *Service) checkUploadPartLimit(ctx context.Context, ownerUserID int64, part, totalParts int) error {
+// Telegram's part-count ceilings per file: clients pick the part size
+// themselves (tdesktop uses 32-512 KB parts so that a file fits in 4000
+// parts), so the count limit is protocol-wide, not derived from the byte
+// limit. The byte limit is enforced on the assembled size
+// (checkUploadFileSize).
+const (
+	uploadMaxPartsFree    = 4000
+	uploadMaxPartsPremium = MaxUploadParts
+)
+
+// uploadPartsLimit is the part-count ceiling for a tier: Telegram's count,
+// raised when the operator's byte limit needs more 512 KB parts.
+func (s *Service) uploadPartsLimit(premium bool) int {
+	limit := uploadMaxPartsFree
+	if premium {
+		limit = uploadMaxPartsPremium
+	}
+	if byBytes := domain.UploadFilePartsForBytes(s.uploadFileBytesLimit(premium)); byBytes > limit {
+		limit = byBytes
+	}
+	if limit > MaxUploadParts {
+		limit = MaxUploadParts
+	}
+	return limit
+}
+
+// checkUploadPartLimit rejects, before anything is written, a part that
+// cannot belong to a file the uploader may send: its index (or a big file's
+// declared part count) beyond the tier's part ceiling, or a file that must be
+// larger than the tier's byte limit. The Premium lookup only happens past
+// the free tier.
+//
+// The byte bound comes from the part's real size, not from 512 KB parts:
+// every part but the last has the same size, so a file holds at least
+// part*partSize+1 bytes, and with a declared count and a non-final part at
+// least (totalParts-1)*partSize+1. (The part's own size beyond one byte is
+// left to the assembled-size check, which answers FILE_TOO_BIG-style errors.) tdesktop sends a 72 MB video as 547 parts
+// of 128 KB; counting the 256 MB limit as 512 parts used to reject it with
+// FILE_PARTS_INVALID.
+func (s *Service) checkUploadPartLimit(ctx context.Context, ownerUserID int64, part, totalParts, partSize int) error {
 	needed := part + 1
 	if totalParts > needed {
 		needed = totalParts
 	}
-	if needed <= domain.UploadFilePartsForBytes(s.uploadFileBytesLimit(false)) {
+	minBytes := int64(part)*int64(partSize) + 1
+	if totalParts > 0 && part < totalParts-1 {
+		if declared := int64(totalParts-1)*int64(partSize) + 1; declared > minBytes {
+			minBytes = declared
+		}
+	}
+	if needed <= s.uploadPartsLimit(false) && minBytes <= s.uploadFileBytesLimit(false) {
 		return nil
 	}
-	if needed <= domain.UploadFilePartsForBytes(s.uploadFileBytesLimit(true)) && s.premiumActive(ctx, ownerUserID) {
+	if needed <= s.uploadPartsLimit(true) && minBytes <= s.uploadFileBytesLimit(true) && s.premiumActive(ctx, ownerUserID) {
 		return nil
 	}
 	return domain.ErrFilePartsInvalid
@@ -436,7 +478,7 @@ func (s *Service) SaveFilePart(ctx context.Context, ownerUserID, fileID int64, p
 	if err := validatePart(part, len(bytes)); err != nil {
 		return false, err
 	}
-	if err := s.checkUploadPartLimit(ctx, ownerUserID, part, 0); err != nil {
+	if err := s.checkUploadPartLimit(ctx, ownerUserID, part, 0, len(bytes)); err != nil {
 		return false, err
 	}
 	if err := s.saveFilePart(ctx, domain.UploadPart{
@@ -458,7 +500,7 @@ func (s *Service) SaveBigFilePart(ctx context.Context, ownerUserID, fileID int64
 	if !ValidBigFileTotalParts(totalParts) {
 		return false, domain.ErrFilePartsInvalid
 	}
-	if err := s.checkUploadPartLimit(ctx, ownerUserID, part, totalParts); err != nil {
+	if err := s.checkUploadPartLimit(ctx, ownerUserID, part, totalParts, len(bytes)); err != nil {
 		return false, err
 	}
 	if err := s.saveFilePart(ctx, domain.UploadPart{

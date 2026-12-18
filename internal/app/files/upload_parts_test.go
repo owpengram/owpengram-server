@@ -227,9 +227,10 @@ func TestUploadFileLimitRejectsAssembledSizeOverTier(t *testing.T) {
 	}
 }
 
-// TestUploadFileLimitRejectsPartsBeyondTier: a part index or declared part
-// count beyond ceil(limit/512KB) is refused up front with FILE_PARTS_INVALID,
-// before anything is written; Premium raises the bound.
+// TestUploadFileLimitRejectsPartsBeyondTier: a full-size part whose index or
+// declared part count means the file must exceed the tier's byte limit is
+// refused up front with FILE_PARTS_INVALID, before anything is written;
+// Premium raises the bound.
 func TestUploadFileLimitRejectsPartsBeyondTier(t *testing.T) {
 	ctx := context.Background()
 	media := newFakeMediaStore()
@@ -241,7 +242,7 @@ func TestUploadFileLimitRejectsPartsBeyondTier(t *testing.T) {
 	svc := NewService(media, local, 2, WithVideoThumbnailer(nil), WithUploadFileLimits(2*MaxUploadPartBytes, 4*MaxUploadPartBytes))
 	premium := false
 	svc.SetPremiumChecker(func(context.Context, int64) bool { return premium })
-	part := []byte("x")
+	part := make([]byte, MaxUploadPartBytes)
 	if _, err := svc.SaveBigFilePart(ctx, 10, 400, 1, 2, part); err != nil {
 		t.Fatalf("free part 1 of 2: %v", err)
 	}
@@ -270,7 +271,7 @@ func TestUploadFileLimitDefaultsToCurrentPremiumLimits(t *testing.T) {
 	ctx := context.Background()
 	media := newFakeMediaStore()
 	svc, _ := newUploadPartTestService(t, media, domain.UploadPartQuota{})
-	part := []byte("x")
+	part := make([]byte, MaxUploadPartBytes)
 	if _, err := svc.SaveBigFilePart(ctx, 10, 500, 511, 512, part); err != nil {
 		t.Fatalf("free part 511 of 512: %v", err)
 	}
@@ -291,6 +292,42 @@ func TestUploadFileLimitDefaultsToCurrentPremiumLimits(t *testing.T) {
 	t.Cleanup(domain.ResetPremiumLimits)
 	if _, err := svc.SaveBigFilePart(ctx, 10, 504, 3, 4, part); !errors.Is(err, domain.ErrFilePartsInvalid) {
 		t.Fatalf("configured 3-part limit err = %v, want ErrFilePartsInvalid", err)
+	}
+}
+
+// TestUploadPartLimitFollowsClientPartSize: clients choose the part size
+// (tdesktop: 32-512 KB, at most 4000 parts), so the count ceiling is
+// Telegram's 4000/8000 and only the bytes a part implies count against the
+// byte limit.
+func TestUploadPartLimitFollowsClientPartSize(t *testing.T) {
+	ctx := context.Background()
+	media := newFakeMediaStore()
+	svc, _ := newUploadPartTestService(t, media, domain.UploadPartQuota{})
+	// A 72 MB video from tdesktop: 547 parts of 128 KB, under the 256 MB
+	// default. Used to fail with FILE_PARTS_INVALID (547 > 512).
+	part128 := make([]byte, 128*1024)
+	if _, err := svc.SaveBigFilePart(ctx, 10, 600, 0, 547, part128); err != nil {
+		t.Fatalf("tdesktop 128 KB part 0 of 547: %v", err)
+	}
+	if _, err := svc.SaveBigFilePart(ctx, 10, 600, 546, 547, part128[:4096]); err != nil {
+		t.Fatalf("tdesktop last part of 547: %v", err)
+	}
+	// 4000 small parts are fine; 4001 are not without Premium.
+	part32 := make([]byte, 32*1024)
+	if _, err := svc.SaveBigFilePart(ctx, 10, 601, 0, 4000, part32); err != nil {
+		t.Fatalf("free 4000 parts: %v", err)
+	}
+	if _, err := svc.SaveBigFilePart(ctx, 10, 602, 0, 4001, part32); !errors.Is(err, domain.ErrFilePartsInvalid) {
+		t.Fatalf("free 4001 parts err = %v, want ErrFilePartsInvalid", err)
+	}
+	svc.SetPremiumChecker(fixedPremium(true))
+	if _, err := svc.SaveBigFilePart(ctx, 10, 603, 0, 4001, part32); err != nil {
+		t.Fatalf("premium 4001 parts: %v", err)
+	}
+	// 2100 parts of 512 KB is over 1 GB even with Premium.
+	part512 := make([]byte, MaxUploadPartBytes)
+	if _, err := svc.SaveBigFilePart(ctx, 10, 604, 0, 2100, part512); !errors.Is(err, domain.ErrFilePartsInvalid) {
+		t.Fatalf("premium 2100 x 512 KB err = %v, want ErrFilePartsInvalid", err)
 	}
 }
 
