@@ -852,8 +852,8 @@ func TestReplyMarkupFromAPIReplyKeyboardVariants(t *testing.T) {
 		{name: "contact", raw: `{"keyboard":[[{"text":"Phone","request_contact":true}]]}`, kind: domain.MessageReplyMarkupKeyboard},
 		{name: "filtered users", raw: `{"keyboard":[[{"text":"Premium","request_users":{"request_id":7,"user_is_bot":false,"user_is_premium":true,"max_quantity":2,"request_name":true}}]]}`, kind: domain.MessageReplyMarkupKeyboard},
 		{name: "filtered chat", raw: `{"keyboard":[[{"text":"Forum","request_chat":{"request_id":8,"chat_is_channel":false,"chat_is_forum":true,"chat_has_username":false,"chat_is_created":true,"bot_is_member":true,"user_administrator_rights":{"can_manage_chat":true,"can_delete_messages":true},"bot_administrator_rights":{"can_manage_chat":true}}}]]}`, kind: domain.MessageReplyMarkupKeyboard},
-		{name: "unsupported legacy user request", raw: `{"keyboard":[[{"text":"User","request_user":{"request_id":1}}]]}`, err: "BUTTON_TYPE_INVALID"},
-		{name: "multiple constructors", raw: `{"keyboard":[["A"]],"inline_keyboard":[[{"text":"B","callback_data":"b"}]]}`, err: "BUTTON_INVALID"},
+		{name: "legacy user request", raw: `{"keyboard":[[{"text":"User","request_user":{"request_id":1}}]]}`, kind: domain.MessageReplyMarkupKeyboard},
+		{name: "keyboard wins over inline keyboard", raw: `{"keyboard":[["A"]],"inline_keyboard":[[{"text":"B","callback_data":"b"}]]}`, kind: domain.MessageReplyMarkupKeyboard},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -872,8 +872,8 @@ func TestReplyMarkupFromAPIReplyKeyboardVariants(t *testing.T) {
 	if _, err := inlineReplyMarkupFromAPI(json.RawMessage(`{"keyboard":[["A"]]}`)); err == nil || err.Error() != "BUTTON_INVALID" {
 		t.Fatalf("inline-only parser error = %v, want BUTTON_INVALID", err)
 	}
-	if _, err := replyMarkupFromAPI(json.RawMessage(`{"inline_keyboard":[[{"text":"Bad","url":"https://example.com","callback_data":"x"}]]}`)); err == nil || err.Error() != "BUTTON_INVALID" {
-		t.Fatalf("multi-constructor inline button error = %v, want BUTTON_INVALID", err)
+	if markup, err := replyMarkupFromAPI(json.RawMessage(`{"inline_keyboard":[[{"text":"Both","url":"https://example.com","callback_data":"x"}]]}`)); err != nil || markup.Inline[0][0].Type != domain.MarkupButtonURL {
+		t.Fatalf("url+callback_data inline button = %#v err=%v, want the url button (TDLib order)", markup, err)
 	}
 	filtered, err := replyMarkupFromAPI(json.RawMessage(`{"keyboard":[[{"text":"Premium","request_users":{"request_id":7,"user_is_bot":false,"user_is_premium":true,"max_quantity":2}}]]}`))
 	if err != nil || filtered == nil {
