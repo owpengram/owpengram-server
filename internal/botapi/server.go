@@ -1456,11 +1456,17 @@ func requestValuesWithFiles(r *http.Request) (map[string]string, map[string]uplo
 	out := map[string]string{}
 	if strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
 		var body map[string]any
-		if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&body); err != nil {
+		dec := json.NewDecoder(io.LimitReader(r.Body, 1<<20))
+		dec.UseNumber() // exact int64 ids/offsets instead of float64
+		if err := dec.Decode(&body); err != nil {
 			return nil, nil, err
 		}
 		for k, v := range body {
 			switch x := v.(type) {
+			case nil:
+				// Telegram treats "param": null as the parameter being
+				// absent (python-telegram-bot sends offset: null first).
+				continue
 			case string:
 				out[k] = x
 			default:

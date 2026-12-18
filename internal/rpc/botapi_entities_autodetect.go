@@ -72,5 +72,9 @@ func (r *Router) augmentBotAPIAutoEntities(message string, entities []domain.Mes
 	}
 	out := make([]domain.MessageEntity, 0, len(entities)+len(extra))
 	out = append(out, entities...)
-	return append(out, extra...)
+	out = append(out, extra...)
+	// Clients walk entities in offset order and skip one that starts behind
+	// the previous: an appended /command before a bot's <i> would not render.
+	domain.SortMessageEntities(out)
+	return out
 }

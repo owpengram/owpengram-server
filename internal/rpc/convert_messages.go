@@ -640,6 +640,12 @@ func tgMessageEntities(entities []domain.MessageEntity) []tg.MessageEntityClass 
 	if len(entities) == 0 {
 		return nil
 	}
+	if !domain.MessageEntitiesSorted(entities) {
+		// Messages stored before auto-detected entities were sorted (e.g. a
+		// bot's /commands after its <i>): clients would skip the ones behind.
+		entities = append([]domain.MessageEntity(nil), entities...)
+		domain.SortMessageEntities(entities)
+	}
 	out := make([]tg.MessageEntityClass, 0, len(entities))
 	for _, entity := range entities {
 		switch entity.Type {

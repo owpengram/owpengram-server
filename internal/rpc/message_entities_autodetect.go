@@ -1,6 +1,7 @@
 package rpc
 
 import (
+	"sort"
 	"strings"
 
 	"github.com/owpengram/owpengram-td/tg"
@@ -106,7 +107,17 @@ func augmentAutoEntities(message string, entities []tg.MessageEntityClass, appLi
 	}
 	out := make([]tg.MessageEntityClass, 0, len(entities)+len(extra))
 	out = append(out, entities...)
-	return append(out, extra...)
+	out = append(out, extra...)
+	// Same order Telegram sends: by offset, the longer (outer) one first.
+	// Clients skip an entity that starts before the previous one, so an
+	// auto-detected /command appended after a later bold span would not show.
+	sort.SliceStable(out, func(i, j int) bool {
+		if out[i].GetOffset() != out[j].GetOffset() {
+			return out[i].GetOffset() < out[j].GetOffset()
+		}
+		return out[i].GetLength() > out[j].GetLength()
+	})
+	return out
 }
 
 func (r *Router) augmentAutoEntities(message string, entities []tg.MessageEntityClass) []tg.MessageEntityClass {

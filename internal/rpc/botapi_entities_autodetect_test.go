@@ -160,3 +160,25 @@ func TestAugmentBotAPIAutoEntitiesPlainTextUnchanged(t *testing.T) {
 		t.Fatalf("entities = %#v, want nil for text without triggers", entities)
 	}
 }
+
+// A bot's HTML help list: every /command before the <i> span must still come
+// back in offset order, or clients skip all but the last one.
+func TestAugmentBotAPIAutoEntitiesSortsCommandsBeforeExplicitItalic(t *testing.T) {
+	r := newBotAPIAutoEntityRouter(t)
+	message := "/list – all messages\n/unread – unread messages\n/find text – search\n/status – the phone"
+	entities := r.augmentBotAPIAutoEntities(message, []domain.MessageEntity{{
+		Type: domain.MessageEntityItalic, Offset: 53, Length: 4,
+	}})
+	var got []string
+	for i, entity := range entities {
+		if i > 0 && entity.Offset < entities[i-1].Offset {
+			t.Fatalf("entities not in offset order: %+v", entities)
+		}
+		if entity.Type == domain.MessageEntityBotCommand {
+			got = append(got, utf16Substring(utf16Units(message), entity.Offset, entity.Length))
+		}
+	}
+	if strings.Join(got, " ") != "/list /unread /find /status" {
+		t.Fatalf("commands = %v, entities = %+v", got, entities)
+	}
+}
