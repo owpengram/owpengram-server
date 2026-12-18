@@ -381,6 +381,12 @@ func (h *handler) dispatch(w http.ResponseWriter, r *http.Request, botID int64, 
 		h.forumTopicAction(w, r, botID, forumTopicUnpinAll)
 	case "unpinallgeneralforumtopicmessages":
 		h.forumTopicAction(w, r, botID, forumGeneralUnpinAll)
+	case "getforumtopiciconstickers":
+		h.getForumTopicIconStickers(w, r, botID)
+	case "getstickerset":
+		h.getStickerSet(w, r, botID)
+	case "getcustomemojistickers":
+		h.getCustomEmojiStickers(w, r, botID)
 	default:
 		writeAPIError(w, http.StatusNotFound, "METHOD_NOT_FOUND")
 	}
