@@ -137,7 +137,18 @@ LIMIT 500`, userID)
 	return out, nil
 }
 
+// ReadChannelMessageContents retries on deadlock/serialization failures: it
+// locks reaction rows, the reader's dialog row and mention rows, and races
+// with reaction, mention fan-out and other read paths of the same dialog.
+// A dropped call is never re-sent by clients (they already marked the
+// mentions read locally), so a lost race used to leave a permanent @ badge.
 func (s *ChannelStore) ReadChannelMessageContents(ctx context.Context, req domain.ReadChannelMessageContentsRequest) (domain.ReadChannelMessageContentsResult, error) {
+	return retryChannelTx(ctx, func() (domain.ReadChannelMessageContentsResult, error) {
+		return s.readChannelMessageContentsOnce(ctx, req)
+	})
+}
+
+func (s *ChannelStore) readChannelMessageContentsOnce(ctx context.Context, req domain.ReadChannelMessageContentsRequest) (domain.ReadChannelMessageContentsResult, error) {
 	if req.UserID == 0 || req.ChannelID == 0 {
 		return domain.ReadChannelMessageContentsResult{}, domain.ErrChannelInvalid
 	}
@@ -303,6 +314,12 @@ func (s *ChannelStore) ListChannelUnreadMentions(ctx context.Context, viewerUser
 }
 
 func (s *ChannelStore) ReadChannelMentions(ctx context.Context, req domain.ReadChannelMentionsRequest) (domain.ReadChannelMentionsResult, error) {
+	return retryChannelTx(ctx, func() (domain.ReadChannelMentionsResult, error) {
+		return s.readChannelMentionsOnce(ctx, req)
+	})
+}
+
+func (s *ChannelStore) readChannelMentionsOnce(ctx context.Context, req domain.ReadChannelMentionsRequest) (domain.ReadChannelMentionsResult, error) {
 	if req.UserID == 0 || req.ChannelID == 0 {
 		return domain.ReadChannelMentionsResult{}, domain.ErrChannelInvalid
 	}

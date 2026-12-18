@@ -724,6 +724,21 @@ func isUniqueViolation(err error) bool {
 	return errors.As(err, &pgErr) && pgErr.Code == "23505"
 }
 
+// retryChannelTx re-runs a whole transaction when Postgres aborted it as a
+// deadlock victim or serialization failure; any other error is returned as is.
+func retryChannelTx[T any](ctx context.Context, run func() (T, error)) (T, error) {
+	var lastErr error
+	for attempt := 0; attempt < retryableChannelTxAttempts; attempt++ {
+		res, err := run()
+		if err == nil || !isRetryablePostgresTxError(err) || ctx.Err() != nil {
+			return res, err
+		}
+		lastErr = err
+	}
+	var zero T
+	return zero, lastErr
+}
+
 func isRetryablePostgresTxError(err error) bool {
 	var pgErr *pgconn.PgError
 	if !errors.As(err, &pgErr) {

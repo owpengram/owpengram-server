@@ -36,6 +36,12 @@ func (s *ChannelStore) ListChannelUnreadReactions(ctx context.Context, viewerUse
 }
 
 func (s *ChannelStore) ReadChannelReactions(ctx context.Context, req domain.ReadChannelReactionsRequest) (domain.ReadChannelReactionsResult, error) {
+	return retryChannelTx(ctx, func() (domain.ReadChannelReactionsResult, error) {
+		return s.readChannelReactionsOnce(ctx, req)
+	})
+}
+
+func (s *ChannelStore) readChannelReactionsOnce(ctx context.Context, req domain.ReadChannelReactionsRequest) (domain.ReadChannelReactionsResult, error) {
 	if req.UserID == 0 || req.ChannelID == 0 {
 		return domain.ReadChannelReactionsResult{}, domain.ErrChannelInvalid
 	}
