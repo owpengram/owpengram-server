@@ -119,6 +119,9 @@ type Config struct {
 	// BotAPIWebhookAllowPrivateNetworks lets bot webhooks reach loopback and
 	// private addresses. Off by default: it gives every bot the server's network.
 	BotAPIWebhookAllowPrivateNetworks bool
+	// BotAPIFloodLimits applies Telegram's send limits (30 msg/s per bot,
+	// 1/s per private chat, 20/min per group) and answers 429 retry_after.
+	BotAPIFloodLimits bool
 	// BotAPIPublicURL is the client-reachable Bot API base URL that BotFather
 	// shows next to a token; empty shows none.
 	BotAPIPublicURL string
@@ -1362,6 +1365,7 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		DebugAddr:                            envAllowEmptyOr("TELESRV_DEBUG_ADDR", "127.0.0.1:6060"),
 		BotAPIAddr:                           envAllowEmptyOr("TELESRV_BOT_API_ADDR", ""),
 		BotAPIWebhookAllowPrivateNetworks:    envBoolOr("TELESRV_BOT_API_WEBHOOK_ALLOW_PRIVATE_NETWORKS", false),
+		BotAPIFloodLimits:                    envBoolOr("TELESRV_BOT_API_FLOOD_LIMITS", true),
 		BotAPIPublicURL:                      strings.TrimSpace(envOr("TELESRV_BOT_API_PUBLIC_URL", "")),
 		GeoIPEndpoints:                       envListOr("TELESRV_GEOIP_ENDPOINTS", nil),
 		GeoIPTimeout:                         envDurationOr("TELESRV_GEOIP_TIMEOUT", 2*time.Second),

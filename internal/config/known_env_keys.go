@@ -83,6 +83,7 @@ var knownEnvKeys = map[string]struct{}{
 	"TELESRV_BOOTSTRAP_READY_BATCH_TIMEOUT":             {},
 	"TELESRV_BOOTSTRAP_READY_BATCH_WAIT":                {},
 	"TELESRV_BOT_API_ADDR":                              {},
+	"TELESRV_BOT_API_FLOOD_LIMITS":                      {},
 	"TELESRV_BOT_API_PUBLIC_URL":                        {},
 	"TELESRV_BOT_API_UPDATE_RETENTION":                  {},
 	"TELESRV_BOT_API_URL":                               {},
