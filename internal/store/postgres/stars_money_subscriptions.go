@@ -341,7 +341,11 @@ func settleChannelChargeTx(ctx context.Context, tx pgx.Tx, c domain.StarsCharge)
 	if _, err := debitUserStarsKeyedTx(ctx, tx, c.PayerUserID, c.Amount, c.Reason, c.Payee, c.PaidAt, c.Title, c.ChargeID); err != nil {
 		return err
 	}
-	if _, _, err := creditChannelStarsWalletTx(ctx, tx, c.Payee.ID, c.PayerUserID, c.Amount, domain.StarsReasonChannelSubscription, c.ChargeID, c.PaidAt); err != nil {
+	channelReason := domain.StarsReasonChannelSubscription
+	if c.Reason == domain.StarsReasonPaidMedia { // wave3-paidmedia
+		channelReason = domain.StarsReasonPaidMedia
+	}
+	if _, _, err := creditChannelStarsWalletTx(ctx, tx, c.Payee.ID, c.PayerUserID, c.Amount, channelReason, c.ChargeID, c.PaidAt); err != nil {
 		return err
 	}
 	return insertStarsChargeTx(ctx, tx, c)

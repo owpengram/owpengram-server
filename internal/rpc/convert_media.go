@@ -195,6 +195,8 @@ func tgMessageMedia(m *domain.MessageMedia) tg.MessageMediaClass {
 			TotalAmount: m.ProductInvoice.AmountStars,
 			StartParam:  m.ProductInvoice.StartParam,
 		}
+	case domain.MessageMediaKindPaidMedia: // wave3-paidmedia: locked unless unlocked for the viewer
+		return tgPaidMediaMedia(m.PaidMedia)
 	default:
 		return &tg.MessageMediaEmpty{}
 	}

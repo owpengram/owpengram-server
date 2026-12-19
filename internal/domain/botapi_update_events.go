@@ -32,7 +32,8 @@ func (k BotAPIUpdateKind) IsEventKind() bool {
 	case BotAPIUpdateMyChatMember, BotAPIUpdateChatMember, BotAPIUpdateChatJoinRequest,
 		BotAPIUpdatePoll, BotAPIUpdatePollAnswer, BotAPIUpdateMessageReaction,
 		BotAPIUpdateMessageReactionCount, BotAPIUpdateShippingQuery,
-		BotAPIUpdateInlineQuery, BotAPIUpdateChosenInlineResult:
+		BotAPIUpdateInlineQuery, BotAPIUpdateChosenInlineResult,
+		BotAPIUpdatePurchasedPaidMedia: // wave3-paidmedia
 		return true
 	default:
 		return false
@@ -96,6 +97,8 @@ type BotAPIEvent struct {
 	ReactionCount *BotAPIMessageReactionCount `json:"reaction_count,omitempty"`
 	InlineQuery   *BotAPIInlineQuery          `json:"inline_query,omitempty"`
 	ChosenInline  *BotAPIChosenInlineResult   `json:"chosen_inline,omitempty"`
+	// PaidMediaPurchased is purchased_paid_media. // wave3-paidmedia
+	PaidMediaPurchased *BotAPIPaidMediaPurchased `json:"paid_media_purchased,omitempty"`
 }
 
 // BotAPIChatMemberStatus and its values live in botapi_chat.go.
@@ -245,6 +248,7 @@ func (e *BotAPIEvent) Validate(kind BotAPIUpdateKind) bool {
 	for _, present := range []bool{
 		e.ChatMember != nil, e.JoinRequest != nil, e.Poll != nil, e.PollAnswer != nil,
 		e.Reaction != nil, e.ReactionCount != nil, e.InlineQuery != nil, e.ChosenInline != nil,
+		e.PaidMediaPurchased != nil, // wave3-paidmedia
 	} {
 		if present {
 			set++
@@ -272,6 +276,8 @@ func (e *BotAPIEvent) Validate(kind BotAPIUpdateKind) bool {
 		return e.InlineQuery != nil && e.InlineQuery.QueryID != 0 && e.ActorUserID > 0
 	case BotAPIUpdateChosenInlineResult:
 		return e.ChosenInline != nil && e.ChosenInline.ResultID != "" && e.ActorUserID > 0
+	case BotAPIUpdatePurchasedPaidMedia: // wave3-paidmedia
+		return e.PaidMediaPurchased != nil && e.ActorUserID > 0 && e.PaidMediaPurchased.Payload != ""
 	default:
 		return false
 	}

@@ -864,6 +864,8 @@ type MessageMedia struct {
 	PremiumInvoice *PremiumInvoice `json:"premium_invoice,omitempty"`
 	// Game is messageMediaGame (wave3-games).
 	Game *MessageGame `json:"game,omitempty"`
+	// PaidMedia is messageMediaPaidMedia (paid_media.go). // wave3-paidmedia
+	PaidMedia *MessagePaidMedia `json:"paid_media,omitempty"`
 }
 
 // IsMusic reports whether the message media is a music document rather than a

@@ -380,6 +380,9 @@ func (r *Router) onPaymentsGetPaymentForm(ctx context.Context, req *tg.PaymentsG
 
 	switch inv := req.Invoice.(type) {
 	case *tg.InputInvoiceMessage:
+		if form, handled, err := r.paidMediaPaymentForm(ctx, userID, inv); handled { // wave3-paidmedia
+			return form, err
+		}
 		// A bot's own invoice wins over the Premium path: the premium handler
 		// only accepts the built-in Premium bot, so a third-party bot invoice
 		// would otherwise be rejected as an unknown invoice.
@@ -611,6 +614,9 @@ func (r *Router) onPaymentsSendStarsForm(ctx context.Context, req *tg.PaymentsSe
 	}
 
 	if msgInv, ok := req.Invoice.(*tg.InputInvoiceMessage); ok {
+		if res, handled, err := r.sendPaidMediaStarsForm(ctx, userID, req.FormID, msgInv); handled { // wave3-paidmedia
+			return res, err
+		}
 		// A bot invoice is settled here too, not only over sendPaymentForm:
 		// TDesktop pays a stars invoice with sendStarsForm, so routing this
 		// straight to the Premium handler answered INVOICE_INVALID for every

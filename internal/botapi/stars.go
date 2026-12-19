@@ -93,6 +93,9 @@ func apiStarTransaction(entry domain.BotStarsLedgerEntry, users map[int64]domain
 			if entry.Payload != "" {
 				partner["invoice_payload"] = entry.Payload
 			}
+		case domain.StarsReasonPaidMedia: // wave3-paidmedia
+			partner = map[string]any{"type": "user", "user": apiUser(user)}
+			apiPaidMediaTransactionPartner(partner, entry)
 		case domain.StarsReasonGift, domain.StarsReasonBotSpend:
 			partner = map[string]any{"type": "user", "transaction_type": "gift_purchase", "user": apiUser(user)}
 		}

@@ -355,7 +355,7 @@ func apiMessage(msg domain.Message, users []domain.User, channelLists ...[]domai
 	if payment := apiSuccessfulPayment(msg.Media); payment != nil {
 		out["successful_payment"] = payment
 	}
-	media := apiMessageMedia(msg.Media, userByID, channelByID)
+	media := apiMessageMedia(apiPaidMediaForBot(msg), userByID, channelByID) // wave3-paidmedia
 	if msg.Body != "" {
 		if apiMediaUsesCaption(media) {
 			out["caption"] = msg.Body
@@ -456,7 +456,7 @@ func apiLinkPreviewOptions(media *domain.MessageMedia) map[string]any {
 }
 
 func apiMediaUsesCaption(media map[string]any) bool {
-	for _, key := range []string{"photo", "live_photo", "animation", "audio", "document", "video", "voice"} {
+	for _, key := range []string{"photo", "live_photo", "animation", "audio", "document", "video", "voice", "paid_media"} { // wave3-paidmedia: paid_media
 		if _, ok := media[key]; ok {
 			return true
 		}

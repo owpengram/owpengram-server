@@ -96,4 +96,6 @@ type BotStarsLedgerEntry struct {
 	Reason     StarsTransactionReason
 	ChargeID   string
 	Payload    string
+	// PaidMedia is the media a paid_media entry sold. // wave3-paidmedia
+	PaidMedia *MessagePaidMedia
 }

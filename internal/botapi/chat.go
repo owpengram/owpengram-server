@@ -820,6 +820,9 @@ func apiChatFullInfo(info domain.BotAPIChatFullInfo) map[string]any {
 			}
 		}
 		out["accepted_gift_types"] = apiAcceptedGiftTypes(broadcast)
+		if broadcast { // wave3-paidmedia
+			out["can_send_paid_media"] = true
+		}
 	default:
 		out = map[string]any{"id": info.Peer.ID, "type": "private"}
 	}

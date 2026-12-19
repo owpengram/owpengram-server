@@ -702,6 +702,11 @@ func mediaHolds(itemIndex int, media *domain.MessageMedia) []domain.ModerationMe
 	addPhoto(media.Photo)
 	addDocument(media.Document)
 	addDocument(media.LivePhotoVideo)
+	if paid := domain.PaidMediaOf(media); paid != nil { // wave3-paidmedia: a report keeps locked media too
+		for i := range paid.Items {
+			holds = append(holds, mediaHolds(itemIndex, &paid.Items[i])...)
+		}
+	}
 	return dedupeMediaHolds(holds)
 }
 
