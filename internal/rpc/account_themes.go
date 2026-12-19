@@ -15,28 +15,20 @@ import (
 // 自定义云主题(跨设备同步:换设备登录同账号即可看到自建主题)。哈希按整体主题集合计算,
 // 集合变化即驱动客户端重取。
 //
-// 按 req.Format 分流(这正是官方服务端的做法):
-//   - Android(format="android")把 account.getThemes 里 is_default 的主题当作 emoji
-//     预览条素材,直接从 settings 渲染,不需要 document(见 DrKLO
-//     Theme.loadRemoteThemes / MediaDataController.generateEmojiPreviewThemes)。
-//   - TDesktop(format="tdesktop")把 account.getThemes 的结果当作「云主题」网格,点击
-//     应用时要求主题携带 .tdesktop-theme document,否则弹 lng_theme_no_desktop
-//     「doesn't include a version for Telegram Desktop」(见 data_cloud_themes.cpp
-//     CloudThemes::showPreview:documentId==0 且非 creator → 报错)。
-//
-// 我们合成的 emoji 聊天主题只有 settings、没有 document,只适合 Android 的预览条。因此对
-// tdesktop 不下发这些默认主题,只返回用户自建/安装(带 document)的云主题——对全新账号即
-// 空网格,与官方 TDesktop 行为一致;TDesktop 的 emoji 聊天主题走 account.getChatThemes
-// 的「单聊主题选择器」(基于 settings,无需 document)。
+// The default emoji themes go to every format, as on Telegram:
+//   - Android (format "android") builds the Chat Settings "Color theme" strip
+//     from the is_default themes, rendered from settings alone (DrKLO
+//     Theme.loadRemoteThemes / MediaDataController.generateEmojiPreviewThemes).
+//   - iOS ("ios") and Web K ("macos") build their colour-theme carousels from
+//     the themes that carry an emoticon.
+//   - TDesktop ("tdesktop") shows the list as the Chat Settings "Custom
+//     themes" block (Window::Theme::CloudList). A theme without a document
+//     but with an emoticon and settings is a chat theme there: it is drawn
+//     from its settings and applied with ApplyChatTheme, no .tdesktop-theme
+//     file needed. With no themes at all the block is hidden, which is what a
+//     fresh account on this server used to get.
 func (r *Router) onAccountGetThemes(ctx context.Context, req *tg.AccountGetThemesRequest) (tg.AccountThemesClass, error) {
-	var themes []tg.Theme
-	format := ""
-	if req != nil {
-		format = req.GetFormat()
-	}
-	if !strings.EqualFold(format, "tdesktop") {
-		themes = tdesktop.DefaultThemeList()
-	}
+	themes := tdesktop.DefaultThemeList()
 	if r.deps.Themes != nil {
 		if userID, _, err := r.currentUserID(ctx); err == nil && userID != 0 {
 			if userThemes, err := r.deps.Themes.ListForUser(ctx, userID); err == nil {

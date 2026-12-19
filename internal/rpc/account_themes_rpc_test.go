@@ -284,10 +284,14 @@ func TestAccountGetThemesIncludesUserThemes(t *testing.T) {
 	}
 }
 
-// TestAccountGetThemesTDesktopExcludesDocumentlessDefaults 验证:对 format="tdesktop"
-// 不下发无 document 的合成 emoji 默认主题(否则 TDesktop 云主题网格点击会弹
-// lng_theme_no_desktop),而 format="android" 仍下发它们供 emoji 预览条使用。
-func TestAccountGetThemesTDesktopExcludesDocumentlessDefaults(t *testing.T) {
+// TestAccountGetThemesTDesktopGetsEmojiDefaults: tdesktop's Chat Settings
+// "Custom themes" block (Window::Theme::CloudList) lists account.getThemes
+// with format "tdesktop" and hides itself when the list is empty. Telegram
+// fills it with its emoji themes, which tdesktop treats as chat themes
+// (IsChatTheme: no document, an emoticon and settings) and draws from their
+// settings — a light (classic/day/arctic) and a dark (night/tinted) variant,
+// with the wallpaper for the preview. A fresh account must get them too.
+func TestAccountGetThemesTDesktopGetsEmojiDefaults(t *testing.T) {
 	const userID = 1000007
 	ctx := WithUserID(context.Background(), userID)
 	r := newThemeRouter(t, &fakeFiles{})
@@ -305,19 +309,44 @@ func TestAccountGetThemesTDesktopExcludesDocumentlessDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatalf("getThemes tdesktop err = %v", err)
 	}
-	switch d := desktop.(type) {
-	case *tg.AccountThemes:
-		for _, th := range d.Themes {
-			if _, hasDoc := th.GetDocument(); !hasDoc {
-				t.Fatalf("tdesktop getThemes returned documentless theme id=%d emoticon=%q, want only document-backed cloud themes", th.ID, func() string { e, _ := th.GetEmoticon(); return e }())
+	d, ok := desktop.(*tg.AccountThemes)
+	if !ok {
+		t.Fatalf("tdesktop getThemes = %T, want *tg.AccountThemes", desktop)
+	}
+	defaults := tdesktop.DefaultThemeList()
+	if len(d.Themes) != len(defaults) {
+		t.Fatalf("tdesktop getThemes themes = %d, want the %d default emoji themes", len(d.Themes), len(defaults))
+	}
+	for i, th := range d.Themes {
+		if th.ID != defaults[i].ID {
+			t.Fatalf("tdesktop theme[%d] id = %d, want %d (catalog order)", i, th.ID, defaults[i].ID)
+		}
+		emoticon, hasEmoticon := th.GetEmoticon()
+		settings, hasSettings := th.GetSettings()
+		if _, hasDoc := th.GetDocument(); hasDoc || !hasEmoticon || emoticon == "" || !hasSettings {
+			t.Fatalf("tdesktop theme %d = doc %v emoticon %q settings %v, want a chat theme (no document, emoticon, settings)", th.ID, hasDoc, emoticon, hasSettings)
+		}
+		var light, dark bool
+		for _, s := range settings {
+			switch s.BaseTheme.(type) {
+			case *tg.BaseThemeNight, *tg.BaseThemeTinted:
+				dark = true
+			default:
+				light = true
+			}
+			if _, ok := s.GetWallpaper(); !ok {
+				t.Fatalf("tdesktop theme %q settings have no wallpaper for the preview", emoticon)
 			}
 		}
-	case *tg.AccountThemesNotModified:
-		// 空集合(全新账号无自建主题)对应的稳定 hash 与 0 不同,首个 hash=0 不会命中,
-		// 故这里若返回 NotModified 说明哈希实现异常。
-		t.Fatalf("tdesktop getThemes with hash=0 = NotModified, want themes")
-	default:
-		t.Fatalf("tdesktop getThemes = %T, want *tg.AccountThemes", desktop)
+		if !light || !dark {
+			t.Fatalf("tdesktop theme %q light=%v dark=%v, want both variants", emoticon, light, dark)
+		}
+	}
+	if again, _ := r.onAccountGetThemes(ctx, &tg.AccountGetThemesRequest{Format: "tdesktop", Hash: d.Hash}); func() bool {
+		_, ok := again.(*tg.AccountThemesNotModified)
+		return !ok
+	}() {
+		t.Fatalf("tdesktop getThemes with matching hash should be NotModified")
 	}
 }
 
