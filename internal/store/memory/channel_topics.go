@@ -194,6 +194,10 @@ func (s *ChannelStore) EditForumTopic(ctx context.Context, req domain.EditChanne
 		s.mu.Unlock()
 		return domain.EditChannelForumTopicResult{}, domain.ErrChannelForumMissing
 	}
+	if req.TopicID == domain.ForumGeneralTopicID { // wave3-small
+		s.mu.Unlock()
+		return s.editGeneralForumTopic(ctx, req, channel, member)
+	}
 	if !ok {
 		s.mu.Unlock()
 		return domain.EditChannelForumTopicResult{}, domain.ErrMessageIDInvalid

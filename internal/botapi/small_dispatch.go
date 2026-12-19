@@ -8,6 +8,9 @@ func (h *handler) dispatchSmall(w http.ResponseWriter, r *http.Request, botID in
 	switch method {
 	case "close":
 		h.closeBot(w, botID)
+	case "editgeneralforumtopic", "closegeneralforumtopic", "reopengeneralforumtopic",
+		"hidegeneralforumtopic", "unhidegeneralforumtopic":
+		h.generalForumTopic(w, r, botID, method)
 	default:
 		return false
 	}

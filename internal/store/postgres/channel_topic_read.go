@@ -228,10 +228,16 @@ SELECT COUNT(*)::int FROM (
 ) g`, channelID, gid, water.Inbox, viewerUserID, domain.MaxDialogUnreadCount).Scan(&unread); err != nil {
 		return domain.ChannelForumTopic{}, fmt.Errorf("general unread: %w", err)
 	}
+	general, err := generalForumTopicState(ctx, s.db, channelID) // wave3-small
+	if err != nil {
+		return domain.ChannelForumTopic{}, err
+	}
 	return domain.ChannelForumTopic{
 		ChannelID:            channelID,
 		TopicID:              gid,
-		Title:                "General",
+		Title:                general.Title,
+		Closed:               general.Closed,
+		Hidden:               general.Hidden,
 		CreatorUserID:        channel.CreatorUserID,
 		Date:                 channel.Date,
 		TopMessageID:         topMsg,
