@@ -7,27 +7,67 @@ import (
 	"telesrv/internal/domain"
 )
 
-func (s *ChannelStore) SetChannelHistoryTTL(ctx context.Context, userID, channelID int64, period int, date int) (domain.Channel, []int64, error) {
+// SetChannelHistoryTTL changes the auto-delete timer of a channel or
+// supergroup and, as Telegram does, posts a messageActionSetMessagesTTL
+// service message (wave3-small). An unchanged period posts nothing.
+func (s *ChannelStore) SetChannelHistoryTTL(ctx context.Context, userID, channelID int64, period int, date int) (domain.SetChannelHistoryTTLResult, error) {
 	if userID == 0 || channelID == 0 || period < 0 {
-		return domain.Channel{}, nil, domain.ErrChannelInvalid
+		return domain.SetChannelHistoryTTLResult{}, domain.ErrChannelInvalid
 	}
-	channel, member, err := s.getChannelForMember(ctx, s.db, userID, channelID)
+	if date == 0 {
+		date = nowUnix()
+	}
+	beginner, ok := s.db.(txBeginner)
+	if !ok {
+		return domain.SetChannelHistoryTTLResult{}, fmt.Errorf("set channel history ttl: db does not support transactions")
+	}
+	tx, err := beginner.Begin(ctx)
 	if err != nil {
-		return domain.Channel{}, nil, err
+		return domain.SetChannelHistoryTTLResult{}, fmt.Errorf("begin set channel history ttl: %w", err)
+	}
+	committed := false
+	defer func() {
+		if !committed {
+			_ = tx.Rollback(ctx)
+		}
+	}()
+	channel, member, err := s.getChannelForMember(ctx, tx, userID, channelID)
+	if err != nil {
+		return domain.SetChannelHistoryTTLResult{}, err
 	}
 	if !canChangeChannelInfo(member) {
-		return domain.Channel{}, nil, domain.ErrChannelAdminRequired
+		return domain.SetChannelHistoryTTLResult{}, domain.ErrChannelAdminRequired
 	}
-	if _, err := s.db.Exec(ctx, `
+	out := domain.SetChannelHistoryTTLResult{Channel: channel}
+	if channel.TTLPeriod != period {
+		if _, err := tx.Exec(ctx, `
 UPDATE channels
 SET ttl_period = $2,
     updated_at = now()
 WHERE id = $1`, channelID, period); err != nil {
-		return domain.Channel{}, nil, fmt.Errorf("set channel history ttl: %w", err)
+			return domain.SetChannelHistoryTTLResult{}, fmt.Errorf("set channel history ttl: %w", err)
+		}
+		channel.TTLPeriod = period
+		msg, event, err := s.insertServiceMessage(ctx, tx, channel, userID, date, domain.ChannelMessageAction{
+			Type:      domain.ChannelActionSetMessagesTTL,
+			TTLPeriod: period,
+		})
+		if err != nil {
+			return domain.SetChannelHistoryTTLResult{}, err
+		}
+		channel.TopMessageID = msg.ID
+		channel.Pts = event.Pts
+		if err := upsertChannelDialogTx(ctx, tx, userID, channel, msg, msg.ID, 0); err != nil {
+			return domain.SetChannelHistoryTTLResult{}, err
+		}
+		out = domain.SetChannelHistoryTTLResult{Channel: channel, Changed: true, Message: msg, Event: event}
 	}
-	channel.TTLPeriod = period
-	recipients, _ := s.ListActiveChannelMemberIDs(ctx, userID, channelID, 0)
-	return channel, recipients, nil
+	if err := tx.Commit(ctx); err != nil {
+		return domain.SetChannelHistoryTTLResult{}, fmt.Errorf("commit set channel history ttl: %w", err)
+	}
+	committed = true
+	out.Recipients, _ = s.ListActiveChannelMemberIDs(ctx, userID, channelID, 0)
+	return out, nil
 }
 
 func (s *ChannelStore) ClaimExpiredChannelMessages(ctx context.Context, now, limit int) ([]domain.DeleteChannelMessagesRequest, error) {

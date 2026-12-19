@@ -420,6 +420,12 @@ func (r *Router) botAPIGetPrivateChat(ctx context.Context, botID, userID int64) 
 	if user.Deleted {
 		return out, nil
 	}
+	// wave3-small: the chat's auto-delete timer.
+	if ttlSvc, ok := r.deps.Messages.(historyTTLMessagesService); ok && r.deps.Messages != nil && userID != botID {
+		if period, err := ttlSvc.GetPrivateHistoryTTL(ctx, botID, domain.Peer{Type: domain.PeerTypeUser, ID: userID}); err == nil {
+			out.MessageAutoDeleteTime = period
+		}
+	}
 	if visibility[domain.PrivacyKeyAbout] {
 		out.Bio = strings.TrimSpace(user.About)
 	}

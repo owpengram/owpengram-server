@@ -151,6 +151,8 @@ func tgMessageServiceAction(msg domain.Message) tg.MessageActionClass {
 		return &tg.MessageActionSuggestProfilePhoto{Photo: tgPhoto(*m.ServiceAction.Photo)}
 	case domain.MessageServiceActionPinMessage:
 		return &tg.MessageActionPinMessage{}
+	case domain.MessageServiceActionSetMessagesTTL: // wave3-small
+		return &tg.MessageActionSetMessagesTTL{Period: m.ServiceAction.TTLPeriod}
 	case domain.MessageServiceActionPayment:
 		payment := m.ServiceAction.Payment
 		if payment == nil || payment.ChargeID == "" {

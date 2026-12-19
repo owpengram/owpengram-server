@@ -54,7 +54,7 @@ type historyTTLMessagesService interface {
 }
 
 type channelHistoryTTLService interface {
-	SetHistoryTTL(ctx context.Context, userID, channelID int64, period int, date int) (domain.Channel, []int64, error)
+	SetHistoryTTL(ctx context.Context, userID, channelID int64, period int, date int) (domain.SetChannelHistoryTTLResult, error)
 	ClaimExpiredMessages(ctx context.Context, now, limit int) ([]domain.DeleteChannelMessagesRequest, error)
 }
 

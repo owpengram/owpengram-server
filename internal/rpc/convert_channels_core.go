@@ -254,6 +254,8 @@ func tgChannelMessageAction(action domain.ChannelMessageAction) tg.MessageAction
 		return &tg.MessageActionChatDeletePhoto{}
 	case domain.ChannelActionEditTitle:
 		return &tg.MessageActionChatEditTitle{Title: action.Title}
+	case domain.ChannelActionSetMessagesTTL: // wave3-small
+		return &tg.MessageActionSetMessagesTTL{Period: action.TTLPeriod}
 	case domain.ChannelActionTopicCreate:
 		return &tg.MessageActionTopicCreate{
 			TitleMissing: action.TitleMissing,

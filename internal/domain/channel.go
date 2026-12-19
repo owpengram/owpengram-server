@@ -648,6 +648,9 @@ const (
 	// ChannelActionStarGiftUnique maps messageActionStarGiftUnique's
 	// admin-log snapshot for a channel-owned collectible gift.
 	ChannelActionStarGiftUnique ChannelMessageActionType = "star_gift_unique"
+	// ChannelActionSetMessagesTTL maps messageActionSetMessagesTTL: the
+	// auto-delete timer of the chat changed (TTLPeriod, 0 = off). wave3-small.
+	ChannelActionSetMessagesTTL ChannelMessageActionType = "set_messages_ttl"
 )
 
 // ChannelMessageAction describes a service action without depending on tg.*.
@@ -697,6 +700,8 @@ type ChannelMessageAction struct {
 	StarGiftUnique *MessageStarGiftUniqueAction
 	// Text 仅 custom_text 服务消息使用（messageActionCustomAction.message）。
 	Text string
+	// TTLPeriod is the new auto-delete period of set_messages_ttl.
+	TTLPeriod int
 }
 
 // ChannelMessage is a single stored message in a channel/supergroup.
