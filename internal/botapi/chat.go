@@ -800,6 +800,9 @@ func apiChatFullInfo(info domain.BotAPIChatFullInfo) map[string]any {
 		if info.CanSetStickerSet { // wave4-misc
 			out["can_set_sticker_set"] = true
 		}
+		if info.GuardBot != nil { // wave5-joinq
+			out["guard_bot"] = apiUser(*info.GuardBot)
+		}
 		if ch.SlowmodeSeconds > 0 {
 			out["slow_mode_delay"] = ch.SlowmodeSeconds
 		}

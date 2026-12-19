@@ -276,6 +276,9 @@ func (r *Router) onMessagesRequestMainWebView(ctx context.Context, req *tg.Messa
 }
 
 func (r *Router) onMessagesProlongWebView(ctx context.Context, req *tg.MessagesProlongWebViewRequest) (bool, error) {
+	if handled, err := r.prolongJoinRequestWebView(ctx, req); handled || err != nil { // wave5-joinq
+		return err == nil, err
+	}
 	userID, _, err := r.currentUserID(ctx)
 	if err != nil {
 		return false, internalErr()

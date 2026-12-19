@@ -70,4 +70,5 @@ type BotAPIMySettings struct {
 	InlineFeedbackShareDenominator *int
 	CanJoinGroups                  *bool
 	CanReadAllGroupMessages        *bool
+	SupportsJoinRequestQueries     *bool // wave5-joinq
 }

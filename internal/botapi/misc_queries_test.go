@@ -14,11 +14,6 @@ func TestUnofferedQueriesAndManagedBots(t *testing.T) {
 	h := (&handler{bots: bots, gateway: &fakeBotAPIGateway{}}).routes()
 	const tooOld = "Bad Request: query is too old and response timeout expired or query ID is invalid"
 	for _, tc := range []struct{ method, body, want string }{
-		{"answerChatJoinRequestQuery", `{"chat_join_request_query_id":"5","result":"approve"}`, tooOld},
-		{"answerChatJoinRequestQuery", `{"chat_join_request_query_id":"5","result":"maybe"}`, `Bad Request: result must be one of "approve", "decline" or "queue"`},
-		{"answerChatJoinRequestQuery", `{"result":"approve"}`, tooOld},
-		{"sendChatJoinRequestWebApp", `{"chat_join_request_query_id":"5","web_app_url":"https://example.com/app"}`, tooOld},
-		{"sendChatJoinRequestWebApp", `{"chat_join_request_query_id":"5","web_app_url":"http://example.com/app"}`, "Bad Request: web_app_url must be an HTTPS URL"},
 		{"answerGuestQuery", `{"guest_query_id":"7","result":{"type":"article","id":"1","title":"t","input_message_content":{"message_text":"x"}}}`, tooOld},
 		{"answerGuestQuery", `{"guest_query_id":"7","result":"x"}`, "Bad Request: can't parse inline query result JSON object"},
 		{"getManagedBotToken", `{"user_id":42}`, "Bad Request: the user is not a bot managed by the bot"},

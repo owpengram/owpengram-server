@@ -66,6 +66,9 @@ type BotAPIChatFullInfo struct {
 	// wave4-misc: the supergroup's sticker set.
 	StickerSetName   string
 	CanSetStickerSet bool
+	// GuardBot is the bot that processes join request queries (guard_bot;
+	// administrators only). wave5-joinq
+	GuardBot *User
 }
 
 // BotAPIChatInviteLink is a Bot API ChatInviteLink.

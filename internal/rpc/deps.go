@@ -1254,6 +1254,7 @@ type Deps struct {
 	EphemeralPush                store.EphemeralPushBroker
 	WelcomeMessages              WelcomeMessageService
 	ChannelStickerSets           ChannelStickerSetService // wave4-misc
+	JoinRequestQueries           JoinRequestQueryService  // wave5-joinq
 	Moderation                   ModerationService
 	Users                        UsersService
 	Usernames                    UsernameRegistryService
