@@ -19,12 +19,18 @@ const maxRequirementsToContactUsers = 100
 // registerUsers 注册 users.* RPC handler。
 func (r *Router) registerUsers(d *tlprofile.Dispatcher) {
 	registerRPC[*tg.UsersGetUsersRequest](d, tlprofile.SemanticMethodUsersGetUsers, func(ctx context.Context, layerRequest *tg.UsersGetUsersRequest) (any, error) {
-		return r.onUsersGetUsers(ctx, layerRequest.
+		users, err := r.onUsersGetUsers(ctx, layerRequest.
 			ID)
+		r.localizeBotUsers(ctx, users) // wave3-small
+		return users, err
 	})
 	registerRPC[*tg.UsersGetFullUserRequest](d, tlprofile.SemanticMethodUsersGetFullUser, func(ctx context.Context, layerRequest *tg.UsersGetFullUserRequest) (any, error) {
-		return r.onUsersGetFullUser(ctx, layerRequest.
+		full, err := r.onUsersGetFullUser(ctx, layerRequest.
 			ID)
+		if full != nil { // wave3-small
+			r.localizeBotUsers(ctx, full.Users)
+		}
+		return full, err
 	})
 	registerRPC[*tg.UsersGetRequirementsToContactRequest](d, tlprofile.SemanticMethodUsersGetRequirementsToContact, func(ctx context.Context, layerRequest *tg.UsersGetRequirementsToContactRequest) (any, error) {
 		return r.onUsersGetRequirementsToContact(ctx, layerRequest.

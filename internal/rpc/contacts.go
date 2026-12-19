@@ -76,7 +76,11 @@ func (r *Router) registerContacts(d *tlprofile.Dispatcher) {
 		return r.onContactsSearch(ctx, layerRequest)
 	})
 	registerRPC[*tg.ContactsResolveUsernameRequest](d, tlprofile.SemanticMethodContactsResolveUsername, func(ctx context.Context, layerRequest *tg.ContactsResolveUsernameRequest) (any, error) {
-		return r.onContactsResolveUsername(ctx, layerRequest)
+		resolved, err := r.onContactsResolveUsername(ctx, layerRequest)
+		if resolved != nil { // wave3-small
+			r.localizeBotUsers(ctx, resolved.Users)
+		}
+		return resolved, err
 	})
 	registerRPC[*tg.ContactsResolvePhoneRequest](d, tlprofile.SemanticMethodContactsResolvePhone, func(ctx context.Context, layerRequest *tg.ContactsResolvePhoneRequest) (any, error) {
 		return r.onContactsResolvePhone(ctx, layerRequest.

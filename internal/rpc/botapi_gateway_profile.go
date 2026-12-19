@@ -62,6 +62,7 @@ func (r *Router) BotAPISetMyInfo(ctx context.Context, botID int64, langCode stri
 	}
 	r.invalidateChannelFullBotInfoCache()
 	r.invalidateRPCProjectionForUser(botID)
+	r.forgetLocalizedBotNames(botID) // wave3-small
 	return nil
 }
 
