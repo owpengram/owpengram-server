@@ -123,6 +123,7 @@ func cloneBotProfileValue(v botProfileValue) botProfileValue {
 }
 
 func cloneBotProfile(profile domain.BotProfile) domain.BotProfile {
+	profile.Managed = profile.Managed.Clone() // wave5-managed
 	if len(profile.Commands) > 0 {
 		profile.Commands = append([]domain.BotCommand(nil), profile.Commands...)
 	}
