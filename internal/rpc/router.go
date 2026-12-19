@@ -103,6 +103,10 @@ type Config struct {
 	// invoices and of Premium. Empty sends none.
 	StarsTermsURL   string
 	PremiumTermsURL string
+	// wave3-money: StarsPaidOnlyBotPayments mirrors
+	// TELESRV_STARS_PAID_ONLY_BOT_PAYMENTS (the stores enforce it; the RPC
+	// layer only explains it on payment forms).
+	StarsPaidOnlyBotPayments bool
 	// UpdatePublicURL is advertised as help.getConfig.autoupdate_url_prefix.
 	// Empty keeps the native desktop updater disabled.
 	UpdatePublicURL string

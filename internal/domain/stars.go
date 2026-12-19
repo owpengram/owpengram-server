@@ -48,12 +48,15 @@ type BotStarsCredit struct {
 	Reason      StarsTransactionReason
 	InvoiceKey  string
 	Date        int
+	// ReversesKey (wave3-money) is the InvoiceKey of the payment a refund
+	// reverses: its earnings hold is released together with the debit.
+	ReversesKey string
 }
 
 // Valid reports whether the credit describes a well-formed wallet mutation.
 func (c BotStarsCredit) Valid() bool {
 	switch c.Reason {
-	case StarsReasonBotInvoice, StarsReasonBotRefund:
+	case StarsReasonBotInvoice, StarsReasonBotRefund, StarsReasonBotSubscription:
 	default:
 		return false
 	}

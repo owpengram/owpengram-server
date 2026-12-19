@@ -32,32 +32,19 @@ func (r *Router) botStarsRevenueStats(ctx context.Context, viewerID, botUserID i
 	if !ok {
 		return stats, nil
 	}
-	balance, err := ledger.BotStarsBalance(ctx, botUserID)
-	if err != nil {
-		return nil, internalErr()
-	}
-	overallRevenue, err := ledger.BotStarsOverallRevenue(ctx, botUserID)
-	if err != nil {
-		return nil, internalErr()
-	}
-	amount := tg.StarsAmountClass(&tg.StarsAmount{Amount: balance})
-	overallAmount := tg.StarsAmountClass(&tg.StarsAmount{Amount: overallRevenue})
-	if ton {
-		amount = &tg.StarsTonAmount{Amount: balance}
-		overallAmount = &tg.StarsTonAmount{Amount: overallRevenue}
-	}
-	// Bot wallet funds are spent through the bot's own invoices and gifts, not
-	// withdrawn to a personal ledger, so withdrawal stays disabled exactly like
-	// a creator channel without a configured withdrawal provider.
-	stats.Status.CurrentBalance = amount
-	stats.Status.AvailableBalance = amount
-	stats.Status.OverallRevenue = overallAmount
-	stats.Status.WithdrawalEnabled = false
 	// The TON wallet is a separate bucket that telesrv does not model, so the
 	// chart keeps the compatibility error for a ton=true request.
 	if ton {
 		return stats, nil
 	}
+	// wave3-money: current = available + pending (earnings on hold).
+	// Bot wallet funds are spent through the bot's own gifts and Premium, not
+	// withdrawn, so withdrawal stays disabled.
+	status, err := r.botStarsWalletSplit(ctx, botUserID)
+	if err != nil {
+		return nil, internalErr()
+	}
+	applyStarsWalletStatus(stats, status)
 	graph, err := r.botStarsRevenueGraph(ctx, ledger, botUserID, createdAt, int(r.clock.Now().Unix()))
 	if err != nil {
 		return nil, err
@@ -77,6 +64,14 @@ func (r *Router) botStarsRevenueStats(ctx context.Context, viewerID, botUserID i
 // An empty series must stay a statsGraphError: the renderer logs "Empty
 // columns list" and draws nothing for a column array without an x column.
 func (r *Router) botStarsRevenueGraph(ctx context.Context, ledger botStarsWalletReader, botUserID int64, createdAt time.Time, now int) (tg.StatsGraphClass, error) {
+	return r.starsRevenueGraph(ctx, func(ctx context.Context, from, to int) ([]domain.BotStarsRevenuePoint, error) {
+		return ledger.BotStarsRevenueSeries(ctx, botUserID, from, to)
+	}, createdAt, now)
+}
+
+// starsRevenueGraph renders any wallet's daily series (wave3-money: shared by
+// the bot and the channel revenue screens).
+func (r *Router) starsRevenueGraph(ctx context.Context, series func(ctx context.Context, from, to int) ([]domain.BotStarsRevenuePoint, error), createdAt time.Time, now int) (tg.StatsGraphClass, error) {
 	const (
 		bucketSeconds = 86400
 		maxPoints     = 366
@@ -112,7 +107,7 @@ func (r *Router) botStarsRevenueGraph(ctx context.Context, ledger botStarsWallet
 	if from > today-(minPoints-1)*bucketSeconds {
 		from = today - (minPoints-1)*bucketSeconds
 	}
-	points, err := ledger.BotStarsRevenueSeries(ctx, botUserID, from, today)
+	points, err := series(ctx, from, today)
 	if err != nil {
 		return nil, internalErr()
 	}
@@ -189,15 +184,15 @@ func (r *Router) botStarsWalletStatus(ctx context.Context, req *tg.PaymentsGetSt
 	if ton {
 		return emptyStarsStatus(&tg.StarsTonAmount{}), true, nil
 	}
-	ledger, supported := r.deps.Gifts.(botStarsWalletReader)
-	if !supported {
+	if _, supported := r.deps.Gifts.(botStarsWalletReader); !supported {
 		return emptyStarsStatus(&tg.StarsAmount{}), true, nil
 	}
-	balance, err := ledger.BotStarsBalance(ctx, botID)
+	// wave3-money: the spendable part; pending earnings are not spendable.
+	status, err := r.botStarsWalletSplit(ctx, botID)
 	if err != nil {
 		return nil, true, internalErr()
 	}
-	out := emptyStarsStatus(&tg.StarsAmount{Amount: balance})
+	out := emptyStarsStatus(&tg.StarsAmount{Amount: status.Available})
 	// The wallet belongs to a bot, so hand the viewer that user object; the
 	// client renders the balance next to the bot it is showing.
 	if bot, found, err := r.deps.Users.ByID(ctx, userID, botID); err == nil && found {
@@ -252,7 +247,11 @@ func (r *Router) botStarsWalletTransactions(ctx context.Context, req *tg.Payment
 	if err != nil {
 		return nil, true, internalErr()
 	}
-	out := emptyStarsStatus(&tg.StarsAmount{Amount: page.Balance})
+	balance := page.Balance
+	if status, err := r.botStarsWalletSplit(ctx, botID); err == nil { // wave3-money
+		balance = status.Available
+	}
+	out := emptyStarsStatus(&tg.StarsAmount{Amount: balance})
 	if txns := tgStarsTransactions(page.Transactions); len(txns) > 0 {
 		out.SetHistory(txns)
 	}

@@ -296,9 +296,10 @@ RETURNING balance`, req.ChannelID, req.Stars).Scan(&channelBalance); err != nil 
 			return domain.ChannelMessagePaidReactionResult{}, fmt.Errorf("credit paid reaction channel: %w", err)
 		}
 		if err := tx.QueryRow(ctx, `
-INSERT INTO channel_stars_transactions(channel_id,actor_user_id,amount,reason,peer_type,peer_id,date)
-VALUES($1,$2,$3,$4,'user',$2,$5)
-RETURNING id`, req.ChannelID, req.UserID, req.Stars, string(domain.StarsReasonReaction), req.Date).Scan(&channelTxnID); err != nil {
+INSERT INTO channel_stars_transactions(channel_id,actor_user_id,amount,reason,peer_type,peer_id,date,hold_until)
+VALUES($1,$2,$3,$4,'user',$2,$5,$6)
+RETURNING id`, req.ChannelID, req.UserID, req.Stars, string(domain.StarsReasonReaction), req.Date,
+			earningHoldUntil(domain.StarsReasonReaction, req.Date)).Scan(&channelTxnID); err != nil { // wave3-money: earnings hold
 			return domain.ChannelMessagePaidReactionResult{}, fmt.Errorf("insert paid reaction channel transaction: %w", err)
 		}
 		result.PayerBalance = domain.StarsBalance{UserID: req.UserID, Balance: balance, Granted: granted}

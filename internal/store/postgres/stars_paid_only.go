@@ -21,14 +21,24 @@ func paidStarsAvailable(ctx context.Context, db rowQuerier, userID, merchantBotI
 	for _, r := range domain.StarsPaidReasons {
 		paid = append(paid, string(r))
 	}
+	// wave3-money: with TELESRV_STARS_PAID_ONLY_BOT_PAYMENTS every payment to
+	// a bot or a channel (and its refund) draws from the same budget, so the
+	// merchant-bot restriction widens to all of them.
+	allPayments := currentStarsMoneyPolicy().PaidOnlyBotPayments
+	payments := make([]string, 0, len(domain.StarsUserPaymentReasons))
+	for _, r := range domain.StarsUserPaymentReasons {
+		payments = append(payments, string(r))
+	}
 	var total int64
 	err := db.QueryRow(ctx, `SELECT COALESCE(SUM(amount),0)::bigint FROM stars_transactions
 WHERE user_id=$1 AND (
   (reason = ANY($2::text[]) AND amount > 0)
   OR reason = $3
-  OR (reason IN ($4,$5) AND peer_type='user' AND peer_id=$6))`,
+  OR (reason IN ($4,$5) AND peer_type='user' AND peer_id=$6)
+  OR ($7::bool AND reason = ANY($8::text[])))`,
 		userID, paid, string(domain.StarsReasonPremium),
-		string(domain.StarsReasonBotInvoice), string(domain.StarsReasonBotRefund), merchantBotID).Scan(&total)
+		string(domain.StarsReasonBotInvoice), string(domain.StarsReasonBotRefund), merchantBotID,
+		allPayments, payments).Scan(&total)
 	if err != nil {
 		return 0, fmt.Errorf("paid stars budget: %w", err)
 	}
@@ -54,7 +64,7 @@ func checkPaidStars(ctx context.Context, db rowQuerier, userID, merchantBotID, a
 		return err
 	}
 	if avail < amount {
-		return domain.ErrStarsPaidOnly
+		return &domain.StarsPaidOnlyError{Price: amount, Purchased: avail}
 	}
 	return nil
 }

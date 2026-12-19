@@ -234,6 +234,12 @@ func (r *Router) onPaymentsGetStarsRevenueStats(ctx context.Context, req *tg.Pay
 			return r.botStarsRevenueStats(ctx, userID, botID, createdAt, ton)
 		}
 	}
+	// wave3-money: the channel wallet, for the people who manage its Stars.
+	if !ton && owner.Type == domain.PeerTypeChannel {
+		if view, ok := r.channelStarsWalletOwner(ctx, userID, req.Peer); ok {
+			return r.channelStarsRevenueStats(ctx, view)
+		}
+	}
 	return tdesktop.StarsRevenueStats(ton), nil
 }
 
@@ -254,6 +260,11 @@ func (r *Router) onPaymentsGetStarsStatus(ctx context.Context, req *tg.PaymentsG
 		return nil, err
 	}
 	ton := req != nil && req.GetTon()
+	if !ton && owner.Type == domain.PeerTypeChannel { // wave3-money
+		if view, ok := r.channelStarsWalletOwner(ctx, userID, req.GetPeer()); ok {
+			return r.channelStarsWalletStatus(ctx, userID, view)
+		}
+	}
 	if ton || owner.Type != domain.PeerTypeUser || r.deps.Stars == nil {
 		if ton {
 			return emptyStarsStatus(&tg.StarsTonAmount{}), nil
@@ -317,6 +328,11 @@ func (r *Router) onPaymentsGetStarsTransactions(ctx context.Context, req *tg.Pay
 		return nil, err
 	}
 	ton := req != nil && req.GetTon()
+	if !ton && owner.Type == domain.PeerTypeChannel { // wave3-money
+		if view, ok := r.channelStarsWalletOwner(ctx, userID, peer); ok {
+			return r.channelStarsWalletTransactions(ctx, userID, view, req)
+		}
+	}
 	if ton || owner.Type != domain.PeerTypeUser || r.deps.Stars == nil {
 		if ton {
 			return emptyStarsStatus(&tg.StarsTonAmount{}), nil

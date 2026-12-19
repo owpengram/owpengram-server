@@ -229,6 +229,34 @@ export type StarsLedgerEntryRow = {
   PeerID: string;
 };
 
+// wave3-money: a bot's or a channel's Stars wallet.
+export type StarsWalletStatusRow = {
+  Balance: string;
+  Available: string;
+  Pending: string;
+  OverallRevenue: string;
+  NextReleaseAt: string;
+};
+
+export type StarsWalletEntryRow = {
+  ID: string;
+  Amount: string;
+  Date: string;
+  Reason: string;
+  PeerType: string;
+  PeerID: string;
+  ActorID: string;
+  Key: string;
+  HoldUntil: string;
+};
+
+export type StarsWalletResponse = {
+  status: StarsWalletStatusRow;
+  entries: StarsWalletEntryRow[];
+  has_more: boolean;
+  next_before_id?: string;
+};
+
 export type StarsLedgerResponse = {
   account: StarsAccountRow;
   entries: StarsLedgerEntryRow[];

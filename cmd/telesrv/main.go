@@ -1069,6 +1069,11 @@ func run(logger *zap.Logger) error {
 	if cfg.StarsPaidOnlyPremiumAndUsernames {
 		postgres.WithPaidStarsOnlyBotInvoices(domain.PremiumBotUserID)(messageStore)
 	}
+	// wave3-money: purchased-only bot/channel payments and the earnings hold.
+	postgres.SetStarsMoneyPolicy(domain.StarsMoneyPolicy{
+		PaidOnlyBotPayments: cfg.StarsPaidOnlyBotPayments,
+		EarningsHoldDays:    cfg.StarsEarningsHoldDays,
+	})
 	broadcastStore := postgres.NewBroadcastStore(pool)
 	broadcastService := broadcastapp.NewService(broadcastStore,
 		broadcastapp.WithMessageSender(messageStore),
@@ -2143,6 +2148,7 @@ func run(logger *zap.Logger) error {
 		PublicBaseURL:            cfg.PublicBaseURL,
 		CryptoCheckoutBaseURL:    cfg.CryptoPayCheckoutBaseURL,
 		StarsTermsURL:            termsPublicURLs(cfg).Stars,
+		StarsPaidOnlyBotPayments: cfg.StarsPaidOnlyBotPayments, // wave3-money
 		PremiumTermsURL:          termsPublicURLs(cfg).Premium,
 		UpdatePublicURL:          cfg.UpdatePublicURL,
 		PublicAppScheme:          cfg.PublicAppScheme,

@@ -15,11 +15,14 @@ import { GiftsGallery, PhotosGallery, useProfileContent } from "../components/ch
 import { privateView, type ChatMessage } from "../lib/privateView";
 import type { Navigate } from "../routing";
 import type { ChannelDetail } from "../types";
+import { StarsWalletPanel } from "../components/StarsWalletPanel";
+import { Star } from "../components/icons";
+import { permissionStarsRead, useCan } from "../permissions";
 
-type Tab = "info" | "messages" | "photos" | "gifts" | "manage";
+type Tab = "info" | "messages" | "photos" | "gifts" | "stars" | "manage";
 
 const PRIVATE_TABS: Tab[] = ["messages", "photos", "gifts"];
-const TABS: Tab[] = ["info", "messages", "photos", "gifts", "manage"];
+const TABS: Tab[] = ["info", "messages", "photos", "gifts", "stars", "manage"];
 
 function tabFrom(value: string | null | undefined): Tab {
   return TABS.includes(value as Tab) ? (value as Tab) : "info";
@@ -32,6 +35,7 @@ export function ChannelDetailPage({ id, navigate, initialTab }: { id: number; na
   const [tab, setTabState] = useState<Tab>(() => tabFrom(initialTab));
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
   const [avatarVersion, setAvatarVersion] = useState(0);
+  const canStars = useCan(permissionStarsRead);
 
   async function load() {
     setBusy(true);
@@ -73,6 +77,7 @@ export function ChannelDetailPage({ id, navigate, initialTab }: { id: number; na
     { key: "messages", label: broadcast ? "Posts" : "Messages", icon: <Comments /> },
     { key: "photos", label: "Photos", icon: <Picture /> },
     { key: "gifts", label: "Gifts", icon: <Gift /> },
+    ...(canStars ? [{ key: "stars" as Tab, label: "Stars", icon: <Star size={16} /> }] : []),
     { key: "manage", label: "Manage", icon: <Gear /> }
   ];
   const isPrivate = PRIVATE_TABS.includes(tab);
@@ -145,6 +150,8 @@ export function ChannelDetailPage({ id, navigate, initialTab }: { id: number; na
           <ChannelPrivate channelID={ch.ID} broadcast={broadcast} title={ch.Title} subtitle={`${channelKind(ch)} · ${members}`} tab={tab} navigate={navigate} />
         </PrivateGate>
       </div>
+
+      {tab === "stars" && canStars && <StarsWalletPanel kind="channels" id={ch.ID} navigate={navigate} />}
 
       {tab === "info" && (
         <div className="stacked-sections">

@@ -67,6 +67,7 @@ func (r *Router) botInvoiceSettle(ctx context.Context, userID int64, req *tg.Pay
 	paidAt := int(r.clock.Now().Unix())
 	sent, err := payments.PayBotInvoice(ctx, invoice.ID, userID, paidAt)
 	if err != nil {
+		r.notifyStarsPaidOnly(ctx, userID, err) // wave3-money
 		return nil, true, starsErr(err)
 	}
 	r.notifyBotAPIUpdate(invoice.BotUserID)

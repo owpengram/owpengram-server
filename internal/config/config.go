@@ -1087,6 +1087,15 @@ type Config struct {
 	// bought for real money; free Stars (starting grant, /claim) and Stars
 	// earned from other users still pay for everything else.
 	StarsPaidOnlyPremiumAndUsernames bool
+	// wave3-money: StarsPaidOnlyBotPayments
+	// (TELESRV_STARS_PAID_ONLY_BOT_PAYMENTS, default false) limits every
+	// user payment to a bot or a channel (invoices, invoice links, Stars
+	// subscriptions, later paid media) to Stars bought for real money.
+	StarsPaidOnlyBotPayments bool
+	// StarsEarningsHoldDays (TELESRV_STARS_EARNINGS_HOLD_DAYS, default 21)
+	// keeps what a bot or a channel earns in "pending" for this many days
+	// before it can be spent. 0 releases earnings at once.
+	StarsEarningsHoldDays int
 
 	// GroupCallCheckTTL 是群通话参与者保活水位的过期阈值（客户端 Connecting 态
 	// 4s 一跳；M1 起 SFU liveness reporter 同样刷新该水位）。
@@ -1681,6 +1690,8 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		CollectibleUsernameSalesEnabled:  envBoolOr("TELESRV_COLLECTIBLE_USERNAME_SALES_ENABLED", true),
 		CollectibleUsernamePrices:        strings.TrimSpace(envOr("TELESRV_COLLECTIBLE_USERNAME_PRICES", domain.DefaultCollectibleUsernamePrices)),
 		StarsPaidOnlyPremiumAndUsernames: envBoolOr("TELESRV_STARS_PAID_ONLY_PREMIUM_AND_USERNAMES", false),
+		StarsPaidOnlyBotPayments:         envBoolOr("TELESRV_STARS_PAID_ONLY_BOT_PAYMENTS", false), // wave3-money
+		StarsEarningsHoldDays:            envIntOr("TELESRV_STARS_EARNINGS_HOLD_DAYS", 21),         // wave3-money
 
 		// Official verification defaults ship the feature on with the official bar
 		// in place: user accounts are not accepted, a rejection costs a month, and
@@ -1810,6 +1821,10 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 	cfg.PremiumGating = loadPremiumGatingLimits(fileEnv)
 	if err := cfg.PremiumGating.Validate(); err != nil {
 		return Config{}, fmt.Errorf("premium gating: %w", err)
+	}
+	// wave3-money
+	if cfg.StarsEarningsHoldDays < 0 || cfg.StarsEarningsHoldDays > 365 {
+		return Config{}, fmt.Errorf("TELESRV_STARS_EARNINGS_HOLD_DAYS must be 0..365, got %d", cfg.StarsEarningsHoldDays)
 	}
 	if err := validateVerificationConfig(cfg); err != nil {
 		return Config{}, err

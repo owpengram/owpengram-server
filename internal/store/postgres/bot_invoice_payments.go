@@ -58,7 +58,7 @@ func (s *MessageStore) PayBotInvoice(ctx context.Context, invoiceID, payerID int
 				return domain.ErrBotInvoiceSettled
 			}
 			peer := domain.Peer{Type: domain.PeerTypeUser, ID: invoice.BotUserID}
-			if s.paidStarsOnlyBots[invoice.BotUserID] {
+			if s.paidStarsOnlyBots[invoice.BotUserID] && !currentStarsMoneyPolicy().PaidOnlyBotPayments {
 				// Lock the payer's balance row first so a concurrent purchase
 				// cannot spend the same purchased Stars twice.
 				if _, err := tx.Exec(ctx, `SELECT 1 FROM stars_balances WHERE user_id=$1 FOR UPDATE`, payerID); err != nil {
@@ -68,7 +68,9 @@ func (s *MessageStore) PayBotInvoice(ctx context.Context, invoiceID, payerID int
 					return err
 				}
 			}
-			if _, err := NewStarsStore(tx).Debit(ctx, payerID, invoice.Amount, domain.StarsReasonBotInvoice, peer, date, invoice.Title, ""); err != nil {
+			// wave3-money: keyed by the charge id; applies the purchased-only
+			// rule for every bot when TELESRV_STARS_PAID_ONLY_BOT_PAYMENTS is on.
+			if _, err := debitUserStarsKeyedTx(ctx, tx, payerID, invoice.Amount, domain.StarsReasonBotInvoice, peer, date, invoice.Title, chargeID); err != nil {
 				return err
 			}
 			lifecycle := &StarGiftLifecycleStore{db: tx}
@@ -109,10 +111,10 @@ func (s *MessageStore) RefundBotInvoice(ctx context.Context, botID, payerID int6
 			return nil
 		}
 		lifecycle := &StarGiftLifecycleStore{db: tx}
-		if _, err := lifecycle.applyBotStarsWalletTx(ctx, tx, domain.BotStarsCredit{BotUserID: botID, PayerUserID: payerID, Amount: -invoice.Amount, Reason: domain.StarsReasonBotRefund, InvoiceKey: chargeID + "-refund", Date: date}); err != nil {
+		if _, err := lifecycle.applyBotStarsWalletTx(ctx, tx, domain.BotStarsCredit{BotUserID: botID, PayerUserID: payerID, Amount: -invoice.Amount, Reason: domain.StarsReasonBotRefund, InvoiceKey: chargeID + "-refund", Date: date, ReversesKey: chargeID}); err != nil {
 			return err
 		}
-		if _, err := NewStarsStore(tx).Credit(ctx, payerID, invoice.Amount, domain.StarsReasonBotRefund, domain.Peer{Type: domain.PeerTypeUser, ID: botID}, date, invoice.Title, ""); err != nil {
+		if _, err := creditUserStarsKeyedTx(ctx, tx, payerID, invoice.Amount, domain.StarsReasonBotRefund, domain.Peer{Type: domain.PeerTypeUser, ID: botID}, date, invoice.Title, chargeID+"-refund"); err != nil {
 			return err
 		}
 		_, err = tx.Exec(ctx, `UPDATE bot_invoices SET refunded=true WHERE id=$1`, invoice.ID)

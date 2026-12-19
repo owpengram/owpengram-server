@@ -13,6 +13,7 @@ import type {
   AccountRatingListResponse,
   StarsTopResponse,
   StarsLedgerResponse,
+  StarsWalletResponse,
   CryptoInvoiceListResponse,
   CryptoProviderTestResult,
   CryptoProviderView,
@@ -250,6 +251,8 @@ export const api = {
   starsTop: (params: URLSearchParams) => request<StarsTopResponse>(`/api/stars/top?${params.toString()}`),
   starsLedger: (userID: string, params: URLSearchParams) =>
     request<StarsLedgerResponse>(`/api/stars/ledger/${encodeURIComponent(userID)}?${params.toString()}`),
+  starsWallet: (kind: "bots" | "channels", id: number, params: URLSearchParams) =>
+    request<StarsWalletResponse>(`/api/stars/${kind}/${id}?${params.toString()}`),
   accountRatings: (params: URLSearchParams) => request<AccountRatingListResponse>(`/api/account-ratings?${params.toString()}`),
   accountRating: (userID: string) => request<AccountRatingDetail>(`/api/account-ratings/${encodeURIComponent(userID)}`),
   storageStats: () => request<StorageStatsResponse>("/api/storage/stats"),
