@@ -13,7 +13,7 @@ Every TL method the server's protocol library knows for Layers 225–237, and wh
 | ❌ missing | no handler: the client gets `METHOD_NOT_FOUND`-style failure |
 | ⚪ not planned | missing or stubbed on purpose, see the note (docs/compat/decisions.yaml) |
 
-**Total: 916 methods** — ✅ works 692 · 🔵 static 36 · 🟡 partial 9 · 🟠 stub 0 · ❌ missing 91 · ⚪ not planned 88 · served 89%
+**Total: 916 methods** — ✅ works 695 · 🔵 static 36 · 🟡 partial 9 · 🟠 stub 0 · ❌ missing 88 · ⚪ not planned 88 · served 89%
 
 ## By namespace
 
@@ -35,7 +35,7 @@ Every TL method the server's protocol library knows for Layers 225–237, and wh
 | [help](#help) | 25 | 7 | 8 | 0 | 0 | 5 | 5 | 75% |
 | [langpack](#langpack) | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 100% |
 | [messages](#messages) | 274 | 242 | 7 | 3 | 0 | 19 | 3 | 92% |
-| [payments](#payments) | 86 | 40 | 2 | 5 | 0 | 24 | 15 | 66% |
+| [payments](#payments) | 86 | 43 | 2 | 5 | 0 | 21 | 15 | 70% |
 | [phone](#phone) | 43 | 32 | 3 | 1 | 0 | 7 | 0 | 83% |
 | [photos](#photos) | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 100% |
 | [premium](#premium) | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 100% |
@@ -84,7 +84,6 @@ Methods clients can call that the server does not fully serve, highest priority 
 | P2 | `messages.sendPaidReaction` | 🟡 partial | all | Star reactions on channel posts (internal Stars); NOT_IMPLEMENTED only without the channel paid-reaction store. |
 | P2 | `messages.setShareTheme` | ❌ missing | 232+ | Saves the profile QR/share look picked in the iOS QR studio; iOS retries the 500 every 2 s until it is served. |
 | P2 | `payments.getPaymentForm` | 🟡 partial | all | Bot invoices in Stars; Stars top-up/gift open the server's crypto checkout page; card providers are out of scope. |
-| P2 | `payments.getPaymentReceipt` | ❌ missing | all | Receipt of a paid invoice. |
 | P2 | `payments.getResaleStarGiftsMerged` | ❌ missing | 235+ | Resale gifts across collections. |
 | P2 | `payments.sendStarsForm` | 🟡 partial | all | Pay a bot invoice in Stars. |
 | P2 | `phone.inviteToGroupCall` | 🟡 partial | all | Invite people into a running voice chat. |
@@ -137,14 +136,12 @@ Methods clients can call that the server does not fully serve, highest priority 
 | — | `messages.setBotGuestChatResult` | ❌ missing | all |  |
 | — | `messages.toggleSuggestedPostApproval` | 🟡 partial | all |  |
 | — | `payments.botCancelStarsSubscription` | ❌ missing | all |  |
-| — | `payments.changeStarsSubscription` | ❌ missing | all |  |
 | — | `payments.clearSavedInfo` | ❌ missing | all |  |
 | — | `payments.connectStarRefBot` | ❌ missing | all |  |
 | — | `payments.depositStarGift` | ❌ missing | 232+ |  |
 | — | `payments.displayStarGift` | ❌ missing | 232+ |  |
 | — | `payments.editConnectedStarRefBot` | ❌ missing | all |  |
 | — | `payments.exportInvoice` | ❌ missing | all |  |
-| — | `payments.fulfillStarsSubscription` | ❌ missing | all |  |
 | — | `payments.getConnectedStarRefBot` | ❌ missing | all |  |
 | — | `payments.getConnectedStarRefBots` | ❌ missing | all |  |
 | — | `payments.getSavedInfo` | ❌ missing | all |  |
@@ -923,7 +920,7 @@ Methods clients can call that the server does not fully serve, highest priority 
 | `payments.canPurchaseStore` | ✅ works | all | `onPaymentsCanPurchaseStore` |  |
 | `payments.cancelStarGiftOnchainOffer` | ⚪ not planned | 234+ | — | TON decision pending (on-chain gifts). |
 | `payments.cancelStarGiftOnchainSale` | ⚪ not planned | 234+ | — | TON decision pending (on-chain gifts). |
-| `payments.changeStarsSubscription` | ❌ missing | all | — |  |
+| `payments.changeStarsSubscription` | ✅ works | all | `onPaymentsChangeStarsSubscription` |  |
 | `payments.checkCanSendGift` | ✅ works | all | `onPaymentsCheckCanSendGift` |  |
 | `payments.checkGiftCode` | ❌ missing | all | — | Premium gift codes and giveaways. |
 | `payments.clearSavedInfo` | ❌ missing | all | — |  |
@@ -939,7 +936,7 @@ Methods clients can call that the server does not fully serve, highest priority 
 | `payments.displayStarGift` | ❌ missing | 232+ | — |  |
 | `payments.editConnectedStarRefBot` | ❌ missing | all | — |  |
 | `payments.exportInvoice` | ❌ missing | all | — |  |
-| `payments.fulfillStarsSubscription` | ❌ missing | all | — |  |
+| `payments.fulfillStarsSubscription` | ✅ works | all | `onPaymentsFulfillStarsSubscription` |  |
 | `payments.getBankCardData` | 🔵 static | all | — | Card brand detection from the number prefix, served locally. |
 | `payments.getConnectedStarRefBot` | ❌ missing | all | — |  |
 | `payments.getConnectedStarRefBots` | ❌ missing | all | — |  |
@@ -952,7 +949,7 @@ Methods clients can call that the server does not fully serve, highest priority 
 | `payments.getOnrampProviders` | ⚪ not planned | 230+ | — | Fiat-to-crypto on-ramp through Telegram's partners. |
 | `payments.getOnrampQuote` | ⚪ not planned | 230+ | — | Fiat-to-crypto on-ramp through Telegram's partners. |
 | `payments.getPaymentForm` | 🟡 partial | all | `onPaymentsGetPaymentForm` | Bot invoices in Stars; Stars top-up/gift open the server's crypto checkout page; card providers are out of scope. |
-| `payments.getPaymentReceipt` | ❌ missing | all | — | Receipt of a paid invoice. |
+| `payments.getPaymentReceipt` | ✅ works | all | `onPaymentsGetPaymentReceipt` | Receipt of a paid invoice. |
 | `payments.getPremiumGiftCodeOptions` | ✅ works | all | `onPaymentsGetPremiumGiftCodeOptions` |  |
 | `payments.getResaleStarGifts` | ✅ works | all | `onPaymentsGetResaleStarGifts` |  |
 | `payments.getResaleStarGiftsMerged` | ❌ missing | 235+ | — | Resale gifts across collections. |
