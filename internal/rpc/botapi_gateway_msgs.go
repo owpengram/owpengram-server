@@ -354,7 +354,8 @@ func (r *Router) botAPICopyContent(ctx context.Context, botID int64, peer domain
 		media := *src.media
 		switch {
 		case media.Kind == domain.MessageMediaKindService, media.Kind == domain.MessageMediaKindGiveaway,
-			media.Kind == domain.MessageMediaKindInvoice, media.ProductInvoice != nil, media.PremiumInvoice != nil:
+			media.Kind == domain.MessageMediaKindInvoice, media.ProductInvoice != nil, media.PremiumInvoice != nil,
+			media.Kind == domain.MessageMediaKindPaidMedia: // wave3-paidmedia: paid media can't be copied
 			return botAPIOutgoing{}, errors.New(botAPIErrCopyForbidden)
 		case media.Kind == domain.MessageMediaKindPoll:
 			poll, err := r.botAPICopyPoll(ctx, botID, media.Poll)

@@ -70,6 +70,8 @@ func readMarkAppConfig(mapboxToken string) *tg.JSONObject {
 		// stars_paid_reaction_amount_max: per-request cap of messages.sendPaidReaction
 		// (domain.MaxPaidReactionStarsPerRequest).
 		{Key: "stars_paid_reaction_amount_max", Value: &tg.JSONNumber{Value: 10000}},
+		// stars_paid_post_amount_max: highest price of a paid media post. // wave3-paidmedia
+		{Key: "stars_paid_post_amount_max", Value: &tg.JSONNumber{Value: float64(domain.PaidMediaMaxStars)}},
 		// can_edit_factcheck: without it tdesktop/WebK never show "Add Fact-Check".
 		{Key: "can_edit_factcheck", Value: &tg.JSONBool{Value: true}},
 		{Key: "factcheck_length_limit", Value: &tg.JSONNumber{Value: float64(domain.MaxFactCheckTextLength)}},

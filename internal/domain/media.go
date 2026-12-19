@@ -853,6 +853,8 @@ type MessageMedia struct {
 	// PremiumInvoice is a Premium plan offered by the built-in Premium bot.
 	// Paying it goes through the Premium checkout, never the bot's wallet.
 	PremiumInvoice *PremiumInvoice `json:"premium_invoice,omitempty"`
+	// PaidMedia is messageMediaPaidMedia (paid_media.go). // wave3-paidmedia
+	PaidMedia *MessagePaidMedia `json:"paid_media,omitempty"`
 }
 
 // IsMusic reports whether the message media is a music document rather than a

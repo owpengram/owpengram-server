@@ -245,6 +245,8 @@ func apiExtraMessageMedia(media *domain.MessageMedia, users map[int64]domain.Use
 			out["others_can_mark_tasks_as_done"] = true
 		}
 		return map[string]any{"checklist": out}
+	case domain.MessageMediaKindPaidMedia: // wave3-paidmedia
+		return apiPaidMediaInfo(media.PaidMedia)
 	}
 	return nil
 }

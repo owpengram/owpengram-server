@@ -50,6 +50,7 @@ func (r *Router) BotAPIGetStarTransactions(ctx context.Context, botID int64, off
 	if err != nil {
 		return nil, nil, err
 	}
+	r.attachPaidMediaToLedger(ctx, entries) // wave3-paidmedia
 	ids := make([]int64, 0, len(entries))
 	seen := make(map[int64]struct{}, len(entries))
 	for _, entry := range entries {
