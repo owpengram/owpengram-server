@@ -166,6 +166,9 @@ func botProfileFlagsMissing(u *tg.User, profile domain.BotProfile) bool {
 	if botProfileAttachMenu(profile) && !u.BotAttachMenu {
 		return true
 	}
+	if profile.JoinRequestQueries && !u.BotGuard { // wave5-joinq
+		return true
+	}
 	return false
 }
 

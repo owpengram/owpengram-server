@@ -113,6 +113,9 @@ func (r *Router) onChannelsToggleJoinToSend(ctx context.Context, req *tg.Channel
 }
 
 func (r *Router) onChannelsToggleJoinRequest(ctx context.Context, req *tg.ChannelsToggleJoinRequestRequest) (tg.UpdatesClass, error) {
+	if guard, ok := req.GetGuardBot(); ok { // wave5-joinq
+		return r.toggleJoinRequestGuardBot(ctx, req, guard)
+	}
 	return r.applyChannelAdminStateMutation(ctx, req.Channel, func(ctx context.Context, userID, channelID int64) (domain.Channel, error) {
 		return r.deps.Channels.SetJoinRequest(ctx, userID, channelID, req.Enabled)
 	})
@@ -435,6 +438,9 @@ func (r *Router) onChannelsJoinChannel(ctx context.Context, input tg.InputChanne
 	res, err := r.deps.Channels.JoinChannel(ctx, userID, ref.ID, int(r.clock.Now().Unix()))
 	if err != nil {
 		if errors.Is(err, domain.ErrInviteRequestSent) && res.Channel.ID != 0 {
+			if out, handled, guardErr := r.guardChatJoinRequest(ctx, userID, res.Channel, ""); handled { // wave5-joinq
+				return out, guardErr
+			}
 			r.pushPendingJoinRequestsToAdmins(ctx, res.Channel)
 			r.botAPIChannelJoinRequested(ctx, userID, res.Channel, "") // wave2-updates
 		}
@@ -755,6 +761,7 @@ func (r *Router) onMessagesHideChatJoinRequest(ctx context.Context, req *tg.Mess
 	if req.Approved {
 		r.botAPIChannelMembersJoined(ctx, userID, res, true) // wave2-updates
 	}
+	r.joinRequestHiddenByAdmin(ctx, res, view.Channel.ID, targets[0], req.Approved) // wave5-joinq
 	return updates, nil
 }
 
@@ -793,6 +800,7 @@ func (r *Router) onMessagesHideAllChatJoinRequests(ctx context.Context, req *tg.
 		return r.channelOperationUpdates(ctx, viewerUserID, res)
 	})
 	r.pushPendingJoinRequestsToAdmins(ctx, res.Channel)
+	r.joinRequestsHiddenByAdmin(ctx, view.Channel.ID, hash, req.Approved) // wave5-joinq
 	return updates, nil
 }
 

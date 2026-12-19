@@ -209,10 +209,12 @@ func (r *Router) onChannelsGetFullChannel(ctx context.Context, input tg.InputCha
 		r.applyScopedBotCommandsToChannelFull(ctx, userID, ref.ID, cached.isAdmin, &full)
 		r.applyAndroidChannelReactionEditorCompat(ctx, &full, cached.canChangeInfo)
 		r.applyGroupStickerSetToChannelFull(ctx, ref.ID, channelFullChatIsMegagroup(cached.chats, ref.ID), cached.canChangeInfo, &full) // wave4-misc
+		// wave5-joinq
+		guardIDs := r.applyGuardBotToChannelFull(ctx, ref.ID, cached.isAdmin, &full)
 		chats := append([]tg.ChatClass(nil), cached.chats...)
 		chats = r.appendLinkedDiscussionChat(ctx, userID, ref.ID, chats)
 		r.trackChannelInterest(ctx, userID, ref.ID)
-		users := r.tgUsersForIDs(ctx, userID, cached.userIDs)
+		users := r.tgUsersForIDs(ctx, userID, append(append([]int64(nil), cached.userIDs...), guardIDs...))
 		r.applyPeerReadModels(ctx, userID, users, chats)
 		return &tg.MessagesChatFull{
 			FullChat: &full,
@@ -271,6 +273,8 @@ func (r *Router) onChannelsGetFullChannel(ctx context.Context, input tg.InputCha
 	r.applyScopedBotCommandsToChannelFull(ctx, userID, view.Channel.ID, channelMemberIsAdmin(view.Self), full)
 	r.applyAndroidChannelReactionEditorCompat(ctx, full, canChangeInfo)
 	r.applyGroupStickerSetToChannelFull(ctx, view.Channel.ID, view.Channel.Megagroup, canChangeInfo, full) // wave4-misc
+	// wave5-joinq
+	userIDs = append(userIDs, r.applyGuardBotToChannelFull(ctx, view.Channel.ID, channelMemberIsAdmin(view.Self), full)...)
 	users := r.tgUsersForIDs(ctx, userID, userIDs)
 	r.applyPeerReadModels(ctx, userID, users, chats)
 	return &tg.MessagesChatFull{

@@ -93,5 +93,10 @@ func (r *Router) BotAPISetMySettings(ctx context.Context, botID int64, settings 
 			return false, err
 		}
 	}
+	if v := settings.SupportsJoinRequestQueries; v != nil && *v != profile.JoinRequestQueries { // wave5-joinq
+		if err := r.botAPISetJoinRequestQueries(ctx, botID, *v); err != nil {
+			return false, err
+		}
+	}
 	return true, nil
 }

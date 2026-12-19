@@ -354,6 +354,9 @@ type BotProfile struct {
 	HasAttachMenu     bool
 	HasPreviewMedias  bool
 	AppSettings       *BotAppSettings
+	// JoinRequestQueries: the bot may be a chat's guard bot (user.bot_guard,
+	// Bot API supports_join_request_queries). wave5-joinq
+	JoinRequestQueries bool
 }
 
 // BotChatState 是内置 bot（当前仅 BotFather）与某用户的对话状态机持久态。

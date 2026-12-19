@@ -156,6 +156,9 @@ func apiChatJoinRequest(event domain.BotAPIEvent, users map[int64]domain.User, c
 	if request.Bio != "" {
 		out["bio"] = request.Bio
 	}
+	if request.QueryID != 0 { // wave5-joinq
+		out["query_id"] = strconv.FormatInt(request.QueryID, 10)
+	}
 	if request.InviteLink != "" {
 		link := map[string]any{
 			"invite_link":          request.InviteLink,

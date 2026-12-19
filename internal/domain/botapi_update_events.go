@@ -140,6 +140,9 @@ type BotAPIChatJoinRequest struct {
 	InviteLink        string `json:"invite_link,omitempty"`
 	InviteLinkTitle   string `json:"invite_link_title,omitempty"`
 	InviteLinkCreator int64  `json:"invite_link_creator,omitempty"`
+	// QueryID is the join request query of the chat's guard bot (query_id;
+	// only the guard bot gets it). wave5-joinq
+	QueryID int64 `json:"query_id,omitempty"`
 }
 
 // BotAPIPollAnswer is PollAnswer: OptionIDs is empty when the vote was retracted.

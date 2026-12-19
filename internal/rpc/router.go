@@ -381,6 +381,7 @@ func New(cfg Config, deps Deps, log *zap.Logger, clk clock.Clock) *Router {
 	r.registerEphemeral(d)
 	r.registerProfileMainTab(d)
 	r.registerTranscriptionExtras(d)
+	r.registerJoinRequestQueries(d) // wave5-joinq
 
 	r.dispatcher = d
 	return r
