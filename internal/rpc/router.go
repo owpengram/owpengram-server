@@ -107,6 +107,9 @@ type Config struct {
 	// TELESRV_STARS_PAID_ONLY_BOT_PAYMENTS (the stores enforce it; the RPC
 	// layer only explains it on payment forms).
 	StarsPaidOnlyBotPayments bool
+	// wave4-misc: StarRefDisabled is TELESRV_STARREF_ENABLED=false: affiliate
+	// programs are hidden and refused (rpc/star_ref_switch_misc.go).
+	StarRefDisabled bool
 	// UpdatePublicURL is advertised as help.getConfig.autoupdate_url_prefix.
 	// Empty keeps the native desktop updater disabled.
 	UpdatePublicURL string

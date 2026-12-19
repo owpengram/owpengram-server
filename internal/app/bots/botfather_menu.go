@@ -567,7 +567,7 @@ func (s *Service) botFatherSettingsPage(bot ownedBot) botReply {
 	if s.telegramLogin != nil {
 		rows = append(rows, bfRow(bfButton("Domain & Telegram Login", bfData(bfLogin, id))))
 	}
-	if s.StarRefPrograms() != nil { // wave3-affiliate
+	if s.starRefMenuPrograms() != nil { // wave3-affiliate, wave4-misc
 		rows = append(rows, bfRow(bfButton("Affiliate Program", bfData(bfAffiliate, id))))
 	}
 	rows = append(rows, bfRow(bfButton("« Back to Bot", bfData(bfBot, id))))

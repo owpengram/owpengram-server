@@ -112,6 +112,7 @@ type Service struct {
 	premiumPromoSet          bool
 	translationsAvailable    bool
 	termsURLs                TermsURLs
+	starRefDisabled          bool // wave4-misc: TELESRV_STARREF_ENABLED=false
 
 	appConfigOnce  sync.Once
 	appConfigCache domain.AppConfig
@@ -616,7 +617,7 @@ func (s *Service) loadAppConfig(ctx context.Context) domain.AppConfig {
 	limits := s.advertisedPremiumLimits()
 	s.appConfigOnce.Do(func() {
 		if s.appConfigs == nil {
-			s.appConfigCache = withTermsURLs(withTranslations(withPremiumPromoOrder(withPremiumGating(withMapTiles(withPremiumLimits(withClientFeatures(defaultCfg, s.newsEnabled, s.walletEnabled), limits), s.mapTileURL, s.mapAttribution), s.premiumGating), s.promoHide()), s.translationsAvailable), s.termsURLs)
+			s.appConfigCache = withStarRefDisabled(withTermsURLs(withTranslations(withPremiumPromoOrder(withPremiumGating(withMapTiles(withPremiumLimits(withClientFeatures(defaultCfg, s.newsEnabled, s.walletEnabled), limits), s.mapTileURL, s.mapAttribution), s.premiumGating), s.promoHide()), s.translationsAvailable), s.termsURLs), s.starRefDisabled) // wave4-misc
 			return
 		}
 		cfg, found, err := s.appConfigs.GetAppConfig(ctx, tdesktopClient)
@@ -626,7 +627,7 @@ func (s *Service) loadAppConfig(ctx context.Context) domain.AppConfig {
 		if err != nil || !found || cfg.Hash < defaultAppConfigHash {
 			cfg = defaultCfg
 		}
-		s.appConfigCache = withTermsURLs(withTranslations(withPremiumPromoOrder(withPremiumGating(withMapTiles(withPremiumLimits(withClientFeatures(cfg, s.newsEnabled, s.walletEnabled), limits), s.mapTileURL, s.mapAttribution), s.premiumGating), s.promoHide()), s.translationsAvailable), s.termsURLs)
+		s.appConfigCache = withStarRefDisabled(withTermsURLs(withTranslations(withPremiumPromoOrder(withPremiumGating(withMapTiles(withPremiumLimits(withClientFeatures(cfg, s.newsEnabled, s.walletEnabled), limits), s.mapTileURL, s.mapAttribution), s.premiumGating), s.promoHide()), s.translationsAvailable), s.termsURLs), s.starRefDisabled) // wave4-misc
 	})
 	return s.appConfigCache
 }

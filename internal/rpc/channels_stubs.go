@@ -751,6 +751,8 @@ func channelInvalidErr(err error) error {
 		return tgerr400("USER_BANNED_IN_CHANNEL")
 	case errors.Is(err, domain.ErrChannelWriteForbidden):
 		return tgerr400("CHAT_WRITE_FORBIDDEN")
+	case errors.Is(err, domain.ErrForumTopicClosed): // wave4-misc
+		return tgerr400("TOPIC_CLOSED")
 	case errors.Is(err, domain.ErrChannelAdminRequired):
 		return tgerr400("CHAT_ADMIN_REQUIRED")
 	case errors.Is(err, domain.ErrChannelMonoforumUnsupported):

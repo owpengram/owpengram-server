@@ -445,4 +445,5 @@ func (r *Router) notifyPaidMediaPurchase(ctx context.Context, buyerID int64, cha
 	}) {
 		r.notifyBotAPIUpdate(paid.PayeeID)
 	}
+	r.pushBotPurchasedPaidMedia(ctx, paid.PayeeID, buyerID, paid.Payload) // wave4-misc
 }

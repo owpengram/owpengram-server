@@ -764,6 +764,8 @@ func botAPIChannelSendErr(err error) error {
 		return errors.New("CHAT_ID_INVALID")
 	case errors.Is(err, domain.ErrChannelWriteForbidden):
 		return errors.New("CHAT_WRITE_FORBIDDEN")
+	case errors.Is(err, domain.ErrForumTopicClosed): // wave4-misc
+		return domain.ErrForumTopicClosed
 	case errors.Is(err, domain.ErrChannelAdminRequired):
 		return errors.New("CHAT_ADMIN_REQUIRED")
 	case errors.Is(err, domain.ErrReplyMessageIDInvalid):

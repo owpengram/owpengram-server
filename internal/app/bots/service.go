@@ -133,6 +133,7 @@ const replyLockStripes = 256
 
 // Service 提供 bot 账号业务。
 type Service struct {
+	starRefDisabled    bool // wave4-misc: TELESRV_STARREF_ENABLED=false
 	users              store.UserStore
 	bots               store.BotStore
 	messages           store.MessageStore
