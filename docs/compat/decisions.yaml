@@ -247,18 +247,6 @@
   status: planned
   priority: P2
   note: Block from the replies/comments bot.
-- match: stickers.changeSticker
-  status: planned
-  priority: P2
-  note: Edit emoji/keywords of a sticker in your set.
-- match: stickers.replaceSticker
-  status: planned
-  priority: P2
-  note: Replace a sticker in your set.
-- match: stickers.setStickerSetThumb
-  status: planned
-  priority: P2
-  note: Custom thumbnail for your sticker set.
 - match: account.uploadRingtone
   status: planned
   priority: P2

@@ -260,6 +260,10 @@ func (h *handler) dispatch(w http.ResponseWriter, r *http.Request, botID int64, 
 	if h.dispatchChat(w, r, botID, method) {
 		return
 	}
+	// wave3-stickers
+	if h.dispatchStickers(w, r, botID, method) {
+		return
+	}
 	switch method {
 	case "getme":
 		h.getMe(w, r, botID)

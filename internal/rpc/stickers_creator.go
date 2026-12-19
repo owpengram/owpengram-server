@@ -39,6 +39,16 @@ func (r *Router) registerStickers(d *tlprofile.Dispatcher) {
 		return r.onStickersDeleteStickerSet(ctx, layerRequest.
 			Stickerset)
 	})
+	// wave3-stickers
+	registerRPC[*tg.StickersChangeStickerRequest](d, tlprofile.SemanticMethodStickersChangeSticker, func(ctx context.Context, layerRequest *tg.StickersChangeStickerRequest) (any, error) {
+		return r.onStickersChangeSticker(ctx, layerRequest)
+	})
+	registerRPC[*tg.StickersReplaceStickerRequest](d, tlprofile.SemanticMethodStickersReplaceSticker, func(ctx context.Context, layerRequest *tg.StickersReplaceStickerRequest) (any, error) {
+		return r.onStickersReplaceSticker(ctx, layerRequest)
+	})
+	registerRPC[*tg.StickersSetStickerSetThumbRequest](d, tlprofile.SemanticMethodStickersSetStickerSetThumb, func(ctx context.Context, layerRequest *tg.StickersSetStickerSetThumbRequest) (any, error) {
+		return r.onStickersSetStickerSetThumb(ctx, layerRequest)
+	})
 
 }
 
@@ -52,22 +62,27 @@ func (r *Router) onStickersCreateStickerSet(ctx context.Context, req *tg.Sticker
 	if req.Masks && req.Emojis {
 		return nil, packTypeInvalidErr()
 	}
-	userID, err := r.stickerSetCreatorUserID(ctx, req.UserID)
+	// wave3-stickers: a bot creates the set for the user it names.
+	editor, self, err := r.stickerSetEditor(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var userID int64
+	if editor.BotID != 0 {
+		userID, err = r.stickerSetOwnerForBot(ctx, editor.BotID, req.UserID)
+	} else {
+		userID, err = r.stickerSetCreatorUserID(ctx, req.UserID)
+	}
 	if err != nil {
 		return nil, err
 	}
 	items := make([]domain.StickerSetItemInput, 0, len(req.Stickers))
 	for _, item := range req.Stickers {
-		id, accessHash, ok := inputDocumentRef(item.Document)
+		in, ok := stickerSetItemFromTG(item)
 		if !ok {
 			return nil, stickerFileInvalidErr()
 		}
-		items = append(items, domain.StickerSetItemInput{
-			DocumentID:         id,
-			DocumentAccessHash: accessHash,
-			Emoji:              item.Emoji,
-			Keywords:           item.Keywords,
-		})
+		items = append(items, in)
 	}
 	thumbID, thumbAccessHash, ok := inputDocumentRef(req.Thumb)
 	if req.Thumb != nil && !ok {
@@ -90,6 +105,8 @@ func (r *Router) onStickersCreateStickerSet(ctx context.Context, req *tg.Sticker
 		Items:           items,
 		Software:        req.Software,
 		Date:            int(r.clock.Now().Unix()),
+		CreatorBotID:    editor.BotID,
+		BotUsername:     self.Username,
 	})
 	if err != nil {
 		return nil, stickerSetCreateErr(err)
@@ -139,7 +156,7 @@ func (r *Router) onStickersAddStickerToSet(ctx context.Context, req *tg.Stickers
 	if req == nil {
 		return nil, inputRequestInvalidErr()
 	}
-	userID, err := r.stickerSetActorUserID(ctx)
+	editor, _, err := r.stickerSetEditor(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -147,25 +164,28 @@ func (r *Router) onStickersAddStickerToSet(ctx context.Context, req *tg.Stickers
 	if !ok {
 		return nil, stickersetInvalidErr()
 	}
-	documentID, accessHash, ok := inputDocumentRef(req.Sticker.Document)
+	item, ok := stickerSetItemFromTG(req.Sticker)
 	if !ok {
 		return nil, stickerFileInvalidErr()
 	}
-	set, docs, err := r.deps.Files.AddStickerToSet(ctx, userID, ref, domain.StickerSetItemInput{
-		DocumentID:         documentID,
-		DocumentAccessHash: accessHash,
-		Emoji:              req.Sticker.Emoji,
-		Keywords:           req.Sticker.Keywords,
-	})
+	var set domain.StickerSet
+	var docs []domain.Document
+	if files, ok := r.stickerEditorFiles(); ok {
+		set, docs, err = files.AddStickerToSetAs(ctx, editor, ref, item)
+	} else if editor.BotID == 0 {
+		set, docs, err = r.deps.Files.AddStickerToSet(ctx, editor.UserID, ref, item)
+	} else {
+		err = domain.ErrStickerSetNotOwned
+	}
 	if err != nil {
 		return nil, stickerSetManagementErr(err)
 	}
-	r.notifyStickerSetMutated(ctx, userID, set)
+	r.notifyStickerSetOwner(ctx, set)
 	return tgMessagesStickerSet(set, docs), nil
 }
 
 func (r *Router) onStickersRemoveStickerFromSet(ctx context.Context, input tg.InputDocumentClass) (tg.MessagesStickerSetClass, error) {
-	userID, err := r.stickerSetActorUserID(ctx)
+	editor, _, err := r.stickerSetEditor(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -173,11 +193,19 @@ func (r *Router) onStickersRemoveStickerFromSet(ctx context.Context, input tg.In
 	if !ok {
 		return nil, stickerFileInvalidErr()
 	}
-	set, docs, err := r.deps.Files.RemoveStickerFromSet(ctx, userID, documentID, accessHash)
+	var set domain.StickerSet
+	var docs []domain.Document
+	if files, ok := r.stickerEditorFiles(); ok {
+		set, docs, err = files.RemoveStickerFromSetAs(ctx, editor, documentID, accessHash)
+	} else if editor.BotID == 0 {
+		set, docs, err = r.deps.Files.RemoveStickerFromSet(ctx, editor.UserID, documentID, accessHash)
+	} else {
+		err = domain.ErrStickerSetNotOwned
+	}
 	if err != nil {
 		return nil, stickerSetManagementErr(err)
 	}
-	r.notifyStickerSetMutated(ctx, userID, set)
+	r.notifyStickerSetOwner(ctx, set)
 	return tgMessagesStickerSet(set, docs), nil
 }
 
@@ -185,7 +213,7 @@ func (r *Router) onStickersChangeStickerPosition(ctx context.Context, req *tg.St
 	if req == nil {
 		return nil, inputRequestInvalidErr()
 	}
-	userID, err := r.stickerSetActorUserID(ctx)
+	editor, _, err := r.stickerSetEditor(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -193,11 +221,19 @@ func (r *Router) onStickersChangeStickerPosition(ctx context.Context, req *tg.St
 	if !ok {
 		return nil, stickerFileInvalidErr()
 	}
-	set, docs, err := r.deps.Files.ChangeStickerPosition(ctx, userID, documentID, accessHash, req.Position)
+	var set domain.StickerSet
+	var docs []domain.Document
+	if files, ok := r.stickerEditorFiles(); ok {
+		set, docs, err = files.ChangeStickerPositionAs(ctx, editor, documentID, accessHash, req.Position)
+	} else if editor.BotID == 0 {
+		set, docs, err = r.deps.Files.ChangeStickerPosition(ctx, editor.UserID, documentID, accessHash, req.Position)
+	} else {
+		err = domain.ErrStickerSetNotOwned
+	}
 	if err != nil {
 		return nil, stickerSetManagementErr(err)
 	}
-	r.notifyStickerSetMutated(ctx, userID, set)
+	r.notifyStickerSetOwner(ctx, set)
 	return tgMessagesStickerSet(set, docs), nil
 }
 
@@ -205,7 +241,7 @@ func (r *Router) onStickersRenameStickerSet(ctx context.Context, req *tg.Sticker
 	if req == nil {
 		return nil, inputRequestInvalidErr()
 	}
-	userID, err := r.stickerSetActorUserID(ctx)
+	editor, _, err := r.stickerSetEditor(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -213,16 +249,24 @@ func (r *Router) onStickersRenameStickerSet(ctx context.Context, req *tg.Sticker
 	if !ok {
 		return nil, stickersetInvalidErr()
 	}
-	set, docs, err := r.deps.Files.RenameStickerSet(ctx, userID, ref, req.Title)
+	var set domain.StickerSet
+	var docs []domain.Document
+	if files, ok := r.stickerEditorFiles(); ok {
+		set, docs, err = files.RenameStickerSetAs(ctx, editor, ref, req.Title)
+	} else if editor.BotID == 0 {
+		set, docs, err = r.deps.Files.RenameStickerSet(ctx, editor.UserID, ref, req.Title)
+	} else {
+		err = domain.ErrStickerSetNotOwned
+	}
 	if err != nil {
 		return nil, stickerSetManagementErr(err)
 	}
-	r.notifyStickerSetMutated(ctx, userID, set)
+	r.notifyStickerSetOwner(ctx, set)
 	return tgMessagesStickerSet(set, docs), nil
 }
 
 func (r *Router) onStickersDeleteStickerSet(ctx context.Context, input tg.InputStickerSetClass) (bool, error) {
-	userID, err := r.stickerSetActorUserID(ctx)
+	editor, _, err := r.stickerSetEditor(ctx)
 	if err != nil {
 		return false, err
 	}
@@ -230,30 +274,24 @@ func (r *Router) onStickersDeleteStickerSet(ctx context.Context, input tg.InputS
 	if !ok {
 		return false, stickersetInvalidErr()
 	}
-	kind, err := r.deps.Files.DeleteStickerSet(ctx, userID, ref)
+	if files, ok := r.stickerEditorFiles(); ok {
+		set, err := files.DeleteStickerSetAs(ctx, editor, ref)
+		if err != nil {
+			return false, stickerSetManagementErr(err)
+		}
+		r.notifyStickerSetOwner(ctx, set)
+		return true, nil
+	}
+	if editor.BotID != 0 {
+		return false, stickersetInvalidErr()
+	}
+	kind, err := r.deps.Files.DeleteStickerSet(ctx, editor.UserID, ref)
 	if err != nil {
 		return false, stickerSetManagementErr(err)
 	}
 	r.invalidateStickerCatalog(kind)
-	r.pushStickerSetsUpdate(ctx, userID, kind)
+	r.pushStickerSetsUpdate(ctx, editor.UserID, kind)
 	return true, nil
-}
-
-func (r *Router) stickerSetActorUserID(ctx context.Context) (int64, error) {
-	if r.deps.Files == nil {
-		return 0, internalErr()
-	}
-	userID, _, err := r.currentUserID(ctx)
-	if err != nil {
-		return 0, internalErr()
-	}
-	return userID, nil
-}
-
-func (r *Router) notifyStickerSetMutated(ctx context.Context, userID int64, set domain.StickerSet) {
-	kind := userStickerSetKind(set)
-	r.invalidateStickerCatalog(kind)
-	r.pushStickerSetsUpdate(ctx, userID, kind)
 }
 
 func (r *Router) stickerSetCreatorUserID(ctx context.Context, input tg.InputUserClass) (int64, error) {
@@ -303,6 +341,9 @@ func titleInvalidErr() error          { return tgerr400("TITLE_INVALID") }
 func positionInvalidErr() error       { return tgerr400("POSITION_INVALID") }
 
 func stickerSetCreateErr(err error) error {
+	if mapped, ok := stickerFileErr(err); ok { // wave3-stickers
+		return mapped
+	}
 	switch {
 	case errors.Is(err, domain.ErrStickerSetTitleInvalid):
 		return packTitleInvalidErr()
@@ -350,6 +391,9 @@ func stickerSetSuggestShortNameErr(err error) error {
 }
 
 func stickerSetManagementErr(err error) error {
+	if mapped, ok := stickerFileErr(err); ok { // wave3-stickers
+		return mapped
+	}
 	switch {
 	case errors.Is(err, domain.ErrStickerSetTitleInvalid):
 		return packTitleInvalidErr()

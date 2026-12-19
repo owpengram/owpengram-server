@@ -795,7 +795,7 @@ func (s *MediaStore) CreateStickerSet(ctx context.Context, set domain.StickerSet
 				return err
 			}
 		}
-		return addStickerSetMediaReferencesTx(ctx, qtx, set.ID, docs)
+		return addStickerSetMediaReferencesTx(ctx, qtx, set.ID, stickerSetReferencedDocs(set)) // wave3-stickers
 	})
 	if err != nil {
 		if stickerSetShortNameConflict(err) {
@@ -830,7 +830,9 @@ func (s *MediaStore) UpdateStickerSet(ctx context.Context, set domain.StickerSet
 		if err := removeMediaReferencesByKeyTx(ctx, tx, domain.MediaRefKindStickerSet, stickerSetRefKey(set.ID)); err != nil {
 			return err
 		}
-		return addStickerSetMediaReferencesTx(ctx, qtx, set.ID, docs)
+		// wave3-stickers: every sticker of the set (and its thumbnail file),
+		// not only the documents this edit touched.
+		return addStickerSetMediaReferencesTx(ctx, qtx, set.ID, stickerSetReferencedDocs(set))
 	})
 	if err != nil {
 		return err
@@ -936,19 +938,22 @@ INSERT INTO sticker_sets (
   official, animated, videos, emojis, masks, text_color, creator_user_id,
   installed, archived, deleted, installed_date,
   thumb_document_id, thumbs, thumb_dc_id, thumb_version,
-  document_ids, packs, keywords, sort_order, system_key, software, updated_at
+  document_ids, packs, keywords, sort_order, system_key, software, updated_at,
+  creator_bot_id, thumb_file_document_id
 ) VALUES (
   $1, $2, $3, $4, $5, $6, $7,
   $8, $9, $10, $11, $12, $13, $14,
   $15, $16, $17, $18,
   $19, $20::jsonb, $21, $22,
-  $23::jsonb, $24::jsonb, $25::jsonb, $26, $27, $28, now()
+  $23::jsonb, $24::jsonb, $25::jsonb, $26, $27, $28, now(),
+  $29, $30
 )`,
 		set.ID, set.AccessHash, set.ShortName, set.Title, set.Count, set.Hash, kind,
 		set.Official, set.Animated, set.Videos, set.Emojis, set.Masks, set.TextColor, set.CreatorUserID,
 		set.Installed, set.Archived, set.Deleted, set.InstalledDate,
 		set.ThumbDocumentID, thumbs, set.ThumbDCID, set.ThumbVersion,
 		docIDs, packs, keywords, set.SortOrder, set.SystemKey, set.Software,
+		set.CreatorBotID, set.ThumbFileDocumentID,
 	)
 	return err
 }
@@ -998,6 +1003,7 @@ SET title = $3,
     keywords = $22::jsonb,
     sort_order = $23,
     software = $24,
+    thumb_file_document_id = $25,
     updated_at = now()
 WHERE id = $1
   AND access_hash = $2
@@ -1008,6 +1014,7 @@ WHERE id = $1
 		set.Installed, set.Archived, set.InstalledDate,
 		set.ThumbDocumentID, thumbs, set.ThumbDCID, set.ThumbVersion,
 		docIDs, packs, keywords, set.SortOrder, set.Software,
+		set.ThumbFileDocumentID,
 	)
 	if err != nil {
 		return err
@@ -1122,7 +1129,8 @@ SELECT
   official, animated, videos, emojis, masks, installed, archived, installed_date,
   thumb_document_id, thumbs::text AS thumbs_json, thumb_dc_id, thumb_version,
   document_ids::text AS document_ids_json, packs::text AS packs_json, sort_order, system_key,
-  creator_user_id, text_color, deleted, software, keywords::text AS keywords_json
+  creator_user_id, text_color, deleted, software, keywords::text AS keywords_json,
+  creator_bot_id, thumb_file_document_id
 FROM sticker_sets
 `
 
@@ -1172,6 +1180,8 @@ func scanStickerSet(row stickerSetScanner) (domain.StickerSet, error) {
 		deleted         bool
 		software        string
 		keywordsJSON    string
+		creatorBotID    int64
+		thumbFileDocID  int64
 	)
 	if err := row.Scan(
 		&id, &accessHash, &shortName, &title, &count, &hash, &kind,
@@ -1179,6 +1189,7 @@ func scanStickerSet(row stickerSetScanner) (domain.StickerSet, error) {
 		&thumbDocumentID, &thumbsJSON, &thumbDCID, &thumbVersion,
 		&docIDsJSON, &packsJSON, &sortOrder, &systemKey,
 		&creatorUserID, &textColor, &deleted, &software, &keywordsJSON,
+		&creatorBotID, &thumbFileDocID,
 	); err != nil {
 		return domain.StickerSet{}, err
 	}
@@ -1227,7 +1238,32 @@ func scanStickerSet(row stickerSetScanner) (domain.StickerSet, error) {
 		SortOrder:       int(sortOrder),
 		SystemKey:       systemKey,
 		Software:        software,
+
+		CreatorBotID:        creatorBotID,
+		ThumbFileDocumentID: thumbFileDocID,
 	}, nil
+}
+
+// stickerSetReferencedDocs is every document a sticker set keeps alive for
+// storage GC: all of its stickers and its thumbnail file (wave3-stickers).
+func stickerSetReferencedDocs(set domain.StickerSet) []domain.Document {
+	seen := make(map[int64]struct{}, len(set.DocumentIDs)+1)
+	out := make([]domain.Document, 0, len(set.DocumentIDs)+1)
+	add := func(id int64) {
+		if id == 0 {
+			return
+		}
+		if _, dup := seen[id]; dup {
+			return
+		}
+		seen[id] = struct{}{}
+		out = append(out, domain.Document{ID: id})
+	}
+	for _, id := range set.DocumentIDs {
+		add(id)
+	}
+	add(set.ThumbFileDocumentID)
+	return out
 }
 
 func (s *MediaStore) CountStickerSets(ctx context.Context) (int, error) {

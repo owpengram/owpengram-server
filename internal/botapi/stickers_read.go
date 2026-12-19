@@ -13,7 +13,8 @@ import (
 // Bot API wave 2 "profile": read-only sticker methods. getStickerSet,
 // getCustomEmojiStickers and getForumTopicIconStickers answer Sticker objects
 // whose file_id sendSticker accepts. Sticker set creation and editing
-// (createNewStickerSet, addStickerToSet, ...) are not served.
+// (createNewStickerSet, addStickerToSet, ...) live in stickers_write.go
+// (wave3-stickers).
 
 // StickerReadGatewayService carries the read-only sticker methods. Optional
 // surface.
@@ -132,6 +133,9 @@ func apiStickerSet(set domain.StickerSet, docs []domain.Document) map[string]any
 		"sticker_type": stickerType,
 		"stickers":     apiStickerList(docs, set.ShortName),
 	}
+	if thumb, ok := apiStickerSetThumbnail(set); ok { // wave3-stickers
+		out["thumbnail"] = thumb
+	}
 	return out
 }
 
@@ -157,6 +161,9 @@ func apiFullSticker(doc domain.Document, setName string) map[string]any {
 		case domain.DocAttrSticker:
 			if attr.Mask {
 				stickerType = "mask"
+				if mask, ok := apiMaskPosition(attr.MaskCoords); ok { // wave3-stickers
+					out["mask_position"] = mask
+				}
 			}
 			if attr.Alt != "" {
 				out["emoji"] = attr.Alt
