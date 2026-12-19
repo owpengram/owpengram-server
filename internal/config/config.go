@@ -1092,6 +1092,11 @@ type Config struct {
 	// user payment to a bot or a channel (invoices, invoice links, Stars
 	// subscriptions, later paid media) to Stars bought for real money.
 	StarsPaidOnlyBotPayments bool
+	// wave4-misc: StarRefEnabled (TELESRV_STARREF_ENABLED, default true)
+	// offers bot affiliate programs. false hides them in the clients (app
+	// config starref_program_allowed/starref_connect_allowed) and refuses
+	// the affiliate methods; payments stop paying commissions.
+	StarRefEnabled bool
 	// StarsEarningsHoldDays (TELESRV_STARS_EARNINGS_HOLD_DAYS, default 21)
 	// keeps what a bot or a channel earns in "pending" for this many days
 	// before it can be spent. 0 releases earnings at once.
@@ -1692,6 +1697,7 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		StarsPaidOnlyPremiumAndUsernames: envBoolOr("TELESRV_STARS_PAID_ONLY_PREMIUM_AND_USERNAMES", false),
 		StarsPaidOnlyBotPayments:         envBoolOr("TELESRV_STARS_PAID_ONLY_BOT_PAYMENTS", false), // wave3-money
 		StarsEarningsHoldDays:            envIntOr("TELESRV_STARS_EARNINGS_HOLD_DAYS", 21),         // wave3-money
+		StarRefEnabled:                   envBoolOr("TELESRV_STARREF_ENABLED", true),               // wave4-misc
 
 		// Official verification defaults ship the feature on with the official bar
 		// in place: user accounts are not accepted, a rejection costs a month, and

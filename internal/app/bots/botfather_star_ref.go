@@ -56,7 +56,7 @@ func (s *Service) botFatherAffiliateTap(ctx context.Context, bot ownedBot, actio
 	toast := func(text string) (domain.BotCallbackAnswer, botReply, bool) {
 		return domain.BotCallbackAnswer{Message: text}, botReply{}, false
 	}
-	refs := s.StarRefPrograms()
+	refs := s.starRefMenuPrograms() // wave4-misc
 	if refs == nil {
 		return toast(botFatherNotAvailableText)
 	}

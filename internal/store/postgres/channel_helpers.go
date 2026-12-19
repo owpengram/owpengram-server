@@ -865,8 +865,8 @@ WHERE owner_user_id=$1 AND peer_type='user' AND peer_id=$2 AND box_id=$3 AND NOT
 		if topic.Hidden {
 			return nil, domain.ErrReplyMessageIDInvalid
 		}
-		if topic.Closed && !canManageForumTopic(channel, member, topic, req.UserID, selfBoostsApplied) {
-			return nil, domain.ErrChannelWriteForbidden
+		if topic.Closed && !canPostIntoClosedForumTopic(channel, member, topic, req.UserID, selfBoostsApplied) { // wave4-misc
+			return nil, domain.ErrForumTopicClosed
 		}
 		reply := cloneMessageReply(req.ReplyTo)
 		reply.MessageID = 0
@@ -906,8 +906,8 @@ WHERE owner_user_id=$1 AND peer_type='user' AND peer_id=$2 AND box_id=$3 AND NOT
 	}
 	if channel.Forum && reply.TopMessageID > 0 {
 		if topic, err := s.getForumTopic(ctx, db, req.ChannelID, reply.TopMessageID); err == nil && !topic.Hidden {
-			if topic.Closed && !canManageForumTopic(channel, member, topic, req.UserID, selfBoostsApplied) {
-				return nil, domain.ErrChannelWriteForbidden
+			if topic.Closed && !canPostIntoClosedForumTopic(channel, member, topic, req.UserID, selfBoostsApplied) { // wave4-misc
+				return nil, domain.ErrForumTopicClosed
 			}
 			reply.ForumTopic = true
 		} else if err != nil && !errors.Is(err, domain.ErrMessageIDInvalid) {

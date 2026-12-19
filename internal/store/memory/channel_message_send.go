@@ -82,6 +82,9 @@ func (s *ChannelStore) SendChannelMessage(_ context.Context, req domain.SendChan
 	if err != nil {
 		return domain.SendChannelMessageResult{}, err
 	}
+	if err := s.checkGeneralForumTopicOpenLocked(req, member, channel, fromBoostsApplied, replyTo); err != nil { // wave4-misc
+		return domain.SendChannelMessageResult{}, err
+	}
 	var sendAs *domain.Peer
 	if req.SendAs != nil {
 		p := *req.SendAs

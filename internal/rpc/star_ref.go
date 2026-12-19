@@ -111,7 +111,7 @@ func (r *Router) onBotsUpdateStarRefProgram(ctx context.Context, req *tg.BotsUpd
 	if err != nil {
 		return nil, err
 	}
-	refs := r.starRefPrograms()
+	refs := r.starRefOffered() // wave4-misc
 	if refs == nil {
 		return nil, botInvalidErr()
 	}
@@ -164,7 +164,7 @@ func (r *Router) applyStarRefProgramToUserFull(ctx context.Context, u domain.Use
 	if full == nil || !u.Bot {
 		return
 	}
-	refs := r.starRefPrograms()
+	refs := r.starRefOffered() // wave4-misc
 	if refs == nil {
 		return
 	}
@@ -295,7 +295,7 @@ func (r *Router) onPaymentsGetSuggestedStarRefBots(ctx context.Context, req *tg.
 		return nil, err
 	}
 	out := &tg.PaymentsSuggestedStarRefBots{SuggestedBots: []tg.StarRefProgram{}, Users: []tg.UserClass{}}
-	refs := r.starRefPrograms()
+	refs := r.starRefOffered() // wave4-misc
 	if refs == nil {
 		return out, nil
 	}
@@ -366,7 +366,7 @@ func (r *Router) onPaymentsConnectStarRefBot(ctx context.Context, req *tg.Paymen
 	if err != nil || !found || !bot.Bot || bot.Deleted {
 		return nil, botInvalidErr()
 	}
-	refs := r.starRefPrograms()
+	refs := r.starRefOffered() // wave4-misc
 	if refs == nil {
 		return nil, starRefExpiredErr()
 	}
@@ -403,7 +403,7 @@ func (r *Router) onPaymentsGetConnectedStarRefBots(ctx context.Context, req *tg.
 	if err != nil {
 		return nil, err
 	}
-	refs := r.starRefPrograms()
+	refs := r.starRefOffered() // wave4-misc
 	if refs == nil {
 		return r.tgConnectedStarRefBots(ctx, userID, nil, 0), nil
 	}
@@ -442,7 +442,7 @@ func (r *Router) onPaymentsGetConnectedStarRefBot(ctx context.Context, req *tg.P
 	if err != nil || !found || !bot.Bot {
 		return nil, botInvalidErr()
 	}
-	refs := r.starRefPrograms()
+	refs := r.starRefOffered() // wave4-misc
 	if refs == nil {
 		return r.tgConnectedStarRefBots(ctx, userID, nil, 0), nil
 	}
@@ -476,7 +476,7 @@ func (r *Router) onPaymentsEditConnectedStarRefBot(ctx context.Context, req *tg.
 	if !ok {
 		return nil, starRefErr(domain.ErrStarRefNotFound)
 	}
-	refs := r.starRefPrograms()
+	refs := r.starRefOffered() // wave4-misc
 	if refs == nil {
 		return nil, starRefErr(domain.ErrStarRefNotFound)
 	}
@@ -498,7 +498,7 @@ func (r *Router) bindStarRefReferral(ctx context.Context, userID int64, bot doma
 	if !bot.Bot || bot.ID == userID {
 		return nil
 	}
-	refs := r.starRefPrograms()
+	refs := r.starRefOffered() // wave4-misc
 	if refs == nil {
 		return nil
 	}

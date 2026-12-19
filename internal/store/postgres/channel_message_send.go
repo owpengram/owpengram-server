@@ -118,6 +118,9 @@ func (s *ChannelStore) sendChannelMessageOnce(ctx context.Context, req domain.Se
 	if err != nil {
 		return domain.SendChannelMessageResult{}, err
 	}
+	if err := checkGeneralForumTopicOpen(ctx, tx, req, member, channel, fromBoostsApplied, replyTo); err != nil { // wave4-misc
+		return domain.SendChannelMessageResult{}, err
+	}
 	if _, err := messageMetadataParamsFrom(req.Silent, req.NoForwards, replyTo, req.Forward); err != nil {
 		return domain.SendChannelMessageResult{}, err
 	}

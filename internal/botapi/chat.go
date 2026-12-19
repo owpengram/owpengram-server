@@ -794,6 +794,12 @@ func apiChatFullInfo(info domain.BotAPIChatFullInfo) map[string]any {
 		if ch.AntiSpam {
 			out["has_aggressive_anti_spam_enabled"] = true
 		}
+		if info.StickerSetName != "" { // wave4-misc
+			out["sticker_set_name"] = info.StickerSetName
+		}
+		if info.CanSetStickerSet { // wave4-misc
+			out["can_set_sticker_set"] = true
+		}
 		if ch.SlowmodeSeconds > 0 {
 			out["slow_mode_delay"] = ch.SlowmodeSeconds
 		}

@@ -208,6 +208,7 @@ func (r *Router) onChannelsGetFullChannel(ctx context.Context, input tg.InputCha
 		r.applyBotVerificationToChannelFull(ctx, ref.ID, &full)
 		r.applyScopedBotCommandsToChannelFull(ctx, userID, ref.ID, cached.isAdmin, &full)
 		r.applyAndroidChannelReactionEditorCompat(ctx, &full, cached.canChangeInfo)
+		r.applyGroupStickerSetToChannelFull(ctx, ref.ID, channelFullChatIsMegagroup(cached.chats, ref.ID), cached.canChangeInfo, &full) // wave4-misc
 		chats := append([]tg.ChatClass(nil), cached.chats...)
 		chats = r.appendLinkedDiscussionChat(ctx, userID, ref.ID, chats)
 		r.trackChannelInterest(ctx, userID, ref.ID)
@@ -269,6 +270,7 @@ func (r *Router) onChannelsGetFullChannel(ctx context.Context, input tg.InputCha
 	r.applyBotVerificationToChannelFull(ctx, view.Channel.ID, full)
 	r.applyScopedBotCommandsToChannelFull(ctx, userID, view.Channel.ID, channelMemberIsAdmin(view.Self), full)
 	r.applyAndroidChannelReactionEditorCompat(ctx, full, canChangeInfo)
+	r.applyGroupStickerSetToChannelFull(ctx, view.Channel.ID, view.Channel.Megagroup, canChangeInfo, full) // wave4-misc
 	users := r.tgUsersForIDs(ctx, userID, userIDs)
 	r.applyPeerReadModels(ctx, userID, users, chats)
 	return &tg.MessagesChatFull{

@@ -1074,6 +1074,7 @@ func run(logger *zap.Logger) error {
 		PaidOnlyBotPayments: cfg.StarsPaidOnlyBotPayments,
 		EarningsHoldDays:    cfg.StarsEarningsHoldDays,
 	})
+	postgres.SetStarRefEnabled(cfg.StarRefEnabled) // wave4-misc
 	broadcastStore := postgres.NewBroadcastStore(pool)
 	broadcastService := broadcastapp.NewService(broadcastStore,
 		broadcastapp.WithMessageSender(messageStore),
@@ -1620,6 +1621,7 @@ func run(logger *zap.Logger) error {
 		venueSearchOption,
 		botsapp.WithChatBotKnowledge(chatBotKnowledge, cfg.ChatBotKnowledgeMode == botsapp.ChatBotKnowledgeModeReplace),
 		botsapp.WithLogger(logger.Named("bots")),
+		botsapp.WithStarRefEnabled(cfg.StarRefEnabled), // wave4-misc
 		botsapp.WithBlockChecker(contactStore),
 		botsapp.WithPublicChannelUsernameResolver(channelStore),
 		botsapp.WithUserCache(userCache),
@@ -2149,6 +2151,7 @@ func run(logger *zap.Logger) error {
 		CryptoCheckoutBaseURL:    cfg.CryptoPayCheckoutBaseURL,
 		StarsTermsURL:            termsPublicURLs(cfg).Stars,
 		StarsPaidOnlyBotPayments: cfg.StarsPaidOnlyBotPayments, // wave3-money
+		StarRefDisabled:          !cfg.StarRefEnabled,          // wave4-misc
 		PremiumTermsURL:          termsPublicURLs(cfg).Premium,
 		UpdatePublicURL:          cfg.UpdatePublicURL,
 		PublicAppScheme:          cfg.PublicAppScheme,
@@ -2182,6 +2185,7 @@ func run(logger *zap.Logger) error {
 			help.WithEmailSignupEnable(cfg.EmailSignupEnable),
 			help.WithEmailSignupPhonePrefixes(cfg.EmailSignupPhonePrefixes),
 			help.WithClientFeatures(cfg.NewsEnabled, cfg.WalletEnabled),
+			help.WithStarRefEnabled(cfg.StarRefEnabled), // wave4-misc
 			help.WithPremiumLimits(cfg.PremiumLimits),
 			help.WithPremiumGating(cfg.PremiumGating),
 			help.WithTranscribeTrialProvider(transcriptionapp.NewTrialCooldown(userStore, transcribeTrialStore, cfg.PremiumGating)),
@@ -2202,6 +2206,7 @@ func run(logger *zap.Logger) error {
 		Ephemeral:                    ephemeralService,
 		EphemeralPush:                ephemeralStore,
 		WelcomeMessages:              welcomeMessageService,
+		ChannelStickerSets:           postgres.NewChannelStickerSetStore(pool), // wave4-misc
 		Moderation:                   moderationService,
 		Users:                        usersService,
 		Usernames:                    usernamesService,

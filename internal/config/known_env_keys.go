@@ -343,6 +343,7 @@ var knownEnvKeys = map[string]struct{}{
 	"TELESRV_SPEECH_MODELS_FETCH":                       {},
 	"TELESRV_SRP_RATE_LIMIT":                            {},
 	"TELESRV_SRP_RATE_WINDOW":                           {},
+	"TELESRV_STARREF_ENABLED":                           {},
 	"TELESRV_STARS_ANTI_FARM_GUARD_ENABLED":             {},
 	"TELESRV_STARS_ANTI_FARM_GUARD_THRESHOLD":           {},
 	"TELESRV_STARS_EARNINGS_HOLD_DAYS":                  {},

@@ -63,6 +63,9 @@ type BotAPIChatFullInfo struct {
 	// ParentChannel is the channel of a direct messages chat (parent_chat;
 	// wave4-content).
 	ParentChannel *Channel
+	// wave4-misc: the supergroup's sticker set.
+	StickerSetName   string
+	CanSetStickerSet bool
 }
 
 // BotAPIChatInviteLink is a Bot API ChatInviteLink.

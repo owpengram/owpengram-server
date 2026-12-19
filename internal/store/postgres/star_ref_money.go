@@ -44,6 +44,9 @@ type starRefSplit struct {
 // starRefSplitForPaymentTx finds the referral of payer to bot active at date
 // and the commission on amount.
 func starRefSplitForPaymentTx(ctx context.Context, tx pgx.Tx, botID, payerID, amount int64, date int) (starRefSplit, bool, error) {
+	if !StarRefEnabled() { // wave4-misc: no commission while programs are off
+		return starRefSplit{}, false, nil
+	}
 	var (
 		split    starRefSplit
 		kind     string

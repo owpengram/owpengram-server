@@ -283,6 +283,10 @@ func (h *handler) dispatch(w http.ResponseWriter, r *http.Request, botID int64, 
 	if h.dispatchContent(w, r, botID, method) {
 		return
 	}
+	// wave4-misc
+	if h.dispatchMisc(w, r, botID, method) {
+		return
+	}
 	switch method {
 	case "getme":
 		h.getMe(w, r, botID)

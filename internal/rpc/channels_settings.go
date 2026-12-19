@@ -86,6 +86,12 @@ func (r *Router) onChannelsSetStickers(ctx context.Context, req *tg.ChannelsSetS
 	if !view.Channel.Megagroup || view.Channel.Broadcast {
 		return false, channelInvalidErr(domain.ErrChannelInvalid)
 	}
+	if r.deps.ChannelStickerSets != nil { // wave4-misc
+		if err := r.setChannelStickerSet(ctx, view.Channel.ID, req.Stickerset); err != nil {
+			return false, err
+		}
+		return true, nil
+	}
 	if err := validateEmptyChannelStickerSet(req.Stickerset); err != nil {
 		return false, err
 	}
