@@ -77,6 +77,11 @@ var businessCapableMethods = map[string]bool{
 	"editmessagereplymarkup": true, "pinchatmessage": true, "unpinchatmessage": true,
 }
 
+// businessOnlyMethods take a required business_connection_id that their own
+// handler (in another area) reads: the prelude checks the connection and
+// puts it in the context but leaves the parameter in place.
+var businessOnlyMethods = map[string]bool{"sendchecklist": true, "editmessagechecklist": true}
+
 type businessRequestCacheKey struct{}
 
 // businessRequestCache keeps the parameters businessPrelude read, so the
@@ -130,8 +135,8 @@ func (h *handler) dispatchBusiness(w http.ResponseWriter, r *http.Request, botID
 		if h.dispatchBusinessAssets(w, r, botID, method) {
 			return r, true
 		}
-		if businessCapableMethods[method] {
-			return h.businessPrelude(w, r, botID)
+		if businessCapableMethods[method] || businessOnlyMethods[method] {
+			return h.businessPrelude(w, r, botID, !businessOnlyMethods[method])
 		}
 		return r, false
 	}
@@ -140,7 +145,7 @@ func (h *handler) dispatchBusiness(w http.ResponseWriter, r *http.Request, botID
 
 // businessPrelude reads the parameters of a business-capable method. With a
 // business_connection_id it checks the connection and marks the context.
-func (h *handler) businessPrelude(w http.ResponseWriter, r *http.Request, botID int64) (*http.Request, bool) {
+func (h *handler) businessPrelude(w http.ResponseWriter, r *http.Request, botID int64, stripID bool) (*http.Request, bool) {
 	if _, cached := cachedRequestValues(r); cached {
 		return r, false
 	}
@@ -159,7 +164,9 @@ func (h *handler) businessPrelude(w http.ResponseWriter, r *http.Request, botID 
 				writeGatewayError(w, err)
 				return r, true
 			}
-			delete(cache.values, "business_connection_id")
+			if stripID {
+				delete(cache.values, "business_connection_id")
+			}
 			ctx = domain.WithBotAPIBusinessConnection(ctx, conn)
 		}
 	}

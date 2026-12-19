@@ -9,9 +9,10 @@
 --   chat a deleted id was in), sender_business_bot and the delete rights.
 -- business_bot_stories: stories a bot posted for a business account; a bot
 --   may edit or delete only those.
--- bot_api_updates: the four business update kinds join the event kinds. The
---   kind constraints are rewritten from their current definition, so kinds
---   added by other migrations are kept.
+-- bot_api_updates: the four business update kinds join the event kinds. When
+--   the kind check still lists every kind, the business kinds are added to
+--   its current definition (other kinds are kept). When it already accepts
+--   any event kind (20261224100000), nothing is changed.
 
 CREATE TABLE public.business_bot_connections (
     connection_id character varying(64) PRIMARY KEY,
@@ -69,7 +70,10 @@ BEGIN
     IF kind_def IS NULL OR shape_def IS NULL THEN
         RAISE EXCEPTION 'bot_api_updates kind constraints not found';
     END IF;
-    IF position('business_connection' IN kind_def) > 0 THEN
+    -- A kind check that already accepts any event kind (event_payload set,
+    -- 20261224100000_bot_api_widget_queries) needs nothing: the business
+    -- kinds are event rows. Only the older explicit list is extended here.
+    IF position('event_payload' IN kind_def) > 0 OR position('business_connection' IN kind_def) > 0 THEN
         RETURN;
     END IF;
     new_kind_def := replace(kind_def, 'ARRAY[''message''::character varying', 'ARRAY[' || added || '''message''::character varying');

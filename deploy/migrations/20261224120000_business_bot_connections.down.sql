@@ -12,7 +12,8 @@ BEGIN
         WHERE conname = 'bot_api_updates_kind_check' AND conrelid = 'public.bot_api_updates'::regclass;
     SELECT pg_get_constraintdef(oid) INTO shape_def FROM pg_constraint
         WHERE conname = 'bot_api_updates_callback_shape_check' AND conrelid = 'public.bot_api_updates'::regclass;
-    IF kind_def IS NULL OR shape_def IS NULL OR position('business_connection' IN kind_def) = 0 THEN
+    IF kind_def IS NULL OR shape_def IS NULL OR position('business_connection' IN kind_def) = 0
+        OR position('event_payload' IN kind_def) > 0 THEN
         RETURN;
     END IF;
     EXECUTE 'ALTER TABLE public.bot_api_updates DROP CONSTRAINT bot_api_updates_kind_check, '

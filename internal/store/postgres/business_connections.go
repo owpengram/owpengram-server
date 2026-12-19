@@ -229,6 +229,12 @@ func (s *StarGiftLifecycleStore) transferBusinessStars(ctx context.Context, req 
 	key := "business-transfer:" + req.Key
 	var out domain.BusinessStarsTransferResult
 	err := withTx(ctx, s.db, "transfer business stars", func(tx pgx.Tx) error {
+		// Lock the owner's balance first, so a concurrent call with the same
+		// key waits here and then finds the receipt instead of failing on
+		// the balance the first call already spent.
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM stars_balances WHERE user_id=$1 FOR UPDATE`, req.OwnerUserID); err != nil {
+			return err
+		}
 		if botBalance, found, err := botStarsReceipt(ctx, tx, key); err != nil {
 			return err
 		} else if found {

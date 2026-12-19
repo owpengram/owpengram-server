@@ -464,3 +464,26 @@ func TestBusinessProfileAndEdits(t *testing.T) {
 		t.Fatalf("edited a customer's message")
 	}
 }
+
+func TestBusinessChecklistSendAndEdit(t *testing.T) {
+	f := newBusinessFixture(t, true)
+	f.connect(t, f.bot, tg.BusinessBotRights{Reply: true})
+	conn := f.connection(t, f.bot)
+	f.customerWrites(t, f.customer, "what do I bring?")
+	todo := domain.MessageTodo{Title: "Bring", Items: []domain.MessageTodoItem{{ID: 1, Title: "Passport"}}}
+	sent, err := f.router.businessSendChecklist(f.ctx, f.bot.ID, conn.ID, f.customer.ID, todo, nil, domain.BotAPISendOptions{})
+	if err != nil {
+		t.Fatalf("send checklist: %v", err)
+	}
+	if sent.Media == nil || sent.Media.Kind != domain.MessageMediaKindTodo || !sent.Out {
+		t.Fatalf("sent = %+v", sent)
+	}
+	todo.Items = append(todo.Items, domain.MessageTodoItem{ID: 2, Title: "Photo"})
+	edited, err := f.router.businessEditChecklist(f.ctx, f.bot.ID, conn.ID, f.customer.ID, sent.ID, todo, nil)
+	if err != nil || edited.Media == nil || edited.Media.Todo == nil || len(edited.Media.Todo.Items) != 2 {
+		t.Fatalf("edit checklist = %+v, %v", edited, err)
+	}
+	if _, err := f.router.businessSendChecklist(f.ctx, f.other.ID, conn.ID, f.customer.ID, todo, nil, domain.BotAPISendOptions{}); errType(err) != businessErrConnectionInvalid {
+		t.Fatalf("another bot's connection = %v", err)
+	}
+}
