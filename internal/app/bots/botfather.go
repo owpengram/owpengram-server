@@ -727,12 +727,12 @@ func (s *Service) applyBotChoice(ctx context.Context, state domain.BotChatState,
 		}
 		switch state.Command {
 		case botFatherCmdSetInlineFB:
-			enabled, err := s.InlineFeedback(ctx, chosen.ID)
+			permille, err := s.InlineFeedbackPermille(ctx, chosen.ID)
 			if err != nil {
 				s.log.Error("botfather: get inline feedback", zap.Int64("bot_user_id", chosen.ID), zap.Error(err))
 				return internalReply()
 			}
-			return botReply{Text: inlineFeedbackPrompt(chosen.Username, enabled), ReplyMarkup: botFatherToggleKeyboard()}
+			return botReply{Text: inlineFeedbackPrompt(chosen.Username, permille), ReplyMarkup: inlineFeedbackKeyboard()}
 		case botFatherCmdSetInlineGeo, botFatherCmdSetJoinGroups, botFatherCmdSetPrivacy:
 			profile, found, err := s.bots.GetBot(ctx, chosen.ID)
 			if err != nil {

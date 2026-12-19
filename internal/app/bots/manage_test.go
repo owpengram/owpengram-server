@@ -357,14 +357,35 @@ func TestBotFatherSetInlineFlow(t *testing.T) {
 		t.Fatalf("inline_geo = true, want disabled")
 	}
 	sendToBotFather(t, svc, messages, owner, "/setinlinefeedback")
-	if reply := sendToBotFather(t, svc, messages, owner, "@inline_flow_bot"); !strings.Contains(reply, "DISABLED") {
+	if reply := sendToBotFather(t, svc, messages, owner, "@inline_flow_bot"); !strings.Contains(reply, "Current value is: Disabled") {
 		t.Fatalf("/setinlinefeedback prompt = %q, want current value", reply)
 	}
-	if reply := sendToBotFather(t, svc, messages, owner, "Enable"); !strings.Contains(reply, "ENABLED") {
+	if reply := sendToBotFather(t, svc, messages, owner, "Enable"); !strings.Contains(reply, "100%") {
 		t.Fatalf("/setinlinefeedback enable reply = %q", reply)
 	}
 	if on, _ := svc.InlineFeedback(ctx, bot.ID); !on {
 		t.Fatal("inline feedback not enabled")
+	}
+	// wave3-small: Telegram's percentages.
+	for _, tc := range []struct {
+		input    string
+		permille int
+	}{{"10%", 100}, {"1%", 10}, {"0.1%", 1}, {"Disabled", 0}, {"100%", 1000}} {
+		sendToBotFather(t, svc, messages, owner, "/setinlinefeedback")
+		sendToBotFather(t, svc, messages, owner, "@inline_flow_bot")
+		if reply := sendToBotFather(t, svc, messages, owner, tc.input); !strings.Contains(reply, "Success") {
+			t.Fatalf("/setinlinefeedback %s reply = %q", tc.input, reply)
+		}
+		if got, _ := svc.InlineFeedbackPermille(ctx, bot.ID); got != tc.permille {
+			t.Fatalf("/setinlinefeedback %s stored %d, want %d", tc.input, got, tc.permille)
+		}
+	}
+	sendToBotFather(t, svc, messages, owner, "/setinlinefeedback")
+	if reply := sendToBotFather(t, svc, messages, owner, "@inline_flow_bot"); !strings.Contains(reply, "Current value is: 100%") {
+		t.Fatalf("/setinlinefeedback prompt = %q", reply)
+	}
+	if reply := sendToBotFather(t, svc, messages, owner, "150%"); strings.Contains(reply, "Success") {
+		t.Fatalf("/setinlinefeedback 150%% reply = %q", reply)
 	}
 }
 
