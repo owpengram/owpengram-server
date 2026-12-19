@@ -72,7 +72,8 @@ func (r *Router) botInvoiceSettle(ctx context.Context, userID int64, req *tg.Pay
 	}
 	r.notifyBotAPIUpdate(invoice.BotUserID)
 	r.fulfilServiceBotInvoice(ctx, invoice, userID, paidAt)
-	return &tg.PaymentsPaymentResult{Updates: tgPrivateSendResultUpdates(sent, 0, false, nil, nil)}, true, nil
+	updates := r.withStarsBalanceUpdate(ctx, userID, tgPrivateSendResultUpdates(sent, 0, false, nil, nil)) // money-screens
+	return &tg.PaymentsPaymentResult{Updates: updates}, true, nil
 }
 
 // serviceBotInvoiceFulfiller lets a built-in service bot deliver what a paid

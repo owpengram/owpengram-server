@@ -248,7 +248,8 @@ func (r *Router) sendStarsInvoiceSlugForm(ctx context.Context, userID, formID in
 		return nil, starsFormErr(err)
 	}
 	r.notifyBotAPIUpdate(link.BotUserID)
-	return &tg.PaymentsPaymentResult{Updates: tgPrivateSendResultUpdates(sent, 0, false, nil, nil)}, nil
+	updates := r.withStarsBalanceUpdate(ctx, userID, tgPrivateSendResultUpdates(sent, 0, false, nil, nil)) // money-screens
+	return &tg.PaymentsPaymentResult{Updates: updates}, nil
 }
 
 // starsFormErr maps the store's form and charge errors to Telegram's.

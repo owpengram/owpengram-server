@@ -151,6 +151,7 @@ func TestStarsInvoiceLinkFlowPostgres(t *testing.T) {
 	if _, ok := res.(*tg.PaymentsPaymentResult); !ok {
 		t.Fatalf("result = %T", res)
 	}
+	assertPaymentResultStarsBalance(t, res, before.Balance-25) // money-screens
 	// Double submit of the same form: answered, not charged again.
 	if _, err := f.dispatch(t, f.buyer.ID, &tg.PaymentsSendStarsFormRequest{FormID: form.FormID, Invoice: invoice}); err != nil {
 		t.Fatalf("resubmit: %v", err)

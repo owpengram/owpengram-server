@@ -309,6 +309,7 @@ func (r *Router) sendChatInviteSubscriptionForm(ctx context.Context, userID, for
 	if ok, isOK := joined.(*tg.MessagesChatInviteJoinResultOk); isOK && ok.Updates != nil {
 		updates = ok.Updates
 	}
+	updates = r.withStarsBalanceUpdate(ctx, userID, updates) // money-screens
 	return &tg.PaymentsPaymentResult{Updates: updates}, nil
 }
 

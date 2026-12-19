@@ -289,9 +289,11 @@ func TestStarsChannelSubscriptionFlowPostgres(t *testing.T) {
 
 	before, _ := f.stars.GetBalance(ctx, f.buyer.ID)
 	invoice := &tg.InputInvoiceChatInviteSubscription{Hash: hash}
-	if _, err := f.dispatch(t, f.buyer.ID, &tg.PaymentsSendStarsFormRequest{FormID: formID, Invoice: invoice}); err != nil {
+	paid, err := f.dispatch(t, f.buyer.ID, &tg.PaymentsSendStarsFormRequest{FormID: formID, Invoice: invoice})
+	if err != nil {
 		t.Fatalf("pay: %v", err)
 	}
+	assertPaymentResultStarsBalance(t, paid, before.Balance-20) // money-screens
 	if _, err := f.dispatch(t, f.buyer.ID, &tg.PaymentsSendStarsFormRequest{FormID: formID, Invoice: invoice}); err != nil {
 		t.Fatalf("double submit: %v", err)
 	}
