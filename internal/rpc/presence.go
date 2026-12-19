@@ -866,6 +866,9 @@ func applyBotProfileFlags(out *tg.User, profile domain.BotProfile) {
 	if botProfileAttachMenu(profile) {
 		out.SetBotAttachMenu(true)
 	}
+	if profile.Managed.CanManageBots { // wave5-managed
+		out.SetBotCanManageBots(true)
+	}
 }
 
 func (r *Router) pushUserStatus(ctx context.Context, userID int64, status domain.UserStatus) {

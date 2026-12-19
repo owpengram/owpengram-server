@@ -547,6 +547,11 @@ func domainRequestPeerFilter(peerType tg.RequestPeerTypeClass) (string, *domain.
 			return "broadcast", nil
 		}
 		return "broadcast", filter
+	case *tg.RequestPeerTypeCreateBot: // wave5-managed
+		filter.BotManaged = v.BotManaged
+		filter.SuggestedName, _ = v.GetSuggestedName()
+		filter.SuggestedUsername, _ = v.GetSuggestedUsername()
+		return domain.RequestPeerTypeCreateBot, filter
 	default:
 		return "", nil
 	}
@@ -559,6 +564,18 @@ func botRequestPeerFilterZero(filter *domain.BotRequestPeerFilter) bool {
 
 func tgRequestPeerTypeWithFilter(kind string, filter *domain.BotRequestPeerFilter) tg.RequestPeerTypeClass {
 	switch kind {
+	case domain.RequestPeerTypeCreateBot: // wave5-managed
+		out := &tg.RequestPeerTypeCreateBot{}
+		if filter != nil {
+			out.BotManaged = filter.BotManaged
+			if filter.SuggestedName != "" {
+				out.SetSuggestedName(filter.SuggestedName)
+			}
+			if filter.SuggestedUsername != "" {
+				out.SetSuggestedUsername(filter.SuggestedUsername)
+			}
+		}
+		return out
 	case "chat":
 		out := &tg.RequestPeerTypeChat{}
 		if filter != nil {

@@ -89,7 +89,7 @@ func (r *Router) BotAPISavePreparedKeyboardButton(ctx context.Context, botID, us
 		return "", errors.New("BUTTON_TYPE_INVALID")
 	}
 	switch button.RequestPeerType {
-	case "user", "chat", "broadcast":
+	case "user", "chat", "broadcast", domain.RequestPeerTypeCreateBot: // wave5-managed
 	default:
 		return "", errors.New("BUTTON_TYPE_INVALID")
 	}

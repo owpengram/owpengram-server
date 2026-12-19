@@ -227,45 +227,11 @@ func (r *Router) onBotsCheckUsername(ctx context.Context, req *tg.BotsCheckUsern
 	if r.deps.Bots == nil {
 		return false, internalErr()
 	}
-	ok, err := r.deps.Bots.CheckUsername(ctx, userID, username)
-	if err != nil {
-		return false, botUsernameErr(err)
-	}
-	return ok, nil
+	return r.onManagedBotsCheckUsername(ctx, userID, username) // wave5-managed
 }
 
 func (r *Router) onBotsCreateBot(ctx context.Context, req *tg.BotsCreateBotRequest) (tg.UserClass, error) {
-	userID, _, err := r.currentUserID(ctx)
-	if err != nil {
-		return nil, internalErr()
-	}
-	if r.deps.Bots == nil {
-		return nil, internalErr()
-	}
-	if err := r.validateBotManager(ctx, userID, req.ManagerID); err != nil {
-		return nil, err
-	}
-	u, _, err := r.deps.Bots.CreateBot(ctx, userID, req.Name, req.Username)
-	if err != nil {
-		return nil, createBotErr(err)
-	}
-	return r.tgUser(u), nil
-}
-
-func (r *Router) validateBotManager(ctx context.Context, currentUserID int64, manager tg.InputUserClass) error {
-	if manager == nil || r.deps.Bots == nil {
-		return managerPermissionMissingErr()
-	}
-	u, found, err := r.userFromInput(ctx, currentUserID, manager)
-	if err != nil || !found {
-		return managerPermissionMissingErr()
-	}
-	if _, found, err := r.deps.Bots.BotInfo(ctx, u.ID); err != nil {
-		return internalErr()
-	} else if !found {
-		return managerPermissionMissingErr()
-	}
-	return nil
+	return r.onManagedBotsCreateBot(ctx, req) // wave5-managed
 }
 
 func (r *Router) onBotsExportBotToken(ctx context.Context, req *tg.BotsExportBotTokenRequest) (*tg.BotsExportedBotToken, error) {
@@ -275,6 +241,11 @@ func (r *Router) onBotsExportBotToken(ctx context.Context, req *tg.BotsExportBot
 	}
 	if r.deps.Bots == nil {
 		return nil, internalErr()
+	}
+	if isBot, err := r.callerIsBot(ctx, userID); err != nil { // wave5-managed
+		return nil, err
+	} else if isBot {
+		return r.onManagedBotsExportBotToken(ctx, userID, req)
 	}
 	target, found, err := r.userFromInput(ctx, userID, req.Bot)
 	if err != nil || !found {

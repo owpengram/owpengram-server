@@ -10,6 +10,7 @@ import (
 
 	"github.com/owpengram/owpengram-td/clock"
 	"github.com/owpengram/owpengram-td/tg"
+	"github.com/owpengram/owpengram-td/tgerr"
 
 	botsapp "telesrv/internal/app/bots"
 	appusers "telesrv/internal/app/users"
@@ -48,6 +49,10 @@ func TestBotsManagedCreateAndTokenRPCs(t *testing.T) {
 	if ok, err := r.onBotsCheckUsername(ownerCtx, &tg.BotsCheckUsernameRequest{Username: "fresh_rpc_bot"}); err != nil || !ok {
 		t.Fatalf("check free username = %v,%v, want true,nil", ok, err)
 	}
+	// wave5-managed: the manager must have bot_can_manage_bots.
+	if err := svc.SetCanManageBots(ctx, manager.ID, true); err != nil {
+		t.Fatalf("enable bot management: %v", err)
+	}
 
 	createdClass, err := r.onBotsCreateBot(ownerCtx, &tg.BotsCreateBotRequest{
 		Name:      "Created Bot",
@@ -63,8 +68,9 @@ func TestBotsManagedCreateAndTokenRPCs(t *testing.T) {
 		t.Fatalf("created user = %+v, want bot with version and username", created)
 	}
 
-	if ok, err := r.onBotsCheckUsername(ownerCtx, &tg.BotsCheckUsernameRequest{Username: "fresh_rpc_bot"}); err != nil || ok {
-		t.Fatalf("check occupied username = %v,%v, want false,nil", ok, err)
+	// wave5-managed: like Telegram, an occupied username is an error.
+	if ok, err := r.onBotsCheckUsername(ownerCtx, &tg.BotsCheckUsernameRequest{Username: "fresh_rpc_bot"}); ok || !tgerr.Is(err, "USERNAME_OCCUPIED") {
+		t.Fatalf("check occupied username = %v,%v, want false,USERNAME_OCCUPIED", ok, err)
 	}
 
 	admined, err := r.onBotsGetAdminedBots(ownerCtx)
@@ -110,23 +116,43 @@ func TestBotsManagedCreateAndTokenRPCs(t *testing.T) {
 
 func TestBotsCreateBotRPCErrorMapping(t *testing.T) {
 	ctx := context.Background()
-	r, _, users, owner, _ := newBotRPCTestRouter(t)
+	r, svc, users, owner, manager := newBotRPCTestRouter(t)
 	ownerCtx := WithUserID(ctx, owner.ID)
 
+	// wave5-managed: a user is not a manager bot (MANAGER_INVALID); a bot
+	// without bot_can_manage_bots is MANAGER_PERMISSION_MISSING.
 	if _, err := r.onBotsCreateBot(ownerCtx, &tg.BotsCreateBotRequest{
 		Name:      "Bad Manager",
 		Username:  "bad_manager_bot",
 		ManagerID: &tg.InputUserSelf{},
-	}); err == nil || !strings.Contains(err.Error(), "MANAGER_PERMISSION_MISSING") {
-		t.Fatalf("bad manager err = %v, want MANAGER_PERMISSION_MISSING", err)
+	}); err == nil || !strings.Contains(err.Error(), "MANAGER_INVALID") {
+		t.Fatalf("bad manager err = %v, want MANAGER_INVALID", err)
 	}
+	if _, err := r.onBotsCreateBot(ownerCtx, &tg.BotsCreateBotRequest{
+		Name:      "Bad Manager",
+		Username:  "bad_manager_bot",
+		ManagerID: &tg.InputUser{UserID: domain.BotFatherUserID},
+	}); err == nil || !strings.Contains(err.Error(), "MANAGER_PERMISSION_MISSING") {
+		t.Fatalf("plain bot manager err = %v, want MANAGER_PERMISSION_MISSING", err)
+	}
+	if err := svc.SetCanManageBots(ctx, manager.ID, true); err != nil {
+		t.Fatalf("enable bot management: %v", err)
+	}
+	managerInput := &tg.InputUser{UserID: manager.ID, AccessHash: manager.AccessHash}
 
 	if _, err := r.onBotsCreateBot(ownerCtx, &tg.BotsCreateBotRequest{
 		Name:      "Bad Username",
-		Username:  "notvalid",
-		ManagerID: &tg.InputUser{UserID: domain.BotFatherUserID},
+		Username:  "not-valid_bot",
+		ManagerID: managerInput,
 	}); err == nil || !strings.Contains(err.Error(), "USERNAME_INVALID") {
 		t.Fatalf("bad username err = %v, want USERNAME_INVALID", err)
+	}
+	if _, err := r.onBotsCreateBot(ownerCtx, &tg.BotsCreateBotRequest{
+		Name:      "No Suffix",
+		Username:  "notvalid",
+		ManagerID: managerInput,
+	}); err == nil || !strings.Contains(err.Error(), "USERNAME_SUFFIX_MISSING") {
+		t.Fatalf("no suffix err = %v, want USERNAME_SUFFIX_MISSING", err)
 	}
 
 	other, err := users.Create(ctx, domain.User{AccessHash: 5102, Phone: "15550005102", FirstName: "Other"})

@@ -505,6 +505,9 @@ func collectServiceActionPeerRefs(media *domain.MessageMedia, currentChannelID i
 		return
 	}
 	action := media.ServiceAction
+	if action.ManagedBotID != 0 { // wave5-managed
+		userIDs[action.ManagedBotID] = struct{}{}
+	}
 	if action.RequestedPeer != nil {
 		for _, peer := range action.RequestedPeer.Peers {
 			addDomainPeerRef(peer, currentChannelID, userIDs, channelIDs)
