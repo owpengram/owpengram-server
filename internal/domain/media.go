@@ -209,6 +209,8 @@ type DocumentAttribute struct {
 	StickerSetAccessHash int64  `json:"sticker_set_access_hash,omitempty"`
 	Free                 bool   `json:"free,omitempty"`       // custom_emoji
 	TextColor            bool   `json:"text_color,omitempty"` // custom_emoji
+	// wave3-stickers: where a mask sticker sits on a face.
+	MaskCoords *MaskCoords `json:"mask_coords,omitempty"`
 
 	// video
 	Duration          float64 `json:"duration,omitempty"`
@@ -951,6 +953,12 @@ type StickerSet struct {
 	Software        string           `json:"software,omitempty"`
 	// SystemKey 是 TDesktop 系统集的稳定标识（如 "animated_emoji"、"dice:🎲"），用于 InputStickerSet* 路由。
 	SystemKey string `json:"system_key,omitempty"`
+	// wave3-stickers: CreatorBotID is the bot that created the set for
+	// CreatorUserID through the Bot API (only that bot edits it there);
+	// ThumbFileDocumentID is a thumbnail file set with
+	// stickers.setStickerSetThumb, downloaded as inputStickerSetThumb.
+	CreatorBotID        int64 `json:"creator_bot_id,omitempty"`
+	ThumbFileDocumentID int64 `json:"thumb_file_document_id,omitempty"`
 }
 
 const (
@@ -967,6 +975,10 @@ type StickerSetItemInput struct {
 	DocumentAccessHash int64
 	Emoji              string
 	Keywords           string
+	// wave3-stickers: Emojis is a Bot API emoji_list (else Emoji is split
+	// into single emoji); MaskCoords applies to mask sets only.
+	Emojis     []string
+	MaskCoords *MaskCoords
 }
 
 type CreateStickerSetRequest struct {
@@ -980,6 +992,10 @@ type CreateStickerSetRequest struct {
 	Items           []StickerSetItemInput
 	Software        string
 	Date            int
+	// wave3-stickers: a bot creates the set for CreatorUserID; the short
+	// name must end in "_by_<BotUsername>".
+	CreatorBotID int64
+	BotUsername  string
 }
 
 // ProfilePhotoKind distinguishes a user's real profile photo from the fallback

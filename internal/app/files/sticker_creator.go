@@ -87,12 +87,29 @@ func (s *Service) createStickerSet(ctx context.Context, req domain.CreateSticker
 	if len(req.Items) == 0 {
 		return domain.StickerSet{}, nil, domain.ErrStickerSetEmpty
 	}
-	if len(req.Items) > domain.MaxStickerSetItems {
+	// wave3-stickers: 200 custom emoji, 120 other stickers; a bot creates a
+	// set with at most 50.
+	if len(req.Items) > domain.MaxStickerSetItemsFor(kind, false) ||
+		(req.CreatorBotID != 0 && len(req.Items) > domain.MaxBotStickerSetInitialItems) {
 		return domain.StickerSet{}, nil, domain.ErrStickerSetTooMuch
 	}
 	shortName := normalizeStickerSetShortName(req.ShortName)
 	var err error
-	if shortName == "" {
+	if req.CreatorBotID != 0 {
+		// wave3-stickers: a bot's set name ends in "_by_<bot username>"; its
+		// case is kept, uniqueness stays case-insensitive.
+		shortName = strings.TrimSpace(req.ShortName)
+		if !domain.ValidBotStickerSetShortName(shortName, req.BotUsername) {
+			return domain.StickerSet{}, nil, domain.ErrStickerSetShortNameInvalid
+		}
+		available, err := s.media.StickerSetShortNameAvailable(ctx, shortName)
+		if err != nil {
+			return domain.StickerSet{}, nil, err
+		}
+		if !available {
+			return domain.StickerSet{}, nil, domain.ErrStickerSetShortNameOccupied
+		}
+	} else if shortName == "" {
 		shortName, err = s.SuggestStickerSetShortName(ctx, title, req.CreatorUserID)
 		if err != nil {
 			return domain.StickerSet{}, nil, err
@@ -120,6 +137,7 @@ func (s *Service) createStickerSet(ctx context.Context, req domain.CreateSticker
 	}
 	docByID := documentsByID(loaded)
 	items := make([]domain.StickerSetItemInput, 0, len(req.Items))
+	itemEmojis := make([][]string, 0, len(req.Items))
 	seenDocs := map[int64]struct{}{}
 	for _, item := range req.Items {
 		doc, ok := docByID[item.DocumentID]
@@ -130,12 +148,13 @@ func (s *Service) createStickerSet(ctx context.Context, req domain.CreateSticker
 			return domain.StickerSet{}, nil, domain.ErrStickerSetFileInvalid
 		}
 		seenDocs[item.DocumentID] = struct{}{}
-		emoji := strings.TrimSpace(item.Emoji)
-		if err := validateStickerEmoji(emoji); err != nil {
+		emojis, err := stickerItemEmojis(item.Emojis, item.Emoji)
+		if err != nil {
 			return domain.StickerSet{}, nil, err
 		}
-		item.Emoji = emoji
+		item.Emoji = emojis[0]
 		items = append(items, item)
+		itemEmojis = append(itemEmojis, emojis)
 	}
 	if thumbID != 0 {
 		thumb, ok := docByID[thumbID]
@@ -155,12 +174,13 @@ func (s *Service) createStickerSet(ctx context.Context, req domain.CreateSticker
 		TextColor:     kind == domain.StickerSetKindEmoji && req.TextColor,
 		Creator:       true,
 		CreatorUserID: req.CreatorUserID,
+		CreatorBotID:  req.CreatorBotID,
 		Software:      strings.TrimSpace(req.Software),
 	}
 
 	updatedDocs := make([]domain.Document, 0, len(items))
 	finalBySourceID := make(map[int64]domain.Document, len(items))
-	for _, item := range items {
+	for i, item := range items {
 		doc := docByID[item.DocumentID]
 		doc, err = s.materialDocumentForStickerSet(ctx, doc, set.ID)
 		if err != nil {
@@ -170,8 +190,11 @@ func (s *Service) createStickerSet(ctx context.Context, req domain.CreateSticker
 		if err != nil {
 			return domain.StickerSet{}, nil, err
 		}
+		if isMaskStickerSet(set) && item.MaskCoords != nil {
+			doc = setStickerMaskCoords(doc, item.MaskCoords)
+		}
 		set.DocumentIDs = append(set.DocumentIDs, doc.ID)
-		set.Packs = addDocumentToStickerPacks(set.Packs, item.Emoji, doc.ID)
+		set.Packs = addDocumentToStickerPacksAll(set.Packs, itemEmojis[i], doc.ID)
 		set.Keywords = upsertStickerKeywords(set.Keywords, parseStickerKeywords(doc.ID, item.Keywords))
 		finalBySourceID[item.DocumentID] = doc
 		updatedDocs = append(updatedDocs, doc)
@@ -673,6 +696,19 @@ func stickerSetHash(set domain.StickerSet) int {
 	writeHashString(h, set.Title)
 	writeHashString(h, string(set.Kind))
 	var buf [8]byte
+	// wave3-stickers: the previous hash and the thumbnail, so that every
+	// edit (keywords, mask position, thumbnail) gives clients a new hash.
+	for _, v := range []int64{int64(set.Hash), set.ThumbDocumentID, set.ThumbFileDocumentID, int64(set.ThumbVersion)} {
+		binary.LittleEndian.PutUint64(buf[:], uint64(v))
+		_, _ = h.Write(buf[:])
+	}
+	for _, kw := range set.Keywords {
+		binary.LittleEndian.PutUint64(buf[:], uint64(kw.DocumentID))
+		_, _ = h.Write(buf[:])
+		for _, k := range kw.Keywords {
+			writeHashString(h, k)
+		}
+	}
 	for _, id := range set.DocumentIDs {
 		binary.LittleEndian.PutUint64(buf[:], uint64(id))
 		_, _ = h.Write(buf[:])
