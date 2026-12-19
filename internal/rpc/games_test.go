@@ -361,3 +361,44 @@ func waitForNewGameCallback(t *testing.T, ctx context.Context, router *Router, b
 		}
 	}
 }
+
+func TestMTProtoBotSendsOwnGameOnly(t *testing.T) {
+	fixture, _, _ := newMsgsFixture(t)
+	createTestGame(t, fixture, "lumber")
+	botCtx := WithUserID(fixture.ctx, fixture.bot.ID)
+	ownerPeer := &tg.InputPeerUser{UserID: fixture.owner.ID, AccessHash: fixture.owner.AccessHash}
+	if _, err := fixture.router.onMessagesSendMedia(botCtx, &tg.MessagesSendMediaRequest{
+		Peer:     ownerPeer,
+		Media:    &tg.InputMediaGame{ID: &tg.InputGameShortName{BotID: &tg.InputUserSelf{}, ShortName: "lumber"}},
+		RandomID: 7171,
+	}); err != nil {
+		t.Fatalf("bot sends own game: %v", err)
+	}
+	got := privateBotAPIHistory(t, fixture, fixture.owner.ID, fixture.bot.ID)
+	if !got.Media.IsGame() || got.ViaBotID != 0 || got.ReplyMarkup == nil || got.ReplyMarkup.Inline[0][0].Type != domain.MarkupButtonGame {
+		t.Fatalf("bot game = %+v via=%d markup=%+v", got.Media, got.ViaBotID, got.ReplyMarkup)
+	}
+	// A keyboard that does not start with the game button is refused.
+	_, err := fixture.router.onMessagesSendMedia(botCtx, &tg.MessagesSendMediaRequest{
+		Peer:        ownerPeer,
+		Media:       &tg.InputMediaGame{ID: &tg.InputGameShortName{BotID: &tg.InputUserSelf{}, ShortName: "lumber"}},
+		RandomID:    7172,
+		ReplyMarkup: &tg.ReplyInlineMarkup{Rows: []tg.KeyboardInlineButtonRow{{Buttons: []tg.KeyboardInlineButton{{Text: "x", Type: &tg.InlineButtonTypeURL{URL: "https://example.com"}}}}}},
+	})
+	if !tgerr.Is(err, "REPLY_MARKUP_GAME_EMPTY") {
+		t.Fatalf("bad keyboard err = %v, want REPLY_MARKUP_GAME_EMPTY", err)
+	}
+	// Another bot's game is refused.
+	other, _, err := fixture.router.deps.Bots.CreateBot(fixture.ctx, fixture.owner.ID, "Other", "other_game_bot")
+	if err != nil {
+		t.Fatalf("create other bot: %v", err)
+	}
+	_, err = fixture.router.onMessagesSendMedia(WithUserID(fixture.ctx, other.ID), &tg.MessagesSendMediaRequest{
+		Peer:     ownerPeer,
+		Media:    &tg.InputMediaGame{ID: &tg.InputGameShortName{BotID: &tg.InputUser{UserID: fixture.bot.ID, AccessHash: fixture.bot.AccessHash}, ShortName: "lumber"}},
+		RandomID: 7173,
+	})
+	if !tgerr.Is(err, "GAME_BOT_INVALID") {
+		t.Fatalf("foreign game err = %v, want GAME_BOT_INVALID", err)
+	}
+}

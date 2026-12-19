@@ -71,6 +71,6 @@ func (s *ChannelStore) AppendGameScoreMessage(ctx context.Context, channelID, se
 	}
 	channel.TopMessageID = msg.ID
 	channel.Pts = pts
-	recipients, _ := s.ListActiveChannelMemberIDs(ctx, 0, channelID, 0)
+	recipients, _ := s.ListActiveChannelMemberIDs(ctx, senderUserID, channelID, 0)
 	return domain.SendChannelMessageResult{Channel: channel, Message: msg, Event: event, Recipients: recipients}, nil
 }
