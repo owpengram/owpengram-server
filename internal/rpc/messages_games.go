@@ -13,6 +13,8 @@ func (r *Router) onMessagesGetEmojiGameInfo(ctx context.Context) (tg.MessagesEmo
 	return &tg.MessagesEmojiGameUnavailable{}, nil
 }
 
+// wave3-games: score methods of bot games (core in games.go).
+
 func (r *Router) onMessagesGetGameHighScores(ctx context.Context, req *tg.MessagesGetGameHighScoresRequest) (*tg.MessagesHighScores, error) {
 	botID, err := r.callerBotID(ctx)
 	if err != nil {
@@ -21,26 +23,46 @@ func (r *Router) onMessagesGetGameHighScores(ctx context.Context, req *tg.Messag
 	if req.ID <= 0 {
 		return nil, messageIDInvalidErr()
 	}
-	if _, err := r.checkedDomainPeerFromInputPeer(ctx, botID, req.Peer); err != nil {
+	peer, err := r.checkedDomainPeerFromInputPeer(ctx, botID, req.Peer)
+	if err != nil {
 		return nil, err
 	}
-	if err := r.validateInputUser(ctx, req.UserID); err != nil {
+	userID, err := r.gameInputUserID(ctx, botID, req.UserID)
+	if err != nil {
 		return nil, err
 	}
-	return nil, messageIDInvalidErr()
+	target, err := r.resolveGameScoreTarget(ctx, botID, peer, req.ID)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := r.gameHighScores(ctx, target, userID)
+	if err != nil {
+		return nil, err
+	}
+	return r.tgHighScores(ctx, botID, rows), nil
 }
 
 func (r *Router) onMessagesGetInlineGameHighScores(ctx context.Context, req *tg.MessagesGetInlineGameHighScoresRequest) (*tg.MessagesHighScores, error) {
-	if _, err := r.callerBotID(ctx); err != nil {
+	botID, err := r.callerBotID(ctx)
+	if err != nil {
 		return nil, err
 	}
 	if err := validateInputBotInlineMessageID(req.ID); err != nil {
 		return nil, err
 	}
-	if err := r.validateInputUser(ctx, req.UserID); err != nil {
+	userID, err := r.gameInputUserID(ctx, botID, req.UserID)
+	if err != nil {
 		return nil, err
 	}
-	return nil, messageIDInvalidErr()
+	target, err := r.resolveInlineGameScoreTarget(ctx, botID, req.ID)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := r.gameHighScores(ctx, target, userID)
+	if err != nil {
+		return nil, err
+	}
+	return r.tgHighScores(ctx, botID, rows), nil
 }
 
 func (r *Router) onMessagesSetGameScore(ctx context.Context, req *tg.MessagesSetGameScoreRequest) (tg.UpdatesClass, error) {
@@ -54,17 +76,28 @@ func (r *Router) onMessagesSetGameScore(ctx context.Context, req *tg.MessagesSet
 	if req.Score < 0 {
 		return nil, scoreInvalidErr()
 	}
-	if _, err := r.checkedDomainPeerFromInputPeer(ctx, botID, req.Peer); err != nil {
+	peer, err := r.checkedDomainPeerFromInputPeer(ctx, botID, req.Peer)
+	if err != nil {
 		return nil, err
 	}
-	if err := r.validateInputUser(ctx, req.UserID); err != nil {
+	userID, err := r.gameInputUserID(ctx, botID, req.UserID)
+	if err != nil {
 		return nil, err
 	}
-	return nil, messageIDInvalidErr()
+	target, err := r.resolveGameScoreTarget(ctx, botID, peer, req.ID)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := r.setGameScore(ctx, target, userID, req.Score, req.Force, req.EditMessage); err != nil {
+		return nil, err
+	}
+	// The edit reaches the bot's sessions as a normal edit update.
+	return tgEmptyUpdates(int(r.clock.Now().Unix())), nil
 }
 
 func (r *Router) onMessagesSetInlineGameScore(ctx context.Context, req *tg.MessagesSetInlineGameScoreRequest) (bool, error) {
-	if _, err := r.callerBotID(ctx); err != nil {
+	botID, err := r.callerBotID(ctx)
+	if err != nil {
 		return false, err
 	}
 	if err := validateInputBotInlineMessageID(req.ID); err != nil {
@@ -73,10 +106,18 @@ func (r *Router) onMessagesSetInlineGameScore(ctx context.Context, req *tg.Messa
 	if req.Score < 0 {
 		return false, scoreInvalidErr()
 	}
-	if err := r.validateInputUser(ctx, req.UserID); err != nil {
+	userID, err := r.gameInputUserID(ctx, botID, req.UserID)
+	if err != nil {
 		return false, err
 	}
-	return false, messageIDInvalidErr()
+	target, err := r.resolveInlineGameScoreTarget(ctx, botID, req.ID)
+	if err != nil {
+		return false, err
+	}
+	if _, err := r.setGameScore(ctx, target, userID, req.Score, req.Force, req.EditMessage); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 func validateInputBotInlineMessageID(id tg.InputBotInlineMessageIDClass) error {

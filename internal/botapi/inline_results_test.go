@@ -82,7 +82,7 @@ func TestInlineQueryResultErrors(t *testing.T) {
 		`{"type":"article","id":"","input_message_content":{"message_text":"x"}}`: "RESULT_ID_EMPTY",
 		`{"type":"article","id":"a"}`:                                 "MESSAGE_EMPTY",
 		`{"type":"photo","id":"p","photo_url":"http://x.test/a.jpg"}`: "WEBDOCUMENT_URL_INVALID",
-		`{"type":"game","id":"g","game_short_name":"x"}`:              "RESULT_TYPE_INVALID",
+		`{"type":"game","id":"g","game_short_name":"x"}`:              "GAME_SHORT_NAME_INVALID",
 		`{"type":"sticker","id":"s","sticker_file_id":"bad"}`:         "FILE_ID_INVALID",
 		`{"type":"video","id":"v","video_url":"https://x.test/v","mime_type":"text/html","thumbnail_url":"https://x.test/t.jpg","title":"V"}`:        "MESSAGE_EMPTY",
 		`{"type":"article","id":"i","title":"T","input_message_content":{"title":"T","description":"D","payload":"p","currency":"XTR","prices":[]}}`: "INLINE_INVOICE_UNSUPPORTED",

@@ -77,7 +77,6 @@ func TestReplyMarkupRejectsWhatTelegramRejects(t *testing.T) {
 	}{
 		{name: "text button in inline keyboard", raw: `{"inline_keyboard":[[{"text":"a","hide":false}]]}`, err: "BUTTON_TYPE_INVALID"},
 		{name: "callback data too long", raw: `{"inline_keyboard":[[{"text":"a","callback_data":"` + string(make65('x')) + `"}]]}`, err: "BUTTON_DATA_INVALID"},
-		{name: "callback_game without games", raw: `{"inline_keyboard":[[{"text":"a","callback_game":{}}]]}`, err: "BUTTON_TYPE_INVALID"},
 		{name: "pay outside an invoice", raw: `{"inline_keyboard":[[{"text":"a","pay":true}]]}`, err: "BUTTON_TYPE_INVALID"},
 		{name: "bad style", raw: `{"keyboard":[[{"text":"a","style":"rainbow"}]]}`, err: "BUTTON_INVALID"},
 		{name: "non-boolean flag", raw: `{"keyboard":[[{"text":"a","request_contact":"yes"}]]}`, err: "BUTTON_INVALID"},

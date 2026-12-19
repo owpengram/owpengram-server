@@ -140,6 +140,11 @@ func tgMessageServiceAction(msg domain.Message) tg.MessageActionClass {
 		return nil
 	}
 	switch m.ServiceAction.Kind {
+	case domain.MessageServiceActionGameScore: // wave3-games
+		if m.ServiceAction.GameScore == nil {
+			return &tg.MessageActionEmpty{}
+		}
+		return &tg.MessageActionGameScore{GameID: m.ServiceAction.GameScore.GameID, Score: m.ServiceAction.GameScore.Score}
 	case domain.MessageServiceActionHistoryClear:
 		return &tg.MessageActionHistoryClear{}
 	case domain.MessageServiceActionCustomText:

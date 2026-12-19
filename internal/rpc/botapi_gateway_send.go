@@ -34,6 +34,11 @@ type botAPIOutgoing struct {
 // with REPLY_MESSAGE_ID_INVALID unless allow_sending_without_reply is set, in
 // which case the message is sent without the reply (still in its topic).
 func (r *Router) botAPIDeliver(ctx context.Context, botID int64, peer domain.Peer, out botAPIOutgoing, replyMarkup *domain.MessageReplyMarkup, opts domain.BotAPISendOptions) (domain.Message, error) {
+	if out.forward == nil { // wave3-games: a game message starts with its game button
+		if err := checkGameReplyMarkup(out.media, replyMarkup); err != nil {
+			return domain.Message{}, botAPIMsgsRPCErr(err)
+		}
+	}
 	// message_effect_id is for private chats only (Bot API spec).
 	if opts.EffectID != 0 && (peer.Type != domain.PeerTypeUser || r.messageEffectInvalid(ctx, opts.EffectID)) {
 		return domain.Message{}, effectIDInvalidErr()

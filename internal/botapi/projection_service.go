@@ -185,6 +185,8 @@ func apiExtraMessageMedia(media *domain.MessageMedia, users map[int64]domain.Use
 			return nil
 		}
 		return map[string]any{"dice": map[string]any{"emoji": media.Dice.Emoticon, "value": media.Dice.Value}}
+	case domain.MessageMediaKindGame: // wave3-games
+		return apiGameMedia(media)
 	case domain.MessageMediaKindStory:
 		if media.Story == nil || media.Story.ID <= 0 || media.Story.Peer.ID == 0 {
 			return nil

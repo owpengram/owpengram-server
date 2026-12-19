@@ -150,6 +150,9 @@ func apiUpdate(event domain.UpdateEvent) (map[string]any, string, bool) {
 		if len(callback.Data) > 0 {
 			query["data"] = string(callback.Data)
 		}
+		if callback.GameShortName != "" { // wave3-games
+			query["game_short_name"] = callback.GameShortName
+		}
 		if callback.InlineMessage != nil {
 			inlineMessageID, ok := encodeBotAPIInlineMessageID(*callback.InlineMessage)
 			if !ok || callback.MessageID != 0 || callback.Peer != (domain.Peer{}) {
@@ -358,6 +361,8 @@ func apiMessage(msg domain.Message, users []domain.User, channelLists ...[]domai
 			out["caption"] = msg.Body
 		} else if poll, ok := media["poll"].(map[string]any); ok {
 			poll["description"] = msg.Body
+		} else if game, ok := media["game"].(map[string]any); ok { // wave3-games: Game.text
+			game["text"] = msg.Body
 		} else {
 			out["text"] = msg.Body
 		}
@@ -367,6 +372,8 @@ func apiMessage(msg domain.Message, users []domain.User, channelLists ...[]domai
 			out["caption_entities"] = entities
 		} else if poll, ok := media["poll"].(map[string]any); ok && msg.Body != "" {
 			poll["description_entities"] = entities
+		} else if game, ok := media["game"].(map[string]any); ok { // wave3-games: Game.text_entities
+			game["text_entities"] = entities
 		} else {
 			out["entities"] = entities
 		}
@@ -620,6 +627,8 @@ func apiReplyMarkup(markup *domain.MessageReplyMarkup) map[string]any {
 				}
 			case domain.MarkupButtonCopy:
 				item["copy_text"] = map[string]any{"text": button.CopyText}
+			case domain.MarkupButtonGame: // wave3-games
+				item["callback_game"] = map[string]any{}
 			default:
 				continue
 			}

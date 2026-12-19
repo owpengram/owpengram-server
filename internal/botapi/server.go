@@ -434,6 +434,13 @@ func (h *handler) dispatch(w http.ResponseWriter, r *http.Request, botID int64, 
 	// wave2-updates
 	case "answerinlinequery":
 		h.answerInlineQuery(w, r, botID)
+	// wave3-games
+	case "sendgame":
+		h.sendGame(w, r, botID)
+	case "setgamescore":
+		h.setGameScore(w, r, botID)
+	case "getgamehighscores":
+		h.getGameHighScores(w, r, botID)
 	default:
 		writeAPIError(w, http.StatusNotFound, "METHOD_NOT_FOUND")
 	}
