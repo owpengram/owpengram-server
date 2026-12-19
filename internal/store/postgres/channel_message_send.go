@@ -504,6 +504,12 @@ WHERE channel_id = $1 AND id = $2`, msg.ChannelID, msg.ID).Scan(
 }
 
 func (s *ChannelStore) insertServiceMessage(ctx context.Context, tx pgx.Tx, channel domain.Channel, senderUserID int64, date int, action domain.ChannelMessageAction) (domain.ChannelMessage, domain.ChannelUpdateEvent, error) {
+	return s.insertServiceMessageWithReply(ctx, tx, channel, senderUserID, date, action, nil, false)
+}
+
+// insertServiceMessageWithReply is insertServiceMessage for service messages
+// that point at another message (wave3-small: "pinned a message").
+func (s *ChannelStore) insertServiceMessageWithReply(ctx context.Context, tx pgx.Tx, channel domain.Channel, senderUserID int64, date int, action domain.ChannelMessageAction, replyTo *domain.MessageReply, silent bool) (domain.ChannelMessage, domain.ChannelUpdateEvent, error) {
 	msgID, err := s.msgIDs.NextChannelMessageID(ctx, channel.ID)
 	if err != nil {
 		return domain.ChannelMessage{}, domain.ChannelUpdateEvent{}, fmt.Errorf("allocate channel service message id: %w", err)
@@ -519,6 +525,8 @@ func (s *ChannelStore) insertServiceMessage(ctx context.Context, tx pgx.Tx, chan
 		From:         domain.Peer{Type: domain.PeerTypeUser, ID: senderUserID},
 		Date:         date,
 		Post:         channel.Broadcast,
+		Silent:       silent,
+		ReplyTo:      replyTo,
 		Action:       &action,
 		Pts:          pts,
 	}

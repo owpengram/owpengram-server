@@ -651,6 +651,9 @@ const (
 	// ChannelActionSetMessagesTTL maps messageActionSetMessagesTTL: the
 	// auto-delete timer of the chat changed (TTLPeriod, 0 = off). wave3-small.
 	ChannelActionSetMessagesTTL ChannelMessageActionType = "set_messages_ttl"
+	// ChannelActionPinMessage maps messageActionPinMessage: someone pinned the
+	// message the service message replies to. wave3-small.
+	ChannelActionPinMessage ChannelMessageActionType = "pin_message"
 )
 
 // ChannelMessageAction describes a service action without depending on tg.*.
@@ -2107,6 +2110,10 @@ type UpdateChannelPinnedMessageResult struct {
 	// UnpinEvent 携带单置顶替换时旧置顶的 unpin 事件（无则 Pts=0）。
 	UnpinEvent ChannelUpdateEvent
 	Recipients []int64
+	// ServiceMessage/ServiceEvent are the "pinned a message" service message
+	// a pin posts, as in Telegram (wave3-small); Pts 0 when none.
+	ServiceMessage ChannelMessage
+	ServiceEvent   ChannelUpdateEvent
 }
 
 // UnpinAllChannelMessagesRequest clears every pinned message in one channel.

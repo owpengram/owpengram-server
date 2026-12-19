@@ -93,6 +93,8 @@ func botAPIChannelActionProjectable(msg domain.Message, action domain.ChannelMes
 		domain.ChannelActionTodoCompletions, domain.ChannelActionTodoAppendTasks,
 		domain.ChannelActionSetMessagesTTL: // wave3-small
 		return true
+	case domain.ChannelActionPinMessage: // wave3-small: pinned_message
+		return msg.ReplyTo != nil && msg.ReplyTo.MessageID > 0
 	case domain.ChannelActionChatAddUser, domain.ChannelActionChatJoined, domain.ChannelActionChatJoinedByLink:
 		return len(action.UserIDs) > 0 || (msg.From.Type == domain.PeerTypeUser && msg.From.ID != 0)
 	case domain.ChannelActionChatDelete:

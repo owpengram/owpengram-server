@@ -360,11 +360,25 @@ func (s *ChannelStore) UpdatePinnedMessage(_ context.Context, req domain.UpdateC
 		Message:   ptrChannelMessage(logMsg),
 		Query:     msg.Body,
 	})
-	return domain.UpdateChannelPinnedMessageResult{
+	out := domain.UpdateChannelPinnedMessageResult{
 		Channel:    channel,
 		Event:      cloneChannelEvent(event),
 		Recipients: s.activeMemberIDsLocked(req.ChannelID, 0, 0),
-	}, nil
+	}
+	if req.Pinned {
+		// wave3-small: "pinned a message", replying to the pinned message.
+		svc, svcEvent := s.appendChannelServiceMessageWithReplyLocked(req.ChannelID, req.UserID, req.Date,
+			domain.ChannelMessageAction{Type: domain.ChannelActionPinMessage}, channelTodoServiceReply(msg), req.Silent)
+		channel = s.channels[req.ChannelID]
+		channel.TopMessageID = svc.ID
+		channel.Pts = svcEvent.Pts
+		s.channels[req.ChannelID] = channel
+		s.upsertChannelDialogLocked(req.UserID, channel, svc, true)
+		out.Channel = channel
+		out.ServiceMessage = cloneChannelMessage(svc)
+		out.ServiceEvent = cloneChannelEvent(svcEvent)
+	}
+	return out, nil
 }
 
 // latestPinnedMessageIDLocked 返回最新置顶消息 id（channelFull.pinned_msg_id 缓存语义）。

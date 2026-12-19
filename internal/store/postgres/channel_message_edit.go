@@ -569,12 +569,30 @@ RETURNING pinned_message_id`, req.ChannelID, pts).Scan(&latestPinned); err != ni
 	}); err != nil {
 		return domain.UpdateChannelPinnedMessageResult{}, err
 	}
+	out := domain.UpdateChannelPinnedMessageResult{Channel: channel, Event: event}
+	if req.Pinned {
+		// wave3-small: a pin leaves "pinned a message" in the chat, replying
+		// to the pinned message, as in Telegram.
+		svc, svcEvent, err := s.insertServiceMessageWithReply(ctx, tx, channel, req.UserID, req.Date,
+			domain.ChannelMessageAction{Type: domain.ChannelActionPinMessage}, channelTodoServiceReply(msg), req.Silent)
+		if err != nil {
+			return domain.UpdateChannelPinnedMessageResult{}, err
+		}
+		channel.TopMessageID = svc.ID
+		channel.Pts = svcEvent.Pts
+		if err := upsertChannelDialogTx(ctx, tx, req.UserID, channel, svc, svc.ID, 0); err != nil {
+			return domain.UpdateChannelPinnedMessageResult{}, err
+		}
+		out.Channel = channel
+		out.ServiceMessage = svc
+		out.ServiceEvent = svcEvent
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return domain.UpdateChannelPinnedMessageResult{}, fmt.Errorf("commit pin channel message: %w", err)
 	}
 	committed = true
-	recipients, _ := s.ListActiveChannelMemberIDs(ctx, req.UserID, req.ChannelID, 0)
-	return domain.UpdateChannelPinnedMessageResult{Channel: channel, Event: event, Recipients: recipients}, nil
+	out.Recipients, _ = s.ListActiveChannelMemberIDs(ctx, req.UserID, req.ChannelID, 0)
+	return out, nil
 }
 
 // UnpinAllChannelMessages clears every pinned message in the channel with one
