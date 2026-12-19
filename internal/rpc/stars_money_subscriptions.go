@@ -296,6 +296,7 @@ func (r *Router) RunStarsSubscriptionRenewals(ctx context.Context, interval time
 	}
 	r.RenewDueStarsSubscriptions(ctx)
 	r.dropStaleStarsPaymentForms(ctx)
+	r.releaseStarRefEarnings(ctx) // wave3-affiliate
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 	for {
@@ -305,6 +306,7 @@ func (r *Router) RunStarsSubscriptionRenewals(ctx context.Context, interval time
 		case <-ticker.C:
 			r.RenewDueStarsSubscriptions(ctx)
 			r.dropStaleStarsPaymentForms(ctx)
+			r.releaseStarRefEarnings(ctx) // wave3-affiliate
 		}
 	}
 }

@@ -103,6 +103,7 @@ func (r *Router) registerPayments(d *tlprofile.Dispatcher) {
 	})
 	r.registerStarGiftLifecycle(d)
 	r.registerStarsMoney(d) // wave3-money
+	r.registerStarRef(d)    // wave3-affiliate
 }
 
 // registerStarGiftLifecycle wires everything past the plain buy/save/convert
@@ -350,6 +351,7 @@ func (r *Router) onPaymentsGetStarsTransactions(ctx context.Context, req *tg.Pay
 	if err != nil {
 		return nil, starsErr(err)
 	}
+	r.decorateStarRefTransactions(ctx, starRefLedgerPersonal, page.Transactions) // wave3-affiliate
 	out := emptyStarsStatus(&tg.StarsAmount{Amount: page.Balance})
 	if txns := tgStarsTransactions(page.Transactions); len(txns) > 0 {
 		out.SetHistory(txns)
@@ -474,6 +476,7 @@ func tgStarsTransactions(in []domain.StarsTransaction) []tg.StarsTransaction {
 		case domain.StarsReasonSubscription: // wave3-money: the only period Telegram sells
 			item.SetSubscriptionPeriod(domain.StarsSubscriptionPeriod)
 		}
+		applyStarRefTransactionFields(&item, t) // wave3-affiliate
 		out = append(out, item)
 	}
 	return out
@@ -521,6 +524,9 @@ func starsTransactionUserIDs(in []domain.StarsTransaction) []int64 {
 		ids = append(ids, id)
 	}
 	for _, t := range in {
+		if t.StarRefPeer.Type == domain.PeerTypeUser && t.StarRefPeer.ID > 0 { // wave3-affiliate
+			add(t.StarRefPeer.ID)
+		}
 		if starsTransactionFromSystemUser(t.Reason) {
 			add(domain.OfficialSystemUserID)
 			continue

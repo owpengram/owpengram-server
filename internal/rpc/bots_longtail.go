@@ -521,16 +521,7 @@ func (r *Router) onBotsCheckDownloadFileParams(ctx context.Context, req *tg.Bots
 	return checkBotDownloadFileParams(ctx, req.FileName, req.URL), nil
 }
 
-func (r *Router) onBotsUpdateStarRefProgram(ctx context.Context, req *tg.BotsUpdateStarRefProgramRequest) (*tg.StarRefProgram, error) {
-	userID, _, err := r.currentUserID(ctx)
-	if err != nil {
-		return nil, internalErr()
-	}
-	if _, err := r.resolveOwnedBotUser(ctx, userID, req.Bot); err != nil {
-		return nil, err
-	}
-	return nil, botInvalidErr()
-}
+// onBotsUpdateStarRefProgram lives in star_ref.go. // wave3-affiliate
 
 // onBotsSetCustomVerification answers bots.setCustomVerification#8b89dfbd: a
 // verifier bot adding or removing its own third-party mark on a peer

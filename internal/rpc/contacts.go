@@ -959,6 +959,13 @@ func (r *Router) onContactsResolveUsername(ctx context.Context, req *tg.Contacts
 			return nil, usernameErr(err)
 		}
 		if found {
+			// wave3-affiliate: a referral link (t.me/<bot>?start=_tgr_<code>
+			// or ?ref=<code>) passes its code as referer.
+			if referer, ok := req.GetReferer(); ok && referer != "" && u.Bot {
+				if err := r.bindStarRefReferral(ctx, userID, u, referer); err != nil {
+					return nil, starRefExpiredErr()
+				}
+			}
 			return r.tgResolvedUserPeerWithStories(ctx, userID, u), nil
 		}
 	}

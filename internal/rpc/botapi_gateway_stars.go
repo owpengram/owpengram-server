@@ -51,6 +51,8 @@ func (r *Router) BotAPIGetStarTransactions(ctx context.Context, botID int64, off
 		return nil, nil, err
 	}
 	r.attachPaidMediaToLedger(ctx, entries) // wave3-paidmedia
+	// wave3-affiliate: AffiliateInfo / affiliate_program partners.
+	affiliates := r.attachStarRefToLedger(ctx, botID, entries)
 	ids := make([]int64, 0, len(entries))
 	seen := make(map[int64]struct{}, len(entries))
 	for _, entry := range entries {
@@ -62,6 +64,12 @@ func (r *Router) BotAPIGetStarTransactions(ctx context.Context, botID int64, off
 		}
 		seen[entry.PeerUserID] = struct{}{}
 		ids = append(ids, entry.PeerUserID)
+	}
+	for _, id := range affiliates { // wave3-affiliate
+		if _, dup := seen[id]; !dup && id > 0 {
+			seen[id] = struct{}{}
+			ids = append(ids, id)
+		}
 	}
 	var users []domain.User
 	if len(ids) > 0 {

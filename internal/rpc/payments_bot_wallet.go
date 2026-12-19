@@ -252,6 +252,7 @@ func (r *Router) botStarsWalletTransactions(ctx context.Context, req *tg.Payment
 		balance = status.Available
 	}
 	out := emptyStarsStatus(&tg.StarsAmount{Amount: balance})
+	r.decorateStarRefTransactions(ctx, starRefLedgerBot, page.Transactions) // wave3-affiliate
 	if txns := tgStarsTransactions(page.Transactions); len(txns) > 0 {
 		out.SetHistory(txns)
 	}
@@ -263,6 +264,7 @@ func (r *Router) botStarsWalletTransactions(ctx context.Context, req *tg.Payment
 	// history renders as bare ids.
 	if len(page.Transactions) > 0 {
 		out.Users = tgUsersForViewer(userID, r.domainUsersForIDs(ctx, userID, starsTransactionUserIDs(page.Transactions)))
+		out.Chats = r.starRefTransactionChats(ctx, userID, page.Transactions) // wave3-affiliate
 	}
 	return out, true, nil
 }

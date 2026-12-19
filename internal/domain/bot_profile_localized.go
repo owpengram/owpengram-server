@@ -98,4 +98,6 @@ type BotStarsLedgerEntry struct {
 	Payload    string
 	// PaidMedia is the media a paid_media entry sold. // wave3-paidmedia
 	PaidMedia *MessagePaidMedia
+	// StarRef is the affiliate side of the entry's payment. // wave3-affiliate
+	StarRef *BotStarsLedgerStarRef
 }

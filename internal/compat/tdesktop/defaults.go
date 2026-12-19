@@ -72,6 +72,13 @@ func readMarkAppConfig(mapboxToken string) *tg.JSONObject {
 		{Key: "stars_paid_reaction_amount_max", Value: &tg.JSONNumber{Value: 10000}},
 		// stars_paid_post_amount_max: highest price of a paid media post. // wave3-paidmedia
 		{Key: "stars_paid_post_amount_max", Value: &tg.JSONNumber{Value: float64(domain.PaidMediaMaxStars)}},
+		// Affiliate programs: the bot and affiliate screens are hidden unless
+		// allowed; limits and the referral start prefix as Telegram. // wave3-affiliate
+		{Key: "starref_program_allowed", Value: &tg.JSONBool{Value: true}},
+		{Key: "starref_connect_allowed", Value: &tg.JSONBool{Value: true}},
+		{Key: "starref_min_commission_permille", Value: &tg.JSONNumber{Value: domain.StarRefMinCommissionPermille}},
+		{Key: "starref_max_commission_permille", Value: &tg.JSONNumber{Value: domain.StarRefMaxCommissionPermille}},
+		{Key: "starref_start_param_prefixes", Value: tgStringArray([]string{domain.StarRefStartPrefix})},
 		// can_edit_factcheck: without it tdesktop/WebK never show "Add Fact-Check".
 		{Key: "can_edit_factcheck", Value: &tg.JSONBool{Value: true}},
 		{Key: "factcheck_length_limit", Value: &tg.JSONNumber{Value: float64(domain.MaxFactCheckTextLength)}},

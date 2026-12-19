@@ -161,6 +161,7 @@ func (r *Router) channelStarsWalletTransactions(ctx context.Context, viewerID in
 		}
 	}
 	out := emptyStarsStatus(&tg.StarsAmount{Amount: balance})
+	r.decorateStarRefTransactions(ctx, starRefLedgerChannel, page.Transactions) // wave3-affiliate
 	if txns := tgStarsTransactions(page.Transactions); len(txns) > 0 {
 		out.SetHistory(txns)
 	}

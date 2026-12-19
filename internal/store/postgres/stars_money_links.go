@@ -196,8 +196,8 @@ func settleBotChargeTx(ctx context.Context, tx pgx.Tx, c domain.StarsCharge, bot
 	if _, err := debitUserStarsKeyedTx(ctx, tx, c.PayerUserID, c.Amount, c.Reason, c.Payee, c.PaidAt, c.Title, c.ChargeID); err != nil {
 		return err
 	}
-	lifecycle := &StarGiftLifecycleStore{db: tx}
-	if _, err := lifecycle.applyBotStarsWalletTx(ctx, tx, domain.BotStarsCredit{
+	// wave3-affiliate: splits off the affiliate commission of a referred payer.
+	if err := creditBotPaymentTx(ctx, tx, domain.BotStarsCredit{
 		BotUserID: c.Payee.ID, PayerUserID: c.PayerUserID, Amount: c.Amount, Reason: botReason, InvoiceKey: c.ChargeID, Date: c.PaidAt,
 	}); err != nil {
 		return err
@@ -311,11 +311,8 @@ WHERE charge_id=$1 AND payee_type='user' AND payee_id=$2 AND payer_user_id=$3 FO
 		if charge.Refunded {
 			return nil
 		}
-		lifecycle := &StarGiftLifecycleStore{db: tx}
-		if _, err := lifecycle.applyBotStarsWalletTx(ctx, tx, domain.BotStarsCredit{
-			BotUserID: botID, PayerUserID: payerID, Amount: -charge.Amount, Reason: domain.StarsReasonBotRefund,
-			InvoiceKey: chargeID + "-refund", Date: date, ReversesKey: chargeID,
-		}); err != nil {
+		// wave3-affiliate: the affiliate gives its commission back too.
+		if err := refundBotPaymentTx(ctx, tx, botID, payerID, charge.Amount, chargeID, date); err != nil {
 			return err
 		}
 		if _, err := creditUserStarsKeyedTx(ctx, tx, payerID, charge.Amount, domain.StarsReasonBotRefund,

@@ -273,7 +273,8 @@ func (s *StarsStore) ListTransactions(ctx context.Context, userID int64, query d
 	where, order, args := starsTransactionQueryParts("user_id", "amount", userID, query)
 	rows, err := s.db.Query(ctx, `
 SELECT id, peer_type, peer_id, amount, reason, title, description, date,
-COALESCE(premium_payment_intent_id, 0), COALESCE(premium_recipient_user_id, 0), COALESCE(premium_months, 0)
+COALESCE(premium_payment_intent_id, 0), COALESCE(premium_recipient_user_id, 0), COALESCE(premium_months, 0),
+COALESCE(idempotency_key, '') -- wave3-affiliate
 FROM stars_transactions
 WHERE `+where+`
 ORDER BY id `+order+`
@@ -291,7 +292,7 @@ LIMIT $2`, args...)
 			reason   string
 		)
 		if err := rows.Scan(&t.ID, &peerType, &peerID, &t.Amount, &reason, &t.Title, &t.Description, &t.Date,
-			&t.PaymentID, &t.RecipientUserID, &t.PremiumMonths); err != nil {
+			&t.PaymentID, &t.RecipientUserID, &t.PremiumMonths, &t.LedgerKey); err != nil {
 			return domain.StarsTransactionPage{}, fmt.Errorf("scan stars transaction: %w", err)
 		}
 		t.UserID = userID

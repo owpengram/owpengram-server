@@ -73,8 +73,8 @@ func (s *MessageStore) PayBotInvoice(ctx context.Context, invoiceID, payerID int
 			if _, err := debitUserStarsKeyedTx(ctx, tx, payerID, invoice.Amount, domain.StarsReasonBotInvoice, peer, date, invoice.Title, chargeID); err != nil {
 				return err
 			}
-			lifecycle := &StarGiftLifecycleStore{db: tx}
-			if _, err := lifecycle.applyBotStarsWalletTx(ctx, tx, domain.BotStarsCredit{BotUserID: invoice.BotUserID, PayerUserID: payerID, Amount: invoice.Amount, Reason: domain.StarsReasonBotInvoice, InvoiceKey: chargeID, Date: date}); err != nil {
+			// wave3-affiliate: splits off the affiliate commission of a referred payer.
+			if err := creditBotPaymentTx(ctx, tx, domain.BotStarsCredit{BotUserID: invoice.BotUserID, PayerUserID: payerID, Amount: invoice.Amount, Reason: domain.StarsReasonBotInvoice, InvoiceKey: chargeID, Date: date}); err != nil {
 				return err
 			}
 			_, err = tx.Exec(ctx, `UPDATE bot_invoices SET paid=true,charge_id=$2,payer_user_id=$3,paid_at=$4 WHERE id=$1`, invoiceID, chargeID, payerID, date)
@@ -110,8 +110,8 @@ func (s *MessageStore) RefundBotInvoice(ctx context.Context, botID, payerID int6
 		if invoice.Refunded {
 			return nil
 		}
-		lifecycle := &StarGiftLifecycleStore{db: tx}
-		if _, err := lifecycle.applyBotStarsWalletTx(ctx, tx, domain.BotStarsCredit{BotUserID: botID, PayerUserID: payerID, Amount: -invoice.Amount, Reason: domain.StarsReasonBotRefund, InvoiceKey: chargeID + "-refund", Date: date, ReversesKey: chargeID}); err != nil {
+		// wave3-affiliate: the affiliate gives its commission back too.
+		if err := refundBotPaymentTx(ctx, tx, botID, payerID, invoice.Amount, chargeID, date); err != nil {
 			return err
 		}
 		if _, err := creditUserStarsKeyedTx(ctx, tx, payerID, invoice.Amount, domain.StarsReasonBotRefund, domain.Peer{Type: domain.PeerTypeUser, ID: botID}, date, invoice.Title, chargeID+"-refund"); err != nil {

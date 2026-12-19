@@ -1861,7 +1861,8 @@ func (s *StarGiftLifecycleStore) ChannelStarsTransactions(ctx context.Context, c
 		return domain.StarsTransactionPage{}, err
 	}
 	where, order, args := starsTransactionQueryParts("channel_id", "amount", channelID, query)
-	rows, err := s.db.Query(ctx, `SELECT id,COALESCE(peer_type,''),COALESCE(peer_id,0),amount,date,reason
+	rows, err := s.db.Query(ctx, `SELECT id,COALESCE(peer_type,''),COALESCE(peer_id,0),amount,date,reason,
+COALESCE(idempotency_key,'') -- wave3-affiliate
 FROM channel_stars_transactions WHERE `+where+` ORDER BY id `+order+` LIMIT $2`, args...)
 	if err != nil {
 		return domain.StarsTransactionPage{}, err
@@ -1871,7 +1872,7 @@ FROM channel_stars_transactions WHERE `+where+` ORDER BY id `+order+` LIMIT $2`,
 	for rows.Next() {
 		var item domain.StarsTransaction
 		var peerType string
-		if err := rows.Scan(&item.ID, &peerType, &item.Peer.ID, &item.Amount, &item.Date, &item.Reason); err != nil {
+		if err := rows.Scan(&item.ID, &peerType, &item.Peer.ID, &item.Amount, &item.Date, &item.Reason, &item.LedgerKey); err != nil {
 			return domain.StarsTransactionPage{}, err
 		}
 		item.Peer.Type = domain.PeerType(peerType)

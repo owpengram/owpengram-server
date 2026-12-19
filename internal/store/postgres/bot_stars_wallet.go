@@ -54,7 +54,8 @@ func (s *StarGiftLifecycleStore) BotStarsTransactions(ctx context.Context, botUs
 		return domain.StarsTransactionPage{}, err
 	}
 	where, order, args := starsTransactionQueryParts("bot_user_id", "amount", botUserID, query)
-	rows, err := s.db.Query(ctx, `SELECT id,bot_user_id,COALESCE(peer_type,''),COALESCE(peer_id,0),amount,date,reason
+	rows, err := s.db.Query(ctx, `SELECT id,bot_user_id,COALESCE(peer_type,''),COALESCE(peer_id,0),amount,date,reason,
+COALESCE(invoice_key,'') -- wave3-affiliate
 FROM bot_stars_transactions WHERE `+where+` ORDER BY id `+order+` LIMIT $2`, args...)
 	if err != nil {
 		return domain.StarsTransactionPage{}, err
@@ -64,7 +65,7 @@ FROM bot_stars_transactions WHERE `+where+` ORDER BY id `+order+` LIMIT $2`, arg
 	for rows.Next() {
 		var item domain.StarsTransaction
 		var peerType string
-		if err := rows.Scan(&item.ID, &item.UserID, &peerType, &item.Peer.ID, &item.Amount, &item.Date, &item.Reason); err != nil {
+		if err := rows.Scan(&item.ID, &item.UserID, &peerType, &item.Peer.ID, &item.Amount, &item.Date, &item.Reason, &item.LedgerKey); err != nil {
 			return domain.StarsTransactionPage{}, err
 		}
 		item.Peer.Type = domain.PeerType(peerType)

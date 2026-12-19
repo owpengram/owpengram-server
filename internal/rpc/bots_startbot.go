@@ -49,6 +49,12 @@ func (r *Router) onMessagesStartBot(ctx context.Context, req *tg.MessagesStartBo
 	if err := r.checkSendRateLimit(ctx, userID, 1); err != nil {
 		return nil, err
 	}
+	// wave3-affiliate: a _tgr_ start parameter is a referral link; clients
+	// that do not pass it to contacts.resolveUsername still bind here, before
+	// the /start message creates the chat (only a first start binds).
+	if code, ok := domain.StarRefCodeFromStartParam(req.StartParam); ok {
+		_ = r.bindStarRefReferral(ctx, userID, bot, code)
+	}
 	body := "/start"
 	if req.StartParam != "" {
 		body += " " + req.StartParam

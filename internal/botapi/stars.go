@@ -98,8 +98,11 @@ func apiStarTransaction(entry domain.BotStarsLedgerEntry, users map[int64]domain
 			apiPaidMediaTransactionPartner(partner, entry)
 		case domain.StarsReasonGift, domain.StarsReasonBotSpend:
 			partner = map[string]any{"type": "user", "transaction_type": "gift_purchase", "user": apiUser(user)}
+		case domain.StarsReasonStarRefCommission: // wave3-affiliate
+			partner = apiAffiliateProgramPartner(entry, user)
 		}
 	}
+	apiAttachAffiliateInfo(partner, entry, users) // wave3-affiliate
 	if entry.Amount > 0 {
 		out["source"] = partner
 	} else {

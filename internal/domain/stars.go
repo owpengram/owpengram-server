@@ -56,7 +56,8 @@ type BotStarsCredit struct {
 // Valid reports whether the credit describes a well-formed wallet mutation.
 func (c BotStarsCredit) Valid() bool {
 	switch c.Reason {
-	case StarsReasonBotInvoice, StarsReasonBotRefund, StarsReasonBotSubscription:
+	case StarsReasonBotInvoice, StarsReasonBotRefund, StarsReasonBotSubscription,
+		StarsReasonStarRefCommission: // wave3-affiliate
 	default:
 		return false
 	}
@@ -202,6 +203,14 @@ type StarsTransaction struct {
 	PaymentID       int64
 	RecipientUserID int64
 	PremiumMonths   int
+	// wave3-affiliate: LedgerKey is the row's idempotency key (filled by the
+	// ledger reads that know it); StarRef* decorate a split payment: on the
+	// bot's row the affiliate, its rate and share, on the affiliate's row the
+	// rate only (StarRefPeer zero).
+	LedgerKey       string
+	StarRefPermille int
+	StarRefPeer     Peer
+	StarRefAmount   int64
 }
 
 // IsCredit 报告该流水是否为入账（贷记），投影到 tg.StarsTransaction.Refund。
