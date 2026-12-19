@@ -249,6 +249,12 @@ const (
 	SuggestedPostMaxDeclineComment = 128
 	// SuggestedPostMaxSendDelay is approveSuggestedPost.send_date's limit.
 	SuggestedPostMaxSendDelay = 2678400
+	// SuggestedPostMinSendDelay is how far ahead a suggested send_date must
+	// be at least (Bot API: 300 seconds).
+	SuggestedPostMinSendDelay = 300
+	// SuggestedPostMinStars / SuggestedPostMaxStars bound a Stars price.
+	SuggestedPostMinStars int64 = 5
+	SuggestedPostMaxStars int64 = 100_000
 )
 
 // BotAPIDirectMessagesTopicID is the Bot API topic id of a channel direct

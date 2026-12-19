@@ -96,7 +96,9 @@ func botAPIChannelActionProjectable(msg domain.Message, action domain.ChannelMes
 		domain.ChannelActionGroupCallScheduled, domain.ChannelActionInviteToGroupCall,
 		domain.ChannelActionBoostApply, domain.ChannelActionPaidMessagesPrice,
 		domain.ChannelActionTodoCompletions, domain.ChannelActionTodoAppendTasks,
-		domain.ChannelActionSetMessagesTTL: // wave3-small
+		domain.ChannelActionSetMessagesTTL, // wave3-small
+		domain.ChannelActionSuggestedPostApproval, domain.ChannelActionSuggestedPostSuccess, // wave4-content
+		domain.ChannelActionSuggestedPostRefund: // wave4-content
 		return true
 	case domain.ChannelActionPinMessage: // wave3-small: pinned_message
 		return msg.ReplyTo != nil && msg.ReplyTo.MessageID > 0

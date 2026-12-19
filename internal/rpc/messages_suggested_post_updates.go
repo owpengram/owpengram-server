@@ -69,6 +69,7 @@ func (r *Router) suggestedPostApprovalUpdatesWithPeerCacheAndOverlaysStrict(ctx 
 }
 
 func (r *Router) enqueueSuggestedPostApprovalFanout(ctx context.Context, originUserID int64, result domain.ToggleSuggestedPostApprovalResult) {
+	r.enqueueBotAPISuggestedPostDecision(ctx, result) // wave4-content
 	monoOnly := result
 	monoOnly.Published = nil
 	nudge := max(result.OriginalEvent.Pts, result.ServiceEvent.Pts)

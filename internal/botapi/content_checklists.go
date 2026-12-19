@@ -48,7 +48,8 @@ func parseInputChecklist(raw string) (domain.MessageTodo, error) {
 	if !ok {
 		return domain.MessageTodo{}, errors.New("Can't parse checklist JSON object")
 	}
-	title, titleEntities, err := botAPIFormattedTextRaw(values["title"], values["parse_mode"], values["title_entities"], domain.MaxChecklistTitle, true)
+	// The limits are checked after parsing, with the checklist's own errors.
+	title, titleEntities, err := botAPIFormattedTextRaw(values["title"], values["parse_mode"], values["title_entities"], domain.MaxMessageTextLength, false)
 	if err != nil {
 		return domain.MessageTodo{}, err
 	}
@@ -87,7 +88,7 @@ func parseInputChecklist(raw string) (domain.MessageTodo, error) {
 			return domain.MessageTodo{}, errors.New("TODO_ITEM_DUPLICATE")
 		}
 		seen[id] = struct{}{}
-		text, entities, err := botAPIFormattedTextRaw(task["text"], task["parse_mode"], task["text_entities"], domain.MaxChecklistTaskText, true)
+		text, entities, err := botAPIFormattedTextRaw(task["text"], task["parse_mode"], task["text_entities"], domain.MaxMessageTextLength, false)
 		if err != nil {
 			return domain.MessageTodo{}, err
 		}

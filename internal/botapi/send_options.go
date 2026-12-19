@@ -21,20 +21,20 @@ import (
 // the legacy disable_web_page_preview), show_caption_above_media and
 // has_spoiler.
 //
-// Accepted and ignored, as Telegram does in chats where they do not apply:
-// direct_messages_topic_id (only channel direct-messages chats have topics,
-// and this server has none) and allow_paid_broadcast (it only lifts flood
-// limits, which the gateway does not impose). Refused, because honouring them
-// silently would do something else than the bot asked: business_connection_id
-// (the message would come from the bot instead of the business account) and a
-// non-empty suggested_post_parameters.
+// direct_messages_topic_id and suggested_post_parameters apply in channel
+// direct messages chats (wave4-content). Accepted and ignored:
+// allow_paid_broadcast (it only lifts flood limits, which the gateway does
+// not impose). Refused, because honouring it silently would do something
+// else than the bot asked: business_connection_id (the message would come
+// from the bot instead of the business account).
 func parseSendOptions(values map[string]string) (domain.BotAPISendOptions, error) {
 	var opts domain.BotAPISendOptions
 	if strings.TrimSpace(values["business_connection_id"]) != "" {
 		return opts, errors.New("BUSINESS_CONNECTION_INVALID")
 	}
-	if !jsonObjectEmpty(values["suggested_post_parameters"]) {
-		return opts, errors.New("SUGGESTED_POST_UNSUPPORTED")
+	// wave4-content: direct messages chats and suggested posts.
+	if err := parseDirectMessagesOptions(values, &opts); err != nil {
+		return opts, err
 	}
 	opts.Silent = apiBool(values["disable_notification"])
 	opts.NoForwards = apiBool(values["protect_content"])

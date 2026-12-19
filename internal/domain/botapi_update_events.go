@@ -252,6 +252,7 @@ func (e *BotAPIEvent) Validate(kind BotAPIUpdateKind) bool {
 		e.ChatMember != nil, e.JoinRequest != nil, e.Poll != nil, e.PollAnswer != nil,
 		e.Reaction != nil, e.ReactionCount != nil, e.InlineQuery != nil, e.ChosenInline != nil,
 		e.PaidMediaPurchased != nil, // wave3-paidmedia
+		e.WidgetQuery != nil, // wave4-content
 	} {
 		if present {
 			set++

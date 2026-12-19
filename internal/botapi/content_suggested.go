@@ -2,6 +2,7 @@ package botapi
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
@@ -212,4 +213,56 @@ func apiSuggestedPostServiceFields(out map[string]any, action domain.ChannelMess
 		return false
 	}
 	return true
+}
+
+// parseDirectMessagesOptions reads direct_messages_topic_id and
+// suggested_post_parameters (SuggestedPostParameters). Only Stars prices are
+// accepted: this server has no TON.
+func parseDirectMessagesOptions(values map[string]string, opts *domain.BotAPISendOptions) error {
+	if raw := strings.TrimSpace(values["direct_messages_topic_id"]); raw != "" {
+		topicID, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil || topicID < 0 {
+			return errors.New("DIRECT_MESSAGES_TOPIC_ID_INVALID")
+		}
+		opts.DirectMessagesTopicID = topicID
+	}
+	raw := strings.TrimSpace(values["suggested_post_parameters"])
+	if raw == "" || raw == "null" {
+		return nil
+	}
+	params, ok := jsonObjectValues(json.RawMessage(raw))
+	if !ok {
+		return errors.New("SUGGESTED_POST_PARAMETERS_INVALID")
+	}
+	post := &domain.SuggestedPost{}
+	if rawPrice := strings.TrimSpace(params["price"]); rawPrice != "" {
+		price, ok := jsonObjectValues(json.RawMessage(rawPrice))
+		if !ok {
+			return errors.New("SUGGESTED_POST_PARAMETERS_INVALID")
+		}
+		amount, err := strconv.ParseInt(strings.TrimSpace(price["amount"]), 10, 64)
+		if err != nil {
+			return errors.New("SUGGESTED_POST_AMOUNT_INVALID")
+		}
+		switch strings.TrimSpace(price["currency"]) {
+		case "XTR":
+			if amount < domain.SuggestedPostMinStars || amount > domain.SuggestedPostMaxStars {
+				return errors.New("SUGGESTED_POST_AMOUNT_INVALID")
+			}
+			post.Price = &domain.SuggestedPostPrice{Kind: domain.SuggestedPostPriceStars, Amount: amount}
+		case "TON":
+			return errors.New("SUGGESTED_POST_CURRENCY_UNSUPPORTED")
+		default:
+			return errors.New("SUGGESTED_POST_CURRENCY_INVALID")
+		}
+	}
+	if rawDate := strings.TrimSpace(params["send_date"]); rawDate != "" {
+		sendDate, err := strconv.Atoi(rawDate)
+		if err != nil || sendDate <= 0 {
+			return errors.New("SCHEDULE_DATE_INVALID")
+		}
+		post.ScheduleDate = sendDate
+	}
+	opts.SuggestedPost = post
+	return nil
 }

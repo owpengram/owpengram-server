@@ -43,6 +43,10 @@ func (r *Router) botAPIDeliver(ctx context.Context, botID int64, peer domain.Pee
 	if opts.EffectID != 0 && (peer.Type != domain.PeerTypeUser || r.messageEffectInvalid(ctx, opts.EffectID)) {
 		return domain.Message{}, effectIDInvalidErr()
 	}
+	// wave4-content: channel direct messages chats.
+	if msg, handled, err := r.botAPIDeliverDirectMessages(ctx, botID, peer, out, replyMarkup, opts); handled {
+		return msg, err
+	}
 	if peer.Type == domain.PeerTypeUser {
 		if r.deps.Messages == nil {
 			return domain.Message{}, errors.New("BOT_INVALID")
