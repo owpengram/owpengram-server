@@ -94,6 +94,14 @@ export function Dashboard({ navigate }: { navigate: Navigate }) {
   const [notesError, setNotesError] = useState("");
   // The day the "Add note" dialog is open for, or null when it is closed.
   const [noteDay, setNoteDay] = useState<string | null>(null);
+  // Notes show as one truncated line; a click opens the full text in place.
+  const [openNotes, setOpenNotes] = useState<Set<number>>(() => new Set());
+  const toggleNote = (id: number) =>
+    setOpenNotes((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
   const loadNotes = useCallback(async () => {
     try {
       const res = await api.dashboardNotes(range);
@@ -648,10 +656,17 @@ export function Dashboard({ navigate }: { navigate: Navigate }) {
                         {(notesByDay.get(d.date) ?? []).map((n) => (
                           <span
                             key={n.id}
-                            className="day-note"
-                            title={`${n.created_by ? `${n.created_by}, ` : ""}${n.created_at.slice(0, 16).replace("T", " ")} UTC`}
+                            className={openNotes.has(n.id) ? "day-note open" : "day-note"}
+                            title={`${n.text}\n\n${n.created_by ? `${n.created_by}, ` : ""}${n.created_at.slice(0, 16).replace("T", " ")} UTC`}
                           >
-                            <span className="day-note-text">{n.text}</span>
+                            <button
+                              className="day-note-text"
+                              type="button"
+                              aria-expanded={openNotes.has(n.id)}
+                              onClick={() => toggleNote(n.id)}
+                            >
+                              {n.text}
+                            </button>
                             {canNotes && (
                               <button className="day-note-delete" type="button" aria-label={"Delete note"} title={"Delete note"} onClick={() => void deleteNote(n)}>
                                 <Xmark />

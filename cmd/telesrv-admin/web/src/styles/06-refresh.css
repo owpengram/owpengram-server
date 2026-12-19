@@ -1870,14 +1870,16 @@
 }
 
 .overview-daily .data-table td.day-notes {
-  min-width: 160px;
-  max-width: 320px;
   white-space: normal;
 }
 
+/* A fixed width: an auto-layout table ignores max-width on the cell, and
+   one long note would otherwise stretch the whole column. */
 .day-notes-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
+  width: 240px;
 }
 
 .day-note {
@@ -1891,9 +1893,25 @@
   line-height: 1.35;
 }
 
+/* One line by default, the full note when opened with a click. */
 .day-note-text {
   flex: 1;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.day-note.open .day-note-text {
   overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .day-note-delete,
