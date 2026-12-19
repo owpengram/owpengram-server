@@ -190,6 +190,10 @@ func (h *handler) dispatchMiscMore(w http.ResponseWriter, r *http.Request, botID
 		h.ownedGifts(w, r, botID, method)
 	case "setchatstickerset", "deletechatstickerset":
 		h.chatStickerSet(w, r, botID, method)
+	case "setmysettings":
+		h.setMySettings(w, r, botID)
+	case "setpassportdataerrors":
+		h.setPassportDataErrors(w, r, botID)
 	default:
 		return false
 	}

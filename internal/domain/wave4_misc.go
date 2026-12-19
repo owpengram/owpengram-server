@@ -61,3 +61,13 @@ type BotAPIOwnedGifts struct {
 	Catalog    map[int64]StarGift
 	Users      []User
 }
+
+// BotAPIMySettings holds setMySettings: nil leaves a setting unchanged.
+type BotAPIMySettings struct {
+	SupportsInlineQueries          *bool
+	InlineQueryPlaceholder         *string
+	NeedsInlineQueryLocation       *bool
+	InlineFeedbackShareDenominator *int
+	CanJoinGroups                  *bool
+	CanReadAllGroupMessages        *bool
+}

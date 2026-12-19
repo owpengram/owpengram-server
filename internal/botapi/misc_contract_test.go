@@ -14,3 +14,5 @@ var (
 )
 
 var _ ChatStickerSetGatewayService = (*rpc.Router)(nil)
+
+var _ MySettingsGatewayService = (*rpc.Router)(nil)

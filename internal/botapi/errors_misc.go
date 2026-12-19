@@ -14,6 +14,20 @@ var apiMiscErrorTexts = map[string]apiErrorText{
 	"BOTAPI_REACTION_ACTOR_EMPTY":        {0, "user_id or actor_chat_id must be specified"},
 	"BOTAPI_PERSONAL_CHAT_LIMIT_INVALID": {0, "limit must be between 1 and 20"},
 	"BOTAPI_GIFT_NAME_EMPTY":             {0, "name is empty"},
+	// setMySettings.
+	"BOTAPI_SETTING_BUSINESS_UNSUPPORTED":             {0, "business connections are not supported on this server"},
+	"BOTAPI_SETTING_MANAGE_BOTS_UNSUPPORTED":          {0, "managed bots are not supported on this server"},
+	"BOTAPI_SETTING_GUEST_QUERIES_UNSUPPORTED":        {0, "guest queries are not supported on this server"},
+	"BOTAPI_SETTING_JOIN_REQUEST_QUERIES_UNSUPPORTED": {0, "join request queries are not supported on this server"},
+	"BOTAPI_SETTING_TOPICS_UNSUPPORTED":               {0, "topics in private chats with bots are not supported on this server"},
+	"BOTAPI_SETTING_BOT_TO_BOT_UNSUPPORTED":           {0, "bot-to-bot communication is not supported on this server"},
+	"BOTAPI_CALLBACK_QUERY_MODE_UNSUPPORTED":          {0, "only the default callback_query_mode is supported on this server"},
+	"BOTAPI_CALLBACK_QUERY_MODE_INVALID":              {0, "invalid callback_query_mode specified"},
+	"BOTAPI_INLINE_FEEDBACK_DENOMINATOR_INVALID":      {0, "inline_feedback_share_denominator must be one of 0, 1, 10, 100 or 1000"},
+	"BOTAPI_INLINE_PLACEHOLDER_TOO_LONG":              {0, "inline query placeholder is too long"},
+	// setPassportDataErrors.
+	"BOTAPI_PASSPORT_ERRORS_INVALID": {0, "can't parse errors JSON object"},
+	"BOTAPI_PASSPORT_DATA_MISSING":   {0, "PASSPORT_DATA_MISSING"},
 	// Member tags (setChatMemberTag).
 	"ADMIN_RANK_EMOJI_NOT_ALLOWED": {0, "emoji are not allowed in the tag"},
 }
