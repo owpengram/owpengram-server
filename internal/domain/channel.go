@@ -523,6 +523,10 @@ type ChannelMember struct {
 	// private linked discussion group without joining it. Guest must never be
 	// written to channel_members and is still projected to clients as left.
 	Guest bool
+	// SenderChatID is set (and UserID 0) when this entry is a banned sender
+	// channel rather than a user: the banned list and the admin log show it
+	// as a channelParticipantBanned with a channel peer. wave3-small.
+	SenderChatID int64 `json:",omitempty"`
 }
 
 // CanInviteUsers reports whether this active member may directly add users.

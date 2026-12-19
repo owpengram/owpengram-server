@@ -623,6 +623,18 @@ func channelChatID(chat tg.ChatClass) (int64, bool) {
 }
 
 func tgChannelParticipantForUpdate(selfUserID int64, member domain.ChannelMember) tg.ChannelParticipantClass {
+	if member.UserID == 0 && member.SenderChatID != 0 { // wave3-small: a banned sender channel
+		if member.Status == domain.ChannelMemberKicked {
+			return &tg.ChannelParticipantBanned{
+				Left:         true,
+				Peer:         &tg.PeerChannel{ChannelID: member.SenderChatID},
+				KickedBy:     member.InviterUserID,
+				Date:         member.LeftAt,
+				BannedRights: tgChatBannedRights(member.BannedRights),
+			}
+		}
+		return &tg.ChannelParticipantLeft{Peer: &tg.PeerChannel{ChannelID: member.SenderChatID}}
+	}
 	if member.UserID == 0 {
 		return nil
 	}

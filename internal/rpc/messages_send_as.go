@@ -101,6 +101,9 @@ func (r *Router) validateForeignChannelSendAs(ctx context.Context, userID, toCha
 	if err != nil || !canSendAsForeignChannel(view) {
 		return sendAsPeerInvalidErr()
 	}
+	if r.senderChatBannedIn(ctx, toChannelID, sendAsChannelID) { // wave3-small
+		return sendAsPeerInvalidErr()
+	}
 	// 接受 iff 会员 或 该频道是本群关联讨论频道（免会员）。先查会员（带 user:base 缓存、且注册默认赠送
 	// 故多数命中 true）即短路，省掉 linked 判定那次 ResolveChannel(toChannel)。
 	if !r.userIsPremium(ctx, userID) && !r.foreignSendAsIsLinkedChannel(ctx, userID, toChannelID, sendAsChannelID) {

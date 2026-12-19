@@ -242,12 +242,16 @@ func (r *Router) onChannelsGetParticipants(ctx context.Context, req *tg.Channels
 		zap.Int("participants", len(participants)),
 		zap.Int("users", len(users)),
 	)
-	return &tg.ChannelsChannelParticipants{
+	out := &tg.ChannelsChannelParticipants{
 		Count:        list.Count,
 		Participants: participants,
 		Chats:        []tg.ChatClass{},
 		Users:        users,
-	}, nil
+	}
+	if filter.Kind == domain.ChannelParticipantsKicked && filter.Query == "" { // wave3-small: banned sender chats
+		r.bannedSenderChatParticipants(ctx, userID, ref.ID, req.Offset, out)
+	}
+	return out, nil
 }
 
 func (r *Router) onChannelsGetParticipant(ctx context.Context, req *tg.ChannelsGetParticipantRequest) (*tg.ChannelsChannelParticipant, error) {
@@ -595,6 +599,9 @@ func (r *Router) onChannelsEditBanned(ctx context.Context, req *tg.ChannelsEditB
 	if err != nil {
 		return nil, err
 	}
+	if _, isChannel := req.Participant.(*tg.InputPeerChannel); isChannel { // wave3-small
+		return r.onChannelsEditBannedSenderChat(ctx, userID, channelID, req.Participant, req.BannedRights)
+	}
 	participant, ok := r.domainPeerFromInputPeer(userID, req.Participant)
 	if !ok || participant.Type != domain.PeerTypeUser || participant.ID == 0 {
 		return nil, peerIDInvalidErr()
@@ -680,6 +687,7 @@ func (r *Router) onChannelsGetAdminLog(ctx context.Context, req *tg.ChannelsGetA
 	}
 	events := tgChannelAdminLogEvents(userID, res.Events)
 	chats := []tg.ChatClass{tgChannelChatMin(userID, res.Channel)}
+	chats = appendUniqueTGChats(chats, r.adminLogSenderChats(ctx, userID, res.Events)...) // wave3-small
 	users := r.channelAdminLogUsers(ctx, userID, res.Events)
 	r.applyPeerReadModels(ctx, userID, users, chats)
 	return &tg.ChannelsAdminLogResults{

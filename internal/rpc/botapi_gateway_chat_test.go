@@ -338,7 +338,7 @@ func TestBotAPIJoinRequests(t *testing.T) {
 	_, err := f.router.BotAPIProcessChatJoinRequest(f.ctx, f.bot.ID, f.chatID(), stranger.ID, true)
 	wantBotAPIErr(t, "approve without request", err, "HIDE_REQUESTER_MISSING")
 	_, err = f.router.BotAPIBanChatSenderChat(f.ctx, f.bot.ID, f.chatID(), -1000000000123, 0)
-	wantBotAPIErr(t, "ban sender chat", err, botAPIErrSenderChatUnsupported)
+	wantBotAPIErr(t, "ban unknown sender chat", err, "PARTICIPANT_ID_INVALID")
 }
 
 // The subscription-check case: a bot administering a broadcast channel asks

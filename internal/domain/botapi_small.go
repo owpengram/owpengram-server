@@ -85,3 +85,53 @@ func ApplyGeneralForumTopicEdit(cur GeneralForumTopicState, req EditChannelForum
 	}
 	return next, action, nil
 }
+
+// SetChannelSenderChatBanRequest bans or unbans a channel as a message sender
+// in a supergroup or channel (channels.editBanned with an InputPeerChannel
+// participant, Bot API banChatSenderChat / unbanChatSenderChat).
+type SetChannelSenderChatBanRequest struct {
+	UserID       int64
+	ChannelID    int64
+	SenderChatID int64
+	Banned       bool
+	Date         int
+}
+
+// SetChannelSenderChatBanResult reports the change. Changed is false when the
+// channel already had that state (Telegram answers success either way).
+type SetChannelSenderChatBanResult struct {
+	Channel  Channel
+	Changed  bool
+	Previous ChannelMember
+	Current  ChannelMember
+}
+
+// ChannelBannedSenderChat is one channel banned from sending in a chat.
+type ChannelBannedSenderChat struct {
+	ChannelID    int64
+	SenderChatID int64
+	KickedBy     int64
+	Date         int
+}
+
+// BannedSenderChatMember is the participant shape of a banned sender chat
+// (status kicked, every right banned) for the banned list and the admin log.
+func BannedSenderChatMember(ban ChannelBannedSenderChat) ChannelMember {
+	return ChannelMember{
+		ChannelID:     ban.ChannelID,
+		SenderChatID:  ban.SenderChatID,
+		Status:        ChannelMemberKicked,
+		InviterUserID: ban.KickedBy,
+		LeftAt:        ban.Date,
+		BannedRights:  ChannelBannedRights{ViewMessages: true},
+	}
+}
+
+// CanBanChannelMembers reports whether member may ban in channel (creator,
+// or admin with the ban right).
+func CanBanChannelMembers(member ChannelMember) bool {
+	if member.Status != ChannelMemberActive {
+		return false
+	}
+	return member.Role == ChannelRoleCreator || (member.Role == ChannelRoleAdmin && member.AdminRights.BanUsers)
+}
