@@ -158,6 +158,10 @@ func (h *handler) dispatchChat(w http.ResponseWriter, r *http.Request, botID int
 	case "banchatsenderchat", "unbanchatsenderchat":
 		senderChatID, ok := parsePositiveOrNegativeID(values["sender_chat_id"])
 		if !ok {
+			if strings.TrimSpace(values["sender_chat_id"]) == "" { // wave3-small
+				writeAPIError(w, http.StatusBadRequest, "BOTAPI_SENDER_CHAT_ID_EMPTY")
+				return true
+			}
 			writeAPIError(w, http.StatusBadRequest, "BOTAPI_SENDER_CHAT_ID_INVALID")
 			return true
 		}

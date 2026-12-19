@@ -394,7 +394,7 @@ func TestChatErrorTexts(t *testing.T) {
 		{"getChatMember", `{"chat_id":-1000000000077,"user_id":2}`, "BOTAPI_MEMBER_LIST_INACCESSIBLE", 400, "Bad Request: member list is inaccessible"},
 		{"getChatMember", `{"chat_id":-1000000000077,"user_id":2}`, "USER_NOT_FOUND", 400, "Bad Request: user not found"},
 		{"promoteChatMember", `{"chat_id":-1000000000077,"user_id":2}`, "USER_CREATOR", 400, "Bad Request: can't demote chat creator"},
-		{"exportChatInviteLink", `{"chat_id":-1000000000077}`, "CHAT_ADMIN_REQUIRED", 400, "Bad Request: not enough rights to export chat invite link"},
+		{"exportChatInviteLink", `{"chat_id":-1000000000077}`, "CHAT_ADMIN_REQUIRED", 400, "Bad Request: not enough rights to manage chat invite link"},
 		{"getChatAdministrators", `{"chat_id":2001}`, "BOTAPI_NO_PRIVATE_ADMINS", 400, "Bad Request: there are no administrators in the private chat"},
 	}
 	for _, tc := range cases {

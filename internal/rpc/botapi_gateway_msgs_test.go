@@ -216,8 +216,12 @@ func TestBotAPISendMediaGroupSharesGroupedID(t *testing.T) {
 	}
 	_, err = fixture.router.BotAPISendMediaGroup(fixture.ctx, fixture.bot.ID, groupID, mixed, domain.BotAPISendOptions{})
 	wantBotAPIErr(t, "mixed album", err, botAPIErrMediaGroupInvalid)
-	_, err = fixture.router.BotAPISendMediaGroup(fixture.ctx, fixture.bot.ID, groupID, items[:1], domain.BotAPISendOptions{})
-	wantBotAPIErr(t, "one item", err, botAPIErrMediaGroupSize)
+	// wave3-small: one item is a valid album, as in Telegram.
+	if single, err := fixture.router.BotAPISendMediaGroup(fixture.ctx, fixture.bot.ID, groupID, items[:1], domain.BotAPISendOptions{}); err != nil || len(single) != 1 {
+		t.Fatalf("one item = %+v, %v", single, err)
+	}
+	_, err = fixture.router.BotAPISendMediaGroup(fixture.ctx, fixture.bot.ID, groupID, nil, domain.BotAPISendOptions{})
+	wantBotAPIErr(t, "no items", err, botAPIErrMediaGroupEmpty)
 
 	// Forwarding the album keeps it an album, with a new grouped id.
 	forwarded, err := fixture.router.BotAPIForwardMessages(fixture.ctx, fixture.bot.ID, fixture.owner.ID, groupID, []int{sent[0].ID, sent[1].ID}, true, 0, domain.BotAPISendOptions{})
@@ -258,7 +262,7 @@ func TestBotAPISendPollAndStopPoll(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err = fixture.router.BotAPIStopPoll(fixture.ctx, fixture.bot.ID, groupID, text.ID, false, nil)
-	wantBotAPIErr(t, "stop text", err, "MESSAGE_ID_INVALID")
+	wantBotAPIErr(t, "stop text", err, botAPIErrMessagePollNotFound)
 
 	closed, err := fixture.router.BotAPISendPoll(fixture.ctx, fixture.bot.ID, fixture.owner.ID, domain.BotAPIPollInput{
 		Question: "Closed?", Anonymous: true, Closed: true, Options: []domain.BotAPIPollOption{{Text: "a"}, {Text: "b"}},

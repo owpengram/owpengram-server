@@ -8,6 +8,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"telesrv/internal/domain"
@@ -270,9 +271,11 @@ func TestSendMediaGroupParsesInputMediaAndReturnsMessages(t *testing.T) {
 	}
 
 	for name, test := range map[string]struct{ media, code string }{
-		"one item":       {`[{"type":"photo","media":"` + fileID + `"}]`, "MEDIA_GROUP_SIZE_INVALID"},
+		"no items":       {`[]`, "BOTAPI_MEDIA_GROUP_EMPTY"},
+		"eleven items":   {`[` + strings.Repeat(`{"type":"photo","media":"`+fileID+`"},`, 10) + `{"type":"photo","media":"` + fileID + `"}]`, "BOTAPI_MEDIA_GROUP_TOO_MANY"},
+		"not an array":   {`{"type":"photo"}`, "BOTAPI_MEDIA_NOT_ARRAY"},
 		"animation":      {`[{"type":"animation","media":"` + fileID + `"},{"type":"photo","media":"` + fileID + `"}]`, "MEDIA_GROUPED_INVALID"},
-		"bad json":       {`{"type":"photo"}`, "MEDIA_GROUP_INVALID"},
+		"bad json":       {`[{"type":`, "MEDIA_GROUP_INVALID"},
 		"missing upload": {`[{"type":"photo","media":"attach://nope"},{"type":"photo","media":"` + fileID + `"}]`, "FILE_ID_INVALID"},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -307,7 +310,9 @@ func TestSendPollParsesQuiz(t *testing.T) {
 	for name, test := range map[string]struct{ body, code string }{
 		"one option":    {`{"chat_id":2001,"question":"Q","options":["a"]}`, "POLL_ANSWERS_INVALID"},
 		"no question":   {`{"chat_id":2001,"question":" ","options":["a","b"]}`, "POLL_QUESTION_INVALID"},
-		"quiz no right": {`{"chat_id":2001,"question":"Q","options":["a","b"],"type":"quiz"}`, "POLL_CORRECT_OPTION_INVALID"},
+		"quiz no right": {`{"chat_id":2001,"question":"Q","options":["a","b"],"type":"quiz"}`, "BOTAPI_POLL_CORRECT_OPTIONS_EMPTY"},
+		"no options":    {`{"chat_id":2001,"question":"Q","options":[]}`, "BOTAPI_POLL_NO_OPTIONS"},
+		"13 options":    {`{"chat_id":2001,"question":"Q","options":["1","2","3","4","5","6","7","8","9","10","11","12","13"]}`, "BOTAPI_POLL_TOO_MANY_OPTIONS"},
 		"quiz out":      {`{"chat_id":2001,"question":"Q","options":["a","b"],"type":"quiz","correct_option_id":2}`, "POLL_CORRECT_OPTION_INVALID"},
 		"bad type":      {`{"chat_id":2001,"question":"Q","options":["a","b"],"type":"vote"}`, "POLL_TYPE_INVALID"},
 		"bad period":    {`{"chat_id":2001,"question":"Q","options":["a","b"],"open_period":2}`, "POLL_OPEN_PERIOD_INVALID"},

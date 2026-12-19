@@ -151,7 +151,7 @@ func (r *Router) BotAPIBanChatMember(ctx context.Context, botID, chatID, userID 
 	if r == nil || botID == 0 {
 		return false, errors.New("BOT_INVALID")
 	}
-	target, err := r.botAPILoadChatTarget(ctx, botID, chatID, userID, botAPIErrPrivateMemberStatus)
+	target, err := r.botAPILoadChatTarget(ctx, botID, chatID, userID, botAPIErrPrivateBan) // wave3-small
 	if err != nil {
 		return false, err
 	}
@@ -374,7 +374,7 @@ func (r *Router) botAPIAdminChannel(ctx context.Context, botID, chatID int64, pr
 // channel as a message sender (wave3-small, botapi_small_sender_chat_ban.go).
 // Telegram's bans of sender chats have no time limit: until_date is ignored.
 func (r *Router) BotAPIBanChatSenderChat(ctx context.Context, botID, chatID, senderChatID int64, untilDate int) (bool, error) {
-	return r.botAPISenderChatBanSet(ctx, botID, chatID, senderChatID, true, botAPIErrPrivateMemberStatus)
+	return r.botAPISenderChatBanSet(ctx, botID, chatID, senderChatID, true, botAPIErrPrivateBan)
 }
 
 func (r *Router) BotAPIUnbanChatSenderChat(ctx context.Context, botID, chatID, senderChatID int64) (bool, error) {
@@ -499,7 +499,7 @@ func (r *Router) BotAPILeaveChat(ctx context.Context, botID, chatID int64) (bool
 	if r == nil || botID == 0 {
 		return false, errors.New("BOT_INVALID")
 	}
-	view, err := r.botAPIAdminChannel(ctx, botID, chatID, botAPIErrPrivateMemberStatus)
+	view, err := r.botAPIAdminChannel(ctx, botID, chatID, botAPIErrPrivateLeave) // wave3-small
 	if err != nil {
 		return false, err
 	}

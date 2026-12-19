@@ -252,13 +252,23 @@ func (h *handler) sendMediaGroup(w http.ResponseWriter, r *http.Request, botID i
 	if !ok {
 		return
 	}
+	// wave3-small: Client.cpp's texts; one item is a valid album.
 	var rawItems []json.RawMessage
-	if err := json.Unmarshal([]byte(strings.TrimSpace(values["media"])), &rawItems); err != nil {
-		writeAPIError(w, http.StatusBadRequest, "MEDIA_GROUP_INVALID")
+	rawMedia := []byte(strings.TrimSpace(values["media"]))
+	if err := json.Unmarshal(rawMedia, &rawItems); err != nil {
+		if json.Valid(rawMedia) {
+			writeAPIError(w, http.StatusBadRequest, "BOTAPI_MEDIA_NOT_ARRAY")
+		} else {
+			writeAPIError(w, http.StatusBadRequest, "MEDIA_GROUP_INVALID")
+		}
 		return
 	}
-	if len(rawItems) < 2 || len(rawItems) > 10 {
-		writeAPIError(w, http.StatusBadRequest, "MEDIA_GROUP_SIZE_INVALID")
+	if len(rawItems) == 0 {
+		writeAPIError(w, http.StatusBadRequest, "BOTAPI_MEDIA_GROUP_EMPTY")
+		return
+	}
+	if len(rawItems) > 10 {
+		writeAPIError(w, http.StatusBadRequest, "BOTAPI_MEDIA_GROUP_TOO_MANY")
 		return
 	}
 	items := make([]domain.BotAPIMediaGroupItem, 0, len(rawItems))
@@ -458,7 +468,14 @@ func parsePollInput(values map[string]string) (domain.BotAPIPollInput, error) {
 	if err := json.Unmarshal([]byte(strings.TrimSpace(values["options"])), &rawOptions); err != nil {
 		return input, errors.New("POLL_OPTIONS_INVALID")
 	}
-	if len(rawOptions) < 2 || len(rawOptions) > botAPIMaxPollOptions {
+	// wave3-small: TDLib's texts; a single option goes to the server, which
+	// refuses it with the bare POLL_ANSWERS_INVALID.
+	switch {
+	case len(rawOptions) == 0:
+		return input, errors.New("BOTAPI_POLL_NO_OPTIONS")
+	case len(rawOptions) > botAPIMaxPollOptions:
+		return input, errors.New("BOTAPI_POLL_TOO_MANY_OPTIONS")
+	case len(rawOptions) < 2:
 		return input, errors.New("POLL_ANSWERS_INVALID")
 	}
 	for _, raw := range rawOptions {
@@ -504,8 +521,10 @@ func parsePollInput(values map[string]string) (domain.BotAPIPollInput, error) {
 			return input, err
 		}
 	}
-	input.OpenPeriod = apiInt(values["open_period"], 0)
-	if input.OpenPeriod != 0 && (input.OpenPeriod < botAPIMinPollOpenPeriod || input.OpenPeriod > botAPIMaxPollOpenPeriod) {
+	// wave3-small: open_period is clamped to 0..2628000 like Client.cpp's
+	// get_integer_arg; a period the server can't take is its bare code.
+	input.OpenPeriod = min(max(apiInt(values["open_period"], 0), 0), botAPIMaxPollOpenPeriod)
+	if input.OpenPeriod != 0 && input.OpenPeriod < botAPIMinPollOpenPeriod {
 		return input, errors.New("POLL_OPEN_PERIOD_INVALID")
 	}
 	if input.OpenPeriod == 0 {
@@ -536,7 +555,7 @@ func pollCorrectOptionIDs(values map[string]string, optionCount int) ([]int, err
 		ids = []int{id}
 	}
 	if len(ids) == 0 {
-		return nil, invalid
+		return nil, errors.New("BOTAPI_POLL_CORRECT_OPTIONS_EMPTY") // wave3-small
 	}
 	seen := make(map[int]struct{}, len(ids))
 	for _, id := range ids {

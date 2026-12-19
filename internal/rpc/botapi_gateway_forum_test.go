@@ -47,7 +47,7 @@ func TestBotAPIForumTopics(t *testing.T) {
 	_, err = f.router.BotAPICreateForumTopic(f.ctx, f.bot.ID, chatID, "Ideas", 0x123456, 0)
 	wantBotAPIText(t, "bad color", err, "Invalid icon color specified")
 	_, err = f.router.BotAPICreateForumTopic(f.ctx, f.bot.ID, chatID, "   ", 0, 0)
-	wantBotAPIText(t, "empty name", err, "Topic name must be non-empty")
+	wantBotAPIText(t, "empty name", err, "Name must be non-empty")
 
 	topic, err := f.router.BotAPICreateForumTopic(f.ctx, f.bot.ID, chatID, "Ideas", 0xFFD67E, 0)
 	if err != nil || topic.TopicID <= 1 || topic.Title != "Ideas" || topic.IconColor != 0xFFD67E {
@@ -60,9 +60,10 @@ func TestBotAPIForumTopics(t *testing.T) {
 	if ok, err := f.router.BotAPIEditForumTopic(f.ctx, f.bot.ID, chatID, topic.TopicID, domain.EditChannelForumTopicRequest{Closed: botAPIForumBool(true)}); err != nil || !ok {
 		t.Fatalf("close = %v,%v", ok, err)
 	}
-	// Closing again changes nothing: TOPIC_NOT_MODIFIED, as in Telegram.
-	_, err = f.router.BotAPIEditForumTopic(f.ctx, f.bot.ID, chatID, topic.TopicID, domain.EditChannelForumTopicRequest{Closed: botAPIForumBool(true)})
-	wantBotAPIErr(t, "close again", err, "TOPIC_NOT_MODIFIED")
+	// Closing again changes nothing; TDLib treats TOPIC_NOT_MODIFIED as success.
+	if ok, err := f.router.BotAPIEditForumTopic(f.ctx, f.bot.ID, chatID, topic.TopicID, domain.EditChannelForumTopicRequest{Closed: botAPIForumBool(true)}); err != nil || !ok {
+		t.Fatalf("close again = %v, %v", ok, err)
+	}
 	// With can_manage_topics the bot may close other members' topics too.
 	if ok, err := f.router.BotAPIEditForumTopic(f.ctx, f.bot.ID, chatID, ownerTopic.Topic.TopicID, domain.EditChannelForumTopicRequest{Closed: botAPIForumBool(true)}); err != nil || !ok {
 		t.Fatalf("close foreign topic = %v,%v", ok, err)

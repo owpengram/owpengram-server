@@ -500,8 +500,12 @@ func (r *Router) BotAPISendMediaGroup(ctx context.Context, botID, chatID int64, 
 	if !ok {
 		return nil, errors.New("CHAT_ID_INVALID")
 	}
-	if len(items) < botAPIMinMediaGroupItems || len(items) > botAPIMaxMediaGroupItems {
-		return nil, errors.New(botAPIErrMediaGroupSize)
+	// wave3-small: one item is a valid album, as in Telegram.
+	if len(items) == 0 {
+		return nil, errors.New(botAPIErrMediaGroupEmpty)
+	}
+	if len(items) > botAPIMaxMediaGroupItems {
+		return nil, errors.New(botAPIErrMediaGroupTooMany)
 	}
 	class := ""
 	for _, item := range items {
@@ -685,7 +689,7 @@ func (r *Router) BotAPIStopPoll(ctx context.Context, botID, chatID int64, messag
 		return domain.Message{}, err
 	}
 	if target.media == nil || target.media.Kind != domain.MessageMediaKindPoll || target.media.Poll == nil {
-		return domain.Message{}, errors.New("MESSAGE_ID_INVALID")
+		return domain.Message{}, errors.New(botAPIErrMessagePollNotFound) // wave3-small
 	}
 	if r.deps.Polls != nil {
 		// Closing is idempotent in the store; Telegram refuses a second stop.

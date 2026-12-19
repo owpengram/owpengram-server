@@ -161,7 +161,7 @@ func TestProfilePhotoAndLogOut(t *testing.T) {
 		t.Fatalf("animated status=%d body=%s anim=%v ts=%v", rec.Code, rec.Body.String(), gateway.photoAnim, gateway.photoTS)
 	}
 	rec = upload(`{"type":"static","photo":"AgADfileid"}`)
-	if rec.Code != http.StatusBadRequest || !bytes.Contains(rec.Body.Bytes(), []byte("Bad Request: photo must be uploaded as an InputFile")) {
+	if rec.Code != http.StatusBadRequest || !bytes.Contains(rec.Body.Bytes(), []byte("Bad Request: photo must be uploaded as a file")) {
 		t.Fatalf("file_id photo status=%d body=%s", rec.Code, rec.Body.String())
 	}
 	rec = upload(`{"type":"video"}`)

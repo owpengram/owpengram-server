@@ -98,13 +98,15 @@ func (r *Router) botAPIForumErr(ctx context.Context, channelID int64, err error,
 	return err
 }
 
+// botAPIForumTopicName cleans a topic name as TDLib's create/edit_forum_topic
+// do (wave3-small): an empty name is refused, a long one is cut to maxLen.
 func botAPIForumTopicName(name string, maxLen int) (string, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
-		return "", botAPITextError("Topic name must be non-empty")
+		return "", botAPITextError("Name must be non-empty")
 	}
 	if utf8.RuneCountInString(name) > maxLen {
-		return "", botAPITextError("Topic name is too long")
+		name = strings.TrimSpace(string([]rune(name)[:maxLen]))
 	}
 	return name, nil
 }
@@ -148,8 +150,8 @@ func (r *Router) BotAPICreateForumTopic(ctx context.Context, botID, chatID int64
 }
 
 // BotAPIEditForumTopic implements editForumTopic and close/reopenForumTopic:
-// edit carries only the fields to change. A no-op edit fails with
-// TOPIC_NOT_MODIFIED, as in Telegram. A no-op edit fails with TOPIC_NOT_MODIFIED, as in Telegram.
+// edit carries only the fields to change. A no-op edit answers true, as
+// TDLib treats TOPIC_NOT_MODIFIED as success.
 func (r *Router) BotAPIEditForumTopic(ctx context.Context, botID, chatID int64, topicID int, edit domain.EditChannelForumTopicRequest) (bool, error) {
 	denied := "Not enough rights to edit the topic"
 	if edit.Closed != nil {
@@ -197,6 +199,9 @@ func (r *Router) BotAPIEditForumTopic(ctx context.Context, botID, chatID int64, 
 	edit.TopicID = topicID
 	edit.Date = int(r.clock.Now().Unix())
 	res, err := r.deps.Channels.EditForumTopic(ctx, botID, edit)
+	if errors.Is(err, domain.ErrChannelNotModified) {
+		return true, nil // wave3-small: TDLib treats TOPIC_NOT_MODIFIED as success
+	}
 	if err != nil {
 		return false, r.botAPIForumErr(ctx, view.Channel.ID, err, denied)
 	}
