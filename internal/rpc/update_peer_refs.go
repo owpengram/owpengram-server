@@ -77,6 +77,7 @@ func (r *Router) enrichPreparedUpdateEvents(ctx context.Context, viewerUserID in
 		cache = newViewerPeerCache(r)
 	}
 	out := append([]domain.UpdateEvent(nil), events...)
+	out = r.unlockPaidMediaEvents(ctx, viewerUserID, out) // wave3-paidmedia
 	refs := make([]updateEventPeerRefs, len(out))
 	allUserIDs := make(map[int64]struct{})
 	allChannelIDs := make(map[int64]struct{})
@@ -252,6 +253,7 @@ func (r *Router) enrichChannelDifferenceStrict(ctx context.Context, viewerUserID
 }
 
 func (r *Router) enrichChannelDifferenceUsers(ctx context.Context, viewerUserID int64, diff domain.ChannelDifference, strictUsers bool) (domain.ChannelDifference, error) {
+	diff = r.unlockPaidMediaChannelDifference(ctx, viewerUserID, diff) // wave3-paidmedia
 	userIDs := make(map[int64]struct{})
 	channelIDs := make(map[int64]struct{})
 	for _, event := range diff.Events {
@@ -286,6 +288,7 @@ func (r *Router) enrichChannelDifferenceUsers(ctx context.Context, viewerUserID 
 }
 
 func (r *Router) enrichChannelHistory(ctx context.Context, viewerUserID int64, history domain.ChannelHistory) domain.ChannelHistory {
+	history.Messages = r.unlockPaidMediaChannelMessages(ctx, viewerUserID, history.Messages) // wave3-paidmedia
 	userIDs := make(map[int64]struct{})
 	channelIDs := make(map[int64]struct{})
 	for _, msg := range history.Messages {
@@ -304,6 +307,7 @@ func (r *Router) enrichChannelHistory(ctx context.Context, viewerUserID int64, h
 }
 
 func (r *Router) enrichChannelDiscussion(ctx context.Context, viewerUserID int64, discussion domain.ChannelDiscussionMessage) domain.ChannelDiscussionMessage {
+	discussion.Messages = r.unlockPaidMediaChannelMessages(ctx, viewerUserID, discussion.Messages) // wave3-paidmedia
 	userIDs := make(map[int64]struct{})
 	channelIDs := make(map[int64]struct{})
 	for _, msg := range discussion.Messages {
@@ -320,6 +324,7 @@ func (r *Router) enrichChannelDiscussion(ctx context.Context, viewerUserID int64
 }
 
 func (r *Router) enrichMessageList(ctx context.Context, viewerUserID int64, list domain.MessageList) domain.MessageList {
+	list.Messages = r.unlockPaidMediaMessages(ctx, viewerUserID, list.Messages) // wave3-paidmedia
 	userIDs := make(map[int64]struct{})
 	channelIDs := make(map[int64]struct{})
 	for _, msg := range list.Messages {

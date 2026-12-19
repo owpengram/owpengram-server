@@ -508,6 +508,7 @@ func (r *Router) onMessagesGetMessages(ctx context.Context, ids []tg.InputMessag
 	if err != nil {
 		return nil, internalErr()
 	}
+	list.Messages = r.unlockPaidMediaMessages(ctx, userID, list.Messages) // wave3-paidmedia
 	foundByID := make(map[int]domain.Message, len(list.Messages))
 	for _, msg := range list.Messages {
 		foundByID[msg.ID] = msg

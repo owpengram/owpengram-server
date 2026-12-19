@@ -127,7 +127,7 @@ func (r *Router) paidMediaChannelAdmin(ctx context.Context, viewerID, channelID 
 func (r *Router) unlockPaidMediaMessages(ctx context.Context, viewerID int64, msgs []domain.Message) []domain.Message {
 	var paid []*domain.MessagePaidMedia
 	for i := range msgs {
-		if p := domain.PaidMediaOf(msgs[i].Media); p != nil {
+		if p := domain.PaidMediaOf(msgs[i].Media); p != nil && !p.Unlocked {
 			paid = append(paid, p)
 		}
 	}
@@ -152,7 +152,7 @@ func (r *Router) unlockPaidMediaMessages(ctx context.Context, viewerID int64, ms
 func (r *Router) unlockPaidMediaChannelMessages(ctx context.Context, viewerID int64, msgs []domain.ChannelMessage) []domain.ChannelMessage {
 	var paid []*domain.MessagePaidMedia
 	for i := range msgs {
-		if p := domain.PaidMediaOf(msgs[i].Media); p != nil {
+		if p := domain.PaidMediaOf(msgs[i].Media); p != nil && !p.Unlocked {
 			paid = append(paid, p)
 		}
 	}
@@ -175,24 +175,30 @@ func (r *Router) unlockPaidMediaChannelMessages(ctx context.Context, viewerID in
 // unlockPaidMediaDifference unlocks the paid media of a difference's
 // message events for the viewer.
 func (r *Router) unlockPaidMediaDifference(ctx context.Context, viewerID int64, diff domain.UpdateDifference) domain.UpdateDifference {
-	msgs := make([]domain.Message, len(diff.Events))
+	diff.Events = r.unlockPaidMediaEvents(ctx, viewerID, diff.Events)
+	return diff
+}
+
+// unlockPaidMediaEvents unlocks the paid media of message events for the
+// viewer. The input slice is never modified.
+func (r *Router) unlockPaidMediaEvents(ctx context.Context, viewerID int64, events []domain.UpdateEvent) []domain.UpdateEvent {
+	msgs := make([]domain.Message, len(events))
 	hasPaid := false
-	for i := range diff.Events {
-		msgs[i] = diff.Events[i].Message
-		if domain.PaidMediaOf(msgs[i].Media) != nil {
+	for i := range events {
+		msgs[i] = events[i].Message
+		if p := domain.PaidMediaOf(msgs[i].Media); p != nil && !p.Unlocked {
 			hasPaid = true
 		}
 	}
 	if !hasPaid {
-		return diff
+		return events
 	}
 	unlocked := r.unlockPaidMediaMessages(ctx, viewerID, msgs)
-	events := append([]domain.UpdateEvent(nil), diff.Events...)
-	for i := range events {
-		events[i].Message.Media = unlocked[i].Media
+	out := append([]domain.UpdateEvent(nil), events...)
+	for i := range out {
+		out[i].Message.Media = unlocked[i].Media
 	}
-	diff.Events = events
-	return diff
+	return out
 }
 
 // unlockPaidMediaChannelDifference unlocks the paid media of a channel
@@ -203,7 +209,7 @@ func (r *Router) unlockPaidMediaChannelDifference(ctx context.Context, viewerID 
 	hasPaid := false
 	for i := range diff.OtherUpdates {
 		msgs[i] = diff.OtherUpdates[i].Message
-		if domain.PaidMediaOf(msgs[i].Media) != nil {
+		if p := domain.PaidMediaOf(msgs[i].Media); p != nil && !p.Unlocked {
 			hasPaid = true
 		}
 	}
