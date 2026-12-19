@@ -1,6 +1,9 @@
 package domain
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 // suggested-money: the Stars money rules of paid suggested posts, as Telegram
 // applies them (core.telegram.org/api/suggested-posts and the app config
@@ -48,6 +51,12 @@ func SuggestedPostChannelShare(price int64) int64 {
 // key is unique for the life of the server.
 func SuggestedPostLedgerKey(monoforumID int64, messageID int, step string) string {
 	return fmt.Sprintf("suggested_post:%d:%d:%s", monoforumID, messageID, step)
+}
+
+// IsSuggestedPostRefundLedgerKey reports whether a ledger key is the refund
+// of a suggested post escrow.
+func IsSuggestedPostRefundLedgerKey(key string) bool {
+	return strings.HasPrefix(key, "suggested_post:") && strings.HasSuffix(key, ":refund")
 }
 
 // Ledger titles of the payer's rows.

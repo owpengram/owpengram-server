@@ -423,3 +423,23 @@ func TestSuggestedPostMoneyUpdatesForPayer(t *testing.T) {
 		t.Fatalf("success service message missing: %#v", view.Updates)
 	}
 }
+
+// suggested-money: the payer's history shows the escrow as a payment to the
+// channel and its return as a refund.
+func TestSuggestedPostStarsTransactionsProjection(t *testing.T) {
+	channel := domain.Peer{Type: domain.PeerTypeChannel, ID: 777}
+	txns := tgStarsTransactions([]domain.StarsTransaction{
+		{ID: 1, Amount: -30, Date: 10, Peer: channel, Reason: domain.StarsReasonSuggestedPost, Title: domain.SuggestedPostStarsTitle, LedgerKey: domain.SuggestedPostLedgerKey(5, 6, "escrow")},
+		{ID: 2, Amount: 30, Date: 11, Peer: channel, Reason: domain.StarsReasonSuggestedPost, Title: domain.SuggestedPostStarsRefundTitle, LedgerKey: domain.SuggestedPostLedgerKey(5, 6, "refund")},
+		{ID: 3, Amount: 25, Date: 12, Peer: domain.Peer{Type: domain.PeerTypeUser, ID: 9}, Reason: domain.StarsReasonSuggestedPost, LedgerKey: domain.SuggestedPostLedgerKey(5, 6, "payout")},
+	})
+	if len(txns) != 3 || txns[0].Refund || !txns[1].Refund || txns[2].Refund {
+		t.Fatalf("refund flags = %v/%v/%v", txns[0].Refund, txns[1].Refund, txns[2].Refund)
+	}
+	if peer, ok := txns[0].Peer.(*tg.StarsTransactionPeer); !ok || peer.Peer.(*tg.PeerChannel).ChannelID != 777 {
+		t.Fatalf("escrow peer = %#v", txns[0].Peer)
+	}
+	if title, _ := txns[0].GetTitle(); title != domain.SuggestedPostStarsTitle {
+		t.Fatalf("escrow title = %q", title)
+	}
+}

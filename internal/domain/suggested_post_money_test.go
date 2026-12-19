@@ -18,6 +18,9 @@ func TestSuggestedPostChannelShare(t *testing.T) {
 	if a, b := SuggestedPostLedgerKey(7, 3, "escrow"), SuggestedPostLedgerKey(7, 3, "refund"); a == b || a != "suggested_post:7:3:escrow" {
 		t.Fatalf("ledger keys %q %q", a, b)
 	}
+	if !IsSuggestedPostRefundLedgerKey(SuggestedPostLedgerKey(7, 3, "refund")) || IsSuggestedPostRefundLedgerKey(SuggestedPostLedgerKey(7, 3, "payout")) {
+		t.Fatalf("refund key detection")
+	}
 	if !IsStarsUserPaymentReason(StarsReasonSuggestedPost) {
 		t.Fatalf("suggested post escrow must draw from the purchased-only budget")
 	}
