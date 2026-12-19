@@ -400,6 +400,8 @@ func (r *Router) onPaymentsGetPaymentForm(ctx context.Context, req *tg.PaymentsG
 		return r.premiumPaymentForm(ctx, userID, inv)
 	case *tg.InputInvoicePremiumGiftStars, *tg.InputInvoicePremiumGiftCode:
 		return r.premiumPaymentForm(ctx, userID, inv)
+	case *tg.InputInvoiceSlug: // wave3-money
+		return r.starsInvoiceSlugForm(ctx, userID, inv)
 	case *tg.InputInvoiceStars:
 		if inv != nil {
 			if _, ok := inv.Purpose.(*tg.InputStorePaymentPremiumSubscription); ok {
@@ -622,6 +624,8 @@ func (r *Router) onPaymentsSendStarsForm(ctx context.Context, req *tg.PaymentsSe
 	}
 
 	switch inv := req.Invoice.(type) {
+	case *tg.InputInvoiceSlug: // wave3-money
+		return r.sendStarsInvoiceSlugForm(ctx, userID, req.FormID, inv)
 	case *tg.InputInvoicePremiumGiftStars:
 		return r.sendPremiumStarsForm(ctx, userID, req.FormID, inv)
 	case *tg.InputInvoiceStars:

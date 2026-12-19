@@ -22,10 +22,12 @@ func (s *StarGiftLifecycleStore) BotStarsLedger(ctx context.Context, botUserID i
 		limit = domain.MaxStarsTransactionsLimit
 	}
 	rows, err := s.db.Query(ctx, `
-SELECT t.id, t.peer_id, t.amount, t.date, t.reason, COALESCE(t.invoice_key, ''), COALESCE(i.payload, '')
+SELECT t.id, t.peer_id, t.amount, t.date, t.reason, COALESCE(t.invoice_key, ''), COALESCE(i.payload, c.payload, '')
 FROM bot_stars_transactions t
 LEFT JOIN bot_invoices i ON i.bot_user_id = t.bot_user_id
     AND i.charge_id <> '' AND i.charge_id = regexp_replace(COALESCE(t.invoice_key, ''), '-refund$', '')
+LEFT JOIN stars_charges c ON c.payee_type = 'user' AND c.payee_id = t.bot_user_id -- wave3-money
+    AND c.charge_id = regexp_replace(COALESCE(t.invoice_key, ''), '-refund$', '')
 WHERE t.bot_user_id = $1
 ORDER BY t.id ASC
 OFFSET $2 LIMIT $3`, botUserID, offset, limit)

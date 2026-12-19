@@ -102,6 +102,7 @@ func (r *Router) registerPayments(d *tlprofile.Dispatcher) {
 		return r.onPaymentsGetStarGiftCollections(ctx, layerRequest)
 	})
 	r.registerStarGiftLifecycle(d)
+	r.registerStarsMoney(d) // wave3-money
 }
 
 // registerStarGiftLifecycle wires everything past the plain buy/save/convert

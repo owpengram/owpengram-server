@@ -163,11 +163,13 @@ func tgMessageServiceAction(msg domain.Message) tg.MessageActionClass {
 			// closes its verification page with "Stars acquired" when this
 			// arrives from the form's bot (PaymentFormActivity
 			// newMessageCallback).
-			return &tg.MessageActionPaymentSent{Currency: payment.Currency, TotalAmount: payment.TotalAmount}
+			sent := &tg.MessageActionPaymentSent{Currency: payment.Currency, TotalAmount: payment.TotalAmount}
+			applyPaymentSentExtras(sent, payment) // wave3-money
+			return sent
 		}
 		// messageActionPaymentSentMe is the bot's copy of a settled invoice;
 		// Charge.ID is the Bot API telegram_payment_charge_id.
-		return &tg.MessageActionPaymentSentMe{
+		sentMe := &tg.MessageActionPaymentSentMe{
 			Currency:    payment.Currency,
 			TotalAmount: payment.TotalAmount,
 			Payload:     []byte(payment.Payload),
@@ -176,6 +178,8 @@ func tgMessageServiceAction(msg domain.Message) tg.MessageActionClass {
 				ProviderChargeID: payment.ProviderChargeID,
 			},
 		}
+		applyPaymentSentMeExtras(sentMe, payment) // wave3-money
+		return sentMe
 	case domain.MessageServiceActionStarGift:
 		return tgMessageActionStarGift(m.ServiceAction.StarGift)
 	case domain.MessageServiceActionStarGiftUnique:

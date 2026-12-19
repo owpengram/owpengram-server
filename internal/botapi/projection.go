@@ -658,6 +658,7 @@ func apiSuccessfulPayment(media *domain.MessageMedia) map[string]any {
 	if payment.Payload != "" {
 		out["invoice_payload"] = payment.Payload
 	}
+	applySuccessfulPaymentSubscription(out, payment) // wave3-money
 	return out
 }
 

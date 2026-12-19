@@ -735,6 +735,11 @@ type MessagePaymentAction struct {
 	ProviderChargeID string `json:"provider_charge_id"`
 	Title            string `json:"title,omitempty"`
 	Description      string `json:"description,omitempty"`
+	// wave3-money: invoice links and Stars subscriptions.
+	InvoiceSlug           string `json:"invoice_slug,omitempty"`
+	RecurringInit         bool   `json:"recurring_init,omitempty"`
+	RecurringUsed         bool   `json:"recurring_used,omitempty"`
+	SubscriptionUntilDate int    `json:"subscription_until_date,omitempty"`
 }
 
 // MessageStarGiftOfferAction/OfferDeclined carry a resale price offer on a

@@ -128,6 +128,10 @@ func (r *Router) BotAPIRefundStarPayment(ctx context.Context, botID, requestedPa
 	if chargeID == "" {
 		return false, errors.New("CHARGE_ID_INVALID")
 	}
+	// wave3-money: invoice-link and subscription charges.
+	if handled, ok, err := r.refundStarsCharge(ctx, botID, requestedPayerID, chargeID); handled {
+		return ok, err
+	}
 	invoice, found, err := r.deps.Bots.BotInvoiceByCharge(ctx, chargeID)
 	if err != nil {
 		if errors.Is(err, domain.ErrBotInvoiceNotFound) {
