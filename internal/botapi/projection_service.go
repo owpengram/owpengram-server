@@ -163,7 +163,7 @@ func apiChannelActionFields(out map[string]any, msg domain.Message, action domai
 	case domain.ChannelActionTodoAppendTasks:
 		out["checklist_tasks_added"] = map[string]any{"tasks": apiChecklistTasks(action.TodoItems, nil, users)}
 	default:
-		return false
+		return apiSuggestedPostServiceFields(out, action) // wave4-content
 	}
 	return true
 }
@@ -259,6 +259,8 @@ func apiExtraMessageMedia(media *domain.MessageMedia, users map[int64]domain.Use
 		return map[string]any{"checklist": out}
 	case domain.MessageMediaKindPaidMedia: // wave3-paidmedia
 		return apiPaidMediaInfo(media.PaidMedia)
+	case domain.MessageMediaKindWidget: // wave4-content
+		return apiWidgetMedia(media)
 	}
 	return nil
 }

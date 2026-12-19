@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"time"
-	"unicode/utf8"
 
 	"github.com/owpengram/owpengram-td/tg"
 	"github.com/owpengram/owpengram-td/tgerr"
@@ -19,7 +18,7 @@ import (
 // messages.setBotWidgetQueryAnswer), and carries editable public/chat data.
 const (
 	widgetQueryTimeout = 25 * time.Second
-	maxWidgetAnswerLen = 4 << 10
+	maxWidgetAnswerLen = domain.WidgetMaxAnswerBytes // wave4-content
 )
 
 func widgetDataNotModifiedErr() error { return tgerr.New(400, "WIDGET_DATA_NOT_MODIFIED") }
@@ -200,6 +199,9 @@ func (r *Router) onMessagesEditMessageWidgetData(ctx context.Context, req *tg.Me
 	if len(publicData) > maxWidgetDataBytes || len(chatData) > maxWidgetDataBytes {
 		return nil, mediaInvalidErr()
 	}
+	if !domain.ValidWidgetData(publicData) || !domain.ValidWidgetData(chatData) { // wave4-content
+		return nil, dataInvalidErr()
+	}
 	userID, peer, err := r.reactionPeer(ctx, req.Peer, nil)
 	if err != nil {
 		return nil, err
@@ -302,7 +304,10 @@ func (r *Router) onMessagesEditWidgetData(ctx context.Context, req *tg.MessagesE
 		return false, widgetIDInvalidErr()
 	}
 	if len(req.PublicData) > maxWidgetDataBytes {
-		return false, mediaInvalidErr()
+		return false, widgetDataTooLargeErr("PUBLIC") // wave4-content
+	}
+	if !domain.ValidWidgetData(req.PublicData) {
+		return false, widgetDataInvalidErr("PUBLIC") // wave4-content
 	}
 	if r.deps.Widgets == nil {
 		return false, notImplementedErr()
@@ -319,7 +324,7 @@ func (r *Router) onMessagesEditWidgetData(ctx context.Context, req *tg.MessagesE
 	}
 	cacheTime := def.CacheTime
 	if ct, ok := req.GetCacheTime(); ok {
-		cacheTime = ct
+		cacheTime = domain.ClampWidgetCacheTime(ct) // wave4-content: 5..3600, 0 = 30
 	}
 	if err := r.deps.Widgets.SetWidgetPublicData(ctx, req.WidgetID, req.PublicData, widgetDataHash(req.PublicData), cacheTime); err != nil {
 		if err == domain.ErrWidgetNotFound {
@@ -470,8 +475,11 @@ func (r *Router) onMessagesGetBotWidgetQueryAnswer(ctx context.Context, req *tg.
 		return nil, messageIDInvalidErr()
 	}
 	widget := widgetMediaOf(target.media)
-	if widget == nil || !widget.CanQuery {
+	if widget == nil {
 		return nil, dataInvalidErr()
+	}
+	if !widget.CanQuery {
+		return nil, widgetQueryNotAllowedErr() // wave4-content
 	}
 	botID, err := r.widgetQueryBotID(ctx, target)
 	if err != nil {
@@ -488,6 +496,7 @@ func (r *Router) onMessagesGetBotWidgetQueryAnswer(ctx context.Context, req *tg.
 	if err != nil {
 		return nil, err
 	}
+	r.enqueueBotAPIWidgetQuery(ctx, botID, update) // wave4-content
 	r.pushUserMessage(ctx, botID, "push bot widget query", &tg.Updates{
 		Updates: []tg.UpdateClass{update},
 		Date:    int(r.clock.Now().Unix()),
@@ -626,8 +635,12 @@ func (r *Router) onMessagesSetBotWidgetQueryAnswer(ctx context.Context, req *tg.
 		return false, err
 	}
 	result, _ := req.GetResult()
-	if utf8.RuneCountInString(result) > maxWidgetAnswerLen {
-		return false, messageTooLongErr()
+	// wave4-content: Telegram's 1024 bytes of text.
+	if len(result) > maxWidgetAnswerLen {
+		return false, tgerr.New(400, "WIDGET_RESULT_TOO_LARGE")
+	}
+	if !domain.ValidWidgetData(result) {
+		return false, tgerr.New(400, "WIDGET_DATA_INVALID")
 	}
 	resolved, err := r.widgets.resolveContext(ctx, botID, req.QueryID, domain.BotWidgetQueryAnswer{Result: result})
 	if err != nil {

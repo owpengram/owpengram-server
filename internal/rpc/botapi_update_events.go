@@ -21,6 +21,11 @@ func botAPIQueuedEventValid(item domain.BotAPIUpdate, now time.Time) bool {
 		!now.Before(time.Unix(int64(item.Date), 0).Add(botInlineQueryTTL)) {
 		return false
 	}
+	// wave4-content: a widget query nobody waits for any more is skipped too.
+	if (item.Kind == domain.BotAPIUpdateWidgetQuery || item.Kind == domain.BotAPIUpdateSharedWidgetQuery) &&
+		!now.Before(time.Unix(int64(item.Date), 0).Add(widgetQueryTimeout)) {
+		return false
+	}
 	return true
 }
 

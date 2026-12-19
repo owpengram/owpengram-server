@@ -49,7 +49,7 @@ func TestLayer233InlineWidgetResultRoundTrip(t *testing.T) {
 	if !ok {
 		t.Fatalf("send_message = %T, want *tg.BotInlineMessageWidget", projected.SendMessage)
 	}
-	if widgetMsg.Width != 300 || widgetMsg.Height != 150 || string(widgetMsg.Payload) != "<b>w</b>" {
+	if widgetMsg.Width != 300 || widgetMsg.Height != 150 || !domain.WidgetPayloadPacked(widgetMsg.Payload) || domain.WidgetHTML(widgetMsg.Payload) != "<b>w</b>" {
 		t.Fatalf("botInlineMessageWidget = %#v", widgetMsg)
 	}
 	if id, ok := widgetMsg.GetWidgetID(); !ok || id != result.Media.Widget.WidgetID {

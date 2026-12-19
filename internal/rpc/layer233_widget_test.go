@@ -67,7 +67,8 @@ func TestLayer233WidgetMediaRoundTrip(t *testing.T) {
 	if tl.Width != 320 || tl.Height != 200 || !tl.CanQuery {
 		t.Fatalf("messageMediaWidget = %#v", tl)
 	}
-	if payload := string(tl.Payload); payload != "<b>widget</b>" {
+	// wave4-content: the payload is the zlib-packed HTML clients inflate.
+	if payload := domain.WidgetHTML(tl.Payload); payload != "<b>widget</b>" || !domain.WidgetPayloadPacked(tl.Payload) {
 		t.Fatalf("messageMediaWidget.Payload = %q", payload)
 	}
 	if data, ok := tl.GetPublicData(); !ok || data != "public" {
@@ -98,7 +99,7 @@ func TestLayer233WidgetMediaRoundTrip(t *testing.T) {
 	if copied.Widget.ChatData != "chat2" || copied.Widget.PublicData != "public" {
 		t.Fatalf("copied widget data = %#v", copied.Widget)
 	}
-	if string(copied.Widget.Payload) != "<b>widget</b>" {
+	if domain.WidgetHTML(copied.Widget.Payload) != "<b>widget</b>" { // wave4-content: packed
 		t.Fatalf("copied widget payload = %q", string(copied.Widget.Payload))
 	}
 }

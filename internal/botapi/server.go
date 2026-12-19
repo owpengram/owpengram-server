@@ -279,6 +279,10 @@ func (h *handler) dispatch(w http.ResponseWriter, r *http.Request, botID int64, 
 	if h.dispatchPaidMedia(w, r, botID, method) {
 		return
 	}
+	// wave4-content
+	if h.dispatchContent(w, r, botID, method) {
+		return
+	}
 	switch method {
 	case "getme":
 		h.getMe(w, r, botID)
