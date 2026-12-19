@@ -394,6 +394,9 @@ func (r *Router) BotAPIUnpinChatMessage(ctx context.Context, botID, chatID int64
 }
 
 func (r *Router) botAPIUpdatePinned(ctx context.Context, botID, chatID int64, messageID int, pin, silent bool) (bool, error) {
+	if conn, ok := domain.BotAPIBusinessConnectionFrom(ctx); ok { // wave4-business
+		return r.businessUpdatePinned(ctx, conn, chatID, messageID, pin, silent)
+	}
 	if r == nil || botID == 0 {
 		return false, errors.New("BOT_INVALID")
 	}

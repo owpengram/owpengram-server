@@ -16,6 +16,9 @@ import (
 // bot to be an active member, so a bot cannot spray typing into chats it does
 // not belong to.
 func (r *Router) BotAPISendChatAction(ctx context.Context, botID, chatID int64, action domain.BotAPIChatAction, topMessageID int) (bool, error) {
+	if conn, ok := domain.BotAPIBusinessConnectionFrom(ctx); ok { // wave4-business
+		return r.businessSendChatAction(ctx, conn, chatID, action)
+	}
 	if r == nil || botID == 0 {
 		return false, errors.New("BOT_INVALID")
 	}
@@ -87,6 +90,9 @@ func (r *Router) BotAPIEditMessageReplyMarkup(ctx context.Context, botID, chatID
 // durable private/channel edit paths as editMessageText, so pts, outbox and
 // fanout stay identical. preserveText re-sends the stored text and entities.
 func (r *Router) botAPIEditSentMessage(ctx context.Context, botID, chatID int64, messageID int, preserveText bool, caption string, entities []domain.MessageEntity, setReplyMarkup bool, replyMarkup *domain.MessageReplyMarkup) (domain.Message, error) {
+	if conn, ok := domain.BotAPIBusinessConnectionFrom(ctx); ok { // wave4-business
+		return r.businessEditCaption(ctx, botID, conn, chatID, messageID, preserveText, caption, entities, setReplyMarkup, replyMarkup)
+	}
 	if r == nil || botID == 0 {
 		return domain.Message{}, errors.New("BOT_INVALID")
 	}

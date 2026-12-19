@@ -918,6 +918,9 @@ func (r *Router) botAPIEditMediaContent(ctx context.Context, botID int64, peer d
 // album, audio stays audio, a document stays a document and photos/videos
 // stay photos/videos.
 func (r *Router) BotAPIEditMessageMedia(ctx context.Context, botID, chatID int64, messageID int, input domain.BotAPIEditMediaInput, setReplyMarkup bool, replyMarkup *domain.MessageReplyMarkup) (domain.Message, error) {
+	if conn, ok := domain.BotAPIBusinessConnectionFrom(ctx); ok { // wave4-business
+		return r.businessEditMedia(ctx, botID, conn, chatID, messageID, input, setReplyMarkup, replyMarkup)
+	}
 	if r == nil || botID == 0 || r.deps.Files == nil {
 		return domain.Message{}, errors.New("BOT_INVALID")
 	}

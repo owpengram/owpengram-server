@@ -34,6 +34,9 @@ type botAPIOutgoing struct {
 // with REPLY_MESSAGE_ID_INVALID unless allow_sending_without_reply is set, in
 // which case the message is sent without the reply (still in its topic).
 func (r *Router) botAPIDeliver(ctx context.Context, botID int64, peer domain.Peer, out botAPIOutgoing, replyMarkup *domain.MessageReplyMarkup, opts domain.BotAPISendOptions) (domain.Message, error) {
+	if conn, ok := domain.BotAPIBusinessConnectionFrom(ctx); ok { // wave4-business
+		return r.businessDeliver(ctx, botID, conn, peer, out, replyMarkup, opts)
+	}
 	if out.forward == nil { // wave3-games: a game message starts with its game button
 		if err := checkGameReplyMarkup(out.media, replyMarkup); err != nil {
 			return domain.Message{}, botAPIMsgsRPCErr(err)

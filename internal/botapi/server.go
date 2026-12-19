@@ -259,6 +259,11 @@ func (h *handler) dispatch(w http.ResponseWriter, r *http.Request, botID int64, 
 	if !allowed {
 		return
 	}
+	// wave4-business
+	r, handled := h.dispatchBusiness(w, r, botID, method)
+	if handled {
+		return
+	}
 	// wave3-money
 	if h.dispatchMoney(w, r, botID, method) {
 		return
@@ -1669,6 +1674,9 @@ func requestValues(r *http.Request) (map[string]string, error) {
 // the first match) the query string is merged with any body type and wins on
 // a duplicate key.
 func requestValuesWithFiles(r *http.Request) (map[string]string, map[string]uploadedFile, error) {
+	if cache, ok := cachedRequestValues(r); ok { // wave4-business
+		return cache.copy()
+	}
 	out, files, err := requestBodyValuesWithFiles(r)
 	if err != nil {
 		return nil, nil, err

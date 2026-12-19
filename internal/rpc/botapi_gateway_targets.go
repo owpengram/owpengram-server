@@ -76,6 +76,12 @@ func (r *Router) BotAPIResolveChatUsername(ctx context.Context, botID int64, use
 // bot_allowed service message on a first grant). Blocking is checked on every
 // send because it can change at any time.
 func (r *Router) botAPICheckPrivateRecipient(ctx context.Context, botID, userID int64) error {
+	if conn, ok := domain.BotAPIBusinessConnectionFrom(ctx); ok { // wave4-business
+		if err := businessRight(conn.Rights.Reply); err != nil {
+			return err
+		}
+		return r.businessCheckChat(ctx, conn, domain.Peer{Type: domain.PeerTypeUser, ID: userID}, true)
+	}
 	if userID == botID {
 		return nil
 	}

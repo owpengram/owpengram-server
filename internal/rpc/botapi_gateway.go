@@ -859,6 +859,9 @@ func botAPIMediaErr(err error) error {
 // -1000000000000-channel_id a supergroup or channel (the same channel edit
 // path as the rich and caption edits).
 func (r *Router) BotAPIEditMessageText(ctx context.Context, botID, chatID int64, messageID int, text string, entities []domain.MessageEntity, setReplyMarkup bool, replyMarkup *domain.MessageReplyMarkup, disableWebPagePreview bool) (domain.Message, error) {
+	if conn, ok := domain.BotAPIBusinessConnectionFrom(ctx); ok { // wave4-business
+		return r.businessEditText(ctx, botID, conn, chatID, messageID, text, entities, setReplyMarkup, replyMarkup)
+	}
 	if r == nil || botID == 0 {
 		return domain.Message{}, errors.New("BOT_INVALID")
 	}

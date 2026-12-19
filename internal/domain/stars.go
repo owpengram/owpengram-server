@@ -57,7 +57,8 @@ type BotStarsCredit struct {
 func (c BotStarsCredit) Valid() bool {
 	switch c.Reason {
 	case StarsReasonBotInvoice, StarsReasonBotRefund, StarsReasonBotSubscription,
-		StarsReasonStarRefCommission: // wave3-affiliate
+		StarsReasonStarRefCommission, // wave3-affiliate
+		StarsReasonBusinessTransfer:  // wave4-business
 	default:
 		return false
 	}

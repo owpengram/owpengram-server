@@ -22,6 +22,9 @@ func (h *handler) writeAPIMessage(w http.ResponseWriter, r *http.Request, botID 
 }
 
 func (h *handler) apiResultMessage(ctx context.Context, botID int64, msg domain.Message, users []domain.User) map[string]any {
+	if _, ok := domain.BotAPIBusinessConnectionFrom(ctx); ok { // wave4-business
+		return h.apiBusinessResultMessage(ctx, botID, msg, users)
+	}
 	loader, ok := h.gateway.(MessageContextGatewayService)
 	if !ok {
 		return apiMessage(msg, users)

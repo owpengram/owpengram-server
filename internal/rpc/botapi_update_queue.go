@@ -59,6 +59,7 @@ func (r *Router) botAPIQueuedUpdates(ctx context.Context, botID int64, offset in
 		return nil, nil
 	}
 	events, leadingSkipped := r.botAPIQueuedUpdateEvents(ctx, botID, items, r.clock.Now())
+	events = r.botAPIAttachBusinessMessages(ctx, botID, events) // wave4-business
 	if leadingSkipped > 0 {
 		if err := r.deps.BotAPIUpdates.ConfirmBotAPIUpdates(ctx, botID, leadingSkipped); err != nil {
 			return nil, err
@@ -406,6 +407,7 @@ func botAPIUpdateEventType(kind domain.BotAPIUpdateKind) (domain.UpdateEventType
 // dispatcher（性能审计 H2）：发送者 RPC 不再为 bot 判定 miss / INSERT 多等 PG 往返。
 // dispatcher 未启动（测试/未装配）时同步执行，行为不变。
 func (r *Router) enqueueBotAPIPrivateMessageUpdateAsync(ctx context.Context, res domain.SendPrivateTextResult) {
+	r.enqueueBusinessMessageUpdatesAsync(ctx, res) // wave4-business
 	if r == nil || r.deps.BotAPIUpdates == nil || res.Duplicate || res.RecipientMessage.ID <= 0 {
 		return
 	}
@@ -416,6 +418,7 @@ func (r *Router) enqueueBotAPIPrivateMessageUpdateAsync(ctx context.Context, res
 
 // enqueueBotAPIPrivateEditUpdatesAsync 同上，覆盖私聊编辑的 edited_message 队列写入。
 func (r *Router) enqueueBotAPIPrivateEditUpdatesAsync(ctx context.Context, res domain.EditMessageResult) {
+	r.enqueueBusinessEditUpdatesAsync(ctx, res) // wave4-business
 	if r == nil || r.deps.BotAPIUpdates == nil || len(res.Edited) == 0 {
 		return
 	}

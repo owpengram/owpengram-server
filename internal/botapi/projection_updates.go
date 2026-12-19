@@ -50,6 +50,9 @@ func apiEventUpdate(event domain.UpdateEvent, updateID int64) (map[string]any, s
 		body = apiWidgetQuery(*payload, false, users, channels)
 	case domain.BotAPIUpdateSharedWidgetQuery: // wave4-content
 		body = apiWidgetQuery(*payload, true, users, channels)
+	case domain.BotAPIUpdateBusinessConnection, domain.BotAPIUpdateBusinessMessage, // wave4-business
+		domain.BotAPIUpdateEditedBusinessMessage, domain.BotAPIUpdateDeletedBusinessMessages:
+		body = apiBusinessEventUpdate(event, users, channels)
 	}
 	if body == nil {
 		return nil, "", false
