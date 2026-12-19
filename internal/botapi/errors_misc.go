@@ -9,9 +9,11 @@ var apiMiscErrorTexts = map[string]apiErrorText{
 	// A closed forum topic: Telegram passes the server code through.
 	"TOPIC_CLOSED": {0, "TOPIC_CLOSED"},
 	// Required parameters (Client.cpp wording).
-	"BOTAPI_CHAT_ID_EMPTY":         {0, "chat_id is empty"},
-	"BOTAPI_ACTOR_CHAT_ID_INVALID": {0, "actor_chat_id is not a valid Integer"},
-	"BOTAPI_REACTION_ACTOR_EMPTY":  {0, "user_id or actor_chat_id must be specified"},
+	"BOTAPI_CHAT_ID_EMPTY":               {0, "chat_id is empty"},
+	"BOTAPI_ACTOR_CHAT_ID_INVALID":       {0, "actor_chat_id is not a valid Integer"},
+	"BOTAPI_REACTION_ACTOR_EMPTY":        {0, "user_id or actor_chat_id must be specified"},
+	"BOTAPI_PERSONAL_CHAT_LIMIT_INVALID": {0, "limit must be between 1 and 20"},
+	"BOTAPI_GIFT_NAME_EMPTY":             {0, "name is empty"},
 	// Member tags (setChatMemberTag).
 	"ADMIN_RANK_EMOJI_NOT_ALLOWED": {0, "emoji are not allowed in the tag"},
 }

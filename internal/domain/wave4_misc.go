@@ -19,3 +19,45 @@ func GeneralForumTopicClosedFor(channel Channel, req SendChannelMessageRequest, 
 	}
 	return reply == nil || !reply.ForumTopic
 }
+
+// BotAPIUserProfileAudios is the Bot API UserProfileAudios: the audios a user
+// shows on the profile (saved music).
+type BotAPIUserProfileAudios struct {
+	TotalCount int
+	Audios     []Document
+}
+
+// BotAPIShareThemeBackdrop is one Bot API ChatShareThemeBackdrop.
+type BotAPIShareThemeBackdrop struct {
+	ID           int
+	Name         string
+	CenterColor  int
+	EdgeColor    int
+	PatternColor int
+	TextColor    int
+}
+
+// BotAPIGiftFilter holds the filters of getUserGifts / getChatGifts.
+type BotAPIGiftFilter struct {
+	ExcludeUnsaved              bool
+	ExcludeSaved                bool
+	ExcludeUnlimited            bool
+	ExcludeLimitedUpgradable    bool
+	ExcludeLimitedNonUpgradable bool
+	ExcludeFromBlockchain       bool
+	ExcludeUnique               bool
+	SortByPrice                 bool
+	Offset                      string
+	Limit                       int
+}
+
+// BotAPIOwnedGifts is one page of the gifts a user or chat owns, with what a
+// Bot API projection needs: the catalog revision of each gift (by
+// SavedStarGift.RevisionID) and the senders the bot may see.
+type BotAPIOwnedGifts struct {
+	TotalCount int
+	NextOffset string
+	Gifts      []SavedStarGift
+	Catalog    map[int64]StarGift
+	Users      []User
+}

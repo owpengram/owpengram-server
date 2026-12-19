@@ -183,5 +183,13 @@ func (h *handler) verification(w http.ResponseWriter, r *http.Request, botID int
 }
 
 func (h *handler) dispatchMiscMore(w http.ResponseWriter, r *http.Request, botID int64, method string) bool {
-	return false
+	switch method {
+	case "getuserprofileaudios", "getchatsharethemebackdrops", "getuserpersonalchatmessages":
+		h.miscProfile(w, r, botID, method)
+	case "getusergifts", "getchatgifts", "getuniquegift":
+		h.ownedGifts(w, r, botID, method)
+	default:
+		return false
+	}
+	return true
 }

@@ -7,3 +7,8 @@ var (
 	_ MiscChatGatewayService     = (*rpc.Router)(nil)
 	_ VerificationGatewayService = (*rpc.Router)(nil)
 )
+
+var (
+	_ MiscProfileGatewayService = (*rpc.Router)(nil)
+	_ OwnedGiftsGatewayService  = (*rpc.Router)(nil)
+)
