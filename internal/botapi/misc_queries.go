@@ -12,9 +12,9 @@ import (
 //
 //   - join request queries and guest queries are never sent to bots here
 //     (setMySettings refuses supports_join_request_queries and
-//     supports_guest_queries), so every query id is unknown;
-//   - no bot can manage other bots here (setMySettings refuses
-//     can_manage_bots), so no user is a bot managed by the caller.
+//     supports_guest_queries), so every query id is unknown.
+//
+// wave5-managed: the managed bot methods live in managed_bots.go.
 
 func (h *handler) unofferedQuery(w http.ResponseWriter, r *http.Request, method string) {
 	values, ok := h.miscValues(w, r)
@@ -50,28 +50,4 @@ func (h *handler) unofferedQuery(w http.ResponseWriter, r *http.Request, method 
 		}
 	}
 	writeAPIError(w, http.StatusBadRequest, "QUERY_ID_INVALID")
-}
-
-func (h *handler) managedBot(w http.ResponseWriter, r *http.Request, method string) {
-	values, ok := h.miscValues(w, r)
-	if !ok {
-		return
-	}
-	if _, ok := miscUserID(w, values["user_id"]); !ok {
-		return
-	}
-	if method == "setmanagedbotaccesssettings" {
-		if strings.TrimSpace(values["is_access_restricted"]) == "" {
-			writeAPIError(w, http.StatusBadRequest, "BOTAPI_ACCESS_RESTRICTED_EMPTY")
-			return
-		}
-		if raw := strings.TrimSpace(values["added_user_ids"]); raw != "" {
-			var ids []int64
-			if json.Unmarshal([]byte(raw), &ids) != nil || len(ids) > 10 {
-				writeAPIError(w, http.StatusBadRequest, "BOTAPI_ADDED_USER_IDS_INVALID")
-				return
-			}
-		}
-	}
-	writeAPIError(w, http.StatusBadRequest, "BOTAPI_NOT_MANAGED_BOT")
 }

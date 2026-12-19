@@ -760,6 +760,8 @@ func apiMessageMedia(media *domain.MessageMedia, users map[int64]domain.User, ch
 			}}
 		case domain.MessageServiceActionRequestedPeer:
 			return apiRequestedPeer(media.ServiceAction.RequestedPeer, users, channels)
+		case domain.MessageServiceActionManagedBotCreated: // wave5-managed
+			return apiManagedBotCreated(media.ServiceAction.ManagedBotID, users)
 		default:
 			return nil
 		}

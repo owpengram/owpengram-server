@@ -245,6 +245,6 @@ func apiBotFullInfo(out map[string]any, profile domain.BotProfile) {
 	out["has_topics_enabled"] = false
 	out["has_topic_sidebar"] = false
 	out["allows_users_to_create_topics"] = false
-	out["can_manage_bots"] = false
+	out["can_manage_bots"] = profile.Managed.CanManageBots // wave5-managed
 	out["supports_join_request_queries"] = false
 }

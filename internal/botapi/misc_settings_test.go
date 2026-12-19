@@ -32,11 +32,11 @@ func TestMySettingsAndPassportMethods(t *testing.T) {
 	s := gateway.got[0]
 	if s.SupportsInlineQueries == nil || !*s.SupportsInlineQueries || s.InlineQueryPlaceholder == nil || *s.InlineQueryPlaceholder != "" ||
 		s.InlineFeedbackShareDenominator == nil || *s.InlineFeedbackShareDenominator != 100 ||
-		s.CanJoinGroups == nil || *s.CanJoinGroups || s.CanReadAllGroupMessages != nil || s.NeedsInlineQueryLocation != nil {
+		s.CanJoinGroups == nil || *s.CanJoinGroups || s.CanReadAllGroupMessages != nil || s.NeedsInlineQueryLocation != nil ||
+		s.CanManageBots == nil || *s.CanManageBots {
 		t.Fatalf("settings = %+v", s)
 	}
 	for _, tc := range []struct{ body, want string }{
-		{`{"can_manage_bots":true}`, "Bad Request: managed bots are not supported on this server"},
 		{`{"has_topics_enabled":true}`, "Bad Request: topics in private chats with bots are not supported on this server"},
 		{`{"callback_query_mode":"inline"}`, "Bad Request: only the default callback_query_mode is supported on this server"},
 		{`{"callback_query_mode":"weird"}`, "Bad Request: invalid callback_query_mode specified"},
