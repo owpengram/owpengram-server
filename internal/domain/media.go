@@ -731,6 +731,8 @@ type MessageServiceAction struct {
 	GameScore *MessageGameScoreAction `json:"game_score,omitempty"`
 	// TTLPeriod is the new auto-delete period of set_messages_ttl.
 	TTLPeriod int `json:"ttl_period,omitempty"`
+	// ManagedBotID is messageActionManagedBotCreated.bot_id. // wave5-managed
+	ManagedBotID int64 `json:"managed_bot_id,omitempty"`
 }
 
 // MessagePaymentAction is projected as messageActionPaymentSentMe, which is what
