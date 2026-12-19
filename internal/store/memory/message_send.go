@@ -122,7 +122,7 @@ func (s *MessageStore) sendPrivateTextLocked(req domain.SendPrivateTextRequest, 
 		RandomID:    req.RandomID,
 		OwnerUserID: req.SenderUserID,
 		Peer:        domain.Peer{Type: domain.PeerTypeUser, ID: req.RecipientUserID},
-		From:        domain.Peer{Type: domain.PeerTypeUser, ID: req.SenderUserID},
+		From:        memoryPrivateSendAuthor(req), // wave5-guest
 		Date:        req.Date,
 		Out:         true,
 		Silent:      req.Silent,

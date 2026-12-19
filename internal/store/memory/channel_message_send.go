@@ -75,7 +75,7 @@ func (s *ChannelStore) SendChannelMessage(_ context.Context, req domain.SendChan
 	if !canSendChannelMessageWithBoost(channel, member, fromBoostsApplied) {
 		return domain.SendChannelMessageResult{}, domain.ErrChannelWriteForbidden
 	}
-	if wait := channelSlowModeWait(channel, member, req.Date); wait > 0 {
+	if wait := channelSlowModeWait(channel, member, req.Date); wait > 0 && req.GuestBotID == 0 { // wave5-guest
 		return domain.SendChannelMessageResult{}, domain.NewSlowModeWaitError(wait)
 	}
 	replyTo, err := s.resolveChannelReplyLocked(req, member, channel, fromBoostsApplied)
@@ -150,7 +150,7 @@ func (s *ChannelStore) SendChannelMessage(_ context.Context, req domain.SendChan
 		ID:                msgID,
 		RandomID:          req.RandomID,
 		SenderUserID:      req.UserID,
-		From:              domain.Peer{Type: domain.PeerTypeUser, ID: req.UserID},
+		From:              memoryChannelSendAuthor(req), // wave5-guest
 		Date:              req.Date,
 		Post:              channel.Broadcast,
 		PostAuthor:        memoryChannelPostAuthor(channel, req.PostAuthor),
@@ -222,7 +222,7 @@ func (s *ChannelStore) SendChannelMessage(_ context.Context, req domain.SendChan
 	channel.TopMessageID = msg.ID
 	channel.Pts = pts
 	s.channels[req.ChannelID] = channel
-	if !member.Guest {
+	if !member.Guest && req.GuestBotID == 0 { // wave5-guest
 		member.SlowmodeLastSendDate = req.Date
 		s.members[req.ChannelID][req.UserID] = member
 	}

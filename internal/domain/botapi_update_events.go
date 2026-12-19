@@ -36,7 +36,8 @@ func (k BotAPIUpdateKind) IsEventKind() bool {
 		BotAPIUpdatePurchasedPaidMedia,                         // wave3-paidmedia
 		BotAPIUpdateWidgetQuery, BotAPIUpdateSharedWidgetQuery, // wave4-content
 		BotAPIUpdateBusinessConnection, BotAPIUpdateBusinessMessage, // wave4-business
-		BotAPIUpdateEditedBusinessMessage, BotAPIUpdateDeletedBusinessMessages: // wave4-business
+		BotAPIUpdateEditedBusinessMessage, BotAPIUpdateDeletedBusinessMessages, // wave4-business
+		BotAPIUpdateGuestMessage: // wave5-guest
 		return true
 	default:
 		return false
@@ -106,6 +107,8 @@ type BotAPIEvent struct {
 	WidgetQuery *BotAPIWidgetQuery `json:"widget_query,omitempty"`
 	// Business is the payload of the business update kinds. // wave4-business
 	Business *BotAPIBusinessEvent `json:"business,omitempty"`
+	// GuestQuery is guest_message. // wave5-guest
+	GuestQuery *BotAPIGuestQuery `json:"guest_query,omitempty"`
 }
 
 // BotAPIChatMemberStatus and its values live in botapi_chat.go.
@@ -261,6 +264,7 @@ func (e *BotAPIEvent) Validate(kind BotAPIUpdateKind) bool {
 		e.PaidMediaPurchased != nil, // wave3-paidmedia
 		e.WidgetQuery != nil,        // wave4-content
 		e.Business != nil,           // wave4-business
+		e.GuestQuery != nil,         // wave5-guest
 	} {
 		if present {
 			set++
@@ -300,6 +304,9 @@ func (e *BotAPIEvent) Validate(kind BotAPIUpdateKind) bool {
 	case BotAPIUpdateSharedWidgetQuery: // wave4-content
 		q := e.WidgetQuery
 		return q != nil && q.QueryID != 0 && e.ActorUserID > 0 && q.Type != "" && q.WidgetID > 0 && e.Chat.ID == 0
+	case BotAPIUpdateGuestMessage: // wave5-guest
+		q := e.GuestQuery
+		return q != nil && q.QueryID != 0 && e.ActorUserID > 0 && chatOK && q.Message.ID > 0 && q.Message.Peer == e.Chat
 	default:
 		return false
 	}

@@ -196,7 +196,8 @@ func (h *handler) dispatchMiscMore(w http.ResponseWriter, r *http.Request, botID
 		h.setPassportDataErrors(w, r, botID)
 	case "answerchatjoinrequestquery", "sendchatjoinrequestwebapp": // wave5-joinq
 		h.joinRequestQuery(w, r, botID, method)
-	case "answerguestquery":
+	case "answerguestquery": // wave5-guest
+		h.answerGuestQuery(w, r, botID)
 		h.unofferedQuery(w, r, method)
 	case "getmanagedbottoken", "replacemanagedbottoken", "getmanagedbotaccesssettings", "setmanagedbotaccesssettings":
 		h.managedBot(w, r, method)

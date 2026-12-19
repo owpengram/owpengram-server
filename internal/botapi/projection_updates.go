@@ -53,6 +53,8 @@ func apiEventUpdate(event domain.UpdateEvent, updateID int64) (map[string]any, s
 	case domain.BotAPIUpdateBusinessConnection, domain.BotAPIUpdateBusinessMessage, // wave4-business
 		domain.BotAPIUpdateEditedBusinessMessage, domain.BotAPIUpdateDeletedBusinessMessages:
 		body = apiBusinessEventUpdate(event, users, channels)
+	case domain.BotAPIUpdateGuestMessage: // wave5-guest
+		body = apiGuestMessage(event)
 	}
 	if body == nil {
 		return nil, "", false

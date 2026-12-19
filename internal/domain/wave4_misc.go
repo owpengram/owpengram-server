@@ -71,4 +71,5 @@ type BotAPIMySettings struct {
 	CanJoinGroups                  *bool
 	CanReadAllGroupMessages        *bool
 	SupportsJoinRequestQueries     *bool // wave5-joinq
+	SupportsGuestQueries           *bool // wave5-guest
 }

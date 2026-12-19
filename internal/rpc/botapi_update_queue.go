@@ -60,6 +60,7 @@ func (r *Router) botAPIQueuedUpdates(ctx context.Context, botID int64, offset in
 	}
 	events, leadingSkipped := r.botAPIQueuedUpdateEvents(ctx, botID, items, r.clock.Now())
 	events = r.botAPIAttachBusinessMessages(ctx, botID, events) // wave4-business
+	events = botAPIAttachGuestMessages(events)                  // wave5-guest
 	if leadingSkipped > 0 {
 		if err := r.deps.BotAPIUpdates.ConfirmBotAPIUpdates(ctx, botID, leadingSkipped); err != nil {
 			return nil, err

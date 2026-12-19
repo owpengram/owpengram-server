@@ -498,7 +498,7 @@ WHERE sender_user_id=$1 AND id=$2`, req.SenderUserID, pm.ID, sharedMediaJSON)
 		MessageSenderID:  req.SenderUserID,
 		PeerType:         string(domain.PeerTypeUser),
 		PeerID:           req.RecipientUserID,
-		FromUserID:       req.SenderUserID,
+		FromUserID:       privateSendAuthor(req), // wave5-guest
 		MessageDate:      int32(req.Date),
 		Outgoing:         true,
 		Body:             req.Message,
@@ -575,7 +575,7 @@ WHERE sender_user_id=$1 AND id=$2`, req.SenderUserID, pm.ID, sharedMediaJSON)
 			MessageSenderID:  req.SenderUserID,
 			PeerType:         string(domain.PeerTypeUser),
 			PeerID:           req.SenderUserID,
-			FromUserID:       req.SenderUserID,
+			FromUserID:       privateSendAuthor(req), // wave5-guest
 			MessageDate:      int32(req.Date),
 			Outgoing:         false,
 			Body:             req.Message,

@@ -23,6 +23,7 @@ import (
 // 推 updateBotCommands（扇出封顶 100，无 pts），离线/超界用户靠 version bump 在下次
 // getFullUser 重拉兜底。
 func (r *Router) registerBots(d *tlprofile.Dispatcher) {
+	r.registerBotGuestChat(d) // wave5-guest
 	registerRPC[*tg.BotsSendCustomRequestRequest](d, tlprofile.SemanticMethodBotsSendCustomRequest, func(ctx context.Context, layerRequest *tg.BotsSendCustomRequestRequest) (any, error) {
 		return r.onBotsSendCustomRequest(ctx, layerRequest)
 	})

@@ -2216,6 +2216,7 @@ func run(logger *zap.Logger) error {
 		Updates:                      updatesService,
 		BootstrapUpdates:             bootstrapUpdateStore,
 		BotAPIUpdates:                botAPIUpdateStore,
+		BotGuestQueries:              postgres.NewBotGuestQueryStore(pool), // wave5-guest
 		BotCallbacks:                 botCallbackStore,
 		Contacts:                     contactsService,
 		Dialogs:                      dialogsService,

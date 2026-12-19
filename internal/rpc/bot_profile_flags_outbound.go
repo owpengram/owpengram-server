@@ -149,6 +149,9 @@ func botProfileFlagsMissing(u *tg.User, profile domain.BotProfile) bool {
 	if profile.ChatHistory && !u.BotChatHistory {
 		return true
 	}
+	if profile.GuestChat && !u.BotGuestchat { // wave5-guest
+		return true
+	}
 	if profile.Nochats && !u.BotNochats {
 		return true
 	}

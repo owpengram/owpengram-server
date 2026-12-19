@@ -23,7 +23,6 @@ type MySettingsGatewayService interface {
 var botAPIUnsupportedSettings = map[string]string{
 	"can_connect_to_business":       "BOTAPI_SETTING_BUSINESS_UNSUPPORTED",
 	"can_manage_bots":               "BOTAPI_SETTING_MANAGE_BOTS_UNSUPPORTED",
-	"supports_guest_queries":        "BOTAPI_SETTING_GUEST_QUERIES_UNSUPPORTED",
 	"has_topics_enabled":            "BOTAPI_SETTING_TOPICS_UNSUPPORTED",
 	"allows_users_to_create_topics": "BOTAPI_SETTING_TOPICS_UNSUPPORTED",
 	"has_topic_sidebar":             "BOTAPI_SETTING_TOPICS_UNSUPPORTED",
@@ -50,7 +49,7 @@ func (h *handler) setMySettings(w http.ResponseWriter, r *http.Request, botID in
 		return
 	}
 	for _, key := range []string{
-		"can_connect_to_business", "can_manage_bots", "supports_guest_queries", // wave5-joinq: supports_join_request_queries is supported
+		"can_connect_to_business", "can_manage_bots", // wave5-joinq, wave5-guest: join request and guest queries are supported
 		"has_topics_enabled", "allows_users_to_create_topics", "has_topic_sidebar", "can_communicate_with_bots",
 	} {
 		if v := miscOptionalBool(values, key); v != nil && *v {
@@ -74,6 +73,7 @@ func (h *handler) setMySettings(w http.ResponseWriter, r *http.Request, botID in
 		CanReadAllGroupMessages:  miscOptionalBool(values, "can_read_all_group_messages"),
 		// wave5-joinq
 		SupportsJoinRequestQueries: miscOptionalBool(values, "supports_join_request_queries"),
+		SupportsGuestQueries:       miscOptionalBool(values, "supports_guest_queries"), // wave5-guest
 	}
 	if raw, ok := values["inline_query_placeholder"]; ok {
 		settings.InlineQueryPlaceholder = &raw

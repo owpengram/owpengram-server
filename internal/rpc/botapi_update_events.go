@@ -26,7 +26,7 @@ func botAPIQueuedEventValid(item domain.BotAPIUpdate, now time.Time) bool {
 		!now.Before(time.Unix(int64(item.Date), 0).Add(widgetQueryTimeout)) {
 		return false
 	}
-	return true
+	return botGuestQueryEventFresh(item, now.Unix()) // wave5-guest
 }
 
 func botAPIQueuedEventUpdate(botID int64, item domain.BotAPIUpdate) domain.UpdateEvent {

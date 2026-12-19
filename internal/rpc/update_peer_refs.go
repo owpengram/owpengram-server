@@ -355,6 +355,9 @@ func (r *Router) preloadedMessageUsers(list domain.MessageList) []domain.User {
 }
 
 func collectMessagePeerRefs(msg domain.Message, currentChannelID int64, userIDs, channelIDs map[int64]struct{}) {
+	if msg.GuestCallerUserID != 0 { // wave5-guest
+		userIDs[msg.GuestCallerUserID] = struct{}{}
+	}
 	addDomainPeerRef(msg.From, currentChannelID, userIDs, channelIDs)
 	addDomainPeerRef(msg.Peer, currentChannelID, userIDs, channelIDs)
 	if msg.Forward != nil {

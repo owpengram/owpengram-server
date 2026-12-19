@@ -756,6 +756,8 @@ func botAPIMessageFromChannel(botID int64, msg domain.ChannelMessage) domain.Mes
 		// wave4-content: direct messages topic and suggested post state.
 		SavedPeer:     msg.SavedPeer,
 		SuggestedPost: msg.SuggestedPost,
+		// wave5-guest: who called the guest bot that posted it.
+		GuestCallerUserID: msg.GuestBotCaller(),
 	}
 }
 

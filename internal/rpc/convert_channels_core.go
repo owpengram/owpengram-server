@@ -179,7 +179,9 @@ func tgChannelMessage(viewerUserID int64, m domain.ChannelMessage) tg.MessageCla
 	if fwd := tgMessageFwdHeader(m.Forward); fwd != nil {
 		msg.SetFwdFrom(*fwd)
 	}
-	if m.ViaBotID != 0 {
+	if caller := m.GuestBotCaller(); caller != 0 { // wave5-guest
+		applyGuestChatViaFrom(msg, caller)
+	} else if m.ViaBotID != 0 {
 		msg.SetViaBotID(m.ViaBotID)
 	}
 	if m.GroupedID != 0 {
