@@ -553,11 +553,15 @@ func tgDocumentAttributes(mimeType string, attrs []domain.DocumentAttribute) []t
 			}
 			out = append(out, &tg.DocumentAttributeAnimated{})
 		case domain.DocAttrSticker:
-			out = append(out, &tg.DocumentAttributeSticker{
+			sticker := &tg.DocumentAttributeSticker{
 				Mask:       a.Mask,
 				Alt:        a.Alt,
 				Stickerset: tgInputStickerSetFromIDs(a.StickerSetID, a.StickerSetAccessHash),
-			})
+			}
+			if a.Mask && a.MaskCoords != nil { // wave3-stickers
+				sticker.SetMaskCoords(tg.MaskCoords{N: a.MaskCoords.N, X: a.MaskCoords.X, Y: a.MaskCoords.Y, Zoom: a.MaskCoords.Zoom})
+			}
+			out = append(out, sticker)
 		case domain.DocAttrVideo:
 			video := &tg.DocumentAttributeVideo{
 				RoundMessage:      a.RoundMessage,
@@ -743,7 +747,7 @@ func tgStickerSet(set domain.StickerSet) tg.StickerSet {
 		}
 		out.SetInstalledDate(date)
 	}
-	if thumbs := tgStickerSetThumbs(set.Thumbs); len(thumbs) > 0 {
+	if thumbs := tgStickerSetThumbsOf(set); len(thumbs) > 0 { // wave3-stickers
 		out.SetThumbs(thumbs)
 		out.SetThumbDCID(set.ThumbDCID)
 		out.SetThumbVersion(set.ThumbVersion)

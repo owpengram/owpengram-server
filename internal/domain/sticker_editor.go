@@ -279,3 +279,22 @@ func isEmojiBase(r rune) bool {
 	}
 	return false
 }
+
+// BotAPIInputSticker is a Bot API InputSticker.
+type BotAPIInputSticker struct {
+	File         BotAPIFileInput
+	Format       string
+	Emojis       []string
+	Keywords     []string
+	MaskPosition *MaskCoords
+}
+
+// BotAPINewStickerSet is a Bot API createNewStickerSet call.
+type BotAPINewStickerSet struct {
+	UserID          int64
+	Name            string
+	Title           string
+	StickerType     string
+	NeedsRepainting bool
+	Stickers        []BotAPIInputSticker
+}

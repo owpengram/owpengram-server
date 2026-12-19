@@ -22,10 +22,12 @@ CREATE INDEX IF NOT EXISTS sticker_sets_creator_bot_idx
 INSERT INTO public.media_references (media_kind, media_id, ref_kind, ref_key)
 SELECT 'document', d.id, 'sticker_set', 'stickerset:' || s.id::text
 FROM public.sticker_sets s
-CROSS JOIN LATERAL jsonb_array_elements_text(s.document_ids) AS e(doc_id)
-JOIN public.documents d ON d.id = e.doc_id::bigint
+CROSS JOIN LATERAL jsonb_array_elements_text(
+  CASE WHEN jsonb_typeof(s.document_ids) = 'array' THEN s.document_ids ELSE '[]'::jsonb END
+) AS e(doc_id)
+JOIN public.documents d
+  ON d.id = CASE WHEN e.doc_id ~ '^-?[0-9]{1,18}$' THEN e.doc_id::bigint END
 WHERE s.deleted = false
-  AND jsonb_typeof(s.document_ids) = 'array'
 ON CONFLICT DO NOTHING;
 
 UPDATE public.documents d

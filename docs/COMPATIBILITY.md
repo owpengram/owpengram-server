@@ -13,7 +13,7 @@ Every TL method the server's protocol library knows for Layers 225–237, and wh
 | ❌ missing | no handler: the client gets `METHOD_NOT_FOUND`-style failure |
 | ⚪ not planned | missing or stubbed on purpose, see the note (docs/compat/decisions.yaml) |
 
-**Total: 916 methods** — ✅ works 689 · 🔵 static 36 · 🟡 partial 9 · 🟠 stub 0 · ❌ missing 94 · ⚪ not planned 88 · served 88%
+**Total: 916 methods** — ✅ works 692 · 🔵 static 36 · 🟡 partial 9 · 🟠 stub 0 · ❌ missing 91 · ⚪ not planned 88 · served 89%
 
 ## By namespace
 
@@ -41,7 +41,7 @@ Every TL method the server's protocol library knows for Layers 225–237, and wh
 | [premium](#premium) | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 100% |
 | [smsjobs](#smsjobs) | 7 | 0 | 0 | 0 | 0 | 0 | 7 | 100% |
 | [stats](#stats) | 8 | 7 | 1 | 0 | 0 | 0 | 0 | 100% |
-| [stickers](#stickers) | 11 | 8 | 0 | 0 | 0 | 3 | 0 | 72% |
+| [stickers](#stickers) | 11 | 11 | 0 | 0 | 0 | 0 | 0 | 100% |
 | [stories](#stories) | 33 | 33 | 0 | 0 | 0 | 0 | 0 | 100% |
 | [test](#test) | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 100% |
 | [toncenter](#toncenter) | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 100% |
@@ -89,9 +89,6 @@ Methods clients can call that the server does not fully serve, highest priority 
 | P2 | `payments.sendStarsForm` | 🟡 partial | all | Pay a bot invoice in Stars. |
 | P2 | `phone.inviteToGroupCall` | 🟡 partial | all | Invite people into a running voice chat. |
 | P2 | `phone.sendGroupCallMessage` | ❌ missing | all | Chat inside a live stream / group call. |
-| P2 | `stickers.changeSticker` | ❌ missing | all | Edit emoji/keywords of a sticker in your set. |
-| P2 | `stickers.replaceSticker` | ❌ missing | all | Replace a sticker in your set. |
-| P2 | `stickers.setStickerSetThumb` | ❌ missing | all | Custom thumbnail for your sticker set. |
 | P3 | `account.finishTakeoutSession` | ❌ missing | all | Data export. |
 | P3 | `account.initTakeoutSession` | ❌ missing | all | Data export (desktop "Export Telegram data"). |
 | P3 | `feed.translatePosts` | 🔵 static | 237+ | Answers TRANSLATIONS_DISABLED; needs the translation backend. |
@@ -1102,15 +1099,15 @@ Methods clients can call that the server does not fully serve, highest priority 
 | Method | Status | Layers | Handler | Note |
 |---|---|---|---|---|
 | `stickers.addStickerToSet` | ✅ works | all | `onStickersAddStickerToSet` |  |
-| `stickers.changeSticker` | ❌ missing | all | — | Edit emoji/keywords of a sticker in your set. |
+| `stickers.changeSticker` | ✅ works | all | `onStickersChangeSticker` |  |
 | `stickers.changeStickerPosition` | ✅ works | all | `onStickersChangeStickerPosition` |  |
 | `stickers.checkShortName` | ✅ works | all | `onStickersCheckShortName` |  |
 | `stickers.createStickerSet` | ✅ works | all | `onStickersCreateStickerSet` |  |
 | `stickers.deleteStickerSet` | ✅ works | all | `onStickersDeleteStickerSet` |  |
 | `stickers.removeStickerFromSet` | ✅ works | all | `onStickersRemoveStickerFromSet` |  |
 | `stickers.renameStickerSet` | ✅ works | all | `onStickersRenameStickerSet` |  |
-| `stickers.replaceSticker` | ❌ missing | all | — | Replace a sticker in your set. |
-| `stickers.setStickerSetThumb` | ❌ missing | all | — | Custom thumbnail for your sticker set. |
+| `stickers.replaceSticker` | ✅ works | all | `onStickersReplaceSticker` |  |
+| `stickers.setStickerSetThumb` | ✅ works | all | `onStickersSetStickerSetThumb` |  |
 | `stickers.suggestShortName` | ✅ works | all | `onStickersSuggestShortName` |  |
 
 ### stories

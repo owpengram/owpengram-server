@@ -145,6 +145,9 @@ func isSecretChatFileFullyDownloaded(key string, offset int64, chunkLen int, tot
 // authenticated caller who learned or guessed an id download ciphertext which was never
 // delivered to that caller.
 func (r *Router) authorizedFileLocationKey(ctx context.Context, location tg.InputFileLocationClass) (string, bool, error) {
+	if thumb, ok := location.(*tg.InputStickerSetThumb); ok { // wave3-stickers
+		return r.stickerSetThumbLocationKey(ctx, thumb)
+	}
 	loc, encrypted := location.(*tg.InputEncryptedFileLocation)
 	if !encrypted {
 		key, ok := fileLocationKey(location)
