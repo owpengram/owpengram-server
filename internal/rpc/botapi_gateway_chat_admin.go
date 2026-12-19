@@ -142,7 +142,10 @@ func (r *Router) botAPIEditBanned(ctx context.Context, botID, channelID, userID 
 
 // BotAPIBanChatMember implements banChatMember. In supergroups and channels
 // Telegram always removes the user's access to the history, so
-// revoke_messages changes nothing here.
+// revoke_messages changes nothing here (wave3-small, checked against TDLib's
+// DialogParticipantManager::ban_dialog_participant: only basic groups pass
+// it on, as messages.deleteChatUser revoke_history; the channel branch is a
+// plain channels.editBanned and deletes none of the user's messages).
 func (r *Router) BotAPIBanChatMember(ctx context.Context, botID, chatID, userID int64, untilDate int, revokeMessages bool) (bool, error) {
 	_ = revokeMessages
 	if r == nil || botID == 0 {
