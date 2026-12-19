@@ -401,3 +401,39 @@ func (r *Router) BotAPIDeleteBusinessMessages(ctx context.Context, botID int64, 
 	r.enqueueBusinessDeleteUpdatesAsync(delCtx, res)
 	return true, nil
 }
+
+// BotAPIBusinessMessageContext is what the Bot API needs to answer a message
+// sent or edited through a business connection: the business account, the
+// customer and the bot, and the message it replies to from the owner's box.
+func (r *Router) BotAPIBusinessMessageContext(ctx context.Context, botID int64, msg domain.Message) (domain.UpdateEvent, error) {
+	conn, ok := domain.BotAPIBusinessConnectionFrom(ctx)
+	if !ok || conn.BotUserID != botID {
+		return domain.UpdateEvent{}, errors.New(businessErrConnectionInvalid)
+	}
+	event := domain.UpdateEvent{Message: msg}
+	if r.deps.Users != nil {
+		for _, id := range []int64{conn.OwnerUserID, msg.Peer.ID, botID} {
+			if id <= 0 {
+				continue
+			}
+			if u, found, err := r.deps.Users.ByID(ctx, botID, id); err == nil && found {
+				event.Users = append(event.Users, u)
+			}
+		}
+	}
+	if id := botAPISameChatReplyID(msg); id > 0 && r.deps.Messages != nil {
+		if list, err := r.deps.Messages.GetMessages(ctx, conn.OwnerUserID, []int{id}); err == nil {
+			for _, reply := range list.Messages {
+				if reply.ID == id && reply.Peer == msg.Peer {
+					reply := reply
+					event.BotAPIReplyTo = &reply
+				}
+			}
+		}
+	}
+	event.BotAPIEvent = &domain.BotAPIEvent{Business: &domain.BotAPIBusinessEvent{
+		ConnectionID: conn.ID, OwnerUserID: conn.OwnerUserID, BotUserID: botID, MessageID: msg.ID,
+		SentByBot: r.businessSentByBot(ctx, conn, msg.ID),
+	}}
+	return event, nil
+}

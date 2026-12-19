@@ -46,6 +46,9 @@ func apiEventUpdate(event domain.UpdateEvent, updateID int64) (map[string]any, s
 		body = apiChosenInlineResult(*payload, users)
 	case domain.BotAPIUpdatePurchasedPaidMedia: // wave3-paidmedia
 		body = apiPaidMediaPurchased(*payload, users)
+	case domain.BotAPIUpdateBusinessConnection, domain.BotAPIUpdateBusinessMessage, // wave4-business
+		domain.BotAPIUpdateEditedBusinessMessage, domain.BotAPIUpdateDeletedBusinessMessages:
+		body = apiBusinessEventUpdate(event, users, channels)
 	}
 	if body == nil {
 		return nil, "", false

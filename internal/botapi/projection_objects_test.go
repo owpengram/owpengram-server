@@ -237,7 +237,7 @@ func TestGetMeReturnsBotFullInfo(t *testing.T) {
 	result := roundTrip(t, json.RawMessage(rec.Body.Bytes()))["result"].(map[string]any)
 	want := map[string]any{
 		"can_join_groups": true, "can_read_all_group_messages": true, "supports_inline_queries": true,
-		"inline_query_placeholder": "Search...", "has_main_web_app": true, "can_connect_to_business": false,
+		"inline_query_placeholder": "Search...", "has_main_web_app": true, "can_connect_to_business": true,
 		"has_topics_enabled": false, "allows_users_to_create_topics": false,
 	}
 	for key, value := range want {

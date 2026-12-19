@@ -186,3 +186,51 @@ type BotAPIBusinessConnectionView struct {
 	// IsEnabled is the Bot API is_enabled: connected and the owner has Premium.
 	IsEnabled bool
 }
+
+// BotAPIAcceptedGiftTypes is the Bot API AcceptedGiftTypes object.
+type BotAPIAcceptedGiftTypes struct {
+	UnlimitedGifts      bool
+	LimitedGifts        bool
+	UniqueGifts         bool
+	PremiumSubscription bool
+	GiftsFromChannels   bool
+}
+
+// BotAPIOwnedGiftsFilter is the filter of getBusinessAccountGifts.
+type BotAPIOwnedGiftsFilter struct {
+	ExcludeUnsaved              bool
+	ExcludeSaved                bool
+	ExcludeUnlimited            bool
+	ExcludeLimitedUpgradable    bool
+	ExcludeLimitedNonUpgradable bool
+	ExcludeUnique               bool
+	Offset                      string
+	Limit                       int
+}
+
+// BotAPIOwnedGifts is a page of a business account's gifts.
+type BotAPIOwnedGifts struct {
+	Total      int
+	NextOffset string
+	Gifts      []SavedStarGift
+	Catalog    map[int64]StarGift
+	Users      []User
+	Now        int
+}
+
+// BotAPIBusinessStoryInput is the story a business bot posts or edits.
+type BotAPIBusinessStoryInput struct {
+	Kind           string // photo or video
+	File           BotAPIFileInput
+	Caption        string
+	Entities       []MessageEntity
+	Period         int
+	PostToChatPage bool
+	ProtectContent bool
+}
+
+// BotAPIBusinessStoryView is a Bot API Story of a business account.
+type BotAPIBusinessStoryView struct {
+	StoryID int
+	Owner   User
+}

@@ -189,7 +189,7 @@ func TestConnectedBusinessBotRPCFlow(t *testing.T) {
 	store := memory.NewPasswordStore()
 	updates := &captureUpdates{state: domain.UpdateState{Pts: 20, Date: 1700000000}}
 	users := mapUsersService{users: map[int64]domain.User{
-		ownerID: {ID: ownerID, AccessHash: 101, FirstName: "Bob"},
+		ownerID: {ID: ownerID, AccessHash: 101, FirstName: "Bob", PremiumUntil: 4102444800}, // wave4-business: connecting a bot needs Premium
 		peerID:  {ID: peerID, AccessHash: 102, FirstName: "Alice"},
 		botID:   {ID: botID, AccessHash: 103, FirstName: "Echo", Username: "echo_test_bot", Bot: true, BotInfoVersion: 1},
 	}}
@@ -260,7 +260,7 @@ func TestConnectedBusinessBotDefaultsMissingRightsToReply(t *testing.T) {
 	ctx := WithSessionID(WithAuthKeyID(WithUserID(context.Background(), ownerID), [8]byte{3}), 89)
 	store := memory.NewPasswordStore()
 	users := mapUsersService{users: map[int64]domain.User{
-		ownerID: {ID: ownerID, AccessHash: 101, FirstName: "Bob"},
+		ownerID: {ID: ownerID, AccessHash: 101, FirstName: "Bob", PremiumUntil: 4102444800}, // wave4-business: connecting a bot needs Premium
 		peerID:  {ID: peerID, AccessHash: 102, FirstName: "Alice"},
 		botID:   {ID: botID, AccessHash: 103, FirstName: "Echo", Username: "echo_default_bot", Bot: true, BotInfoVersion: 1},
 	}}

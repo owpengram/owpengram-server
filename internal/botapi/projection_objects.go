@@ -237,7 +237,7 @@ func apiBotFullInfo(out map[string]any, profile domain.BotProfile) {
 	}
 	out["needs_inline_query_location"] = profile.InlineGeo
 	out["supports_guest_queries"] = false
-	out["can_connect_to_business"] = false
+	out["can_connect_to_business"] = true // wave4-business: every bot has Business Mode (bot_business)
 	out["has_main_web_app"] = profile.HasMainApp
 	out["has_topics_enabled"] = false
 	out["has_topic_sidebar"] = false
