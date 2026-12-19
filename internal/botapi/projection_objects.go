@@ -115,6 +115,9 @@ func apiMessageWithReply(msg domain.Message, reply *domain.Message, users []doma
 		apiAttachPinnedMessage(out, msg, reply, users, channels)
 		return out
 	}
+	if apiAttachSuggestedPostMessage(out, msg, reply, users, channels) { // suggested-money
+		return out
+	}
 	if reply != nil && msg.ReplyTo != nil && reply.ID == msg.ReplyTo.MessageID && reply.ID > 0 {
 		replied := apiMessage(*reply, users, channels)
 		delete(replied, "reply_to_message")
