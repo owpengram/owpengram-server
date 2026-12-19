@@ -220,8 +220,10 @@ func stickerMaskPositionFromAPI(raw json.RawMessage) (*domain.MaskCoords, string
 	return &domain.MaskCoords{N: n, X: *mask.XShift, Y: *mask.YShift, Zoom: *mask.Scale}, ""
 }
 
-// stickerInputFromAPI parses an InputSticker object.
-func stickerInputFromAPI(raw json.RawMessage, files map[string]uploadedFile) (domain.BotAPIInputSticker, string) {
+// stickerInputFromAPI parses an InputSticker object. defaultFormat is the
+// method's old sticker_format parameter, used when the object has no format
+// (bots written before Bot API 7.2).
+func stickerInputFromAPI(raw json.RawMessage, files map[string]uploadedFile, defaultFormat string) (domain.BotAPIInputSticker, string) {
 	var object map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &object); err != nil || object == nil {
 		return domain.BotAPIInputSticker{}, "InputSticker must be an Object"
@@ -240,9 +242,11 @@ func stickerInputFromAPI(raw json.RawMessage, files map[string]uploadedFile) (do
 	if !ok {
 		return fail("FILE_ID_INVALID")
 	}
-	var format string
-	if err := json.Unmarshal(object["format"], &format); err != nil {
-		return fail("Field \"format\" must be a String")
+	format := defaultFormat
+	if rawFormat, ok := object["format"]; ok || format == "" {
+		if err := json.Unmarshal(rawFormat, &format); err != nil {
+			return fail("Field \"format\" must be a String")
+		}
 	}
 	format, ok = stickerFormatFromAPI(format)
 	if !ok {
@@ -342,7 +346,7 @@ func (h *handler) createNewStickerSet(w http.ResponseWriter, r *http.Request, bo
 	}
 	stickers := make([]domain.BotAPIInputSticker, 0, len(list))
 	for _, item := range list {
-		sticker, text := stickerInputFromAPI(item, files)
+		sticker, text := stickerInputFromAPI(item, files, values["sticker_format"])
 		if text != "" {
 			writeAPIError(w, http.StatusBadRequest, text)
 			return
@@ -380,7 +384,7 @@ func (h *handler) addStickerToSet(w http.ResponseWriter, r *http.Request, botID 
 		writeAPIError(w, http.StatusBadRequest, "Parameter \"sticker\" is required")
 		return
 	}
-	sticker, text := stickerInputFromAPI(json.RawMessage(raw), files)
+	sticker, text := stickerInputFromAPI(json.RawMessage(raw), files, "")
 	if text != "" {
 		writeAPIError(w, http.StatusBadRequest, text)
 		return
@@ -456,7 +460,7 @@ func (h *handler) replaceStickerInSet(w http.ResponseWriter, r *http.Request, bo
 		writeAPIError(w, http.StatusBadRequest, "Parameter \"sticker\" is required")
 		return
 	}
-	sticker, text := stickerInputFromAPI(json.RawMessage(raw), files)
+	sticker, text := stickerInputFromAPI(json.RawMessage(raw), files, "")
 	if text != "" {
 		writeAPIError(w, http.StatusBadRequest, text)
 		return

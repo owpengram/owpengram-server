@@ -186,6 +186,12 @@ func TestCreateNewStickerSetParsesInputStickers(t *testing.T) {
 	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "too many stickers specified") {
 		t.Fatalf("50+ stickers status=%d body=%s", rec.Code, rec.Body.String())
 	}
+	// Bots older than Bot API 7.2 pass sticker_format for the whole set.
+	rec = performBotAPIRequest(t, h, bots.profile, "createNewStickerSet",
+		`{"user_id":2001,"name":"cats_by_testbot","title":"Cats","sticker_format":"video","stickers":`+jsonString(`[{"sticker":"`+fileID+`","emoji_list":["😀"]}]`)+`}`)
+	if rec.Code != http.StatusOK || gateway.newSet.Stickers[0].Format != "video" {
+		t.Fatalf("legacy sticker_format status=%d body=%s", rec.Code, rec.Body.String())
+	}
 	rec = performBotAPIRequest(t, h, bots.profile, "createNewStickerSet",
 		`{"user_id":2001,"name":"cats_by_testbot","title":"Cats","sticker_type":"animated","stickers":"[]"}`)
 	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "unsupported sticker type specified") {
