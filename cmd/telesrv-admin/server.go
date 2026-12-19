@@ -163,6 +163,9 @@ func (s *server) routes() http.Handler {
 	mux.Handle("POST /api/actions/auto-subscribe-backfill", s.scopedRoute(permissionChannelsManage, http.HandlerFunc(s.handleAutoSubscribeBackfillAPI)))
 	mux.Handle("GET /api/stars/top", s.scopedRoute(permissionStarsRead, http.HandlerFunc(s.handleStarsTopAPI)))
 	mux.Handle("GET /api/stars/ledger/{user_id}", s.scopedRoute(permissionStarsRead, http.HandlerFunc(s.handleStarsLedgerAPI)))
+	// wave3-money: bot and channel wallet movements.
+	mux.Handle("GET /api/stars/bots/{id}", s.scopedRoute(permissionStarsRead, http.HandlerFunc(s.handleBotStarsWalletAPI)))
+	mux.Handle("GET /api/stars/channels/{id}", s.scopedRoute(permissionStarsRead, http.HandlerFunc(s.handleChannelStarsWalletAPI)))
 	mux.Handle("GET /api/premium/plans", s.scopedRoute(permissionPremiumManage, http.HandlerFunc(s.handlePremiumPlansAPI)))
 	mux.Handle("GET /api/premium/payments/{id}", s.scopedRoute(permissionPremiumManage, http.HandlerFunc(s.handlePremiumPaymentAPI)))
 	mux.Handle("POST /api/actions/premium-upsert-plan", s.scopedRoute(permissionPremiumManage, http.HandlerFunc(s.handleUpsertPremiumPlanAPI)))

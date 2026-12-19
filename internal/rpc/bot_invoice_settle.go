@@ -67,6 +67,7 @@ func (r *Router) botInvoiceSettle(ctx context.Context, userID int64, req *tg.Pay
 	paidAt := int(r.clock.Now().Unix())
 	sent, err := payments.PayBotInvoice(ctx, invoice.ID, userID, paidAt)
 	if err != nil {
+		r.notifyStarsPaidOnly(ctx, userID, err) // wave3-money
 		return nil, true, starsErr(err)
 	}
 	r.notifyBotAPIUpdate(invoice.BotUserID)
@@ -126,6 +127,10 @@ func (r *Router) BotAPIRefundStarPayment(ctx context.Context, botID, requestedPa
 	chargeID := strings.TrimSpace(telegramPaymentChargeID)
 	if chargeID == "" {
 		return false, errors.New("CHARGE_ID_INVALID")
+	}
+	// wave3-money: invoice-link and subscription charges.
+	if handled, ok, err := r.refundStarsCharge(ctx, botID, requestedPayerID, chargeID); handled {
+		return ok, err
 	}
 	invoice, found, err := r.deps.Bots.BotInvoiceByCharge(ctx, chargeID)
 	if err != nil {

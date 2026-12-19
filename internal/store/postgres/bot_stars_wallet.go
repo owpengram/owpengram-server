@@ -148,12 +148,21 @@ func (s *StarGiftLifecycleStore) applyBotStarsWalletTx(ctx context.Context, tx p
 			credit.BotUserID, balance); err != nil {
 			return 0, err
 		}
+		// wave3-money: a refund may be covered by pending Stars; the payment
+		// it reverses stops counting as pending.
+		if err = releaseBotStarsHold(ctx, tx, credit.BotUserID, credit.ReversesKey); err != nil {
+			return 0, err
+		}
+	}
+	holdUntil := 0
+	if credit.Amount > 0 {
+		holdUntil = earningHoldUntil(credit.Reason, credit.Date) // wave3-money
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO bot_stars_transactions
-		(bot_user_id,actor_user_id,amount,reason,peer_type,peer_id,invoice_key,date)
-		VALUES($1,$2,$3,$4,'user',$5,$6,$7)`,
+		(bot_user_id,actor_user_id,amount,reason,peer_type,peer_id,invoice_key,date,hold_until)
+		VALUES($1,$2,$3,$4,'user',$5,$6,$7,$8)`,
 		credit.BotUserID, credit.PayerUserID, credit.Amount, string(credit.Reason),
-		credit.PayerUserID, credit.InvoiceKey, credit.Date); err != nil {
+		credit.PayerUserID, credit.InvoiceKey, credit.Date, holdUntil); err != nil {
 		return 0, err
 	}
 	// The receipt stores the absolute moved amount: the sign belongs to the

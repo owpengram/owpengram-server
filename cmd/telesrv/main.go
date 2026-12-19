@@ -1069,6 +1069,11 @@ func run(logger *zap.Logger) error {
 	if cfg.StarsPaidOnlyPremiumAndUsernames {
 		postgres.WithPaidStarsOnlyBotInvoices(domain.PremiumBotUserID)(messageStore)
 	}
+	// wave3-money: purchased-only bot/channel payments and the earnings hold.
+	postgres.SetStarsMoneyPolicy(domain.StarsMoneyPolicy{
+		PaidOnlyBotPayments: cfg.StarsPaidOnlyBotPayments,
+		EarningsHoldDays:    cfg.StarsEarningsHoldDays,
+	})
 	broadcastStore := postgres.NewBroadcastStore(pool)
 	broadcastService := broadcastapp.NewService(broadcastStore,
 		broadcastapp.WithMessageSender(messageStore),
@@ -2143,6 +2148,7 @@ func run(logger *zap.Logger) error {
 		PublicBaseURL:            cfg.PublicBaseURL,
 		CryptoCheckoutBaseURL:    cfg.CryptoPayCheckoutBaseURL,
 		StarsTermsURL:            termsPublicURLs(cfg).Stars,
+		StarsPaidOnlyBotPayments: cfg.StarsPaidOnlyBotPayments, // wave3-money
 		PremiumTermsURL:          termsPublicURLs(cfg).Premium,
 		UpdatePublicURL:          cfg.UpdatePublicURL,
 		PublicAppScheme:          cfg.PublicAppScheme,
@@ -2432,6 +2438,7 @@ func run(logger *zap.Logger) error {
 	go cryptoPayService.Run(ctx)
 	go activeSessions.RunPendingSweeper(ctx, time.Minute)
 	go router.RunPremiumSweeper(ctx, cfg.PremiumSweepInterval, cfg.PremiumSweepBatch)
+	go router.RunStarsSubscriptionRenewals(ctx, rpc.StarsSubscriptionRenewalInterval) // wave3-money
 	go router.RunAccountLifecycle(ctx, time.Minute, 500)
 	go router.RunAuthorizationTTLSweeper(ctx, 10*time.Minute, 500)
 	go router.RunAccountFreezeNotifications(ctx, time.Minute, 500)

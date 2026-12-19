@@ -23,11 +23,16 @@ func (r *Router) BotAPIGetMyStarBalance(ctx context.Context, botID int64) (int64
 	if r == nil || botID <= 0 {
 		return 0, errors.New("BOT_INVALID")
 	}
-	ledger, ok := r.deps.Gifts.(botStarsWalletReader)
-	if !ok {
+	if _, ok := r.deps.Gifts.(botStarsWalletReader); !ok {
 		return 0, nil
 	}
-	return ledger.BotStarsBalance(ctx, botID)
+	// wave3-money: what the bot can spend now; earnings still on hold
+	// (TELESRV_STARS_EARNINGS_HOLD_DAYS) are not part of it.
+	status, err := r.botStarsWalletSplit(ctx, botID)
+	if err != nil {
+		return 0, err
+	}
+	return status.Available, nil
 }
 
 // BotAPIGetStarTransactions returns the bot's wallet history oldest first

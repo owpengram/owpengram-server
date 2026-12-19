@@ -207,7 +207,7 @@ func (r *Router) botInvoicePaymentForm(ctx context.Context, viewerID int64, peer
 		FormID:      formID,
 		BotID:       invoice.BotUserID,
 		Title:       invoice.Title,
-		Description: invoice.Description,
+		Description: withPaidOnlyNote(invoice.Description, r.botPaymentPaidOnlyNote(ctx, viewerID, invoice.Amount)), // wave3-money
 		Invoice: tg.Invoice{
 			Currency: domain.PremiumCurrencyStars,
 			Prices: []tg.LabeledPrice{{

@@ -73,6 +73,9 @@ type BotAPIChatInviteLink struct {
 	CreatesJoinRequest      bool
 	IsPrimary               bool
 	IsRevoked               bool
+	// wave3-money: Stars subscription links.
+	SubscriptionPeriod int
+	SubscriptionPrice  int64
 }
 
 // BotAPIChatInviteLinkInput carries create/editChatInviteLink parameters.

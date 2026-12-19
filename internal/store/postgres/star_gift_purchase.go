@@ -341,16 +341,13 @@ func (s *StarGiftLifecycleStore) debitStarGiftPurchase(ctx context.Context, tx p
 // star_gift_purchase_commands.
 func debitBotStarsWallet(ctx context.Context, tx pgx.Tx, botUserID, amount int64,
 	reason domain.StarsTransactionReason, peer domain.Peer, date int) (int64, error) {
-	var balance int64
-	if err := tx.QueryRow(ctx, `SELECT balance FROM bot_stars_balances WHERE bot_user_id=$1 FOR UPDATE`,
-		botUserID).Scan(&balance); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			// A wallet that was never credited is an empty wallet, not a broken one.
-			return 0, domain.ErrStarsInsufficient
-		}
+	// wave3-money: a bot spends only the available part of its wallet; Stars
+	// earned less than TELESRV_STARS_EARNINGS_HOLD_DAYS ago are still pending.
+	balance, available, err := lockedBotStarsAvailable(ctx, tx, botUserID, date)
+	if err != nil {
 		return 0, err
 	}
-	if balance < amount {
+	if available < amount {
 		return 0, domain.ErrStarsInsufficient
 	}
 	balance -= amount
