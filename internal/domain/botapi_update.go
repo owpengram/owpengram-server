@@ -67,6 +67,9 @@ type BotCallbackQuery struct {
 	ChatInstance  int64
 	Data          []byte
 	InlineMessage *BotInlineMessageID
+	// GameShortName is set instead of Data when the game button was pressed
+	// (wave3-games).
+	GameShortName string `json:",omitempty"`
 	// ClientSession is available only to an in-process service bot. It must not
 	// become part of a durable/public Bot API CallbackQuery payload.
 	ClientSession ClientSessionMetadata `json:"-"`

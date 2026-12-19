@@ -722,6 +722,8 @@ type MessageServiceAction struct {
 	Text string `json:"text,omitempty"`
 	// Payment is the bot's copy of a settled XTR invoice.
 	Payment *MessagePaymentAction `json:"payment,omitempty"`
+	// GameScore is messageActionGameScore (wave3-games).
+	GameScore *MessageGameScoreAction `json:"game_score,omitempty"`
 }
 
 // MessagePaymentAction is projected as messageActionPaymentSentMe, which is what
@@ -848,6 +850,8 @@ type MessageMedia struct {
 	// PremiumInvoice is a Premium plan offered by the built-in Premium bot.
 	// Paying it goes through the Premium checkout, never the bot's wallet.
 	PremiumInvoice *PremiumInvoice `json:"premium_invoice,omitempty"`
+	// Game is messageMediaGame (wave3-games).
+	Game *MessageGame `json:"game,omitempty"`
 }
 
 // IsMusic reports whether the message media is a music document rather than a

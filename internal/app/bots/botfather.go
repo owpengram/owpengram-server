@@ -93,6 +93,8 @@ Bot Settings
 /setjoingroups - can your bot be added to groups?
 /setprivacy - toggle privacy mode in groups
 
+` + botFatherGameHelp /* wave3-games */ + `
+
 Telegram Login
 /setlogin - configure Telegram Login for a bot
 /logininfo - show a bot's Telegram Login configuration
@@ -150,7 +152,7 @@ func (s *Service) OnPrivateMessage(ctx context.Context, botUserID int64, msg dom
 	}
 	switch botUserID {
 	case domain.BotFatherUserID:
-		go s.respondAsBotFather(userID, msg.Body)
+		go s.respondAsBotFatherMessage(userID, msg) // wave3-games: game photo/GIF steps
 	case domain.StickersBotUserID:
 		go s.respondAsStickers(userID, msg)
 	case domain.ChatBotUserID:
@@ -296,6 +298,8 @@ func (s *Service) handleBotFather(ctx context.Context, userID int64, text string
 		return s.handleChooseBot(ctx, state, text)
 	case state.Step == botFatherStepConfirm:
 		return s.handleBotConfirm(ctx, state, text)
+	case state.Step == botFatherStepValue && isBotFatherGameCommand(state.Command): // wave3-games
+		return s.handleGameStep(ctx, state, text)
 	case state.Step == botFatherStepValue:
 		return s.handleSetValue(ctx, state, text)
 	default:
@@ -428,6 +432,8 @@ func (s *Service) stepPrompt(state domain.BotChatState) botReply {
 		return botReply{Text: "Tap one of the buttons above, or send the username of one of your bots, or /cancel."}
 	case state.Step == botFatherStepConfirm:
 		return botReply{Text: botDeleteConfirmPrompt(state.Draft[botFatherDraftBotUsername])}
+	case state.Step == botFatherStepValue && isBotFatherGameCommand(state.Command): // wave3-games
+		return botReply{Text: gameStepPrompt(state)}
 	case state.Step == botFatherStepValue && state.Command == botFatherCmdMenuButton && state.Draft[botFatherDraftMenuURL] != "":
 		return botReply{Text: menuButtonTitlePrompt()}
 	case state.Step == botFatherStepValue:
@@ -489,7 +495,8 @@ func (s *Service) handleBotFatherCommand(ctx context.Context, userID int64, cmd 
 		botFatherCmdSetName, botFatherCmdSetDescription, botFatherCmdSetAbout,
 		botFatherCmdSetCommands, botFatherCmdSetInline, botFatherCmdSetInlineGeo,
 		botFatherCmdSetJoinGroups, botFatherCmdSetPrivacy, botFatherCmdSetInlineFB,
-		botFatherCmdSetLogin, botFatherCmdLoginInfo, botFatherCmdResetLogin:
+		botFatherCmdSetLogin, botFatherCmdLoginInfo, botFatherCmdResetLogin,
+		botFatherCmdNewGame, botFatherCmdListGames, botFatherCmdEditGame, botFatherCmdDeleteGame: // wave3-games
 		return s.startBotPicker(ctx, userID, cmd)
 	case "confirm":
 		return s.handleBotFatherConfirmCommand(ctx, userID)
@@ -629,6 +636,9 @@ func (s *Service) handleChooseBot(ctx context.Context, state domain.BotChatState
 // applyBotChoice 在已确认 bot 属于该用户后执行 choose step 对应命令的唯一入口——
 // 直接输入用户名与点击 @username 按钮都走这里。
 func (s *Service) applyBotChoice(ctx context.Context, state domain.BotChatState, chosen domain.User) botReply {
+	if isBotFatherGameCommand(state.Command) { // wave3-games
+		return s.applyGameBotChoice(ctx, state, chosen)
+	}
 	switch state.Command {
 	case botFatherCmdToken:
 		defer s.clearState(ctx, state.UserID)

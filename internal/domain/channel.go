@@ -697,6 +697,9 @@ type ChannelMessageAction struct {
 	StarGiftUnique *MessageStarGiftUniqueAction
 	// Text 仅 custom_text 服务消息使用（messageActionCustomAction.message）。
 	Text string
+	// GameID/GameScore are used only by game_score (wave3-games).
+	GameID    int64 `json:",omitempty"`
+	GameScore int   `json:",omitempty"`
 }
 
 // ChannelMessage is a single stored message in a channel/supergroup.

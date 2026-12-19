@@ -341,6 +341,7 @@ func (s *BotAPIUpdateStore) EnqueueBotAPIUpdate(ctx context.Context, req domain.
 	var callbackInlineDCID, callbackInlineMessageID int
 	var callbackInlineOwnerID, callbackInlineAccessHash int64
 	var callbackData []byte
+	var callbackGameShortName string // wave3-games
 	var ephemeralPayload []byte
 	var preCheckoutPayload []byte
 	var preCheckoutID string
@@ -367,6 +368,7 @@ func (s *BotAPIUpdateStore) EnqueueBotAPIUpdate(ctx context.Context, req domain.
 		callbackUserID = req.Callback.UserID
 		callbackChatInstance = req.Callback.ChatInstance
 		callbackData = req.Callback.Data
+		callbackGameShortName = req.Callback.GameShortName // wave3-games
 		if req.Callback.InlineMessage != nil {
 			callbackInlineDCID = req.Callback.InlineMessage.DCID
 			callbackInlineOwnerID = req.Callback.InlineMessage.OwnerID
@@ -387,8 +389,8 @@ WITH inserted AS (
   bot_user_id, update_kind, peer_type, peer_id, message_id, source_pts, date,
   callback_query_id, callback_user_id, callback_chat_instance, callback_data,
   callback_inline_dc_id, callback_inline_owner_id, callback_inline_message_id, callback_inline_access_hash,
-  ephemeral_payload, pre_checkout_payload, event_payload
-) SELECT $1, $2::varchar(32), $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16::jsonb, $17::jsonb, $18::jsonb
+  ephemeral_payload, pre_checkout_payload, event_payload, callback_game_short_name -- wave3-games
+) SELECT $1, $2::varchar(32), $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16::jsonb, $17::jsonb, $18::jsonb, $19
 WHERE NOT EXISTS (
   SELECT 1
   FROM bot_api_update_states
@@ -413,7 +415,7 @@ AND (
  RETURNING id, bot_user_id, update_kind, peer_type, peer_id, message_id, source_pts, date,
            callback_query_id, callback_user_id, callback_chat_instance, callback_data,
            callback_inline_dc_id, callback_inline_owner_id, callback_inline_message_id, callback_inline_access_hash,
-           ephemeral_payload, pre_checkout_payload, event_payload
+           ephemeral_payload, pre_checkout_payload, event_payload, callback_game_short_name -- wave3-games
 ), wake_webhook AS (
  UPDATE bot_api_webhooks
  SET next_attempt_at = now(), updated_at = now()
@@ -423,12 +425,12 @@ AND (
 SELECT id, bot_user_id, update_kind, peer_type, peer_id, message_id, source_pts, date,
        callback_query_id, callback_user_id, callback_chat_instance, callback_data,
        callback_inline_dc_id, callback_inline_owner_id, callback_inline_message_id, callback_inline_access_hash,
-       ephemeral_payload, pre_checkout_payload, event_payload
+       ephemeral_payload, pre_checkout_payload, event_payload, callback_game_short_name -- wave3-games
 FROM inserted
 `, req.BotUserID, string(req.Kind), string(req.Peer.Type), req.Peer.ID, req.MessageID, req.SourcePts, req.Date,
 		callbackQueryID, callbackUserID, callbackChatInstance, callbackData,
 		callbackInlineDCID, callbackInlineOwnerID, callbackInlineMessageID, callbackInlineAccessHash, ephemeralPayload,
-		preCheckoutPayload, eventPayload))
+		preCheckoutPayload, eventPayload, callbackGameShortName))
 	if err == nil {
 		return row, true, nil
 	}
@@ -439,7 +441,7 @@ FROM inserted
 SELECT id, bot_user_id, update_kind, peer_type, peer_id, message_id, source_pts, date,
        callback_query_id, callback_user_id, callback_chat_instance, callback_data,
        callback_inline_dc_id, callback_inline_owner_id, callback_inline_message_id, callback_inline_access_hash,
-       ephemeral_payload, pre_checkout_payload, event_payload
+       ephemeral_payload, pre_checkout_payload, event_payload, callback_game_short_name -- wave3-games
 FROM bot_api_updates
 WHERE bot_user_id = $1
   AND update_kind = $2
@@ -478,12 +480,12 @@ func (s *BotAPIUpdateStore) ListTailBotAPIUpdates(ctx context.Context, botUserID
 SELECT id, bot_user_id, update_kind, peer_type, peer_id, message_id, source_pts, date,
        callback_query_id, callback_user_id, callback_chat_instance, callback_data,
        callback_inline_dc_id, callback_inline_owner_id, callback_inline_message_id, callback_inline_access_hash,
-       ephemeral_payload, pre_checkout_payload, event_payload
+       ephemeral_payload, pre_checkout_payload, event_payload, callback_game_short_name -- wave3-games
 FROM (
   SELECT id, bot_user_id, update_kind, peer_type, peer_id, message_id, source_pts, date,
          callback_query_id, callback_user_id, callback_chat_instance, callback_data,
          callback_inline_dc_id, callback_inline_owner_id, callback_inline_message_id, callback_inline_access_hash,
-         ephemeral_payload, pre_checkout_payload, event_payload
+         ephemeral_payload, pre_checkout_payload, event_payload, callback_game_short_name -- wave3-games
   FROM bot_api_updates
   WHERE bot_user_id = $1
     AND id > COALESCE((SELECT confirmed_update_id FROM bot_api_update_states WHERE bot_user_id = $1), 0)
@@ -525,7 +527,7 @@ func (s *BotAPIUpdateStore) ListBotAPIUpdates(ctx context.Context, botUserID, fr
 SELECT id, bot_user_id, update_kind, peer_type, peer_id, message_id, source_pts, date,
        callback_query_id, callback_user_id, callback_chat_instance, callback_data,
        callback_inline_dc_id, callback_inline_owner_id, callback_inline_message_id, callback_inline_access_hash,
-       ephemeral_payload, pre_checkout_payload, event_payload
+       ephemeral_payload, pre_checkout_payload, event_payload, callback_game_short_name -- wave3-games
 FROM bot_api_updates
 WHERE bot_user_id = $1 AND id >= $2
 ORDER BY id
@@ -728,10 +730,11 @@ func scanBotAPIUpdateRows(row botAPIUpdateScanner) (domain.BotAPIUpdate, error) 
 	var callbackInlineOwnerID, callbackInlineAccessHash int64
 	var callbackData []byte
 	var ephemeralPayload, preCheckoutPayload, eventPayload []byte
+	var callbackGameShortName string // wave3-games
 	if err := row.Scan(&item.ID, &item.BotUserID, &kind, &peerType, &item.Peer.ID, &item.MessageID, &item.SourcePts, &item.Date,
 		&callbackQueryID, &callbackUserID, &callbackChatInstance, &callbackData,
 		&callbackInlineDCID, &callbackInlineOwnerID, &callbackInlineMessageID, &callbackInlineAccessHash,
-		&ephemeralPayload, &preCheckoutPayload, &eventPayload); err != nil {
+		&ephemeralPayload, &preCheckoutPayload, &eventPayload, &callbackGameShortName); err != nil {
 		return domain.BotAPIUpdate{}, err
 	}
 	item.Kind = domain.BotAPIUpdateKind(kind)
@@ -745,6 +748,8 @@ func scanBotAPIUpdateRows(row botAPIUpdateScanner) (domain.BotAPIUpdate, error) 
 			MessageID:    item.MessageID,
 			ChatInstance: callbackChatInstance,
 			Data:         append([]byte(nil), callbackData...),
+			// wave3-games
+			GameShortName: callbackGameShortName,
 		}
 		if callbackInlineMessageID > 0 {
 			item.Callback.InlineMessage = &domain.BotInlineMessageID{DCID: callbackInlineDCID, OwnerID: callbackInlineOwnerID, ID: callbackInlineMessageID, AccessHash: callbackInlineAccessHash}
@@ -822,7 +827,8 @@ func validateBotAPIUpdateRequest(req domain.EnqueueBotAPIUpdateRequest) error {
 		cb := req.Callback
 		if cb == nil || cb.ID == 0 || cb.BotUserID != req.BotUserID || cb.UserID <= 0 ||
 			cb.Peer != req.Peer || cb.MessageID != req.MessageID || cb.ChatInstance == 0 ||
-			len(cb.Data) > domain.MaxCallbackDataLen || req.SourcePts != 0 {
+			len(cb.Data) > domain.MaxCallbackDataLen || req.SourcePts != 0 ||
+			len(cb.GameShortName) > domain.BotGameMaxShortName { // wave3-games
 			return fmt.Errorf("invalid bot api callback query")
 		}
 		inline := cb.InlineMessage
