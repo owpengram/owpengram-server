@@ -114,6 +114,10 @@ type BotRequestPeerFilter struct {
 	BotIsMember        bool                   `json:"bot_is_member,omitempty"`
 	UserAdminRights    *BotRequestAdminRights `json:"user_admin_rights,omitempty"`
 	BotAdminRights     *BotRequestAdminRights `json:"bot_admin_rights,omitempty"`
+	// wave5-managed: requestPeerTypeCreateBot (RequestPeerType "create_bot").
+	BotManaged        bool   `json:"bot_managed,omitempty"`
+	SuggestedName     string `json:"suggested_name,omitempty"`
+	SuggestedUsername string `json:"suggested_username,omitempty"`
 }
 
 // MarkupButton 是一颗消息键盘按钮。reply keyboard 当前只接受普通文本按钮；
@@ -319,6 +323,12 @@ func validateMarkupButton(b MarkupButton, replyKeyboard bool) error {
 				return ErrButtonInvalid
 			}
 		case MarkupButtonRequestPeer:
+			if b.RequestPeerType == RequestPeerTypeCreateBot { // wave5-managed
+				if !validCreateBotRequestButton(b) {
+					return ErrButtonInvalid
+				}
+				break
+			}
 			if b.ButtonID == 0 || b.MaxQuantity < 1 || b.MaxQuantity > 10 ||
 				(b.RequestPeerType != "user" && b.RequestPeerType != "chat" && b.RequestPeerType != "broadcast") {
 				return ErrButtonInvalid

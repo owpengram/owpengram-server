@@ -359,6 +359,8 @@ type BotProfile struct {
 	JoinRequestQueries bool
 	// GuestChat is guest mode (user.bot_guestchat). // wave5-guest
 	GuestChat bool
+	// wave5-managed: see managed_bot.go.
+	Managed ManagedBotSettings
 }
 
 // BotChatState 是内置 bot（当前仅 BotFather）与某用户的对话状态机持久态。

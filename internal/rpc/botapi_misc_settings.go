@@ -103,5 +103,15 @@ func (r *Router) BotAPISetMySettings(ctx context.Context, botID int64, settings 
 			return false, err
 		}
 	}
+	if v := settings.CanManageBots; v != nil && *v != profile.Managed.CanManageBots { // wave5-managed
+		managed, ok := r.managedBots()
+		if !ok {
+			return false, errors.New("METHOD_NOT_FOUND")
+		}
+		if err := managed.SetCanManageBots(ctx, botID, *v); err != nil {
+			return false, err
+		}
+		r.invalidateRPCProjectionForUser(botID)
+	}
 	return true, nil
 }

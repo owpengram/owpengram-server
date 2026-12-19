@@ -640,6 +640,8 @@ func botAPIMessageMediaProjectable(media *domain.MessageMedia) bool {
 			return media.ServiceAction.WebViewData != nil
 		case domain.MessageServiceActionRequestedPeer:
 			return botAPIRequestedPeerProjectable(media.ServiceAction.RequestedPeer)
+		case domain.MessageServiceActionManagedBotCreated: // wave5-managed
+			return media.ServiceAction.ManagedBotID != 0
 		case domain.MessageServiceActionBotAllowed:
 			return true
 		case domain.MessageServiceActionPinMessage:

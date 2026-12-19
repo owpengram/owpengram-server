@@ -7,8 +7,9 @@ import (
 	"telesrv/internal/domain"
 )
 
-// wave4-misc: join request / guest queries and managed bots answer what
-// Telegram answers when there is nothing to act on.
+// wave4-misc: join request / guest queries answer what Telegram answers when
+// there is nothing to act on; managed bots answer "not managed" without a
+// gateway (wave5-managed: managed_bots_test.go covers the real methods).
 func TestUnofferedQueriesAndManagedBots(t *testing.T) {
 	bots := &fakeBotAPIBots{profile: domain.BotProfile{BotUserID: 1001, TokenSecret: "secret"}}
 	h := (&handler{bots: bots, gateway: &fakeBotAPIGateway{}}).routes()
@@ -19,7 +20,7 @@ func TestUnofferedQueriesAndManagedBots(t *testing.T) {
 		{"getManagedBotToken", `{"user_id":42}`, "Bad Request: the user is not a bot managed by the bot"},
 		{"replaceManagedBotToken", `{}`, "Bad Request: invalid user_id specified"},
 		{"getManagedBotAccessSettings", `{"user_id":42}`, "Bad Request: the user is not a bot managed by the bot"},
-		{"setManagedBotAccessSettings", `{"user_id":42}`, "Bad Request: is_access_restricted is required"},
+		{"setManagedBotAccessSettings", `{"user_id":42}`, "Bad Request: the user is not a bot managed by the bot"},
 		{"setManagedBotAccessSettings", `{"user_id":42,"is_access_restricted":true,"added_user_ids":[1,2,3,4,5,6,7,8,9,10,11]}`, "Bad Request: added_user_ids must be a list of up to 10 user identifiers"},
 		{"setManagedBotAccessSettings", `{"user_id":42,"is_access_restricted":true,"added_user_ids":[1]}`, "Bad Request: the user is not a bot managed by the bot"},
 	} {

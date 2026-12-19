@@ -172,6 +172,9 @@ func botProfileFlagsMissing(u *tg.User, profile domain.BotProfile) bool {
 	if profile.JoinRequestQueries && !u.BotGuard { // wave5-joinq
 		return true
 	}
+	if profile.Managed.CanManageBots && !u.BotCanManageBots { // wave5-managed
+		return true
+	}
 	return false
 }
 

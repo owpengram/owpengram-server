@@ -16,7 +16,6 @@ var apiMiscErrorTexts = map[string]apiErrorText{
 	"BOTAPI_GIFT_NAME_EMPTY":             {0, "name is empty"},
 	// setMySettings.
 	"BOTAPI_SETTING_BUSINESS_UNSUPPORTED":             {0, "business connections are not supported on this server"},
-	"BOTAPI_SETTING_MANAGE_BOTS_UNSUPPORTED":          {0, "managed bots are not supported on this server"},
 	"BOTAPI_SETTING_GUEST_QUERIES_UNSUPPORTED":        {0, "guest queries are not supported on this server"},
 	"BOTAPI_SETTING_JOIN_REQUEST_QUERIES_UNSUPPORTED": {0, "join request queries are not supported on this server"},
 	"BOTAPI_SETTING_TOPICS_UNSUPPORTED":               {0, "topics in private chats with bots are not supported on this server"},
@@ -28,11 +27,10 @@ var apiMiscErrorTexts = map[string]apiErrorText{
 	// setPassportDataErrors.
 	"BOTAPI_PASSPORT_ERRORS_INVALID": {0, "can't parse errors JSON object"},
 	"BOTAPI_PASSPORT_DATA_MISSING":   {0, "PASSPORT_DATA_MISSING"},
-	// Queries and managed bots this server does not offer.
+	// Queries this server does not offer, and managed bots (wave5-managed).
 	"BOTAPI_JOIN_REQUEST_RESULT_INVALID": {0, "result must be one of \"approve\", \"decline\" or \"queue\""},
 	"BOTAPI_WEB_APP_URL_INVALID":         {0, "web_app_url must be an HTTPS URL"},
 	"BOTAPI_GUEST_RESULT_INVALID":        {0, "can't parse inline query result JSON object"},
-	"BOTAPI_ACCESS_RESTRICTED_EMPTY":     {0, "is_access_restricted is required"},
 	"BOTAPI_ADDED_USER_IDS_INVALID":      {0, "added_user_ids must be a list of up to 10 user identifiers"},
 	"BOTAPI_NOT_MANAGED_BOT":             {0, "the user is not a bot managed by the bot"},
 	// Member tags (setChatMemberTag).

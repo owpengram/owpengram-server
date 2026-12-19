@@ -66,7 +66,7 @@ SELECT
 	if found {
 		profile.AppSettings = &settings
 	}
-	return profile, nil
+	return s.enrichManagedBotProfile(ctx, profile) // wave5-managed
 }
 
 func (s *BotStore) UpsertBotApp(ctx context.Context, app domain.BotApp) (domain.BotApp, int, error) {

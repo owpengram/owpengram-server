@@ -46,6 +46,8 @@ func apiEventUpdate(event domain.UpdateEvent, updateID int64) (map[string]any, s
 		body = apiChosenInlineResult(*payload, users)
 	case domain.BotAPIUpdatePurchasedPaidMedia: // wave3-paidmedia
 		body = apiPaidMediaPurchased(*payload, users)
+	case domain.BotAPIUpdateManagedBot: // wave5-managed
+		body = apiManagedBotUpdated(*payload, users)
 	case domain.BotAPIUpdateWidgetQuery: // wave4-content
 		body = apiWidgetQuery(*payload, false, users, channels)
 	case domain.BotAPIUpdateSharedWidgetQuery: // wave4-content

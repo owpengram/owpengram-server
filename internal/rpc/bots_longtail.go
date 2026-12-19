@@ -812,6 +812,8 @@ func requestPeerTypeName(peerType tg.RequestPeerTypeClass) string {
 		return "chat"
 	case *tg.RequestPeerTypeBroadcast:
 		return "broadcast"
+	case *tg.RequestPeerTypeCreateBot: // wave5-managed
+		return domain.RequestPeerTypeCreateBot
 	default:
 		return ""
 	}
@@ -825,6 +827,8 @@ func tgKeyboardButtonRequestPeer(button domain.BotRequestedWebViewButton) *tg.Ke
 
 func tgRequestPeerType(kind string) tg.RequestPeerTypeClass {
 	switch kind {
+	case domain.RequestPeerTypeCreateBot: // wave5-managed
+		return &tg.RequestPeerTypeCreateBot{}
 	case "chat":
 		return &tg.RequestPeerTypeChat{}
 	case "broadcast":
@@ -935,23 +939,9 @@ func downloadMIMEAllowed(mime string) bool {
 }
 
 func (r *Router) onBotsGetAccessSettings(ctx context.Context, bot tg.InputUserClass) (*tg.BotsAccessSettings, error) {
-	userID, _, err := r.currentUserID(ctx)
-	if err != nil {
-		return nil, internalErr()
-	}
-	if _, err := r.resolveBotUserForViewer(ctx, userID, bot); err != nil {
-		return nil, err
-	}
-	return &tg.BotsAccessSettings{}, nil
+	return r.onManagedBotsGetAccessSettings(ctx, bot) // wave5-managed
 }
 
 func (r *Router) onBotsEditAccessSettings(ctx context.Context, req *tg.BotsEditAccessSettingsRequest) (bool, error) {
-	userID, _, err := r.currentUserID(ctx)
-	if err != nil {
-		return false, internalErr()
-	}
-	if _, err := r.resolveOwnedBotUser(ctx, userID, req.Bot); err != nil {
-		return false, err
-	}
-	return false, botInvalidErr()
+	return r.onManagedBotsEditAccessSettings(ctx, req) // wave5-managed
 }

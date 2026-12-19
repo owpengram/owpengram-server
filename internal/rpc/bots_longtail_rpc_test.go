@@ -48,12 +48,9 @@ func TestBotsLongtailReadStubsReturnEmptyFacts(t *testing.T) {
 		t.Fatalf("preview medias len = %d, want 0", len(medias))
 	}
 
-	access, err := f.router.onBotsGetAccessSettings(userCtx, inputUser(f.bot))
-	if err != nil {
-		t.Fatalf("getAccessSettings: %v", err)
-	}
-	if access.GetRestricted() {
-		t.Fatalf("access settings = %+v, want unrestricted empty", access)
+	// wave5-managed: only the manager bot reads access settings.
+	if _, err := f.router.onBotsGetAccessSettings(userCtx, inputUser(f.bot)); !tgerr.Is(err, "USER_BOT_REQUIRED") {
+		t.Fatalf("getAccessSettings err = %v, want USER_BOT_REQUIRED", err)
 	}
 
 	recs, err := f.router.onBotsGetBotRecommendations(userCtx, inputUser(f.bot))
@@ -247,8 +244,8 @@ func TestBotsLongtailCommercialAndSettingsStubs(t *testing.T) {
 	}
 	if ok, err := f.router.onBotsEditAccessSettings(userCtx, &tg.BotsEditAccessSettingsRequest{
 		Bot: inputUser(f.bot),
-	}); ok || !tgerr.Is(err, "BOT_INVALID") {
-		t.Fatalf("edit access settings = %v,%v, want false,BOT_INVALID", ok, err)
+	}); ok || !tgerr.Is(err, "USER_BOT_REQUIRED") { // wave5-managed: bots only
+		t.Fatalf("edit access settings = %v,%v, want false,USER_BOT_REQUIRED", ok, err)
 	}
 	if _, err := f.router.onBotsRequestWebViewButton(botCtx, &tg.BotsRequestWebViewButtonRequest{
 		UserID: inputUser(f.owner),
@@ -277,7 +274,7 @@ func TestBotsLongtailExplicitStubsAreRegistered(t *testing.T) {
 		{name: "getRequestedWebViewButton", req: &tg.BotsGetRequestedWebViewButtonRequest{Bot: inputUser(f.bot), WebappReqID: "req"}, want: "BUTTON_DATA_INVALID"},
 		{name: "reorderUsernames", req: &tg.BotsReorderUsernamesRequest{Bot: inputUser(f.bot), Order: []string{f.bot.Username}}, want: "USERNAME_NOT_MODIFIED"},
 		{name: "toggleUsername", req: &tg.BotsToggleUsernameRequest{Bot: inputUser(f.bot), Username: f.bot.Username, Active: true}, want: "USERNAME_NOT_MODIFIED"},
-		{name: "editAccessSettings", req: &tg.BotsEditAccessSettingsRequest{Bot: inputUser(f.bot)}, want: "BOT_INVALID"},
+		{name: "editAccessSettings", req: &tg.BotsEditAccessSettingsRequest{Bot: inputUser(f.bot)}, want: "USER_BOT_REQUIRED"}, // wave5-managed
 	}
 	for _, tt := range userRequests {
 		t.Run(tt.name, func(t *testing.T) {

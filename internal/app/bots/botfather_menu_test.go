@@ -452,7 +452,7 @@ func TestBotFatherMyBotsSettingsToggles(t *testing.T) {
 	bot := f.bot(t, "Settings Bot", "menu_settings_bot")
 	page := f.openBot(t, "menu_settings_bot")
 	_, settings := f.press(t, page, "Bot Settings")
-	wantRows := [][]string{{"Inline Mode", "Allow Groups?"}, {"Group Privacy", "Menu Button"}, {"« Back to Bot"}}
+	wantRows := [][]string{{"Inline Mode", "Allow Groups?"}, {"Group Privacy", "Menu Button"}, {"Bot Management"}, {"« Back to Bot"}}
 	if fmt.Sprint(rowTexts(settings)) != fmt.Sprint(wantRows) {
 		t.Fatalf("settings rows = %q", rowTexts(settings))
 	}
@@ -491,6 +491,25 @@ func TestBotFatherMyBotsSettingsToggles(t *testing.T) {
 		t.Fatal("privacy on failed")
 	}
 	_, settings = f.press(t, privacy, "« Back to Bot Settings")
+
+	// wave5-managed: Bot Management (user.bot_can_manage_bots), off by default.
+	_, manage := f.press(t, settings, "Bot Management")
+	if !strings.Contains(manage.Body, "Bot Management is currently disabled for @menu_settings_bot") {
+		t.Fatalf("manage page = %q", manage.Body)
+	}
+	_, manage = f.press(t, manage, "Turn on")
+	if !f.profile(t, bot.ID).Managed.CanManageBots || !strings.Contains(manage.Body, "currently enabled") {
+		t.Fatalf("manage on: page=%q", manage.Body)
+	}
+	f.pressData(t, manage, bfData(bfManageSet, bot.ID, "1"))
+	if !f.profile(t, bot.ID).Managed.CanManageBots {
+		t.Fatal("repeated 'on' turned bot management off")
+	}
+	_, manage = f.press(t, f.reload(t, manage), "Turn off")
+	if f.profile(t, bot.ID).Managed.CanManageBots || !strings.Contains(manage.Body, "currently disabled") {
+		t.Fatal("manage off failed")
+	}
+	_, settings = f.press(t, manage, "« Back to Bot Settings")
 
 	// Inline Mode.
 	_, inline := f.press(t, settings, "Inline Mode")

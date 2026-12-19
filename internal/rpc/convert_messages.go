@@ -142,6 +142,11 @@ func tgMessageServiceAction(msg domain.Message) tg.MessageActionClass {
 		return nil
 	}
 	switch m.ServiceAction.Kind {
+	case domain.MessageServiceActionManagedBotCreated: // wave5-managed
+		if m.ServiceAction.ManagedBotID == 0 {
+			return &tg.MessageActionEmpty{}
+		}
+		return &tg.MessageActionManagedBotCreated{BotID: m.ServiceAction.ManagedBotID}
 	case domain.MessageServiceActionGameScore: // wave3-games
 		if m.ServiceAction.GameScore == nil {
 			return &tg.MessageActionEmpty{}

@@ -691,6 +691,11 @@ func (s *Service) AdminCreateBot(ctx context.Context, ownerUserID int64, name, u
 }
 
 func (s *Service) createBot(ctx context.Context, ownerUserID int64, name, username string, enforceReserved bool) (domain.User, string, error) {
+	return s.createBotManagedBy(ctx, ownerUserID, name, username, enforceReserved, 0) // wave5-managed
+}
+
+// createBotManagedBy creates a bot; managerBotID is its manager bot, or 0.
+func (s *Service) createBotManagedBy(ctx context.Context, ownerUserID int64, name, username string, enforceReserved bool, managerBotID int64) (domain.User, string, error) {
 	if s == nil || s.users == nil || s.bots == nil || ownerUserID == 0 {
 		return domain.User{}, "", domain.ErrBotNameInvalid
 	}
@@ -733,6 +738,7 @@ func (s *Service) createBot(ctx context.Context, ownerUserID int64, name, userna
 	}, domain.BotProfile{
 		OwnerUserID: ownerUserID,
 		TokenSecret: secret,
+		Managed:     domain.ManagedBotSettings{ManagerBotID: managerBotID}, // wave5-managed
 	})
 	if err != nil {
 		return domain.User{}, "", err
@@ -840,6 +846,13 @@ func (s *Service) RevokeBotToken(ctx context.Context, ownerUserID, botUserID int
 	if !found || profile.OwnerUserID != ownerUserID || botUserID == domain.BotFatherUserID {
 		return "", domain.ErrBotNotFound
 	}
+	return s.rotateBotToken(ctx, profile) // wave5-managed
+}
+
+// rotateBotToken gives the bot a new token and ends the sessions of the old
+// one. The caller has checked who may do it.
+func (s *Service) rotateBotToken(ctx context.Context, profile domain.BotProfile) (string, error) {
+	botUserID := profile.BotUserID
 	secret, err := randomTokenSecret()
 	if err != nil {
 		return "", err
@@ -849,6 +862,7 @@ func (s *Service) RevokeBotToken(ctx context.Context, ownerUserID, botUserID int
 	}
 	s.invalidateBotProfileCache(botUserID)
 	token := domain.FormatBotToken(botUserID, secret)
+	defer s.notifyManagedBotUpdated(ctx, profile) // wave5-managed
 	// 撤销已登录 session：旧 token 已不可重新登录，但已建立的连接仍持有 auth_key，
 	// 必须主动失效（删 authorization + 断连），否则旧持有者继续以 bot 身份操作。
 	// secret 已轮换不可回滚，故失败时仍返回新 token，但透出 ErrBotSessionsNotRevoked

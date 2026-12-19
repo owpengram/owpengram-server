@@ -317,6 +317,8 @@ func (s *Service) botFatherMenuTap(ctx context.Context, userID int64, data strin
 		return set("reset menu button", err, botFatherMenuButtonPage)
 	case bfLogin:
 		return s.botFatherLoginTap(ctx, bot)
+	case bfManage, bfManageSet: // wave5-managed
+		return page(s.botFatherManageTap(ctx, userID, bot, action, flag))
 	case bfAffiliate, bfAffiliateSet, bfAffiliateEnd, bfAffiliateEndYes: // wave3-affiliate
 		return s.botFatherAffiliateTap(ctx, bot, action, args)
 	case bfDelete:
@@ -567,6 +569,8 @@ func (s *Service) botFatherSettingsPage(bot ownedBot) botReply {
 	if s.telegramLogin != nil {
 		rows = append(rows, bfRow(bfButton("Domain & Telegram Login", bfData(bfLogin, id))))
 	}
+	// wave5-managed
+	rows = append(rows, bfRow(bfButton("Bot Management", bfData(bfManage, id))))
 	if s.starRefMenuPrograms() != nil { // wave3-affiliate, wave4-misc
 		rows = append(rows, bfRow(bfButton("Affiliate Program", bfData(bfAffiliate, id))))
 	}

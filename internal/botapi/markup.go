@@ -326,9 +326,8 @@ func replyKeyboardButtonFromAPI(raw json.RawMessage) (domain.MarkupButton, error
 		item.RequestPeerFilter = filter
 		return item, nil
 	}
-	if obj.has("request_managed_bot") {
-		// Managed bots do not exist on this server.
-		return domain.MarkupButton{}, errButtonTypeInvalid
+	if obj.has("request_managed_bot") { // wave5-managed
+		return requestManagedBotButtonFromAPI(obj, item)
 	}
 	return item, nil
 }

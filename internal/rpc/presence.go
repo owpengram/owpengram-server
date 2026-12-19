@@ -872,6 +872,9 @@ func applyBotProfileFlags(out *tg.User, profile domain.BotProfile) {
 	if profile.GuestChat { // wave5-guest
 		out.SetBotGuestchat(true)
 	}
+	if profile.Managed.CanManageBots { // wave5-managed
+		out.SetBotCanManageBots(true)
+	}
 }
 
 func (r *Router) pushUserStatus(ctx context.Context, userID int64, status domain.UserStatus) {

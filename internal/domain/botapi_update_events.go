@@ -37,7 +37,8 @@ func (k BotAPIUpdateKind) IsEventKind() bool {
 		BotAPIUpdateWidgetQuery, BotAPIUpdateSharedWidgetQuery, // wave4-content
 		BotAPIUpdateBusinessConnection, BotAPIUpdateBusinessMessage, // wave4-business
 		BotAPIUpdateEditedBusinessMessage, BotAPIUpdateDeletedBusinessMessages, // wave4-business
-		BotAPIUpdateGuestMessage: // wave5-guest
+		BotAPIUpdateGuestMessage, // wave5-guest
+		BotAPIUpdateManagedBot:   // wave5-managed
 		return true
 	default:
 		return false
@@ -109,6 +110,8 @@ type BotAPIEvent struct {
 	Business *BotAPIBusinessEvent `json:"business,omitempty"`
 	// GuestQuery is guest_message. // wave5-guest
 	GuestQuery *BotAPIGuestQuery `json:"guest_query,omitempty"`
+	// ManagedBot is managed_bot. // wave5-managed
+	ManagedBot *BotAPIManagedBotUpdated `json:"managed_bot,omitempty"`
 }
 
 // BotAPIChatMemberStatus and its values live in botapi_chat.go.
@@ -265,6 +268,7 @@ func (e *BotAPIEvent) Validate(kind BotAPIUpdateKind) bool {
 		e.WidgetQuery != nil,        // wave4-content
 		e.Business != nil,           // wave4-business
 		e.GuestQuery != nil,         // wave5-guest
+		e.ManagedBot != nil,         // wave5-managed
 	} {
 		if present {
 			set++
@@ -297,6 +301,8 @@ func (e *BotAPIEvent) Validate(kind BotAPIUpdateKind) bool {
 		return e.ChosenInline != nil && e.ChosenInline.ResultID != "" && e.ActorUserID > 0
 	case BotAPIUpdatePurchasedPaidMedia: // wave3-paidmedia
 		return e.PaidMediaPurchased != nil && e.ActorUserID > 0 && e.PaidMediaPurchased.Payload != ""
+	case BotAPIUpdateManagedBot: // wave5-managed
+		return e.ManagedBot != nil && e.ActorUserID > 0 && e.ManagedBot.BotUserID > 0
 	case BotAPIUpdateWidgetQuery: // wave4-content
 		q := e.WidgetQuery
 		return q != nil && q.QueryID != 0 && e.ActorUserID > 0 && q.Type != "" &&
@@ -328,6 +334,9 @@ func (e *BotAPIEvent) PeerRefs() (users []int64, peers []Peer) {
 	}
 	if m := e.ChatMember; m != nil {
 		users = append(users, m.New.UserID)
+	}
+	if m := e.ManagedBot; m != nil { // wave5-managed
+		users = append(users, m.BotUserID)
 	}
 	if b := e.Business; b != nil { // wave4-business
 		users = append(users, b.OwnerUserID, b.BotUserID)

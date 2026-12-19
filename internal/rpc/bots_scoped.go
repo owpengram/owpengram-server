@@ -124,6 +124,7 @@ func viewerBotLangCode(ctx context.Context) string {
 func (r *Router) applyScopedBotSettingsToUserFull(ctx context.Context, viewerUserID int64, u domain.User, full *tg.UserFull) {
 	// wave2-profile: localized texts and default admin rights.
 	r.applyBotProfileToUserFull(ctx, viewerUserID, u, full)
+	r.applyManagedBotToUserFull(ctx, u, full) // wave5-managed
 	if full == nil || !u.Bot || viewerUserID == 0 || viewerUserID == u.ID {
 		return
 	}

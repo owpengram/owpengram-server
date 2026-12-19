@@ -151,24 +151,28 @@ func (r *Router) onMessagesSendBotRequestedPeer(ctx context.Context, req *tg.Mes
 	if err != nil {
 		return nil, err
 	}
+	action := &domain.MessageServiceAction{
+		Kind: domain.MessageServiceActionRequestedPeer,
+		RequestedPeer: &domain.MessageRequestedPeerAction{
+			ButtonID:          button.ButtonID,
+			Peers:             peers,
+			Details:           details,
+			NameRequested:     button.NameRequested,
+			UsernameRequested: button.UsernameRequested,
+			PhotoRequested:    button.PhotoRequested,
+		},
+	}
+	if button.PeerType == domain.RequestPeerTypeCreateBot { // wave5-managed
+		action = &domain.MessageServiceAction{Kind: domain.MessageServiceActionManagedBotCreated, ManagedBotID: peers[0].ID}
+	}
 	sessionID, _ := SessionIDFrom(ctx)
 	res, err := r.deps.Messages.SendPrivateText(ctx, userID, domain.SendPrivateTextRequest{
 		SenderUserID:    userID,
 		RecipientUserID: botUser.ID,
 		RandomID:        botRequestedPeerServiceMessageRandomID(userID, botUser.ID, idempotencyKey, button.ButtonID, peers),
 		Media: &domain.MessageMedia{
-			Kind: domain.MessageMediaKindService,
-			ServiceAction: &domain.MessageServiceAction{
-				Kind: domain.MessageServiceActionRequestedPeer,
-				RequestedPeer: &domain.MessageRequestedPeerAction{
-					ButtonID:          button.ButtonID,
-					Peers:             peers,
-					Details:           details,
-					NameRequested:     button.NameRequested,
-					UsernameRequested: button.UsernameRequested,
-					PhotoRequested:    button.PhotoRequested,
-				},
-			},
+			Kind:          domain.MessageMediaKindService,
+			ServiceAction: action,
 		},
 		Date:                int(r.clock.Now().Unix()),
 		OriginAuthKeyID:     rawAuthKeyIDForOrigin(ctx),
@@ -327,6 +331,9 @@ func requestedPeerTypeMatches(kind string, peer domain.Peer) bool {
 }
 
 func (r *Router) requestedPeerMatches(ctx context.Context, userID, botUserID int64, button domain.BotRequestedWebViewButton, peer domain.Peer) (bool, error) {
+	if button.PeerType == domain.RequestPeerTypeCreateBot { // wave5-managed
+		return r.createdManagedBotMatches(ctx, userID, botUserID, peer)
+	}
 	if !requestedPeerTypeMatches(button.PeerType, peer) {
 		return false, nil
 	}

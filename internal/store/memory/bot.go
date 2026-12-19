@@ -726,6 +726,7 @@ func (s *BotStore) DeleteBotChatState(_ context.Context, botUserID, userID int64
 
 func cloneBotProfile(p domain.BotProfile) domain.BotProfile {
 	out := p
+	out.Managed = p.Managed.Clone() // wave5-managed
 	out.Commands = append([]domain.BotCommand(nil), p.Commands...)
 	if p.AppSettings != nil {
 		settings := cloneBotAppSettings(*p.AppSettings)

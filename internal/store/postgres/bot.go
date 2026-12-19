@@ -81,6 +81,9 @@ func (s *BotStore) CreateBotAccount(ctx context.Context, user domain.User, profi
 	}); err != nil {
 		return domain.User{}, domain.BotProfile{}, fmt.Errorf("create bot account: insert bot: %w", err)
 	}
+	if err := setBotManagerTx(ctx, tx, row.ID, profile.Managed.ManagerBotID); err != nil { // wave5-managed
+		return domain.User{}, domain.BotProfile{}, err
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return domain.User{}, domain.BotProfile{}, fmt.Errorf("create bot account: commit: %w", err)
 	}

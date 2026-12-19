@@ -106,6 +106,9 @@ func (r *Router) privatePaidStarsCharge(
 	if allowPaidStars < 0 || messageCount < 1 {
 		return 0, starsAmountInvalidErr()
 	}
+	if err := r.managedBotAccessErr(ctx, senderUserID, recipientUserID); err != nil { // wave5-managed
+		return 0, err
+	}
 	requirement, err := r.privateContactRestrictionFor(ctx, senderUserID, recipientUserID)
 	if err != nil {
 		return 0, err
