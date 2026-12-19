@@ -129,13 +129,19 @@ func TestBotAPIForwardMessagesKeepsHeaderAndRefusesProtectedContent(t *testing.T
 	wantBotAPIErr(t, "forward missing", err, "MESSAGE_ID_INVALID")
 }
 
-func TestBotAPIForwardRespectsBotPrivacyMode(t *testing.T) {
+// wave3-small: as in Telegram, a bot in privacy mode may forward or copy any
+// message of a group it is a member of by id, even one it never got.
+func TestBotAPIForwardIgnoresBotPrivacyMode(t *testing.T) {
 	fixture, _, groupID := newMsgsFixtureWith(t, false)
 	hidden := ownerChannelPost(t, fixture, "not for bots", 9150)
-	_, err := fixture.router.BotAPIForwardMessages(fixture.ctx, fixture.bot.ID, fixture.owner.ID, groupID, []int{hidden.ID}, false, 0, domain.BotAPISendOptions{})
-	wantBotAPIErr(t, "forward unseen message", err, "MESSAGE_ID_INVALID")
-	_, err = fixture.router.BotAPICopyMessages(fixture.ctx, fixture.bot.ID, fixture.owner.ID, groupID, []int{hidden.ID}, false, domain.BotAPICopyOptions{}, nil, domain.BotAPISendOptions{})
-	wantBotAPIErr(t, "copy unseen message", err, "MESSAGE_ID_INVALID")
+	forwarded, err := fixture.router.BotAPIForwardMessages(fixture.ctx, fixture.bot.ID, fixture.owner.ID, groupID, []int{hidden.ID}, false, 0, domain.BotAPISendOptions{})
+	if err != nil || len(forwarded) != 1 || forwarded[0].Body != "not for bots" {
+		t.Fatalf("forward unseen message = %+v, %v", forwarded, err)
+	}
+	copied, err := fixture.router.BotAPICopyMessages(fixture.ctx, fixture.bot.ID, fixture.owner.ID, groupID, []int{hidden.ID}, false, domain.BotAPICopyOptions{}, nil, domain.BotAPISendOptions{})
+	if err != nil || len(copied) != 1 {
+		t.Fatalf("copy unseen message = %+v, %v", copied, err)
+	}
 }
 
 func TestBotAPIForwardFromChatBotIsNotInIsRefused(t *testing.T) {

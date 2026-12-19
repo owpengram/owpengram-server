@@ -147,7 +147,7 @@ func (r *Router) botAPILoadSourceMessages(ctx context.Context, botID int64, from
 		if r.deps.Channels == nil {
 			return nil, errors.New("CHAT_ID_INVALID")
 		}
-		history, err := r.deps.Channels.GetMessages(ctx, botID, from.ID, ids)
+		history, err := r.botAPIForwardSourceChannelMessages(ctx, botID, from.ID, ids) // wave3-small
 		if err != nil {
 			if mapped, ok := r.botAPIChannelAccessErr(ctx, from.ID, err); ok {
 				return nil, mapped
