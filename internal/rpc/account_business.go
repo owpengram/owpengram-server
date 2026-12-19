@@ -304,7 +304,11 @@ func (r *Router) onAccountUpdateConnectedBot(ctx context.Context, req *tg.Accoun
 			return nil, businessAutomationErr(err)
 		}
 		r.invalidateRPCProjectionForViewer(userID)
+		r.businessBotDisconnected(ctx, userID, botUser.ID) // wave4-business
 		return r.connectedBusinessBotEmptyUpdates(ctx, userID, botUser), nil
+	}
+	if err := r.businessRequirePremium(ctx, userID); err != nil { // wave4-business
+		return nil, err
 	}
 	recipients, err := r.domainBusinessBotRecipients(ctx, userID, req.Recipients)
 	if err != nil {
@@ -319,6 +323,7 @@ func (r *Router) onAccountUpdateConnectedBot(ctx context.Context, req *tg.Accoun
 		return nil, businessAutomationErr(err)
 	}
 	r.invalidateRPCProjectionForViewer(userID)
+	r.businessBotConnected(ctx, userID, saved) // wave4-business
 	return r.connectedBusinessBotEmptyUpdates(ctx, userID, botUser, tgConnectedBot(saved)), nil
 }
 
@@ -352,6 +357,7 @@ func (r *Router) onAccountToggleConnectedBotPaused(ctx context.Context, req *tg.
 		return false, internalErr()
 	}
 	r.invalidateRPCProjectionForPeer(userID, peer)
+	r.businessScopeChanged(userID) // wave4-business
 	return true, nil
 }
 
@@ -378,6 +384,7 @@ func (r *Router) onAccountDisablePeerConnectedBot(ctx context.Context, input tg.
 		return false, internalErr()
 	}
 	r.invalidateRPCProjectionForPeer(userID, peer)
+	r.businessScopeChanged(userID) // wave4-business
 	return true, nil
 }
 

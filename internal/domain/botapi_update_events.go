@@ -33,7 +33,9 @@ func (k BotAPIUpdateKind) IsEventKind() bool {
 		BotAPIUpdatePoll, BotAPIUpdatePollAnswer, BotAPIUpdateMessageReaction,
 		BotAPIUpdateMessageReactionCount, BotAPIUpdateShippingQuery,
 		BotAPIUpdateInlineQuery, BotAPIUpdateChosenInlineResult,
-		BotAPIUpdatePurchasedPaidMedia: // wave3-paidmedia
+		BotAPIUpdatePurchasedPaidMedia,                              // wave3-paidmedia
+		BotAPIUpdateBusinessConnection, BotAPIUpdateBusinessMessage, // wave4-business
+		BotAPIUpdateEditedBusinessMessage, BotAPIUpdateDeletedBusinessMessages: // wave4-business
 		return true
 	default:
 		return false
@@ -99,6 +101,8 @@ type BotAPIEvent struct {
 	ChosenInline  *BotAPIChosenInlineResult   `json:"chosen_inline,omitempty"`
 	// PaidMediaPurchased is purchased_paid_media. // wave3-paidmedia
 	PaidMediaPurchased *BotAPIPaidMediaPurchased `json:"paid_media_purchased,omitempty"`
+	// Business is the payload of the business update kinds. // wave4-business
+	Business *BotAPIBusinessEvent `json:"business,omitempty"`
 }
 
 // BotAPIChatMemberStatus and its values live in botapi_chat.go.
@@ -249,6 +253,7 @@ func (e *BotAPIEvent) Validate(kind BotAPIUpdateKind) bool {
 		e.ChatMember != nil, e.JoinRequest != nil, e.Poll != nil, e.PollAnswer != nil,
 		e.Reaction != nil, e.ReactionCount != nil, e.InlineQuery != nil, e.ChosenInline != nil,
 		e.PaidMediaPurchased != nil, // wave3-paidmedia
+		e.Business != nil,           // wave4-business
 	} {
 		if present {
 			set++
@@ -256,6 +261,9 @@ func (e *BotAPIEvent) Validate(kind BotAPIUpdateKind) bool {
 	}
 	if set != 1 {
 		return false
+	}
+	if kind.IsBusinessKind() { // wave4-business
+		return ValidateBusinessEvent(kind, e)
 	}
 	chatOK := (e.Chat.Type == PeerTypeUser || e.Chat.Type == PeerTypeChannel) && e.Chat.ID > 0
 	switch kind {
@@ -299,6 +307,9 @@ func (e *BotAPIEvent) PeerRefs() (users []int64, peers []Peer) {
 	}
 	if m := e.ChatMember; m != nil {
 		users = append(users, m.New.UserID)
+	}
+	if b := e.Business; b != nil { // wave4-business
+		users = append(users, b.OwnerUserID, b.BotUserID)
 	}
 	if r := e.JoinRequest; r != nil {
 		users = append(users, r.UserID)

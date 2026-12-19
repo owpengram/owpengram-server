@@ -40,6 +40,7 @@ const StarsReasonBotSubscription StarsTransactionReason = "bot_subscription"
 // user-side reasons here so the purchased-only budget keeps counting them.
 var StarsUserPaymentReasons = []StarsTransactionReason{
 	StarsReasonBotInvoice, StarsReasonBotRefund, StarsReasonSubscription, StarsReasonPaidMedia,
+	StarsReasonBusinessTransfer, // wave4-business
 }
 
 // IsStarsUserPaymentReason reports whether reason is in StarsUserPaymentReasons.
