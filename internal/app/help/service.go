@@ -347,7 +347,7 @@ func defaultAppConfig(mapboxToken string, emailSignupEnable bool, emailSignupPho
 
 func defaultAppConfigJSON(mapboxToken string, emailSignupEnable bool, emailSignupPhonePrefixes []string) []byte {
 	androidInvoiceBilling := `,"premium_playmarket_direct_currency_list":` + compatandroid.DirectInvoiceCurrenciesJSON()
-	base := tdesktopDefaultAppConfigBase + tdesktopNoForwardsAppConfig + premiumGatingAppConfig + androidInvoiceBilling + `,"premium_promo_order":` + premiumPromoOrderJSON(premiumtext.DefaultPromoHide)
+	base := tdesktopDefaultAppConfigBase + tdesktopNoForwardsAppConfig + premiumGatingAppConfig + suggestedPostAppConfig + androidInvoiceBilling + `,"premium_promo_order":` + premiumPromoOrderJSON(premiumtext.DefaultPromoHide)
 	if emailSignupEnable {
 		base += `,"email_signup_enabled":true`
 		if len(emailSignupPhonePrefixes) > 0 {

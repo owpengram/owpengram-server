@@ -273,3 +273,34 @@ func parseDirectMessagesOptions(values map[string]string, opts *domain.BotAPISen
 	opts.SuggestedPost = post
 	return nil
 }
+
+// suggestedPostServiceKeys are the Message fields of the suggested post
+// service messages; each object has an optional suggested_post_message.
+var suggestedPostServiceKeys = []string{
+	"suggested_post_approved", "suggested_post_approval_failed", "suggested_post_declined",
+	"suggested_post_paid", "suggested_post_refunded",
+}
+
+// apiAttachSuggestedPostMessage moves the replied suggestion of a suggested
+// post service message into its suggested_post_message, the way Telegram
+// does (Client.cpp): the service message has no reply_to_message, and the
+// suggestion carries none either. A deleted suggestion is left out.
+// suggested-money
+func apiAttachSuggestedPostMessage(out map[string]any, msg domain.Message, reply *domain.Message, users []domain.User, channels []domain.Channel) bool {
+	if msg.ChannelAction == nil {
+		return false
+	}
+	for _, key := range suggestedPostServiceKeys {
+		object, ok := out[key].(map[string]any)
+		if !ok {
+			continue
+		}
+		if reply != nil && msg.ReplyTo != nil && reply.ID == msg.ReplyTo.MessageID && reply.ID > 0 {
+			suggestion := apiMessage(*reply, users, channels)
+			delete(suggestion, "reply_to_message")
+			object["suggested_post_message"] = suggestion
+		}
+		return true
+	}
+	return false
+}

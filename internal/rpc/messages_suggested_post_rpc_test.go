@@ -286,3 +286,160 @@ func TestSuggestedPostApprovalScheduleDateSurvivesExactProfiles(t *testing.T) {
 		}
 	}
 }
+
+// suggested-money: the payer is told their new balance when the escrow is
+// taken and when it is refunded; the admin who approves is not. The money
+// service messages reach MTProto as messageActionSuggestedPostSuccess (the
+// channel's share) and messageActionSuggestedPostRefund.
+func TestSuggestedPostMoneyUpdatesForPayer(t *testing.T) {
+	ctx := context.Background()
+	users := memory.NewUserStore()
+	owner, err := users.Create(ctx, domain.User{AccessHash: 111, Phone: "15551120001", FirstName: "Owner"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	subscriber, err := users.Create(ctx, domain.User{AccessHash: 112, Phone: "15551120002", FirstName: "Payer"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	channelsStore := memory.NewChannelStore()
+	channels := appchannels.NewService(channelsStore)
+	created, err := channels.CreateChannel(ctx, owner.ID, domain.CreateChannelRequest{Title: "Paid", Broadcast: true, Date: 1_700_000_000})
+	if err != nil {
+		t.Fatal(err)
+	}
+	enabled, err := channelsStore.SetPaidMessagesPrice(ctx, owner.ID, created.Channel.ID, 0, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mono, err := channelsStore.GetChannelByID(ctx, enabled.Channel.LinkedMonoforumID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	router := New(Config{}, Deps{Users: appusers.NewService(users), Channels: channels}, zaptest.NewLogger(t), clock.System)
+	saved := domain.Peer{Type: domain.PeerTypeUser, ID: subscriber.ID}
+	balanceUpdate := func(updates *tg.Updates) (int64, bool) {
+		for _, update := range updates.Updates {
+			if item, ok := update.(*tg.UpdateStarsBalance); ok {
+				return item.Balance.(*tg.StarsAmount).Amount, true
+			}
+		}
+		return 0, false
+	}
+	suggestAndApprove := func(randomID int64) domain.ToggleSuggestedPostApprovalResult {
+		t.Helper()
+		suggestion, err := channels.SendMonoforumMessage(ctx, domain.SendMonoforumMessageRequest{MonoforumID: mono.ID, SenderUserID: subscriber.ID, SavedPeer: saved, RandomID: randomID, Message: "paid", SuggestedPost: &domain.SuggestedPost{Price: &domain.SuggestedPostPrice{Kind: domain.SuggestedPostPriceStars, Amount: 50}}, Date: int(time.Now().Unix())})
+		if err != nil {
+			t.Fatal(err)
+		}
+		req := &tg.MessagesToggleSuggestedPostApprovalRequest{Peer: &tg.InputPeerChannel{ChannelID: mono.ID, AccessHash: mono.AccessHash}, MsgID: suggestion.Message.ID}
+		var raw bin.Buffer
+		if err := req.Encode(&raw); err != nil {
+			t.Fatal(err)
+		}
+		response, err := router.Dispatch(WithLayer(WithUserID(ctx, owner.ID), 228), [8]byte{}, 0, &raw)
+		if err != nil {
+			t.Fatalf("approve: %v", err)
+		}
+		if _, ok := balanceUpdate(response.(*tg.Updates)); ok {
+			t.Fatalf("the approving admin got the payer's balance")
+		}
+		result, err := channelsStore.ToggleSuggestedPostApproval(ctx, domain.ToggleSuggestedPostApprovalRequest{UserID: owner.ID, MonoforumID: mono.ID, MessageID: suggestion.Message.ID, Date: int(time.Now().Unix())})
+		if err != nil || !result.Duplicate || result.Published == nil {
+			t.Fatalf("approval replay=%+v err=%v", result, err)
+		}
+		return result
+	}
+
+	first := suggestAndApprove(301)
+	// The live approval result carries the balance; project it for the payer.
+	first.PayerStarsBalance = new(int64)
+	*first.PayerStarsBalance = domain.DefaultStarsStartingGrant - 50
+	payerView, err := router.suggestedPostApprovalUpdatesStrict(ctx, subscriber.ID, first)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, ok := balanceUpdate(payerView); !ok || got != domain.DefaultStarsStartingGrant-50 {
+		t.Fatalf("payer balance update=%d/%v", got, ok)
+	}
+
+	// Deleted before the age: refund to the payer.
+	if _, err := channels.DeleteMessages(ctx, owner.ID, domain.DeleteChannelMessagesRequest{ChannelID: created.Channel.ID, IDs: []int{first.Published.Message.ID}, Date: int(time.Now().Unix())}); err != nil {
+		t.Fatal(err)
+	}
+	refunds, err := channelsStore.ProcessSuggestedPostLifecycle(ctx, domain.SuggestedPostLifecycleRequest{Now: int(time.Now().Unix()) + 1, Limit: 10})
+	if err != nil || len(refunds) != 1 {
+		t.Fatalf("refunds=%+v err=%v", refunds, err)
+	}
+	payerView, err = router.suggestedPostApprovalUpdatesStrict(ctx, subscriber.ID, refunds[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, ok := balanceUpdate(payerView); !ok || got != domain.DefaultStarsStartingGrant {
+		t.Fatalf("payer refund balance update=%d/%v", got, ok)
+	}
+	adminView, err := router.suggestedPostApprovalUpdatesStrict(ctx, owner.ID, refunds[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := balanceUpdate(adminView); ok {
+		t.Fatalf("admin got the payer's refund balance")
+	}
+	foundRefund := false
+	for _, update := range adminView.Updates {
+		if item, ok := update.(*tg.UpdateNewChannelMessage); ok {
+			if service, ok := item.Message.(*tg.MessageService); ok {
+				if action, ok := service.Action.(*tg.MessageActionSuggestedPostRefund); ok && !action.PayerInitiated {
+					foundRefund = true
+				}
+			}
+		}
+	}
+	if !foundRefund {
+		t.Fatalf("refund service message missing: %#v", adminView.Updates)
+	}
+
+	// Live for the whole age: success with the channel's share.
+	suggestAndApprove(302)
+	paid, err := channelsStore.ProcessSuggestedPostLifecycle(ctx, domain.SuggestedPostLifecycleRequest{Now: int(time.Now().Unix()) + domain.SuggestedPostAgeMin + 5, Limit: 10})
+	if err != nil || len(paid) != 1 {
+		t.Fatalf("payout=%+v err=%v", paid, err)
+	}
+	view, err := router.suggestedPostApprovalUpdatesStrict(ctx, subscriber.ID, paid[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	foundSuccess := false
+	for _, update := range view.Updates {
+		if item, ok := update.(*tg.UpdateNewChannelMessage); ok {
+			if service, ok := item.Message.(*tg.MessageService); ok {
+				if action, ok := service.Action.(*tg.MessageActionSuggestedPostSuccess); ok {
+					foundSuccess = action.Price.(*tg.StarsAmount).Amount == 42
+				}
+			}
+		}
+	}
+	if !foundSuccess {
+		t.Fatalf("success service message missing: %#v", view.Updates)
+	}
+}
+
+// suggested-money: the payer's history shows the escrow as a payment to the
+// channel and its return as a refund.
+func TestSuggestedPostStarsTransactionsProjection(t *testing.T) {
+	channel := domain.Peer{Type: domain.PeerTypeChannel, ID: 777}
+	txns := tgStarsTransactions([]domain.StarsTransaction{
+		{ID: 1, Amount: -30, Date: 10, Peer: channel, Reason: domain.StarsReasonSuggestedPost, Title: domain.SuggestedPostStarsTitle, LedgerKey: domain.SuggestedPostLedgerKey(5, 6, "escrow")},
+		{ID: 2, Amount: 30, Date: 11, Peer: channel, Reason: domain.StarsReasonSuggestedPost, Title: domain.SuggestedPostStarsRefundTitle, LedgerKey: domain.SuggestedPostLedgerKey(5, 6, "refund")},
+		{ID: 3, Amount: 25, Date: 12, Peer: domain.Peer{Type: domain.PeerTypeUser, ID: 9}, Reason: domain.StarsReasonSuggestedPost, LedgerKey: domain.SuggestedPostLedgerKey(5, 6, "payout")},
+	})
+	if len(txns) != 3 || txns[0].Refund || !txns[1].Refund || txns[2].Refund {
+		t.Fatalf("refund flags = %v/%v/%v", txns[0].Refund, txns[1].Refund, txns[2].Refund)
+	}
+	if peer, ok := txns[0].Peer.(*tg.StarsTransactionPeer); !ok || peer.Peer.(*tg.PeerChannel).ChannelID != 777 {
+		t.Fatalf("escrow peer = %#v", txns[0].Peer)
+	}
+	if title, _ := txns[0].GetTitle(); title != domain.SuggestedPostStarsTitle {
+		t.Fatalf("escrow title = %q", title)
+	}
+}

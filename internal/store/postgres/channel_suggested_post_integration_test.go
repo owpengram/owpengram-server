@@ -36,9 +36,16 @@ func TestSuggestedPostLifecyclePostgres(t *testing.T) {
 	t.Cleanup(func() {
 		_, _ = pool.Exec(ctx, `DELETE FROM suggested_post_approvals WHERE monoforum_id=$1`, monoID)
 		_, _ = pool.Exec(ctx, `DELETE FROM channel_stars_balances WHERE channel_id=$1`, created.Channel.ID)
+		_, _ = pool.Exec(ctx, `DELETE FROM channel_stars_transactions WHERE channel_id=$1`, created.Channel.ID)
+		_, _ = pool.Exec(ctx, `DELETE FROM stars_transactions WHERE user_id=$1`, subscriber.ID)
+		_, _ = pool.Exec(ctx, `DELETE FROM stars_balances WHERE user_id=$1`, subscriber.ID)
 		_, _ = pool.Exec(ctx, `DELETE FROM channels WHERE id=ANY($1::bigint[])`, []int64{monoID, created.Channel.ID})
 		_, _ = pool.Exec(ctx, `DELETE FROM users WHERE id=ANY($1::bigint[])`, []int64{owner.ID, subscriber.ID})
 	})
+	// suggested-money: the payer needs Stars for the escrow.
+	if _, err := NewStarsStore(pool).Credit(ctx, subscriber.ID, 100, domain.StarsReasonTopup, domain.Peer{}, 1_700_000_050, "", ""); err != nil {
+		t.Fatal(err)
+	}
 	saved := domain.Peer{Type: domain.PeerTypeUser, ID: subscriber.ID}
 	suggestion, err := channels.SendMonoforumMessage(ctx, domain.SendMonoforumMessageRequest{MonoforumID: monoID, SenderUserID: subscriber.ID, SavedPeer: saved, RandomID: 71, Message: "postgres suggestion", SuggestedPost: &domain.SuggestedPost{Price: &domain.SuggestedPostPrice{Kind: domain.SuggestedPostPriceStars, Amount: 10}}, Date: 1_700_000_100})
 	if err != nil {
@@ -48,7 +55,7 @@ func TestSuggestedPostLifecyclePostgres(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if approved.State != domain.SuggestedPostStateCompleted || approved.Published == nil {
+	if approved.State != domain.SuggestedPostStatePublished || approved.Published == nil {
 		t.Fatalf("approved=%+v", approved)
 	}
 	if approved.OriginalMessage.SuggestedPost.ScheduleDate != 1_700_000_200 || approved.ServiceMessage.Action.SuggestedPostScheduleDate != 1_700_000_200 {
@@ -77,13 +84,12 @@ func TestSuggestedPostLifecyclePostgres(t *testing.T) {
 	if err := pool.QueryRow(ctx, `SELECT state,schedule_date FROM suggested_post_approvals WHERE monoforum_id=$1 AND suggestion_message_id=$2`, monoID, suggestion.Message.ID).Scan(&state, &scheduleDate); err != nil {
 		t.Fatal(err)
 	}
-	if state != string(domain.SuggestedPostStateCompleted) || scheduleDate != 1_700_000_200 {
+	if state != string(domain.SuggestedPostStatePublished) || scheduleDate != 1_700_000_200 {
 		t.Fatalf("state/schedule=%s/%d", state, scheduleDate)
 	}
 
-	// Scheduled (not-yet-due) posts still refund via the lifecycle worker if
-	// deleted before publication; immediate approvals above are already
-	// terminal (Completed) since there is nothing left to settle.
+	// Scheduled (not-yet-due) posts refund via the lifecycle worker if the
+	// suggestion is deleted before publication.
 	scheduled, err := channels.SendMonoforumMessage(ctx, domain.SendMonoforumMessageRequest{MonoforumID: monoID, SenderUserID: subscriber.ID, SavedPeer: saved, RandomID: 72, Message: "cancel before due", SuggestedPost: &domain.SuggestedPost{Price: &domain.SuggestedPostPrice{Kind: domain.SuggestedPostPriceStars, Amount: 10}}, Date: 1_700_000_400})
 	if err != nil {
 		t.Fatal(err)
@@ -115,9 +121,15 @@ func TestSuggestedPostLifecyclePostgres(t *testing.T) {
 	if _, err := channels.DeleteChannelMessages(ctx, domain.DeleteChannelMessagesRequest{UserID: owner.ID, ChannelID: created.Channel.ID, IDs: []int{lateApproved.Published.Message.ID}, Date: due + 1}); err != nil {
 		t.Fatal(err)
 	}
+	// Both published posts outlived the age before any deletion: both are
+	// paid out (suggested-money), the late deletion refunds nothing.
 	resolved, err = channels.ProcessSuggestedPostLifecycle(ctx, domain.SuggestedPostLifecycleRequest{Now: due + 2, Limit: 10})
+	if err != nil || len(resolved) != 2 || resolved[0].State != domain.SuggestedPostStateCompleted || resolved[1].State != domain.SuggestedPostStateCompleted {
+		t.Fatalf("payouts=%+v err=%v", resolved, err)
+	}
+	resolved, err = channels.ProcessSuggestedPostLifecycle(ctx, domain.SuggestedPostLifecycleRequest{Now: due + 3, Limit: 10})
 	if err != nil || len(resolved) != 0 {
-		t.Fatalf("already-completed post must not be revisited by the lifecycle worker: resolved=%+v err=%v", resolved, err)
+		t.Fatalf("completed posts must not be revisited by the lifecycle worker: resolved=%+v err=%v", resolved, err)
 	}
 }
 

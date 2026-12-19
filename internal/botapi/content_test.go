@@ -419,3 +419,51 @@ func TestChatFullInfoParentChat(t *testing.T) {
 		t.Fatalf("parent_chat = %+v", out["parent_chat"])
 	}
 }
+
+// suggested-money: the money service messages a bot sees in a direct
+// messages chat, with the suggestion in suggested_post_message.
+func TestSuggestedPostMoneyServiceProjection(t *testing.T) {
+	users := []domain.User{{ID: 5, FirstName: "Ann"}}
+	channels := []domain.Channel{{ID: 77, Title: "News DMs", Monoforum: true, Megagroup: true}}
+	saved := domain.Peer{Type: domain.PeerTypeUser, ID: 5}
+	suggestion := domain.Message{
+		ID: 3, OwnerUserID: 1001, Peer: domain.Peer{Type: domain.PeerTypeChannel, ID: 77}, From: saved,
+		Date: 100, Body: "Post this", SavedPeer: saved,
+		SuggestedPost: &domain.SuggestedPost{Accepted: true, Price: &domain.SuggestedPostPrice{Kind: domain.SuggestedPostPriceStars, Amount: 100}, ScheduleDate: 2000},
+	}
+	service := func(action domain.ChannelMessageAction, replyID int) domain.Message {
+		msg := domain.Message{ID: 9, OwnerUserID: 1001, Peer: domain.Peer{Type: domain.PeerTypeChannel, ID: 77}, Date: 200, SavedPeer: saved, ChannelAction: &action}
+		if replyID > 0 {
+			msg.ReplyTo = &domain.MessageReply{Peer: domain.Peer{Type: domain.PeerTypeChannel, ID: 77}, MessageID: replyID}
+		}
+		return msg
+	}
+
+	paid := apiMessageWithReply(service(domain.ChannelMessageAction{Type: domain.ChannelActionSuggestedPostSuccess,
+		SuggestedPostPrice: &domain.SuggestedPostPrice{Kind: domain.SuggestedPostPriceStars, Amount: 85}}, 3), &suggestion, users, channels)
+	obj, _ := paid["suggested_post_paid"].(map[string]any)
+	if obj == nil || obj["currency"] != "XTR" || obj["star_amount"].(map[string]any)["amount"] != int64(85) || obj["amount"] != nil {
+		t.Fatalf("suggested_post_paid = %+v", paid["suggested_post_paid"])
+	}
+	if inner, _ := obj["suggested_post_message"].(map[string]any); inner == nil || inner["message_id"] != 3 || inner["text"] != "Post this" {
+		t.Fatalf("suggested_post_message = %+v", obj["suggested_post_message"])
+	}
+	if paid["reply_to_message"] != nil {
+		t.Fatalf("paid service keeps reply_to_message: %+v", paid["reply_to_message"])
+	}
+
+	failed := apiMessageWithReply(service(domain.ChannelMessageAction{Type: domain.ChannelActionSuggestedPostApproval, SuggestedPostBalanceTooLow: true,
+		SuggestedPostPrice: &domain.SuggestedPostPrice{Kind: domain.SuggestedPostPriceStars, Amount: 100}}, 3), &suggestion, users, channels)
+	obj, _ = failed["suggested_post_approval_failed"].(map[string]any)
+	if obj == nil || obj["price"].(map[string]any)["amount"] != int64(100) || obj["suggested_post_message"] == nil || failed["suggested_post_approved"] != nil {
+		t.Fatalf("suggested_post_approval_failed = %+v", failed)
+	}
+
+	// A refund after the suggestion was deleted has no reply and no
+	// suggested_post_message.
+	refunded := apiMessageWithReply(service(domain.ChannelMessageAction{Type: domain.ChannelActionSuggestedPostRefund}, 0), nil, users, channels)
+	obj, _ = refunded["suggested_post_refunded"].(map[string]any)
+	if obj == nil || obj["reason"] != "post_deleted" || obj["suggested_post_message"] != nil {
+		t.Fatalf("suggested_post_refunded = %+v", refunded)
+	}
+}

@@ -475,6 +475,8 @@ func tgStarsTransactions(in []domain.StarsTransaction) []tg.StarsTransaction {
 			}
 		case domain.StarsReasonSubscription: // wave3-money: the only period Telegram sells
 			item.SetSubscriptionPeriod(domain.StarsSubscriptionPeriod)
+		case domain.StarsReasonSuggestedPost: // suggested-money: the escrow coming back
+			item.Refund = domain.IsSuggestedPostRefundLedgerKey(t.LedgerKey)
 		}
 		applyStarRefTransactionFields(&item, t) // wave3-affiliate
 		out = append(out, item)
