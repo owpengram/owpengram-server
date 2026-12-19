@@ -39,10 +39,9 @@ func (r *Router) onMessagesGetBotCallbackAnswer(ctx context.Context, req *tg.Mes
 	if err != nil {
 		return nil, err
 	}
-	// game 按钮（getBotCallbackAnswer.game）P3 不支持：返回空答案（客户端不弹任何东西），
-	// 不挂起、不推送（避免给 bot 投递无法处理的 game query）。
+	// wave3-games: the game (Play) button asks the bot for the game URL.
 	if req.Game {
-		return &tg.MessagesBotCallbackAnswer{}, nil
+		return r.onGameCallbackAnswer(ctx, userID, peer, req.MsgID)
 	}
 	data, hasData := req.GetData()
 	if !hasData {

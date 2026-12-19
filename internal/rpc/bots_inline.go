@@ -253,6 +253,11 @@ func (r *Router) onMessagesSendInlineBotResult(ctx context.Context, req *tg.Mess
 		return nil, peerIDInvalidErr()
 	}
 	media := cloneInlineMedia(result.Media)
+	if media.IsGame() { // wave3-games: no games in broadcast channels
+		if err := r.checkGamePeer(ctx, userID, peer); err != nil {
+			return nil, err
+		}
+	}
 	if result.MediaAuto {
 		media, err = r.domainInlineExternalContentMedia(ctx, result)
 		if err != nil {
@@ -669,6 +674,8 @@ func (r *Router) domainInlineResultFromTG(ctx context.Context, botID int64, raw 
 			ReplyMarkup: markup,
 			Media:       media,
 		}, nil
+	case *tg.InputBotInlineResultGame: // wave3-games
+		return r.domainInlineGameResultFromTG(ctx, botID, result)
 	default:
 		return domain.BotInlineResult{}, resultTypeInvalidErr()
 	}
@@ -1170,6 +1177,9 @@ func (r *Router) tgBotInlineResults(ctx context.Context, viewerUserID int64, in 
 }
 
 func tgBotInlineResult(in domain.BotInlineResult) tg.BotInlineResultClass {
+	if in.Media.IsGame() { // wave3-games
+		return tgBotInlineGameResult(in)
+	}
 	if in.Media != nil && !in.Media.IsZero() {
 		msg := tgBotInlineMediaMessage(in)
 		out := &tg.BotInlineResult{

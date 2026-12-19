@@ -331,6 +331,8 @@ func domainMarkupButton(btn tg.KeyboardInlineButton, buttonID int) (domain.Marku
 		return domain.MarkupButton{Type: domain.MarkupButtonSwitchInline, Text: btn.Text, Query: b.Query, SamePeer: b.SamePeer, PeerTypes: peerTypes, Style: style, IconCustomEmojiID: icon}, nil
 	case *tg.InlineButtonTypeCopy:
 		return domain.MarkupButton{Type: domain.MarkupButtonCopy, Text: btn.Text, CopyText: b.CopyText, Style: style, IconCustomEmojiID: icon}, nil
+	case *tg.InlineButtonTypeGame: // wave3-games
+		return domain.MarkupButton{Type: domain.MarkupButtonGame, Text: btn.Text, Style: style, IconCustomEmojiID: icon}, nil
 	default:
 		// webview/game/url_auth/request_*/switch_inline/buy 等 P3 未实现按钮类型。
 		return domain.MarkupButton{}, domain.ErrButtonTypeInvalid
@@ -451,6 +453,8 @@ func tgMarkupButton(btn domain.MarkupButton) tg.KeyboardInlineButton {
 		out.Type = &tg.InlineButtonTypeCopy{CopyText: btn.CopyText}
 	case domain.MarkupButtonBuy:
 		out.Type = &tg.InlineButtonTypeBuy{}
+	case domain.MarkupButtonGame: // wave3-games
+		out.Type = &tg.InlineButtonTypeGame{}
 	default: // callback
 		buttonType := &tg.InlineButtonTypeCallback{Data: btn.Data}
 		if btn.RequiresPassword {

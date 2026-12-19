@@ -225,6 +225,8 @@ func tgChannelMessage(viewerUserID int64, m domain.ChannelMessage) tg.MessageCla
 
 func tgChannelMessageAction(action domain.ChannelMessageAction) tg.MessageActionClass {
 	switch action.Type {
+	case domain.ChannelActionGameScore: // wave3-games
+		return &tg.MessageActionGameScore{GameID: action.GameID, Score: action.GameScore}
 	case domain.ChannelActionCreate:
 		return &tg.MessageActionChannelCreate{Title: action.Title}
 	case domain.ChannelActionHistoryClear:

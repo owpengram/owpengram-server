@@ -623,6 +623,8 @@ func botAPIMessageMediaProjectable(media *domain.MessageMedia) bool {
 		return media.ProductInvoice != nil
 	case domain.MessageMediaKindTodo:
 		return media.Todo != nil
+	case domain.MessageMediaKindGame: // wave3-games
+		return media.IsGame()
 	case domain.MessageMediaKindService:
 		if media.ServiceAction == nil {
 			return false

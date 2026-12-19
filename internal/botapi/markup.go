@@ -370,8 +370,10 @@ func inlineKeyboardButtonFromAPI(raw json.RawMessage, allowBuy bool) (domain.Mar
 		return item, nil
 	}
 	if obj.has("callback_game") {
-		// Valid only on game messages, and this server has no games.
-		return domain.MarkupButton{}, errButtonTypeInvalid
+		// wave3-games: valid only as the first button of a game message;
+		// the send path checks where it stands.
+		item.Type = domain.MarkupButtonGame
+		return item, nil
 	}
 	if obj.has("pay") {
 		if !allowBuy {

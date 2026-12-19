@@ -90,6 +90,11 @@ func tgMessageMedia(m *domain.MessageMedia) tg.MessageMediaClass {
 			return &tg.MessageMediaEmpty{}
 		}
 		return &tg.MessageMediaDice{Value: m.Dice.Value, Emoticon: m.Dice.Emoticon}
+	case domain.MessageMediaKindGame: // wave3-games
+		if m.Game == nil {
+			return &tg.MessageMediaEmpty{}
+		}
+		return &tg.MessageMediaGame{Game: tgGame(*m.Game)}
 	case domain.MessageMediaKindPoll:
 		if m.Poll == nil {
 			return &tg.MessageMediaEmpty{}

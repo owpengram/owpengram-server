@@ -58,6 +58,9 @@ type outgoingSend struct {
 // sendOutgoing 把一条出站消息落地到私聊或频道，返回 *tg.Updates、是否重复、错误。
 // media 为空即纯文本。校验（长度/random_id/限流）由调用方完成。
 func (r *Router) sendOutgoing(ctx context.Context, userID int64, peer domain.Peer, p outgoingSend) (tg.UpdatesClass, bool, error) {
+	if err := checkGameReplyMarkup(p.media, p.replyMarkup); err != nil { // wave3-games
+		return nil, false, err
+	}
 	sendAs := p.sendAs
 	if !p.sendAsReady {
 		resolved, err := r.resolveSendAsPeer(ctx, userID, peer, p.sendAsInput)
@@ -429,7 +432,7 @@ func (r *Router) onMessagesSendMedia(ctx context.Context, req *tg.MessagesSendMe
 	if err := r.ensureVoiceMessagesAllowed(ctx, userID, peer, voiceOrRound); err != nil {
 		return nil, err
 	}
-	media, err := r.resolveInputMedia(ctx, userID, req.Media)
+	media, err := r.resolveSendMediaInput(ctx, userID, req.Media) // wave3-games: + inputMediaGame
 	if err != nil {
 		return nil, err
 	}
@@ -445,6 +448,13 @@ func (r *Router) onMessagesSendMedia(ctx context.Context, req *tg.MessagesSendMe
 			return nil, replyMarkupErr(err)
 		}
 		if err := r.validateReplyMarkupForPeer(ctx, userID, peer, replyMarkup); err != nil {
+			return nil, err
+		}
+	}
+	var gameViaBotID int64 // wave3-games
+	if media.IsGame() {
+		scheduled := req.ScheduleDate != 0 && !scheduleDateIsImmediate(req.ScheduleDate, int(r.clock.Now().Unix()))
+		if replyMarkup, gameViaBotID, err = r.prepareGameSend(ctx, userID, peer, media, replyMarkup, scheduled); err != nil {
 			return nil, err
 		}
 	}
@@ -479,6 +489,7 @@ func (r *Router) onMessagesSendMedia(ctx context.Context, req *tg.MessagesSendMe
 		replyMarkup:            replyMarkup,
 		effect:                 req.Effect,
 		allowPaidStars:         req.AllowPaidStars,
+		viaBotID:               gameViaBotID, // wave3-games
 	})
 	if err != nil {
 		return nil, err

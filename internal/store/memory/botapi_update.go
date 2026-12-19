@@ -496,7 +496,8 @@ func validateBotAPIUpdateRequest(req domain.EnqueueBotAPIUpdateRequest) error {
 		cb := req.Callback
 		if cb == nil || cb.ID == 0 || cb.BotUserID != req.BotUserID || cb.UserID <= 0 ||
 			cb.Peer != req.Peer || cb.MessageID != req.MessageID || cb.ChatInstance == 0 ||
-			len(cb.Data) > domain.MaxCallbackDataLen || req.SourcePts != 0 {
+			len(cb.Data) > domain.MaxCallbackDataLen || req.SourcePts != 0 ||
+			len(cb.GameShortName) > domain.BotGameMaxShortName { // wave3-games
 			return fmt.Errorf("invalid bot api callback query")
 		}
 		inline := cb.InlineMessage

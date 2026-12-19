@@ -266,9 +266,13 @@ func inlineQueryResultFromAPI(raw json.RawMessage) (domain.BotAPIInlineResult, e
 		if result.Title == "" {
 			result.Title = strings.TrimSpace(in.FirstName + " " + in.LastName)
 		}
-	case "game":
-		// The server has no games.
-		return domain.BotAPIInlineResult{}, errors.New("RESULT_TYPE_INVALID")
+	case "game": // wave3-games: the gateway fills the game from the short name
+		if !domain.ValidBotGameShortName(in.GameShortName) {
+			return domain.BotAPIInlineResult{}, errors.New("GAME_SHORT_NAME_INVALID")
+		}
+		result.Type = "game"
+		result.Media = &domain.MessageMedia{Kind: domain.MessageMediaKindGame, Game: &domain.MessageGame{ShortName: in.GameShortName}}
+		return out, nil
 	default:
 		return domain.BotAPIInlineResult{}, errors.New("RESULT_TYPE_INVALID")
 	}
@@ -553,6 +557,9 @@ func (h *handler) inlineResultForWebApp(r *http.Request, botID int64, raw string
 	parsed, err := inlineQueryResultFromAPI(json.RawMessage(raw))
 	if err != nil {
 		return domain.BotInlineResult{}, err
+	}
+	if parsed.Result.Type == "game" { // wave3-games: games are inline query results only
+		return domain.BotInlineResult{}, errors.New("RESULT_TYPE_INVALID")
 	}
 	if service, ok := h.gateway.(InlineQueryService); ok {
 		result, err := service.BotAPIResolveInlineResult(r.Context(), botID, parsed)

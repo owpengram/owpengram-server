@@ -128,6 +128,9 @@ var apiErrorTexts = map[string]apiErrorText{
 	"POLL_TYPE_INVALID":                 {0, "unsupported poll type specified"},
 	"POLL_CORRECT_OPTION_INVALID":       {0, "wrong correct option ID specified"},
 	"POLL_OPEN_PERIOD_INVALID":          {0, "wrong open period specified"},
+
+	// wave3-games: TDLib's text for a game sent to a channel.
+	"CHAT_SEND_GAME_FORBIDDEN": {400, "games can't be sent to channel chats"},
 }
 
 // apiMethodErrorTexts overrides apiErrorTexts for one marker on a group of

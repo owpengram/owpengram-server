@@ -19,6 +19,9 @@ import (
 // access hash, and the checks of messages.setInlineBotResults apply.
 func (r *Router) BotAPIResolveInlineResult(ctx context.Context, botID int64, in domain.BotAPIInlineResult) (domain.BotInlineResult, error) {
 	result := in.Result
+	if result.Type == inlineGameResultType { // wave3-games
+		return r.resolveBotAPIInlineGameResult(ctx, botID, result)
+	}
 	if in.LocationKey != "" {
 		media, err := r.botAPIInlineCachedMedia(ctx, in.LocationKey)
 		if err != nil {

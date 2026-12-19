@@ -378,6 +378,11 @@ func validateMarkupButton(b MarkupButton, replyKeyboard bool) error {
 		if b.CopyText == "" || utf8.RuneCountInString(b.CopyText) > 256 {
 			return ErrButtonInvalid
 		}
+	case MarkupButtonGame: // wave3-games
+		if len(b.Data) != 0 || b.URL != "" || b.Query != "" || b.CopyText != "" ||
+			b.RequiresPassword || b.LoginBotUserID != 0 || b.ButtonID != 0 {
+			return ErrButtonInvalid
+		}
 	case MarkupButtonBuy:
 		if len(b.Data) != 0 || b.URL != "" || b.Query != "" || b.CopyText != "" ||
 			b.RequiresPassword || b.LoginBotUserID != 0 || b.ButtonID != 0 {

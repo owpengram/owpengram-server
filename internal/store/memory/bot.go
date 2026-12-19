@@ -33,6 +33,8 @@ type BotStore struct {
 	// Scoped command lists and per-user menu buttons (bot_scoped.go), created lazily.
 	scopedCommands  map[int64]map[domain.BotCommandBucket][]domain.BotCommand
 	userMenuButtons map[[2]int64]domain.BotMenuButton
+	// games and game scores (bot_games.go, wave3-games); the zero value works.
+	games botGameRegistry
 }
 
 type botAppShortKey struct {
