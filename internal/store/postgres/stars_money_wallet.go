@@ -43,7 +43,8 @@ func earningHoldUntil(reason domain.StarsTransactionReason, date int) int {
 		domain.StarsReasonChannelSubscription, domain.StarsReasonReaction,
 		domain.StarsReasonPaidMedia,
 		domain.StarsReasonStarRefCommission, // wave3-affiliate
-		domain.StarsReasonBusinessTransfer:  // wave4-business
+		domain.StarsReasonBusinessTransfer,  // wave4-business
+		domain.StarsReasonSuggestedPost:     // suggested-money: the channel's payout
 		return currentStarsMoneyPolicy().HoldUntil(date)
 	}
 	return 0

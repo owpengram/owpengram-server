@@ -1750,6 +1750,10 @@ type ToggleSuggestedPostApprovalResult struct {
 	Published       *SendChannelMessageResult
 	Recipients      []int64
 	Duplicate       bool
+	// PayerStarsBalance is the payer's balance after an escrow or a refund
+	// moved Stars (nil when nothing moved), for updateStarsBalance.
+	// suggested-money
+	PayerStarsBalance *int64
 }
 
 // SuggestedPostLifecycleRequest bounds one worker pass; stores must use an

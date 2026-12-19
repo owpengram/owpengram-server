@@ -41,6 +41,7 @@ const StarsReasonBotSubscription StarsTransactionReason = "bot_subscription"
 var StarsUserPaymentReasons = []StarsTransactionReason{
 	StarsReasonBotInvoice, StarsReasonBotRefund, StarsReasonSubscription, StarsReasonPaidMedia,
 	StarsReasonBusinessTransfer, // wave4-business
+	StarsReasonSuggestedPost,    // suggested-money: escrow and its refund
 }
 
 // IsStarsUserPaymentReason reports whether reason is in StarsUserPaymentReasons.

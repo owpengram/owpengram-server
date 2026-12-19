@@ -11,7 +11,9 @@ import (
 	"telesrv/internal/domain"
 )
 
-const suggestedPostSettlementAge = 24 * 60 * 60
+// suggested-money: the age a paid post must stay published before the
+// channel is paid (Telegram's stars_suggested_post_age_min).
+const suggestedPostSettlementAge = domain.SuggestedPostAgeMin
 
 // A claim is durable queue metadata, not a business transition. It prevents
 // two dispatcher instances that selected the same due key from processing it
@@ -19,11 +21,19 @@ const suggestedPostSettlementAge = 24 * 60 * 60
 // sibling aggregate, and the bounded failure backoff may shorten the lease.
 const suggestedPostLifecycleClaimSeconds = 5 * 60
 
+// suggestedPostToggleAdvisoryNamespace scopes the per-suggestion advisory
+// lock of toggleSuggestedPostApproval ("SPST").
+const suggestedPostToggleAdvisoryNamespace int32 = 0x53505354
+
 type persistedSuggestedPostApproval struct {
 	monoforumID, parentID, actorID, payerID                                                       int64
 	messageID, scheduleDate, approvalServiceID, publishedMessageID, settlementDue, finalServiceID int
 	state                                                                                         domain.SuggestedPostLifecycleState
 	price                                                                                         *domain.SuggestedPostPrice
+	// escrowStars is the price actually reserved from the payer at approval
+	// (suggested-money). Rows approved before escrow existed keep 0 and never
+	// move Stars when they are paid out or refunded.
+	escrowStars int64
 }
 
 func (s *ChannelStore) ToggleSuggestedPostApproval(ctx context.Context, req domain.ToggleSuggestedPostApprovalRequest) (domain.ToggleSuggestedPostApprovalResult, error) {
@@ -67,6 +77,15 @@ func (s *ChannelStore) ToggleSuggestedPostApproval(ctx context.Context, req doma
 	}
 	if parent.Deleted || !parent.Broadcast || parent.LinkedMonoforumID != mono.ID {
 		return domain.ToggleSuggestedPostApprovalResult{}, domain.ErrSuggestedPostInvalid
+	}
+	// suggested-money: commands on one suggestion are serialized first. Without
+	// this, a command that found no approval (and so locked the message, then
+	// the new approval) and one that started after the approval existed (and so
+	// locked the approval, then the message) deadlock when admins approve at
+	// once.
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock($1::integer, hashtext($2))`,
+		suggestedPostToggleAdvisoryNamespace, domain.SuggestedPostLedgerKey(mono.ID, req.MessageID, "toggle")); err != nil {
+		return domain.ToggleSuggestedPostApprovalResult{}, fmt.Errorf("lock suggested post toggle: %w", err)
 	}
 	// All lifecycle/toggle paths lock an existing approval before its original
 	// message. A first command has no row to lock, so it rechecks after taking
@@ -165,10 +184,40 @@ func (s *ChannelStore) ToggleSuggestedPostApproval(ctx context.Context, req doma
 			return domain.ToggleSuggestedPostApprovalResult{}, err
 		}
 	} else {
-		// telesrv has no Stars economy: a suggested post is approved for free
-		// regardless of any price attached to it, so the balance-check/collect
-		// step and its "balance too low" retry state are skipped entirely.
-		{
+		// suggested-money: approval reserves the price from the payer (the
+		// subscriber, never the channel). Without enough (purchased) Stars the
+		// approval fails with balance_too_low and nothing moves.
+		escrow, payerBalance, enough, reserveErr := reserveSuggestedPostEscrowTx(ctx, tx, mono.ID, original.ID, original.SavedPeer.ID, parent.ID, price, req.Date)
+		if reserveErr != nil {
+			return domain.ToggleSuggestedPostApprovalResult{}, reserveErr
+		}
+		if !enough {
+			if found {
+				// A repeated approval that still finds the balance short
+				// answers with the first balance_too_low message.
+				result, err = s.loadSuggestedPostResultTx(ctx, tx, existing, true)
+				if err != nil {
+					return domain.ToggleSuggestedPostApprovalResult{}, err
+				}
+				if err := tx.Commit(ctx); err != nil {
+					return domain.ToggleSuggestedPostApprovalResult{}, err
+				}
+				committed = true
+				return result, nil
+			}
+			result.ServiceMessage, result.ServiceEvent, err = s.insertSuggestedPostServiceTx(ctx, tx, mono, parent, req.UserID, fromSubscriber && manager.CanManageDirectMessages(), original.SavedPeer, original.ID, req.Date, domain.ChannelMessageAction{
+				Type: domain.ChannelActionSuggestedPostApproval, SuggestedPostBalanceTooLow: true,
+				SuggestedPostScheduleDate: scheduleDate, SuggestedPostPrice: price,
+			})
+			if err != nil {
+				return domain.ToggleSuggestedPostApprovalResult{}, err
+			}
+			result.State = domain.SuggestedPostStateBalanceLow
+			if err := upsertSuggestedPostApprovalTx(ctx, tx, persistedSuggestedPostApproval{monoforumID: mono.ID, messageID: original.ID, parentID: parent.ID, actorID: req.UserID, payerID: original.SavedPeer.ID, state: result.State, price: price, scheduleDate: scheduleDate, approvalServiceID: result.ServiceMessage.ID}, req.Date); err != nil {
+				return domain.ToggleSuggestedPostApprovalResult{}, err
+			}
+		} else {
+			result.PayerStarsBalance = payerBalance
 			effectivePublishDate := scheduleDate
 			original.SuggestedPost.Accepted, original.SuggestedPost.Rejected, original.SuggestedPost.ScheduleDate = true, false, effectivePublishDate
 			original, result.OriginalEvent, err = s.persistSuggestedPostEditTx(ctx, tx, original, req.UserID, req.Date)
@@ -180,7 +229,7 @@ func (s *ChannelStore) ToggleSuggestedPostApproval(ctx context.Context, req doma
 			if err != nil {
 				return domain.ToggleSuggestedPostApprovalResult{}, err
 			}
-			record := persistedSuggestedPostApproval{monoforumID: mono.ID, messageID: original.ID, parentID: parent.ID, actorID: req.UserID, payerID: original.SavedPeer.ID, state: domain.SuggestedPostStateScheduled, price: price, scheduleDate: effectivePublishDate, approvalServiceID: result.ServiceMessage.ID}
+			record := persistedSuggestedPostApproval{monoforumID: mono.ID, messageID: original.ID, parentID: parent.ID, actorID: req.UserID, payerID: original.SavedPeer.ID, state: domain.SuggestedPostStateScheduled, price: price, scheduleDate: effectivePublishDate, approvalServiceID: result.ServiceMessage.ID, escrowStars: escrow}
 			if effectivePublishDate <= req.Date {
 				published, publishErr := s.publishSuggestedPostTx(ctx, tx, parent, original, req.UserID, req.Date)
 				if publishErr != nil {
@@ -188,10 +237,7 @@ func (s *ChannelStore) ToggleSuggestedPostApproval(ctx context.Context, req doma
 				}
 				result.Published = &published
 				record.publishedMessageID = published.Message.ID
-				// telesrv has no Stars economy: there is nothing to settle after
-				// publish (no charge was ever collected), so a published post
-				// goes straight to Completed regardless of any attached price.
-				record.state = domain.SuggestedPostStateCompleted
+				record.markPublished(req.Date)
 			}
 			result.State = record.state
 			if err := upsertSuggestedPostApprovalTx(ctx, tx, record, req.Date); err != nil {
@@ -247,7 +293,13 @@ func (s *ChannelStore) insertSuggestedPostServiceTx(ctx context.Context, tx pgx.
 	if fromChannel {
 		from = domain.Peer{Type: domain.PeerTypeChannel, ID: parent.ID}
 	}
-	msg := domain.ChannelMessage{ChannelID: mono.ID, ID: msgID, SenderUserID: actor, From: from, SavedPeer: saved, Date: date, ReplyTo: &domain.MessageReply{Peer: domain.Peer{Type: domain.PeerTypeChannel, ID: mono.ID}, MessageID: replyID}, Action: &action, Pts: pts}
+	msg := domain.ChannelMessage{ChannelID: mono.ID, ID: msgID, SenderUserID: actor, From: from, SavedPeer: saved, Date: date, Action: &action, Pts: pts}
+	if replyID > 0 {
+		// suggested-money: lifecycle messages reply to the suggestion only
+		// while it exists (Telegram: "in reply to the suggestion, if not
+		// deleted").
+		msg.ReplyTo = &domain.MessageReply{Peer: domain.Peer{Type: domain.PeerTypeChannel, ID: mono.ID}, MessageID: replyID}
+	}
 	event := domain.ChannelUpdateEvent{ChannelID: mono.ID, Type: domain.ChannelUpdateNewMessage, Pts: pts, PtsCount: 1, Date: date, Message: msg, SenderUserID: actor}
 	if err := insertChannelMessageTx(ctx, tx, msg); err != nil {
 		return domain.ChannelMessage{}, domain.ChannelUpdateEvent{}, err
@@ -292,7 +344,6 @@ func (s *ChannelStore) publishSuggestedPostTx(ctx context.Context, tx pgx.Tx, pa
 	return domain.SendChannelMessageResult{Channel: parent, Message: msg, Event: event, Recipients: recipients}, nil
 }
 
-
 func monoforumManagerRecipientsTx(ctx context.Context, tx pgx.Tx, parentID, subscriberID int64) ([]int64, error) {
 	rows, err := tx.Query(ctx, `SELECT user_id FROM channel_members WHERE channel_id=$1 AND status='active' AND (role='creator' OR (role='admin' AND COALESCE((admin_rights->>'ManageDirectMessages')::boolean,false))) ORDER BY user_id`, parentID)
 	if err != nil {
@@ -322,10 +373,10 @@ func upsertSuggestedPostApprovalTx(ctx context.Context, tx pgx.Tx, row persisted
 	case domain.SuggestedPostStatePublished:
 		nextAttemptAt = row.settlementDue
 	}
-	_, err := tx.Exec(ctx, `INSERT INTO suggested_post_approvals(monoforum_id,suggestion_message_id,parent_channel_id,actor_user_id,payer_user_id,state,price_kind,price_amount,price_nanos,schedule_date,approval_service_message_id,published_message_id,settlement_due,final_service_message_id,next_attempt_at,created_at,updated_at)
-VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$16)
-ON CONFLICT(monoforum_id,suggestion_message_id) DO UPDATE SET actor_user_id=EXCLUDED.actor_user_id,state=EXCLUDED.state,price_kind=EXCLUDED.price_kind,price_amount=EXCLUDED.price_amount,price_nanos=EXCLUDED.price_nanos,schedule_date=EXCLUDED.schedule_date,approval_service_message_id=EXCLUDED.approval_service_message_id,published_message_id=EXCLUDED.published_message_id,settlement_due=EXCLUDED.settlement_due,final_service_message_id=EXCLUDED.final_service_message_id,lifecycle_attempts=0,next_attempt_at=EXCLUDED.next_attempt_at,last_lifecycle_error='',updated_at=EXCLUDED.updated_at`,
-		row.monoforumID, row.messageID, row.parentID, row.actorID, row.payerID, string(row.state), kind, amount, nanos, row.scheduleDate, row.approvalServiceID, row.publishedMessageID, row.settlementDue, row.finalServiceID, nextAttemptAt, date)
+	_, err := tx.Exec(ctx, `INSERT INTO suggested_post_approvals(monoforum_id,suggestion_message_id,parent_channel_id,actor_user_id,payer_user_id,state,price_kind,price_amount,price_nanos,schedule_date,approval_service_message_id,published_message_id,settlement_due,final_service_message_id,next_attempt_at,created_at,updated_at,escrow_stars)
+VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$16,$17)
+ON CONFLICT(monoforum_id,suggestion_message_id) DO UPDATE SET actor_user_id=EXCLUDED.actor_user_id,state=EXCLUDED.state,price_kind=EXCLUDED.price_kind,price_amount=EXCLUDED.price_amount,price_nanos=EXCLUDED.price_nanos,schedule_date=EXCLUDED.schedule_date,approval_service_message_id=EXCLUDED.approval_service_message_id,published_message_id=EXCLUDED.published_message_id,settlement_due=EXCLUDED.settlement_due,final_service_message_id=EXCLUDED.final_service_message_id,lifecycle_attempts=0,next_attempt_at=EXCLUDED.next_attempt_at,last_lifecycle_error='',updated_at=EXCLUDED.updated_at,escrow_stars=EXCLUDED.escrow_stars`,
+		row.monoforumID, row.messageID, row.parentID, row.actorID, row.payerID, string(row.state), kind, amount, nanos, row.scheduleDate, row.approvalServiceID, row.publishedMessageID, row.settlementDue, row.finalServiceID, nextAttemptAt, date, row.escrowStars)
 	if err == nil {
 		_, err = tx.Exec(ctx, `DELETE FROM suggested_post_lifecycle_wakeups
 WHERE monoforum_id=$1 AND suggestion_message_id=$2`, row.monoforumID, row.messageID)
@@ -334,7 +385,7 @@ WHERE monoforum_id=$1 AND suggestion_message_id=$2`, row.monoforumID, row.messag
 }
 
 func loadSuggestedPostApprovalTx(ctx context.Context, tx pgx.Tx, monoID int64, messageID int, lock bool) (persistedSuggestedPostApproval, bool, error) {
-	q := `SELECT parent_channel_id,actor_user_id,payer_user_id,state,price_kind,price_amount,price_nanos,schedule_date,approval_service_message_id,published_message_id,settlement_due,final_service_message_id FROM suggested_post_approvals WHERE monoforum_id=$1 AND suggestion_message_id=$2`
+	q := `SELECT parent_channel_id,actor_user_id,payer_user_id,state,price_kind,price_amount,price_nanos,schedule_date,approval_service_message_id,published_message_id,settlement_due,final_service_message_id,escrow_stars FROM suggested_post_approvals WHERE monoforum_id=$1 AND suggestion_message_id=$2`
 	if lock {
 		q += ` FOR UPDATE`
 	}
@@ -343,7 +394,7 @@ func loadSuggestedPostApprovalTx(ctx context.Context, tx pgx.Tx, monoID int64, m
 	var state, kind string
 	var amount int64
 	var nanos int
-	err := tx.QueryRow(ctx, q, monoID, messageID).Scan(&row.parentID, &row.actorID, &row.payerID, &state, &kind, &amount, &nanos, &row.scheduleDate, &row.approvalServiceID, &row.publishedMessageID, &row.settlementDue, &row.finalServiceID)
+	err := tx.QueryRow(ctx, q, monoID, messageID).Scan(&row.parentID, &row.actorID, &row.payerID, &state, &kind, &amount, &nanos, &row.scheduleDate, &row.approvalServiceID, &row.publishedMessageID, &row.settlementDue, &row.finalServiceID, &row.escrowStars)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return row, false, nil
 	}
@@ -587,12 +638,26 @@ func (s *ChannelStore) processSuggestedPostLifecycleOne(ctx context.Context, mon
 	}
 	result := domain.ToggleSuggestedPostApprovalResult{Monoforum: mono, Parent: parent, SavedPeer: domain.Peer{Type: domain.PeerTypeUser, ID: row.payerID}, State: row.state, Recipients: recipients}
 	changed := false
-	// telesrv has no Stars economy: nothing was ever charged, so a deleted
-	// scheduled post is simply dropped (Refunded is the closest existing
-	// terminal state, reused here so downstream event handling stays uniform)
-	// and a published post is Completed immediately -- there is no settlement
-	// window and no refund path to run.
+	// suggested-money: a suggestion deleted before publication cancels the
+	// post and refunds the escrow; a payer who deleted it took the payment
+	// back themselves (payer_initiated).
 	if row.state == domain.SuggestedPostStateScheduled && original.Deleted {
+		if row.escrowStars > 0 {
+			payerInitiated, err := suggestedPostDeletedByTx(ctx, tx, row.monoforumID, original, row.payerID)
+			if err != nil {
+				return result, false, err
+			}
+			balance, err := refundSuggestedPostEscrowTx(ctx, tx, row, now)
+			if err != nil {
+				return result, false, err
+			}
+			result.PayerStarsBalance = balance
+			service, event, err := s.insertSuggestedPostServiceTx(ctx, tx, mono, parent, row.actorID, true, row.savedPeer(), 0, now, domain.ChannelMessageAction{Type: domain.ChannelActionSuggestedPostRefund, SuggestedPostPayerInitiated: payerInitiated})
+			if err != nil {
+				return result, false, err
+			}
+			result.ServiceMessage, result.ServiceEvent, row.finalServiceID = service, event, service.ID
+		}
 		row.state, result.State, changed = domain.SuggestedPostStateRefunded, domain.SuggestedPostStateRefunded, true
 	}
 	if row.state == domain.SuggestedPostStateScheduled && row.scheduleDate <= now {
@@ -602,9 +667,51 @@ func (s *ChannelStore) processSuggestedPostLifecycleOne(ctx context.Context, mon
 		}
 		result.Published = &published
 		row.publishedMessageID = published.Message.ID
-		row.state = domain.SuggestedPostStateCompleted
+		row.markPublished(now)
 		result.State = row.state
 		changed = true
+	}
+	if row.state == domain.SuggestedPostStatePublished && (result.Published == nil || row.settlementDue <= now) {
+		var deleted bool
+		var deleteDate int
+		if err := tx.QueryRow(ctx, `SELECT deleted,delete_date FROM channel_messages WHERE channel_id=$1 AND id=$2 FOR SHARE`, row.parentID, row.publishedMessageID).Scan(&deleted, &deleteDate); err != nil {
+			return result, false, fmt.Errorf("load published suggested post: %w", err)
+		}
+		replyID := row.messageID
+		if original.Deleted {
+			replyID = 0
+		}
+		switch {
+		case deleted && (deleteDate == 0 || deleteDate < row.settlementDue):
+			// Deleted before the age: the payer gets the exact escrow back.
+			// The channel was never credited, so its wallet is untouched.
+			balance, err := refundSuggestedPostEscrowTx(ctx, tx, row, now)
+			if err != nil {
+				return result, false, err
+			}
+			result.PayerStarsBalance = balance
+			service, event, err := s.insertSuggestedPostServiceTx(ctx, tx, mono, parent, row.actorID, true, row.savedPeer(), replyID, now, domain.ChannelMessageAction{Type: domain.ChannelActionSuggestedPostRefund})
+			if err != nil {
+				return result, false, err
+			}
+			result.ServiceMessage, result.ServiceEvent = service, event
+			row.state, row.finalServiceID, result.State = domain.SuggestedPostStateRefunded, service.ID, domain.SuggestedPostStateRefunded
+			changed = true
+		case row.settlementDue <= now:
+			// Live for the whole age (a deletion after it does not matter):
+			// the channel is paid its share, under the earnings hold.
+			share, err := payoutSuggestedPostEscrowTx(ctx, tx, row, now)
+			if err != nil {
+				return result, false, err
+			}
+			service, event, err := s.insertSuggestedPostServiceTx(ctx, tx, mono, parent, row.actorID, true, row.savedPeer(), replyID, now, domain.ChannelMessageAction{Type: domain.ChannelActionSuggestedPostSuccess, SuggestedPostPrice: &domain.SuggestedPostPrice{Kind: domain.SuggestedPostPriceStars, Amount: share}})
+			if err != nil {
+				return result, false, err
+			}
+			result.ServiceMessage, result.ServiceEvent = service, event
+			row.state, row.finalServiceID, result.State = domain.SuggestedPostStateCompleted, service.ID, domain.SuggestedPostStateCompleted
+			changed = true
+		}
 	}
 	if !changed {
 		nextAttemptAt := row.scheduleDate
@@ -659,5 +766,3 @@ FOR SHARE`, channelID, messageID))
 func (r persistedSuggestedPostApproval) savedPeer() domain.Peer {
 	return domain.Peer{Type: domain.PeerTypeUser, ID: r.payerID}
 }
-
-

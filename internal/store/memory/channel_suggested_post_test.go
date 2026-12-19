@@ -76,9 +76,29 @@ func TestMonoforumManagerRequiresManageDirectMessages(t *testing.T) {
 	}
 }
 
+// suggested-money: approval reserves the price, a deletion before the age
+// refunds it exactly, a post live for the whole age pays the channel its
+// 85% share, and a short balance fails the approval without moving Stars.
 func TestSuggestedPostApprovalRefundAndSettlement(t *testing.T) {
 	ctx := context.Background()
 	store, parent, mono, subscriber := newSuggestedPostMemoryFixture(t)
+	store.mu.Lock()
+	store.starsBalances[subscriber.ID] = 100
+	store.mu.Unlock()
+	balance := func() int64 {
+		store.mu.Lock()
+		defer store.mu.Unlock()
+		return store.starsBalances[subscriber.ID]
+	}
+	setDeleted := func(channelID int64, id int) {
+		store.mu.Lock()
+		defer store.mu.Unlock()
+		for i := range store.messages[channelID] {
+			if store.messages[channelID][i].ID == id {
+				store.messages[channelID][i].Deleted = true
+			}
+		}
+	}
 
 	suggestion, err := store.SendMonoforumMessage(ctx, domain.SendMonoforumMessageRequest{MonoforumID: mono.ID, SenderUserID: subscriber.ID, SavedPeer: subscriber, RandomID: 11, Message: "publish me", SuggestedPost: &domain.SuggestedPost{Price: &domain.SuggestedPostPrice{Kind: domain.SuggestedPostPriceStars, Amount: 10}}, Date: 1_700_000_100})
 	if err != nil {
@@ -88,62 +108,91 @@ func TestSuggestedPostApprovalRefundAndSettlement(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if approved.State != domain.SuggestedPostStateCompleted || approved.OriginalEvent.Type != domain.ChannelUpdateEditMessage || approved.ServiceMessage.Action == nil || approved.ServiceMessage.Action.Type != domain.ChannelActionSuggestedPostApproval || approved.Published == nil {
+	if approved.State != domain.SuggestedPostStatePublished || approved.OriginalEvent.Type != domain.ChannelUpdateEditMessage || approved.ServiceMessage.Action == nil || approved.ServiceMessage.Action.Type != domain.ChannelActionSuggestedPostApproval || approved.Published == nil {
 		t.Fatalf("approval result=%+v", approved)
 	}
-	if approved.OriginalMessage.SuggestedPost.ScheduleDate != 1_700_000_200 || approved.ServiceMessage.Action.SuggestedPostScheduleDate != 1_700_000_200 {
-		t.Fatalf("immediate approval dates original/action=%d/%d, want commit date", approved.OriginalMessage.SuggestedPost.ScheduleDate, approved.ServiceMessage.Action.SuggestedPostScheduleDate)
+	if approved.PayerStarsBalance == nil || *approved.PayerStarsBalance != 90 || balance() != 90 {
+		t.Fatalf("escrow balance=%v stored=%d, want 90", approved.PayerStarsBalance, balance())
 	}
 	duplicate, err := store.ToggleSuggestedPostApproval(ctx, domain.ToggleSuggestedPostApprovalRequest{UserID: 1, MonoforumID: mono.ID, MessageID: suggestion.Message.ID, Date: 1_700_000_201})
-	if err != nil || !duplicate.Duplicate {
-		t.Fatalf("duplicate=%+v err=%v", duplicate, err)
+	if err != nil || !duplicate.Duplicate || balance() != 90 {
+		t.Fatalf("duplicate=%+v err=%v balance=%d", duplicate, err, balance())
 	}
-	if duplicate.OriginalMessage.SuggestedPost.ScheduleDate != 1_700_000_200 || duplicate.ServiceMessage.Action.SuggestedPostScheduleDate != 1_700_000_200 {
-		t.Fatalf("duplicate changed immediate approval date: %+v", duplicate)
+	// Deleted before the age: exact refund, admin-initiated.
+	setDeleted(parent.ID, approved.Published.Message.ID)
+	lifecycle, err := store.ProcessSuggestedPostLifecycle(ctx, domain.SuggestedPostLifecycleRequest{Now: 1_700_000_300, Limit: 10})
+	if err != nil || len(lifecycle) != 1 || lifecycle[0].State != domain.SuggestedPostStateRefunded {
+		t.Fatalf("refund lifecycle=%+v err=%v", lifecycle, err)
 	}
-	// An immediate approval is already terminal (Completed): there is nothing
-	// left to settle, so deleting the published post afterwards must not
-	// surface it again through the lifecycle worker.
-	store.mu.Lock()
-	for i := range store.messages[parent.ID] {
-		if store.messages[parent.ID][i].ID == approved.Published.Message.ID {
-			store.messages[parent.ID][i].Deleted = true
-		}
+	if action := lifecycle[0].ServiceMessage.Action; action == nil || action.Type != domain.ChannelActionSuggestedPostRefund || action.SuggestedPostPayerInitiated {
+		t.Fatalf("refund action=%+v", lifecycle[0].ServiceMessage.Action)
 	}
-	store.mu.Unlock()
-	if lifecycle, err := store.ProcessSuggestedPostLifecycle(ctx, domain.SuggestedPostLifecycleRequest{Now: 1_700_000_300, Limit: 10}); err != nil || len(lifecycle) != 0 {
-		t.Fatalf("already-completed post must not be revisited: lifecycle=%+v err=%v", lifecycle, err)
+	if balance() != 100 {
+		t.Fatalf("after refund balance=%d, want 100", balance())
+	}
+	if again, err := store.ProcessSuggestedPostLifecycle(ctx, domain.SuggestedPostLifecycleRequest{Now: 1_700_000_301, Limit: 10}); err != nil || len(again) != 0 || balance() != 100 {
+		t.Fatalf("second pass=%+v err=%v balance=%d", again, err, balance())
 	}
 
-	// A scheduled (not-yet-due) approval still refunds via the lifecycle
-	// worker if the suggestion is deleted before its publish date.
+	// Cancelled before publication.
 	second, err := store.SendMonoforumMessage(ctx, domain.SendMonoforumMessageRequest{MonoforumID: mono.ID, SenderUserID: subscriber.ID, SavedPeer: subscriber, RandomID: 12, Message: "cancel scheduled", SuggestedPost: &domain.SuggestedPost{Price: &domain.SuggestedPostPrice{Kind: domain.SuggestedPostPriceStars, Amount: 20}}, Date: 1_700_000_400})
 	if err != nil {
 		t.Fatal(err)
 	}
 	scheduled, err := store.ToggleSuggestedPostApproval(ctx, domain.ToggleSuggestedPostApprovalRequest{UserID: 1, MonoforumID: mono.ID, MessageID: second.Message.ID, ScheduleDate: 1_700_000_900, Date: 1_700_000_401})
-	if err != nil || scheduled.State != domain.SuggestedPostStateScheduled {
-		t.Fatalf("scheduled approval=%+v err=%v", scheduled, err)
+	if err != nil || scheduled.State != domain.SuggestedPostStateScheduled || balance() != 80 {
+		t.Fatalf("scheduled approval=%+v err=%v balance=%d", scheduled, err, balance())
 	}
-	store.mu.Lock()
-	for i := range store.messages[mono.ID] {
-		if store.messages[mono.ID][i].ID == second.Message.ID {
-			store.messages[mono.ID][i].Deleted = true
-		}
+	setDeleted(mono.ID, second.Message.ID)
+	lifecycle, err = store.ProcessSuggestedPostLifecycle(ctx, domain.SuggestedPostLifecycleRequest{Now: 1_700_000_500, Limit: 10})
+	if err != nil || len(lifecycle) != 1 || lifecycle[0].State != domain.SuggestedPostStateRefunded || balance() != 100 {
+		t.Fatalf("refund lifecycle=%+v err=%v balance=%d", lifecycle, err, balance())
 	}
-	store.mu.Unlock()
-	lifecycle, err := store.ProcessSuggestedPostLifecycle(ctx, domain.SuggestedPostLifecycleRequest{Now: 1_700_000_500, Limit: 10})
-	if err != nil || len(lifecycle) != 1 || lifecycle[0].State != domain.SuggestedPostStateRefunded {
-		t.Fatalf("refund lifecycle=%+v err=%v", lifecycle, err)
+	if lifecycle[0].ServiceMessage.ReplyTo != nil {
+		t.Fatalf("refund replies to the deleted suggestion: %+v", lifecycle[0].ServiceMessage.ReplyTo)
 	}
 
+	// Live for the whole age: the channel gets 85%.
 	third, err := store.SendMonoforumMessage(ctx, domain.SendMonoforumMessageRequest{MonoforumID: mono.ID, SenderUserID: subscriber.ID, SavedPeer: subscriber, RandomID: 13, Message: "settle me", SuggestedPost: &domain.SuggestedPost{Price: &domain.SuggestedPostPrice{Kind: domain.SuggestedPostPriceStars, Amount: 20}}, Date: 1_700_000_600})
 	if err != nil {
 		t.Fatal(err)
 	}
 	settling, err := store.ToggleSuggestedPostApproval(ctx, domain.ToggleSuggestedPostApprovalRequest{UserID: 1, MonoforumID: mono.ID, MessageID: third.Message.ID, Date: 1_700_000_700})
-	if err != nil || settling.State != domain.SuggestedPostStateCompleted {
+	if err != nil || settling.State != domain.SuggestedPostStatePublished {
 		t.Fatalf("third approval=%+v err=%v", settling, err)
+	}
+	if early, err := store.ProcessSuggestedPostLifecycle(ctx, domain.SuggestedPostLifecycleRequest{Now: 1_700_000_700 + domain.SuggestedPostAgeMin - 1, Limit: 10}); err != nil || len(early) != 0 {
+		t.Fatalf("paid before the age: %+v err=%v", early, err)
+	}
+	paid, err := store.ProcessSuggestedPostLifecycle(ctx, domain.SuggestedPostLifecycleRequest{Now: 1_700_000_700 + domain.SuggestedPostAgeMin, Limit: 10})
+	if err != nil || len(paid) != 1 || paid[0].State != domain.SuggestedPostStateCompleted {
+		t.Fatalf("payout=%+v err=%v", paid, err)
+	}
+	if action := paid[0].ServiceMessage.Action; action == nil || action.Type != domain.ChannelActionSuggestedPostSuccess || action.SuggestedPostPrice == nil || action.SuggestedPostPrice.Amount != 17 {
+		t.Fatalf("success action=%+v", paid[0].ServiceMessage.Action)
+	}
+	store.mu.Lock()
+	channelBalance := store.channelStarsBalances[parent.ID]
+	store.mu.Unlock()
+	if channelBalance != 17 || balance() != 80 {
+		t.Fatalf("channel=%d payer=%d, want 17/80", channelBalance, balance())
+	}
+
+	// Too few Stars: balance_too_low, nothing moves, a later approval works.
+	fourth, err := store.SendMonoforumMessage(ctx, domain.SendMonoforumMessageRequest{MonoforumID: mono.ID, SenderUserID: subscriber.ID, SavedPeer: subscriber, RandomID: 14, Message: "too expensive", SuggestedPost: &domain.SuggestedPost{Price: &domain.SuggestedPostPrice{Kind: domain.SuggestedPostPriceStars, Amount: 81}}, Date: 1_700_100_000})
+	if err != nil {
+		t.Fatal(err)
+	}
+	low, err := store.ToggleSuggestedPostApproval(ctx, domain.ToggleSuggestedPostApprovalRequest{UserID: 1, MonoforumID: mono.ID, MessageID: fourth.Message.ID, Date: 1_700_100_001})
+	if err != nil || low.State != domain.SuggestedPostStateBalanceLow || low.ServiceMessage.Action == nil || !low.ServiceMessage.Action.SuggestedPostBalanceTooLow || low.Published != nil || balance() != 80 {
+		t.Fatalf("balance low=%+v err=%v balance=%d", low, err, balance())
+	}
+	store.mu.Lock()
+	store.starsBalances[subscriber.ID] = 81
+	store.mu.Unlock()
+	retried, err := store.ToggleSuggestedPostApproval(ctx, domain.ToggleSuggestedPostApprovalRequest{UserID: 1, MonoforumID: mono.ID, MessageID: fourth.Message.ID, Date: 1_700_100_002})
+	if err != nil || retried.State != domain.SuggestedPostStatePublished || balance() != 0 {
+		t.Fatalf("retried=%+v err=%v balance=%d", retried, err, balance())
 	}
 }
 
@@ -163,7 +212,7 @@ func TestSuggestedPostScheduleRetryAndRoleMatrix(t *testing.T) {
 		t.Fatalf("schedule retry=%+v err=%v", again, err)
 	}
 	due, err := store.ProcessSuggestedPostLifecycle(ctx, domain.SuggestedPostLifecycleRequest{Now: 1_700_001_400, Limit: 10})
-	if err != nil || len(due) != 1 || due[0].Published == nil || due[0].State != domain.SuggestedPostStateCompleted {
+	if err != nil || len(due) != 1 || due[0].Published == nil || due[0].State != domain.SuggestedPostStatePublished {
 		t.Fatalf("due=%+v err=%v", due, err)
 	}
 
