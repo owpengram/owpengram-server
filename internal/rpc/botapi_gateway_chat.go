@@ -379,6 +379,11 @@ func (r *Router) BotAPIGetChat(ctx context.Context, botID, chatID int64) (domain
 	if view.LinkedChatUsable && channel.LinkedChatID != 0 {
 		out.LinkedChatID = -botAPIChannelChatIDBase - channel.LinkedChatID
 	}
+	if channel.Monoforum && channel.LinkedMonoforumID != 0 { // wave4-content: parent_chat
+		if parent, err := r.deps.Channels.ResolveChannel(ctx, botID, channel.LinkedMonoforumID); err == nil && parent.Channel.ID != 0 {
+			out.ParentChannel = &parent.Channel
+		}
+	}
 	// The primary link is shown to administrators that may invite users.
 	if invite := view.ExportedInvite; invite != nil && !invite.Revoked && invite.Hash != "" && botAPIChannelIsAdmin(view) {
 		out.InviteLink = publicLinkWithBaseURL(r.cfg.PublicBaseURL, "+"+invite.Hash)

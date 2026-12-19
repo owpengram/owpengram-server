@@ -74,6 +74,7 @@ func TestSendMessageParsesSendOptions(t *testing.T) {
 		{name: "empty suggested post", body: `{"chat_id":2001,"text":"x","suggested_post_parameters":{}}`, want: domain.BotAPISendOptions{SuggestedPost: &domain.SuggestedPost{}}},
 		{name: "suggested post in TON", body: `{"chat_id":2001,"text":"x","suggested_post_parameters":{"price":{"currency":"TON","amount":10000000}}}`, err: "SUGGESTED_POST_CURRENCY_UNSUPPORTED"},
 		{name: "suggested post too cheap", body: `{"chat_id":2001,"text":"x","suggested_post_parameters":{"price":{"currency":"XTR","amount":4}}}`, err: "SUGGESTED_POST_AMOUNT_INVALID"},
+		{name: "reply to a checklist task", body: `{"chat_id":2001,"text":"x","reply_parameters":{"message_id":4,"checklist_task_id":2}}`, err: "TODO_ITEM_ID_INVALID"},
 		{name: "bad topic", body: `{"chat_id":2001,"text":"x","direct_messages_topic_id":"x"}`, err: "DIRECT_MESSAGES_TOPIC_ID_INVALID"},
 		{name: "bad effect", body: `{"chat_id":2001,"text":"x","message_effect_id":"fire"}`, err: "EFFECT_ID_INVALID"},
 		{name: "bad reply_parameters", body: `{"chat_id":2001,"text":"x","reply_parameters":"[1]"}`, err: "REPLY_PARAMETERS_INVALID"},

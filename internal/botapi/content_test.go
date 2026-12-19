@@ -406,3 +406,16 @@ func TestSuggestedPostMessageProjection(t *testing.T) {
 		t.Fatalf("refunded service = %+v", refunded)
 	}
 }
+
+func TestChatFullInfoParentChat(t *testing.T) {
+	mono := domain.Channel{ID: 77, Title: "News", Monoforum: true, Megagroup: true, LinkedMonoforumID: 76}
+	parent := domain.Channel{ID: 76, Title: "News", Broadcast: true, Username: "news"}
+	out := apiChatFullInfo(domain.BotAPIChatFullInfo{Peer: domain.Peer{Type: domain.PeerTypeChannel, ID: 77}, Channel: &mono, ParentChannel: &parent})
+	if out["is_direct_messages"] != true {
+		t.Fatalf("is_direct_messages = %v", out["is_direct_messages"])
+	}
+	chat, _ := out["parent_chat"].(map[string]any)
+	if chat == nil || chat["type"] != "channel" || chat["id"] != int64(-1000000000076) || chat["username"] != "news" {
+		t.Fatalf("parent_chat = %+v", out["parent_chat"])
+	}
+}

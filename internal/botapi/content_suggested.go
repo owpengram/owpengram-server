@@ -219,6 +219,13 @@ func apiSuggestedPostServiceFields(out map[string]any, action domain.ChannelMess
 // suggested_post_parameters (SuggestedPostParameters). Only Stars prices are
 // accepted: this server has no TON.
 func parseDirectMessagesOptions(values map[string]string, opts *domain.BotAPISendOptions) error {
+	// A reply to one task of a checklist is not stored by this server:
+	// refuse it rather than reply to the whole checklist.
+	if raw := strings.TrimSpace(values["reply_parameters"]); raw != "" {
+		if reply, ok := jsonObjectValues(json.RawMessage(raw)); ok && apiInt(reply["checklist_task_id"], 0) != 0 {
+			return errors.New("TODO_ITEM_ID_INVALID")
+		}
+	}
 	if raw := strings.TrimSpace(values["direct_messages_topic_id"]); raw != "" {
 		topicID, err := strconv.ParseInt(raw, 10, 64)
 		if err != nil || topicID < 0 {

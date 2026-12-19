@@ -81,7 +81,7 @@ var apiContentErrorTexts = map[string]apiErrorText{
 	"TODO_TITLE_TOO_LONG":             {0, "checklist title is too long"},
 	"TODO_ITEMS_EMPTY":                {0, "checklist must have 1-30 tasks"},
 	"TODO_ITEMS_TOO_MANY":             {0, "checklist must have 1-30 tasks"},
-	"TODO_ITEM_ID_INVALID":            {0, "checklist task identifier must be positive"},
+	"TODO_ITEM_ID_INVALID":            {0, "invalid checklist task identifier"},
 	"TODO_ITEM_DUPLICATE":             {0, "duplicate checklist task identifier"},
 	"TODO_ITEM_EMPTY":                 {0, "checklist task text must be non-empty"},
 	"TODO_ITEM_TOO_LONG":              {0, "checklist task text is too long"},

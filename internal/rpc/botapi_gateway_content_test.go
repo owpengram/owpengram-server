@@ -331,3 +331,15 @@ func TestBotAPISavePreparedKeyboardButton(t *testing.T) {
 		t.Fatal("saved a plain button")
 	}
 }
+
+// getChat of a direct messages chat names its channel (parent_chat).
+func TestBotAPIGetChatDirectMessagesParent(t *testing.T) {
+	f := newBotAPIDirectMessagesFixture(t, directMessagesRights())
+	info, err := f.router.BotAPIGetChat(f.ctx, f.bot.ID, f.monoChatID())
+	if err != nil {
+		t.Fatalf("getChat: %v", err)
+	}
+	if info.Channel == nil || !info.Channel.Monoforum || info.ParentChannel == nil || info.ParentChannel.ID != f.channel.ID {
+		t.Fatalf("chat = %+v parent = %+v", info.Channel, info.ParentChannel)
+	}
+}
