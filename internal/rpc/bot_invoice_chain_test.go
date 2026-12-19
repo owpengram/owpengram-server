@@ -248,6 +248,7 @@ func (c *invoiceChain) payViaStarsForm(t *testing.T, amount int64) {
 	if _, ok := res.(*tg.PaymentsPaymentResult); !ok {
 		t.Fatalf("sendStarsForm result = %T, want *tg.PaymentsPaymentResult", res)
 	}
+	assertPaymentResultStarsBalance(t, res, before-amount) // money-screens
 	if got := c.payerBalance(t); got != before-amount {
 		t.Fatalf("payer balance after stars form = %d, want %d", got, before-amount)
 	}

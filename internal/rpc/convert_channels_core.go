@@ -680,6 +680,14 @@ func tgChannelFull(view domain.ChannelView, publicBaseURL ...string) *tg.Channel
 	if ch.Broadcast && !ch.Megagroup && ch.ReactionPolicy.PaidEnabled {
 		full.SetPaidReactionsAvailable(true)
 	}
+	// money-screens: the clients show the channel Stars wallet (Monetization /
+	// Stars balance entry) only with can_view_stars_revenue. Project it from
+	// the same check payments.getStarsStatus / getStarsTransactions /
+	// getStarsRevenueStats use for a channel peer (channelStarsWalletOwner).
+	// can_view_revenue (TON / ad revenue) stays unset: there is none.
+	if !view.Forbidden && canManageChannelStars(view) {
+		full.SetCanViewStarsRevenue(true)
+	}
 	return full
 }
 
