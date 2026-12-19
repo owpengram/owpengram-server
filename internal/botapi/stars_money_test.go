@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"testing"
 
@@ -14,9 +15,16 @@ import (
 
 type fakeStarsMoneyGateway struct {
 	fakeBotAPIGateway
-	link  domain.BotInvoiceLink
-	calls int
-	err   error
+	link   domain.BotInvoiceLink
+	edited string
+	calls  int
+	err    error
+}
+
+func (f *fakeStarsMoneyGateway) BotAPIEditUserStarSubscription(_ context.Context, _, userID int64, chargeID string, canceled bool) (bool, error) {
+	f.calls++
+	f.edited = fmt.Sprintf("%d/%s/%v", userID, chargeID, canceled)
+	return f.err == nil, f.err
 }
 
 func (f *fakeStarsMoneyGateway) BotAPICreateInvoiceLink(_ context.Context, _ int64, link domain.BotInvoiceLink) (string, error) {
@@ -35,11 +43,11 @@ func TestCreateInvoiceLinkHandler(t *testing.T) {
 
 	refused := []struct{ body, want string }{
 		{`{"title":"T","description":"D","payload":"p","currency":"USD","prices":[{"label":"x","amount":5}]}`, "CURRENCY_INVALID"},
-		{`{"title":"T","description":"D","payload":"p","provider_token":"tok","currency":"XTR","prices":[{"label":"x","amount":5}]}`, "PROVIDER_TOKEN_INVALID"},
-		{`{"title":"T","description":"D","payload":"p","currency":"XTR","prices":[{"label":"x","amount":5}],"max_tip_amount":3}`, "INVOICE_MAX_TIP_AMOUNT_INVALID"},
+		{`{"title":"T","description":"D","payload":"p","provider_token":"tok","currency":"XTR","prices":[{"label":"x","amount":5}]}`, "payment provider token"},
+		{`{"title":"T","description":"D","payload":"p","currency":"XTR","prices":[{"label":"x","amount":5}],"max_tip_amount":3}`, "tips are not supported"},
 		{`{"title":"T","description":"D","payload":"p","currency":"XTR","prices":[{"label":"x","amount":5},{"label":"y","amount":1}]}`, "INVOICE_AMOUNT_INVALID"},
 		{`{"title":"T","description":"D","payload":"p","currency":"XTR"}`, "INVOICE_AMOUNT_INVALID"},
-		{`{"title":"T","description":"D","payload":"p","currency":"XTR","prices":[{"label":"x","amount":5}],"subscription_period":"x"}`, "SUBSCRIPTION_PERIOD_INVALID"},
+		{`{"title":"T","description":"D","payload":"p","currency":"XTR","prices":[{"label":"x","amount":5}],"subscription_period":"x"}`, "invalid subscription period"},
 	}
 	for _, tc := range refused {
 		rec := performBotAPIRequest(t, h, bots.profile, "createInvoiceLink", tc.body)
@@ -86,5 +94,25 @@ func TestSuccessfulPaymentSubscriptionFields(t *testing.T) {
 	out = apiSuccessfulPayment(media)
 	if _, ok := out["is_recurring"]; ok {
 		t.Fatalf("one-off = %+v", out)
+	}
+}
+
+func TestEditUserStarSubscriptionHandler(t *testing.T) {
+	bots := &fakeBotAPIBots{profile: domain.BotProfile{BotUserID: 1001, TokenSecret: "secret"}}
+	gateway := &fakeStarsMoneyGateway{}
+	h := (&handler{bots: bots, gateway: gateway}).routes()
+	rec := performBotAPIRequest(t, h, bots.profile, "editUserStarSubscription", `{"user_id":5,"telegram_payment_charge_id":"stf-1","is_canceled":true}`)
+	if rec.Code != http.StatusOK || gateway.edited != "5/stf-1/true" {
+		t.Fatalf("edit: %d %s %q", rec.Code, rec.Body.String(), gateway.edited)
+	}
+	for _, body := range []string{`{"telegram_payment_charge_id":"x","is_canceled":true}`, `{"user_id":5,"is_canceled":true}`, `{"user_id":5,"telegram_payment_charge_id":"x"}`} {
+		if rec := performBotAPIRequest(t, h, bots.profile, "editUserStarSubscription", body); rec.Code != http.StatusBadRequest {
+			t.Fatalf("%s: %d", body, rec.Code)
+		}
+	}
+	gateway.err = errors.New("CHARGE_ID_INVALID")
+	rec = performBotAPIRequest(t, h, bots.profile, "editUserStarSubscription", `{"user_id":5,"telegram_payment_charge_id":"nope","is_canceled":false}`)
+	if rec.Code != http.StatusBadRequest || !bytes.Contains(rec.Body.Bytes(), []byte("CHARGE_ID_INVALID")) {
+		t.Fatalf("unknown charge: %d %s", rec.Code, rec.Body.String())
 	}
 }

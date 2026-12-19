@@ -43,6 +43,9 @@ func (r *Router) botAPIInviteLinkFrom(ctx context.Context, botID int64, invite t
 		IsPrimary:               exported.Permanent,
 		IsRevoked:               exported.Revoked,
 	}
+	if pricing, ok := exported.GetSubscriptionPricing(); ok { // wave3-money
+		out.SubscriptionPeriod, out.SubscriptionPrice = pricing.Period, pricing.Amount
+	}
 	if exported.AdminID != 0 && r.deps.Users != nil {
 		if user, found, err := r.deps.Users.ByID(ctx, botID, exported.AdminID); err == nil && found {
 			out.Creator = user
@@ -163,20 +166,21 @@ func (r *Router) botAPIEditInvite(ctx context.Context, botID int64, req *tg.Mess
 }
 
 // BotAPICreateChatSubscriptionInviteLink / BotAPIEditChatSubscriptionInviteLink:
-// this server has no paid (Stars) subscription links; after the chat checks
-// the methods say so.
+// Stars subscription links (wave3-money, stars_money_channel_invites.go).
 func (r *Router) BotAPICreateChatSubscriptionInviteLink(ctx context.Context, botID, chatID int64, name string, period int, price int64) (domain.BotAPIChatInviteLink, error) {
-	if _, err := r.botAPIInviteChannel(ctx, botID, chatID); err != nil {
+	view, err := r.botAPIInviteChannel(ctx, botID, chatID)
+	if err != nil {
 		return domain.BotAPIChatInviteLink{}, err
 	}
-	return domain.BotAPIChatInviteLink{}, errors.New(botAPIErrSubscriptionLinks)
+	return r.botAPICreateSubscriptionInvite(ctx, botID, view, name, period, price)
 }
 
 func (r *Router) BotAPIEditChatSubscriptionInviteLink(ctx context.Context, botID, chatID int64, link, name string) (domain.BotAPIChatInviteLink, error) {
-	if _, err := r.botAPIInviteChannel(ctx, botID, chatID); err != nil {
+	view, err := r.botAPIInviteChannel(ctx, botID, chatID)
+	if err != nil {
 		return domain.BotAPIChatInviteLink{}, err
 	}
-	return domain.BotAPIChatInviteLink{}, errors.New(botAPIErrSubscriptionLinks)
+	return r.botAPIEditSubscriptionInvite(ctx, botID, view, link, name)
 }
 
 // BotAPIProcessChatJoinRequest implements approveChatJoinRequest and

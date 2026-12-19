@@ -92,10 +92,6 @@ func (r *Router) BotAPICreateInvoiceLink(ctx context.Context, botID int64, link 
 	default:
 		return "", errors.New("SUBSCRIPTION_PERIOD_INVALID")
 	}
-	if link.SubscriptionPeriod != 0 {
-		// Stars subscriptions arrive in phase 2.
-		return "", errors.New("SUBSCRIPTION_PERIOD_INVALID")
-	}
 	if link.PhotoURL != "" {
 		parsed, err := url.Parse(link.PhotoURL)
 		if err != nil || (parsed.Scheme != "https" && parsed.Scheme != "http") || parsed.Host == "" || len(link.PhotoURL) > 2048 {
@@ -398,5 +394,11 @@ func (r *Router) onPaymentsGetPaymentReceipt(ctx context.Context, req *tg.Paymen
 func (r *Router) registerStarsMoney(d *tlprofile.Dispatcher) {
 	registerRPC[*tg.PaymentsGetPaymentReceiptRequest](d, tlprofile.SemanticMethodPaymentsGetPaymentReceipt, func(ctx context.Context, req *tg.PaymentsGetPaymentReceiptRequest) (any, error) {
 		return r.onPaymentsGetPaymentReceipt(ctx, req)
+	})
+	registerRPC[*tg.PaymentsChangeStarsSubscriptionRequest](d, tlprofile.SemanticMethodPaymentsChangeStarsSubscription, func(ctx context.Context, req *tg.PaymentsChangeStarsSubscriptionRequest) (any, error) {
+		return r.onPaymentsChangeStarsSubscription(ctx, req)
+	})
+	registerRPC[*tg.PaymentsFulfillStarsSubscriptionRequest](d, tlprofile.SemanticMethodPaymentsFulfillStarsSubscription, func(ctx context.Context, req *tg.PaymentsFulfillStarsSubscriptionRequest) (any, error) {
+		return r.onPaymentsFulfillStarsSubscription(ctx, req)
 	})
 }

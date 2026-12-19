@@ -303,8 +303,9 @@ func TestBotAPIChatInviteLinks(t *testing.T) {
 	if err != nil || !revoked.IsRevoked || revoked.Link != link.Link {
 		t.Fatalf("revoke = %+v, %v", revoked, err)
 	}
+	// wave3-money: paid links exist for channels only; this chat is a supergroup.
 	_, err = f.router.BotAPICreateChatSubscriptionInviteLink(f.ctx, f.bot.ID, f.chatID(), "paid", 2592000, 10)
-	wantBotAPIErr(t, "subscription link", err, botAPIErrSubscriptionLinks)
+	wantBotAPIErr(t, "subscription link", err, "BOTAPI_SUBSCRIPTION_CHANNEL_ONLY")
 }
 
 // getChat on a private chat follows the user's privacy settings and only

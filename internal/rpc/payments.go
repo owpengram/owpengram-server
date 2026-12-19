@@ -280,9 +280,8 @@ func (r *Router) onPaymentsGetStarsStatus(ctx context.Context, req *tg.PaymentsG
 }
 
 // onPaymentsGetStarsSubscriptions returns the authoritative current balance
-// with an empty subscription page. telesrv does not create recurring Stars
-// subscriptions yet; returning a well-shaped terminal page lets both official
-// clients finish loading the Stars screen without inventing subscription state.
+// with the caller's Stars subscriptions to bots and channels (wave3-money,
+// stars_money_subscriptions.go).
 func (r *Router) onPaymentsGetStarsSubscriptions(ctx context.Context, req *tg.PaymentsGetStarsSubscriptionsRequest) (*tg.PaymentsStarsStatus, error) {
 	if req == nil || len(req.Offset) > domain.MaxStarsTransactionsOffsetBytes {
 		return nil, inputRequestInvalidErr()
@@ -301,7 +300,7 @@ func (r *Router) onPaymentsGetStarsSubscriptions(ctx context.Context, req *tg.Pa
 	if err != nil {
 		return nil, starsErr(err)
 	}
-	return emptyStarsStatus(&tg.StarsAmount{Amount: balance.Balance}), nil
+	return r.starsSubscriptionsStatus(ctx, userID, req, balance.Balance) // wave3-money
 }
 
 // onPaymentsGetStarsTransactions returns keyset-paginated Stars history for
@@ -323,6 +322,13 @@ func (r *Router) onPaymentsGetStarsTransactions(ctx context.Context, req *tg.Pay
 	userID, owner, err := r.starsLedgerOwnerForPeer(ctx, peer)
 	if err != nil {
 		return nil, err
+	}
+	if subID, ok := req.GetSubscriptionID(); ok && owner.Type == domain.PeerTypeUser && r.deps.Stars != nil { // wave3-money
+		balance, err := r.deps.Stars.GetBalance(ctx, userID)
+		if err != nil {
+			return nil, starsErr(err)
+		}
+		return r.starsSubscriptionHistory(ctx, userID, subID, balance.Balance)
 	}
 	query, err := starsTransactionQuery(req)
 	if err != nil {
@@ -368,8 +374,9 @@ func starsTransactionQuery(req *tg.PaymentsGetStarsTransactionsRequest) (domain.
 		return domain.StarsTransactionQuery{}, inputRequestInvalidErr()
 	}
 	if _, ok := req.GetSubscriptionID(); ok {
-		// Stars subscriptions are not part of the current business model. Do not
-		// silently return the unfiltered ledger for a requested subscription.
+		// A personal subscription history is answered before this
+		// (starsSubscriptionHistory). Do not silently return the unfiltered
+		// ledger for a requested subscription anywhere else.
 		return domain.StarsTransactionQuery{}, subscriptionIDInvalidErr()
 	}
 	direction := domain.StarsTransactionDirectionAll
@@ -464,6 +471,8 @@ func tgStarsTransactions(in []domain.StarsTransaction) []tg.StarsTransaction {
 			if t.PremiumMonths > 0 {
 				item.SetPremiumGiftMonths(t.PremiumMonths)
 			}
+		case domain.StarsReasonSubscription: // wave3-money: the only period Telegram sells
+			item.SetSubscriptionPeriod(domain.StarsSubscriptionPeriod)
 		}
 		out = append(out, item)
 	}

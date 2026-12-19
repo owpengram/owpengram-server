@@ -2438,6 +2438,7 @@ func run(logger *zap.Logger) error {
 	go cryptoPayService.Run(ctx)
 	go activeSessions.RunPendingSweeper(ctx, time.Minute)
 	go router.RunPremiumSweeper(ctx, cfg.PremiumSweepInterval, cfg.PremiumSweepBatch)
+	go router.RunStarsSubscriptionRenewals(ctx, rpc.StarsSubscriptionRenewalInterval) // wave3-money
 	go router.RunAccountLifecycle(ctx, time.Minute, 500)
 	go router.RunAuthorizationTTLSweeper(ctx, 10*time.Minute, 500)
 	go router.RunAccountFreezeNotifications(ctx, time.Minute, 500)

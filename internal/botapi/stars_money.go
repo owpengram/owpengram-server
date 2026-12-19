@@ -15,6 +15,7 @@ import (
 // subscriptions, reached by type assertion like the other optional services.
 type StarsMoneyService interface {
 	BotAPICreateInvoiceLink(ctx context.Context, botID int64, link domain.BotInvoiceLink) (string, error)
+	BotAPIEditUserStarSubscription(ctx context.Context, botID, userID int64, chargeID string, canceled bool) (bool, error)
 }
 
 // dispatchMoney serves the wave 3 money methods. It reports whether method
@@ -23,6 +24,8 @@ func (h *handler) dispatchMoney(w http.ResponseWriter, r *http.Request, botID in
 	switch method {
 	case "createinvoicelink":
 		h.createInvoiceLink(w, r, botID)
+	case "edituserstarsubscription":
+		h.editUserStarSubscription(w, r, botID)
 	default:
 		return false
 	}
@@ -120,5 +123,61 @@ func applySuccessfulPaymentSubscription(out map[string]any, payment *domain.Mess
 	}
 	if payment.RecurringInit {
 		out["is_first_recurring"] = true
+	}
+}
+
+// editUserStarSubscription implements the Bot API method: the bot cancels, or
+// allows the user to re-enable, the renewal of a subscription it sold.
+func (h *handler) editUserStarSubscription(w http.ResponseWriter, r *http.Request, botID int64) {
+	service, ok := h.starsMoney(w)
+	if !ok {
+		return
+	}
+	values, err := requestValues(r)
+	if err != nil {
+		writeAPIError(w, http.StatusBadRequest, "BAD_REQUEST")
+		return
+	}
+	userID, err := strconv.ParseInt(strings.TrimSpace(values["user_id"]), 10, 64)
+	if err != nil || userID <= 0 {
+		writeAPIError(w, http.StatusBadRequest, "USER_ID_INVALID")
+		return
+	}
+	chargeID := strings.TrimSpace(values["telegram_payment_charge_id"])
+	if chargeID == "" {
+		writeAPIError(w, http.StatusBadRequest, "CHARGE_ID_INVALID")
+		return
+	}
+	rawCanceled := strings.TrimSpace(values["is_canceled"])
+	canceled, err := strconv.ParseBool(rawCanceled)
+	if err != nil {
+		writeAPIError(w, http.StatusBadRequest, "BAD_REQUEST")
+		return
+	}
+	done, err := service.BotAPIEditUserStarSubscription(r.Context(), botID, userID, chargeID, canceled)
+	if err != nil {
+		writeGatewayError(w, err)
+		return
+	}
+	writeAPIOK(w, done)
+}
+
+// Error texts of the money methods, registered without touching the shared
+// tables in errors.go (same pattern as errors_chat.go).
+var apiMoneyErrorTexts = map[string]apiErrorText{
+	"BOTAPI_SUBSCRIPTION_CHANNEL_ONLY": {0, "subscription invite links can be created only in channel chats"},
+	"SUBSCRIPTION_PERIOD_INVALID":      {0, "invalid subscription period specified"},
+	"SUBSCRIPTION_PRICE_INVALID":       {0, "invalid subscription price specified"},
+	"CHARGE_ALREADY_REFUNDED":          {0, "CHARGE_ALREADY_REFUNDED"},
+	"PROVIDER_TOKEN_INVALID":           {0, "payment provider token is not supported for payments in Telegram Stars"},
+	"INVOICE_MAX_TIP_AMOUNT_INVALID":   {0, "tips are not supported for payments in Telegram Stars"},
+	"PHOTO_URL_INVALID":                {0, "wrong HTTP URL specified for the invoice photo"},
+}
+
+func init() {
+	for marker, entry := range apiMoneyErrorTexts {
+		if _, exists := apiErrorTexts[marker]; !exists {
+			apiErrorTexts[marker] = entry
+		}
 	}
 }

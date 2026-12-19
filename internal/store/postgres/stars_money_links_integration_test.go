@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"errors"
+	"math/rand"
 	"sync"
 	"testing"
 	"time"
@@ -45,11 +46,16 @@ func newLinkFixture(t *testing.T, amount int64, period int) *linkFixture {
 	return f
 }
 
-func (f *linkFixture) form(t *testing.T, id int64) int64 {
+func (f *linkFixture) form(t *testing.T, _ int64) int64 {
 	t.Helper()
-	formID := id*1000 + int64(time.Now().UnixNano()%1000) + 1
+	return f.formAt(t, f.now)
+}
+
+func (f *linkFixture) formAt(t *testing.T, date int) int64 {
+	t.Helper()
+	formID := rand.Int63n(1<<62) + 1
 	if err := f.msgs.CreateStarsPaymentForm(context.Background(), domain.StarsPaymentForm{FormID: formID, UserID: f.payer.ID,
-		Kind: domain.StarsFormInvoiceLink, LinkID: f.link.ID, Amount: f.link.Amount, Period: f.link.SubscriptionPeriod, Date: f.now}); err != nil {
+		Kind: domain.StarsFormInvoiceLink, LinkID: f.link.ID, Amount: f.link.Amount, Period: f.link.SubscriptionPeriod, Date: date}); err != nil {
 		t.Fatalf("create form: %v", err)
 	}
 	return formID

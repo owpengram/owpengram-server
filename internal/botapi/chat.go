@@ -627,6 +627,10 @@ func apiChatInviteLink(link domain.BotAPIChatInviteLink) map[string]any {
 	if link.PendingJoinRequestCount > 0 {
 		out["pending_join_request_count"] = link.PendingJoinRequestCount
 	}
+	if link.SubscriptionPeriod > 0 { // wave3-money
+		out["subscription_period"] = link.SubscriptionPeriod
+		out["subscription_price"] = link.SubscriptionPrice
+	}
 	return out
 }
 

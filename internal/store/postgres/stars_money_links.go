@@ -97,6 +97,15 @@ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
 }
 
 // StarsPaymentForm loads an issued form.
+// DeleteUnpaidStarsPaymentForms drops stale unpaid forms.
+func (s *MessageStore) DeleteUnpaidStarsPaymentForms(ctx context.Context, before int) (int64, error) {
+	tag, err := s.db.Exec(ctx, `DELETE FROM stars_payment_forms WHERE date < $1 AND charge_id = ''`, before)
+	if err != nil {
+		return 0, err
+	}
+	return tag.RowsAffected(), nil
+}
+
 func (s *MessageStore) StarsPaymentForm(ctx context.Context, formID int64) (domain.StarsPaymentForm, bool, error) {
 	if formID <= 0 {
 		return domain.StarsPaymentForm{}, false, nil
