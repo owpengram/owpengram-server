@@ -64,7 +64,11 @@ func checkPaidStars(ctx context.Context, db rowQuerier, userID, merchantBotID, a
 		return err
 	}
 	if avail < amount {
-		return &domain.StarsPaidOnlyError{Price: amount, Purchased: avail}
+		var balance int64
+		if err := db.QueryRow(ctx, `SELECT COALESCE((SELECT balance FROM stars_balances WHERE user_id=$1), 0)`, userID).Scan(&balance); err != nil {
+			return err
+		}
+		return &domain.StarsPaidOnlyError{Price: amount, Purchased: avail, Balance: balance}
 	}
 	return nil
 }

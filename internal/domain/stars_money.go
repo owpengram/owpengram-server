@@ -101,7 +101,16 @@ func (p StarsMoneyPolicy) HoldUntil(date int) int {
 type StarsPaidOnlyError struct {
 	Price     int64
 	Purchased int64
+	// Balance is the payer's whole balance (bought and free Stars). When it
+	// covers Price, the refusal is only about the purchased-only rule and
+	// must not read as BALANCE_TOO_LOW: clients that see a balance large
+	// enough would retry that error forever.
+	Balance int64
 }
+
+// Covered reports whether the whole balance covers the price, i.e. only the
+// purchased-only rule refused the payment.
+func (e *StarsPaidOnlyError) Covered() bool { return e != nil && e.Balance >= e.Price }
 
 func (e *StarsPaidOnlyError) Error() string { return ErrStarsPaidOnly.Error() }
 func (e *StarsPaidOnlyError) Unwrap() error { return ErrStarsPaidOnly }

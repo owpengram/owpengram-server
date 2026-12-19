@@ -552,7 +552,14 @@ func starsTransactionFromSystemUser(reason domain.StarsTransactionReason) bool {
 
 // starsErr maps a Stars ledger domain error to a client-recognizable tgerr.
 func starsErr(err error) error {
+	var paidOnly *domain.StarsPaidOnlyError
 	switch {
+	case errors.As(err, &paidOnly) && paidOnly.Covered():
+		// The whole balance covers the price; only bought Stars are short.
+		// BALANCE_TOO_LOW here makes Android retry in a loop (its own check
+		// sees enough Stars), so this gets its own error; the explanation
+		// comes as the stars_paid_only popup.
+		return starsPaidOnlyErr()
 	case errors.Is(err, domain.ErrStarsInsufficient), errors.Is(err, domain.ErrStarsPaidOnly):
 		return balanceTooLowErr()
 	case errors.Is(err, domain.ErrStarsInvalidAmount):

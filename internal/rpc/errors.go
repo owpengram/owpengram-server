@@ -200,6 +200,9 @@ func allowPaymentRequiredErr(stars int64) error {
 
 func balanceTooLowErr() error { return tgerr.New(400, "BALANCE_TOO_LOW") }
 
+// starsPaidOnlyErr: the balance covers the price, but not with bought Stars.
+func starsPaidOnlyErr() error { return tgerr.New(400, "STARS_PAID_ONLY") }
+
 func starsAmountInvalidErr() error { return tgerr.New(400, "STARS_AMOUNT_INVALID") }
 
 func subscriptionIDInvalidErr() error { return tgerr.New(400, "SUBSCRIPTION_ID_INVALID") }
