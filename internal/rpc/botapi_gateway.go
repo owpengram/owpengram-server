@@ -753,6 +753,9 @@ func botAPIMessageFromChannel(botID int64, msg domain.ChannelMessage) domain.Mes
 		PostAuthor:  msg.PostAuthor,
 		// wave2-updates: service actions reach the bot as Message fields.
 		ChannelAction: msg.Action,
+		// wave4-content: direct messages topic and suggested post state.
+		SavedPeer:     msg.SavedPeer,
+		SuggestedPost: msg.SuggestedPost,
 	}
 }
 

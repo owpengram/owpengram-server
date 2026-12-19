@@ -1087,6 +1087,7 @@ func (r *Router) enqueueChannelMessageFanout(ctx context.Context, originUserID i
 // admins. A monoforum has no ordinary members, so member recomputation would either drop the
 // message or leak it to an invalid historical membership.
 func (r *Router) enqueueMonoforumMessageFanout(ctx context.Context, originUserID int64, mono domain.Channel, savedPeer domain.Peer, res domain.SendChannelMessageResult) {
+	r.enqueueBotAPIDirectMessages(ctx, mono, res.Message, res.Event.Pts, res.Recipients, false) // wave4-content
 	fanoutCache := newViewerPeerCache(r)
 	ownerIDs := channelMessageFanoutOwnerIDs(res, []int64{savedPeer.ID})
 	projectionPeers := monoforumProjectionPeers(mono.ID, mono.LinkedMonoforumID, ownerIDs)

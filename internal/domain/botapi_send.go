@@ -24,6 +24,13 @@ type BotAPISendOptions struct {
 	InvertMedia bool
 	// Spoiler is has_spoiler (photo, video, animation).
 	Spoiler bool
+	// DirectMessagesTopicID is direct_messages_topic_id: the user whose
+	// topic of a channel direct messages chat gets the message
+	// (wave4-content).
+	DirectMessagesTopicID int64
+	// SuggestedPost is suggested_post_parameters, for direct messages chats
+	// only (wave4-content).
+	SuggestedPost *SuggestedPost
 }
 
 // BotAPIReplyParameters is the Bot API ReplyParameters object.

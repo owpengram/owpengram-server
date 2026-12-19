@@ -349,6 +349,7 @@ func apiMessage(msg domain.Message, users []domain.User, channelLists ...[]domai
 		out["from"] = apiUser(from)
 	}
 	apiMessageObjectFields(out, msg, userByID, channelByID)
+	apiSuggestedPostFields(out, msg, userByID) // wave4-content
 	apiServiceMessageFields(out, msg, userByID, channelByID)
 	// A settled invoice reaches the bot as successful_payment, which is where it
 	// gets telegram_payment_charge_id for a later refundStarPayment.
@@ -408,7 +409,7 @@ func apiMessage(msg domain.Message, users []domain.User, channelLists ...[]domai
 		if msg.Media.Spoiler && apiMediaSupportsSpoiler(media) {
 			out["has_media_spoiler"] = true
 		}
-		if msg.Media.InvertMedia && msg.Body != "" && apiMediaSupportsSpoiler(media) {
+		if msg.Media.InvertMedia && msg.Body != "" && (apiMediaSupportsSpoiler(media) || apiMediaIsWidget(media)) { // wave4-content: widget
 			out["show_caption_above_media"] = true
 		}
 		if options := apiLinkPreviewOptions(msg.Media); options != nil {
@@ -456,7 +457,7 @@ func apiLinkPreviewOptions(media *domain.MessageMedia) map[string]any {
 }
 
 func apiMediaUsesCaption(media map[string]any) bool {
-	for _, key := range []string{"photo", "live_photo", "animation", "audio", "document", "video", "voice", "paid_media"} { // wave3-paidmedia: paid_media
+	for _, key := range []string{"photo", "live_photo", "animation", "audio", "document", "video", "voice", "paid_media", "widget"} { // wave3-paidmedia: paid_media; wave4-content: widget
 		if _, ok := media[key]; ok {
 			return true
 		}

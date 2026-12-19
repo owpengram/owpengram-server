@@ -208,6 +208,12 @@ func (s *Service) filterBotChannelHistory(ctx context.Context, userID int64, his
 	if s.bots == nil || userID == 0 || history.Channel.ID == 0 {
 		return history
 	}
+	// wave4-content: privacy mode does not apply to a channel's direct
+	// messages chat; the store already limits it to the administrators who
+	// manage direct messages (and a subscriber to its own topic).
+	if history.Channel.Monoforum {
+		return history
+	}
 	profile, found, err := s.bots.BotInfo(ctx, userID)
 	if err != nil || !found || profile.ChatHistory {
 		return history

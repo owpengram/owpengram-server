@@ -64,11 +64,18 @@ func TestSendMessageParsesSendOptions(t *testing.T) {
 		{
 			name: "message options",
 			body: `{"chat_id":2001,"text":"x","disable_notification":true,"protect_content":true,"message_thread_id":12,"message_effect_id":"5104841245755180586","allow_paid_broadcast":true,"direct_messages_topic_id":3}`,
-			want: domain.BotAPISendOptions{Silent: true, NoForwards: true, TopMessageID: 12, EffectID: 5104841245755180586},
+			want: domain.BotAPISendOptions{Silent: true, NoForwards: true, TopMessageID: 12, EffectID: 5104841245755180586, DirectMessagesTopicID: 3}, // wave4-content: topic
 		},
 		{name: "negative thread is no thread", body: `{"chat_id":2001,"text":"x","message_thread_id":-3}`},
 		{name: "business connection", body: `{"chat_id":2001,"text":"x","business_connection_id":"abc"}`, err: "BUSINESS_CONNECTION_INVALID"},
-		{name: "suggested post", body: `{"chat_id":2001,"text":"x","suggested_post_parameters":{"price":{"currency":"XTR","amount":5}}}`, err: "SUGGESTED_POST_UNSUPPORTED"},
+		// wave4-content: suggested posts (Stars only).
+		{name: "suggested post", body: `{"chat_id":2001,"text":"x","suggested_post_parameters":{"price":{"currency":"XTR","amount":5},"send_date":1900000000}}`,
+			want: domain.BotAPISendOptions{SuggestedPost: &domain.SuggestedPost{Price: &domain.SuggestedPostPrice{Kind: domain.SuggestedPostPriceStars, Amount: 5}, ScheduleDate: 1900000000}}},
+		{name: "empty suggested post", body: `{"chat_id":2001,"text":"x","suggested_post_parameters":{}}`, want: domain.BotAPISendOptions{SuggestedPost: &domain.SuggestedPost{}}},
+		{name: "suggested post in TON", body: `{"chat_id":2001,"text":"x","suggested_post_parameters":{"price":{"currency":"TON","amount":10000000}}}`, err: "SUGGESTED_POST_CURRENCY_UNSUPPORTED"},
+		{name: "suggested post too cheap", body: `{"chat_id":2001,"text":"x","suggested_post_parameters":{"price":{"currency":"XTR","amount":4}}}`, err: "SUGGESTED_POST_AMOUNT_INVALID"},
+		{name: "reply to a checklist task", body: `{"chat_id":2001,"text":"x","reply_parameters":{"message_id":4,"checklist_task_id":2}}`, err: "TODO_ITEM_ID_INVALID"},
+		{name: "bad topic", body: `{"chat_id":2001,"text":"x","direct_messages_topic_id":"x"}`, err: "DIRECT_MESSAGES_TOPIC_ID_INVALID"},
 		{name: "bad effect", body: `{"chat_id":2001,"text":"x","message_effect_id":"fire"}`, err: "EFFECT_ID_INVALID"},
 		{name: "bad reply_parameters", body: `{"chat_id":2001,"text":"x","reply_parameters":"[1]"}`, err: "REPLY_PARAMETERS_INVALID"},
 		{name: "reply to both", body: `{"chat_id":2001,"text":"x","reply_parameters":{"message_id":1,"ephemeral_message_id":2}}`, err: "REPLY_PARAMETERS_INVALID"},

@@ -1317,7 +1317,7 @@ func tgBotInlineMediaMessage(in domain.BotInlineResult) tg.BotInlineMessageClass
 		msg := &tg.BotInlineMessageWidget{
 			Width:    widget.Width,
 			Height:   widget.Height,
-			Payload:  append([]byte(nil), widget.Payload...),
+			Payload:  append([]byte(nil), domain.WidgetClientPayload(widget.Payload)...), // wave4-content
 			Message:  in.Message,
 			Entities: tgMessageEntities(in.Entities),
 		}

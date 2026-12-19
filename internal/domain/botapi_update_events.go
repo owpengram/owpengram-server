@@ -33,7 +33,8 @@ func (k BotAPIUpdateKind) IsEventKind() bool {
 		BotAPIUpdatePoll, BotAPIUpdatePollAnswer, BotAPIUpdateMessageReaction,
 		BotAPIUpdateMessageReactionCount, BotAPIUpdateShippingQuery,
 		BotAPIUpdateInlineQuery, BotAPIUpdateChosenInlineResult,
-		BotAPIUpdatePurchasedPaidMedia: // wave3-paidmedia
+		BotAPIUpdatePurchasedPaidMedia, // wave3-paidmedia
+		BotAPIUpdateWidgetQuery, BotAPIUpdateSharedWidgetQuery: // wave4-content
 		return true
 	default:
 		return false
@@ -99,6 +100,8 @@ type BotAPIEvent struct {
 	ChosenInline  *BotAPIChosenInlineResult   `json:"chosen_inline,omitempty"`
 	// PaidMediaPurchased is purchased_paid_media. // wave3-paidmedia
 	PaidMediaPurchased *BotAPIPaidMediaPurchased `json:"paid_media_purchased,omitempty"`
+	// WidgetQuery is widget_query / shared_widget_query. // wave4-content
+	WidgetQuery *BotAPIWidgetQuery `json:"widget_query,omitempty"`
 }
 
 // BotAPIChatMemberStatus and its values live in botapi_chat.go.
@@ -249,6 +252,7 @@ func (e *BotAPIEvent) Validate(kind BotAPIUpdateKind) bool {
 		e.ChatMember != nil, e.JoinRequest != nil, e.Poll != nil, e.PollAnswer != nil,
 		e.Reaction != nil, e.ReactionCount != nil, e.InlineQuery != nil, e.ChosenInline != nil,
 		e.PaidMediaPurchased != nil, // wave3-paidmedia
+		e.WidgetQuery != nil, // wave4-content
 	} {
 		if present {
 			set++
@@ -278,6 +282,13 @@ func (e *BotAPIEvent) Validate(kind BotAPIUpdateKind) bool {
 		return e.ChosenInline != nil && e.ChosenInline.ResultID != "" && e.ActorUserID > 0
 	case BotAPIUpdatePurchasedPaidMedia: // wave3-paidmedia
 		return e.PaidMediaPurchased != nil && e.ActorUserID > 0 && e.PaidMediaPurchased.Payload != ""
+	case BotAPIUpdateWidgetQuery: // wave4-content
+		q := e.WidgetQuery
+		return q != nil && q.QueryID != 0 && e.ActorUserID > 0 && q.Type != "" &&
+			((chatOK && q.MessageID > 0) || q.InlineMessageID != nil)
+	case BotAPIUpdateSharedWidgetQuery: // wave4-content
+		q := e.WidgetQuery
+		return q != nil && q.QueryID != 0 && e.ActorUserID > 0 && q.Type != "" && q.WidgetID > 0 && e.Chat.ID == 0
 	default:
 		return false
 	}

@@ -166,7 +166,10 @@ type Message struct {
 	// 仅 self-chat box 行非零：直发笔记 = self；转发进收藏夹 = 源会话 peer；
 	// 存量回填兜底 hidden author 占位 user 2666000。非 self-chat 行恒零值。
 	SavedPeer Peer
-	PaidStars int64
+	// SuggestedPost is a channel message's suggested post state; only the
+	// Bot API projection of a channel message fills it (wave4-content).
+	SuggestedPost *SuggestedPost `json:"-"`
+	PaidStars     int64
 	// PostAuthor is the signature of a channel post. Only the Bot API projection
 	// of a channel message fills it (ChannelMessage.PostAuthor); private
 	// messages never carry one.

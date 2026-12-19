@@ -2,18 +2,22 @@ package rpc
 
 import (
 	"context"
+	"errors"
 
 	"github.com/owpengram/owpengram-td/tg"
+	"github.com/owpengram/owpengram-td/tgerr"
 	"go.uber.org/zap"
 
 	"telesrv/internal/domain"
 )
 
 const (
-	// maxWidgetHTMLBytes bounds the inline widget markup accepted on send.
-	maxWidgetHTMLBytes = 128 << 10
-	// maxWidgetDataBytes bounds public_data / chat_data snapshots.
-	maxWidgetDataBytes = 16 << 10
+	// maxWidgetHTMLBytes bounds the inline widget markup accepted on send
+	// (wave4-content: Telegram's 32 KB of source).
+	maxWidgetHTMLBytes = domain.WidgetMaxHTMLBytes
+	// maxWidgetDataBytes bounds public_data / chat_data snapshots
+	// (wave4-content: Telegram's 1024 bytes).
+	maxWidgetDataBytes = domain.WidgetMaxDataBytes
 	// maxWidgetDimension bounds the client-requested rendering box.
 	maxWidgetDimension = 10000
 )
@@ -38,17 +42,29 @@ func (r *Router) domainWidgetFromInline(ctx context.Context, userID int64, in *t
 	if in.Width < 0 || in.Height < 0 || in.Width > maxWidgetDimension || in.Height > maxWidgetDimension {
 		return nil, mediaInvalidErr()
 	}
+	// wave4-content: the payload clients inflate is the zlib-packed HTML
+	// (32 KB of source, 4 KB packed), not the source itself.
+	payload, err := domain.PackWidgetHTML(in.HTML)
+	if err != nil {
+		if errors.Is(err, domain.ErrWidgetTooLarge) || errors.Is(err, domain.ErrWidgetHTMLInvalid) {
+			return nil, tgerr.New(400, err.Error())
+		}
+		return nil, internalErr()
+	}
 	widget := &domain.MessageWidget{
 		AllowQueries: in.AllowQueries,
 		SharedWidget: in.SharedWidget,
 		CanQuery:     in.AllowQueries,
 		Width:        in.Width,
 		Height:       in.Height,
-		Payload:      []byte(in.HTML),
+		Payload:      payload,
 	}
 	if publicData, ok := in.GetPublicData(); ok {
 		if len(publicData) > maxWidgetDataBytes {
-			return nil, mediaInvalidErr()
+			return nil, widgetDataTooLargeErr("PUBLIC")
+		}
+		if !domain.ValidWidgetData(publicData) {
+			return nil, widgetDataInvalidErr("PUBLIC")
 		}
 		widget.PublicData = publicData
 		widget.PublicDataHash = widgetDataHash(publicData)
@@ -59,7 +75,10 @@ func (r *Router) domainWidgetFromInline(ctx context.Context, userID int64, in *t
 	}
 	if chatData, ok := in.GetChatData(); ok {
 		if len(chatData) > maxWidgetDataBytes {
-			return nil, mediaInvalidErr()
+			return nil, widgetDataTooLargeErr("CHAT")
+		}
+		if !domain.ValidWidgetData(chatData) {
+			return nil, widgetDataInvalidErr("CHAT")
 		}
 		widget.ChatData = chatData
 	}
@@ -127,7 +146,8 @@ func tgWidgetMedia(w domain.MessageWidget) tg.MessageMediaClass {
 		CanQuery: w.CanQuery,
 		Width:    w.Width,
 		Height:   w.Height,
-		Payload:  append([]byte(nil), w.Payload...),
+		// wave4-content: widgets stored before packing carry raw HTML.
+		Payload: append([]byte(nil), domain.WidgetClientPayload(w.Payload)...),
 	}
 	if w.WidgetID != 0 {
 		out.SetWidgetID(w.WidgetID)
@@ -141,3 +161,8 @@ func tgWidgetMedia(w domain.MessageWidget) tg.MessageMediaClass {
 	}
 	return out
 }
+
+// widgetDataTooLargeErr / widgetDataInvalidErr are Telegram's
+// PUBLIC_DATA_* / CHAT_DATA_* errors of a widget's state (wave4-content).
+func widgetDataTooLargeErr(kind string) error { return tgerr.New(400, kind+"_DATA_TOO_LARGE") }
+func widgetDataInvalidErr(kind string) error  { return tgerr.New(400, kind+"_DATA_INVALID") }

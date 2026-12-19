@@ -60,6 +60,9 @@ type BotAPIChatFullInfo struct {
 	// UnrestrictBoostCount mirrors Channel.BoostsUnrestrict.
 	MessageAutoDeleteTime int
 	MaxReactionCount      int
+	// ParentChannel is the channel of a direct messages chat (parent_chat;
+	// wave4-content).
+	ParentChannel *Channel
 }
 
 // BotAPIChatInviteLink is a Bot API ChatInviteLink.

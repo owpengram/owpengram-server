@@ -806,6 +806,10 @@ func apiChatFullInfo(info domain.BotAPIChatFullInfo) map[string]any {
 		if info.LinkedChatID != 0 {
 			out["linked_chat_id"] = info.LinkedChatID
 		}
+		if parent := info.ParentChannel; parent != nil { // wave4-content
+			parentPeer := domain.Peer{Type: domain.PeerTypeChannel, ID: parent.ID}
+			out["parent_chat"] = apiChat(parentPeer, nil, map[int64]domain.Channel{parent.ID: *parent})
+		}
 		out["accent_color_id"] = apiAccentColorID(domain.PeerColor{HasColor: ch.Color.HasColor, Color: ch.Color.Color}, ch.ID)
 		if ch.Color.BackgroundEmojiID != 0 {
 			out["background_custom_emoji_id"] = strconv.FormatInt(ch.Color.BackgroundEmojiID, 10)

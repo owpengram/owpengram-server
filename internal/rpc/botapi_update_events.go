@@ -21,6 +21,11 @@ func botAPIQueuedEventValid(item domain.BotAPIUpdate, now time.Time) bool {
 		!now.Before(time.Unix(int64(item.Date), 0).Add(botInlineQueryTTL)) {
 		return false
 	}
+	// wave4-content: a widget query nobody waits for any more is skipped too.
+	if (item.Kind == domain.BotAPIUpdateWidgetQuery || item.Kind == domain.BotAPIUpdateSharedWidgetQuery) &&
+		!now.Before(time.Unix(int64(item.Date), 0).Add(widgetQueryTimeout)) {
+		return false
+	}
 	return true
 }
 
@@ -91,7 +96,9 @@ func botAPIChannelActionProjectable(msg domain.Message, action domain.ChannelMes
 		domain.ChannelActionGroupCallScheduled, domain.ChannelActionInviteToGroupCall,
 		domain.ChannelActionBoostApply, domain.ChannelActionPaidMessagesPrice,
 		domain.ChannelActionTodoCompletions, domain.ChannelActionTodoAppendTasks,
-		domain.ChannelActionSetMessagesTTL: // wave3-small
+		domain.ChannelActionSetMessagesTTL, // wave3-small
+		domain.ChannelActionSuggestedPostApproval, domain.ChannelActionSuggestedPostSuccess, // wave4-content
+		domain.ChannelActionSuggestedPostRefund: // wave4-content
 		return true
 	case domain.ChannelActionPinMessage: // wave3-small: pinned_message
 		return msg.ReplyTo != nil && msg.ReplyTo.MessageID > 0
