@@ -72,6 +72,9 @@ func readMarkAppConfig(mapboxToken string) *tg.JSONObject {
 		{Key: "stars_paid_reaction_amount_max", Value: &tg.JSONNumber{Value: 10000}},
 		// stars_paid_post_amount_max: highest price of a paid media post. // wave3-paidmedia
 		{Key: "stars_paid_post_amount_max", Value: &tg.JSONNumber{Value: float64(domain.PaidMediaMaxStars)}},
+		// stars_subscription_amount_max: highest monthly price of a paid channel
+		// invite link (domain.StarsSubscriptionMaxAmount). // money-screens
+		{Key: "stars_subscription_amount_max", Value: &tg.JSONNumber{Value: float64(domain.StarsSubscriptionMaxAmount)}},
 		// Affiliate programs: the bot and affiliate screens are hidden unless
 		// allowed; limits and the referral start prefix as Telegram. // wave3-affiliate
 		{Key: "starref_program_allowed", Value: &tg.JSONBool{Value: true}},

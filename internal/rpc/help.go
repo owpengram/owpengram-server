@@ -43,11 +43,13 @@ func (r *Router) registerHelp(d *tlprofile.Dispatcher) {
 			return tdesktop.AppConfig(hash), nil
 		}
 		userID, _ := UserIDFrom(ctx)
-		cfg, notModified, err := r.deps.Help.GetAppConfig(ctx, userID, hash)
+		cfg, _, err := r.deps.Help.GetAppConfig(ctx, userID, hash)
 		if err != nil {
 			return nil, internalErr()
 		}
-		if notModified {
+		// money-screens: crypto checkout keys follow the admin panel at runtime.
+		cfg = withCryptoStarsAppConfig(cfg, r.cryptoTopup())
+		if hash != 0 && hash == cfg.Hash {
 			return &tg.HelpAppConfigNotModified{}, nil
 		}
 		return &tg.HelpAppConfig{Hash: cfg.Hash, Config: tgJSONValue(cfg.JSON)}, nil
