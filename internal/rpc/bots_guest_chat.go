@@ -199,7 +199,7 @@ func (r *Router) botGuestAfterSend(ctx context.Context, callerID int64, peer dom
 	if p.viaBotID != 0 || p.guestBotID != 0 || r.deps.BotGuestQueries == nil || !strings.Contains(p.message, "@") {
 		return
 	}
-	usernames := extractMentionUsernames(p.message, domain.MaxChannelMentionRecipients, mentionScanBlockedSpansFromTGEntities(p.message, p.entities))
+	usernames := extractMentionUsernames(p.message, domain.MaxChannelMentionRecipients, botGuestBlockedSpans(p.message, p.entities))
 	if len(usernames) == 0 {
 		return
 	}
@@ -215,6 +215,26 @@ func (r *Router) botGuestAfterSend(ctx context.Context, callerID int64, peer dom
 	r.botAPIEnqueueQueue.Enqueue(ctx, func(jobCtx context.Context) {
 		r.startBotGuestQueries(jobCtx, call, usernames)
 	})
+}
+
+// botGuestBlockedSpans: links, code and pre blocks mention nobody.
+func botGuestBlockedSpans(message string, entities []tg.MessageEntityClass) []byteSpan {
+	out := mentionScanBlockedSpansFromTGEntities(message, entities)
+	var bounds []int
+	for _, entity := range entities {
+		switch entity.(type) {
+		case *tg.MessageEntityCode, *tg.MessageEntityPre:
+		default:
+			continue
+		}
+		if bounds == nil {
+			bounds = utf16ByteBoundaries(message)
+		}
+		if span, ok := byteSpanFromUTF16Bounds(bounds, entity.GetOffset(), entity.GetLength()); ok {
+			out = append(out, span)
+		}
+	}
+	return out
 }
 
 type botGuestCall struct {
