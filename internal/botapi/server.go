@@ -188,6 +188,8 @@ type handler struct {
 	// stats counts responses per bot/method/status (WithRequestStats); nil
 	// disables counting.
 	stats *requestStats
+	// lifecycle times close (wave3-small).
+	lifecycle botAPILifecycle
 }
 
 const (
@@ -252,12 +254,17 @@ func (h *handler) handle(w http.ResponseWriter, r *http.Request) {
 func (h *handler) dispatch(w http.ResponseWriter, r *http.Request, botID int64, method string) {
 	method = strings.ToLower(method)
 	w = withAPIMethod(w, method)
+	h.lifecycle.noteServed(botID) // wave3-small
 	r, allowed := h.checkFloodLimit(w, r, botID, method)
 	if !allowed {
 		return
 	}
 	// wave2-chat
 	if h.dispatchChat(w, r, botID, method) {
+		return
+	}
+	// wave3-small
+	if h.dispatchSmall(w, r, botID, method) {
 		return
 	}
 	switch method {

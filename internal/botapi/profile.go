@@ -349,11 +349,10 @@ func (h *handler) removeMyProfilePhoto(w http.ResponseWriter, r *http.Request, b
 	writeAPIOK(w, true)
 }
 
-// logOut and close answer true. Telegram's logOut moves a bot off the cloud
-// Bot API server (and close stops a local server instance, refusing with 429
-// in the first 10 minutes after a launch); this server is the only Bot API
-// server for its bots and keeps no per-bot instance, so there is nothing to
-// log out of or close, and the bot keeps working afterwards.
+// logOut answers true. Telegram's logOut moves a bot off the cloud Bot API
+// server; this server is the only Bot API server for its bots, so there is
+// nothing to log out of and the bot keeps working afterwards. close has its
+// own handler (small_close.go) for the 10-minute rule.
 func (h *handler) logOutOrClose(w http.ResponseWriter) {
 	writeAPIOK(w, true)
 }
