@@ -1,2 +1,0 @@
-//# allFunctionsCalledOnLoad
-import{d as e}from"./commonStateStorage-DClIvsPT.js";import{t}from"./cancelEvent-Bs2qkQ0q.js";import{n}from"./clickEvent-W9mR4h8-.js";import{i as r,r as i}from"./copyContact-Cn0hiWXi.js";function a(a={}){let o=document.createElement(`a`);o.classList.add(`anchor-copy`),o.dir=`ltr`;let s;return a.mePath&&(o.href=o.innerText=e(a.mePath),s=()=>i(a.mePath)),a.username&&(o.href=e(a.username),o.innerText=`@`+a.username,s=()=>r(a.username)),n(o,e=>{t(e),a.onClick?a.onClick(s):s()}),o}export{a as t};

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" >
+<defs>
+ <linearGradient id="clothchev" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0" stop-color="#E9ECF1"/><stop offset="0.22" stop-color="#FFFFFF"/><stop offset="0.5" stop-color="#E3E7ED"/><stop offset="0.78" stop-color="#FFFFFF"/><stop offset="1" stop-color="#EAEDF2"/>
+ </linearGradient>
+ <linearGradient id="glosschev" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.5"/><stop offset="0.45" stop-color="#FFFFFF" stop-opacity="0"/><stop offset="1" stop-color="#8E98A6" stop-opacity="0.16"/>
+ </linearGradient>
+ <linearGradient id="upchev" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00C9D2"/><stop offset="1" stop-color="#02B8E8"/></linearGradient>
+ <linearGradient id="lochev" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0396D4"/><stop offset="1" stop-color="#026DAD"/></linearGradient>
+ <clipPath id="clipchev"><path d="M12 42 C 50 28, 100 54, 148 40 C 149.5 66, 146.5 92, 148 118 C 100 132, 50 106, 12 120 C 10.5 94, 13.5 68, 12 42 Z"/></clipPath>
+</defs>
+<path d="M12 42 C 50 28, 100 54, 148 40 C 149.5 66, 146.5 92, 148 118 C 100 132, 50 106, 12 120 C 10.5 94, 13.5 68, 12 42 Z" fill="url(#clothchev)"/>
+<g clip-path="url(#clipchev)"><polygon points="103.53,80.00 60.47,104.47 60.47,92.05 83.75,80.00" fill="url(#lochev)"/><polygon points="60.47,55.53 103.53,80.00 83.75,80.00 60.47,68.22" fill="url(#upchev)"/><rect x="0" y="0" width="160" height="160" fill="url(#glosschev)"/></g>
+<path d="M12 42 C 50 28, 100 54, 148 40 C 149.5 66, 146.5 92, 148 118 C 100 132, 50 106, 12 120 C 10.5 94, 13.5 68, 12 42 Z" fill="none" stroke="#B4BBC6" stroke-width="1.6" stroke-linejoin="round"/>
+</svg>
