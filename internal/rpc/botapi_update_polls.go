@@ -4,9 +4,21 @@ import (
 	"context"
 	"encoding/base64"
 	"strconv"
+	"sync/atomic"
+	"time"
 
 	"telesrv/internal/domain"
 )
+
+// botAPIEventSeq makes event nonces unique within the process: two events
+// in the same clock tick (coarse on Windows, possible anywhere) would
+// otherwise share a key and the second would be dropped as a duplicate.
+var botAPIEventSeq atomic.Uint64
+
+// botAPIEventNonce is the per-event part of a poll/reaction update key.
+func botAPIEventNonce(now time.Time) string {
+	return strconv.FormatInt(now.UnixNano(), 10) + "." + strconv.FormatUint(botAPIEventSeq.Add(1), 10)
+}
 
 // wave2-updates: poll and poll_answer updates.
 //
@@ -45,7 +57,7 @@ func (r *Router) botAPIPollChanged(ctx context.Context, botID, voterID int64, ch
 		return
 	}
 	now := r.clock.Now()
-	nonce := strconv.FormatInt(now.UnixNano(), 10)
+	nonce := botAPIEventNonce(now)
 	poll := *botPoll
 	poll.Results = nil
 	state := domain.BotAPIEvent{

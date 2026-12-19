@@ -69,7 +69,7 @@ func botAPIReactionCounts(reactions domain.ChannelMessageReactions) []domain.Bot
 }
 
 func botAPIReactionNonce(r *Router) string {
-	return strconv.FormatInt(r.clock.Now().UnixNano(), 10)
+	return botAPIEventNonce(r.clock.Now())
 }
 
 // botAPIChannelReactionBefore reads the user's reactions before a change,
