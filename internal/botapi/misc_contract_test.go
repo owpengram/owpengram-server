@@ -12,3 +12,5 @@ var (
 	_ MiscProfileGatewayService = (*rpc.Router)(nil)
 	_ OwnedGiftsGatewayService  = (*rpc.Router)(nil)
 )
+
+var _ ChatStickerSetGatewayService = (*rpc.Router)(nil)

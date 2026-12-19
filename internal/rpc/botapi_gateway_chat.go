@@ -399,6 +399,7 @@ func (r *Router) BotAPIGetChat(ctx context.Context, botID, chatID int64) (domain
 			}
 		}
 	}
+	r.botAPIGroupStickerSet(ctx, view, &out) // wave4-misc
 	return out, nil
 }
 

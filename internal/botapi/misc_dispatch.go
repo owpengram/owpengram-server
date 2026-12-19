@@ -188,8 +188,45 @@ func (h *handler) dispatchMiscMore(w http.ResponseWriter, r *http.Request, botID
 		h.miscProfile(w, r, botID, method)
 	case "getusergifts", "getchatgifts", "getuniquegift":
 		h.ownedGifts(w, r, botID, method)
+	case "setchatstickerset", "deletechatstickerset":
+		h.chatStickerSet(w, r, botID, method)
 	default:
 		return false
 	}
 	return true
+}
+
+// ChatStickerSetGatewayService covers setChatStickerSet and
+// deleteChatStickerSet (an empty name).
+type ChatStickerSetGatewayService interface {
+	BotAPISetChatStickerSet(ctx context.Context, botID, chatID int64, name string) (bool, error)
+}
+
+func (h *handler) chatStickerSet(w http.ResponseWriter, r *http.Request, botID int64, method string) {
+	gateway, ok := h.gateway.(ChatStickerSetGatewayService)
+	if !ok {
+		writeAPIError(w, http.StatusNotFound, "METHOD_NOT_FOUND")
+		return
+	}
+	values, ok := h.miscValues(w, r)
+	if !ok {
+		return
+	}
+	chatID, ok := h.miscChatID(w, r, botID, values["chat_id"])
+	if !ok {
+		return
+	}
+	name := ""
+	if method == "setchatstickerset" {
+		if name = strings.TrimSpace(values["sticker_set_name"]); name == "" {
+			writeAPIError(w, http.StatusBadRequest, "STICKERSET_INVALID")
+			return
+		}
+	}
+	result, err := gateway.BotAPISetChatStickerSet(r.Context(), botID, chatID, name)
+	if err != nil {
+		writeGatewayError(w, err)
+		return
+	}
+	writeAPIOK(w, result)
 }

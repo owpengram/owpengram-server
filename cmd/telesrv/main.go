@@ -2206,6 +2206,7 @@ func run(logger *zap.Logger) error {
 		Ephemeral:                    ephemeralService,
 		EphemeralPush:                ephemeralStore,
 		WelcomeMessages:              welcomeMessageService,
+		ChannelStickerSets:           postgres.NewChannelStickerSetStore(pool), // wave4-misc
 		Moderation:                   moderationService,
 		Users:                        usersService,
 		Usernames:                    usernamesService,

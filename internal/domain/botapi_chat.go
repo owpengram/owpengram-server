@@ -60,6 +60,9 @@ type BotAPIChatFullInfo struct {
 	// UnrestrictBoostCount mirrors Channel.BoostsUnrestrict.
 	MessageAutoDeleteTime int
 	MaxReactionCount      int
+	// wave4-misc: the supergroup's sticker set.
+	StickerSetName   string
+	CanSetStickerSet bool
 }
 
 // BotAPIChatInviteLink is a Bot API ChatInviteLink.

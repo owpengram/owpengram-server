@@ -89,3 +89,35 @@ func TestMiscChatAndVerificationMethods(t *testing.T) {
 		t.Fatalf("removeUserVerification args = %v", got)
 	}
 }
+
+type fakeChatStickerSetGateway struct {
+	fakeBotAPIGateway
+	names []string
+}
+
+func (g *fakeChatStickerSetGateway) BotAPISetChatStickerSet(_ context.Context, _, _ int64, name string) (bool, error) {
+	g.names = append(g.names, name)
+	return true, nil
+}
+
+// wave4-misc: setChatStickerSet needs a name; deleteChatStickerSet clears it.
+func TestChatStickerSetMethods(t *testing.T) {
+	bots := &fakeBotAPIBots{profile: domain.BotProfile{BotUserID: 1001, TokenSecret: "secret"}}
+	gateway := &fakeChatStickerSetGateway{}
+	h := (&handler{bots: bots, gateway: gateway}).routes()
+	for _, tc := range []struct{ method, body string }{
+		{"setChatStickerSet", `{"chat_id":-1002000000001,"sticker_set_name":"cats"}`},
+		{"deleteChatStickerSet", `{"chat_id":-1002000000001}`},
+	} {
+		if rec := performBotAPIRequest(t, h, bots.profile, tc.method, tc.body); rec.Code != http.StatusOK {
+			t.Fatalf("%s = %d %s", tc.method, rec.Code, rec.Body.String())
+		}
+	}
+	rec := performBotAPIRequest(t, h, bots.profile, "setChatStickerSet", `{"chat_id":-1002000000001}`)
+	if _, desc := decodeAPIError(t, rec.Body.Bytes()); desc != "Bad Request: STICKERSET_INVALID" {
+		t.Fatalf("empty name = %q", desc)
+	}
+	if len(gateway.names) != 2 || gateway.names[0] != "cats" || gateway.names[1] != "" {
+		t.Fatalf("names = %q", gateway.names)
+	}
+}
