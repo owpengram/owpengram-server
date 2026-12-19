@@ -8,9 +8,24 @@ package botapi
 var apiMiscErrorTexts = map[string]apiErrorText{
 	// A closed forum topic: Telegram passes the server code through.
 	"TOPIC_CLOSED": {0, "TOPIC_CLOSED"},
+	// Required parameters (Client.cpp wording).
+	"BOTAPI_CHAT_ID_EMPTY":         {0, "chat_id is empty"},
+	"BOTAPI_ACTOR_CHAT_ID_INVALID": {0, "actor_chat_id is not a valid Integer"},
+	"BOTAPI_REACTION_ACTOR_EMPTY":  {0, "user_id or actor_chat_id must be specified"},
+	// Member tags (setChatMemberTag).
+	"ADMIN_RANK_EMOJI_NOT_ALLOWED": {0, "emoji are not allowed in the tag"},
 }
 
-var apiMiscMethodErrorTexts = map[string]map[string]apiErrorText{}
+var apiMiscMethodErrorTexts = map[string]map[string]apiErrorText{
+	"ADMIN_RANK_INVALID": {
+		"setchatmembertag": {0, "tag is too long"},
+	},
+	"CHAT_ADMIN_REQUIRED": {
+		"setchatmembertag":          {0, "not enough rights to change the member's tag"},
+		"deletemessagereaction":     {0, "not enough rights to delete reactions"},
+		"deleteallmessagereactions": {0, "not enough rights to delete reactions"},
+	},
+}
 
 func init() {
 	for marker, entry := range apiMiscErrorTexts {
