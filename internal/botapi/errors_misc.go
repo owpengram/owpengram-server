@@ -28,6 +28,13 @@ var apiMiscErrorTexts = map[string]apiErrorText{
 	// setPassportDataErrors.
 	"BOTAPI_PASSPORT_ERRORS_INVALID": {0, "can't parse errors JSON object"},
 	"BOTAPI_PASSPORT_DATA_MISSING":   {0, "PASSPORT_DATA_MISSING"},
+	// Queries and managed bots this server does not offer.
+	"BOTAPI_JOIN_REQUEST_RESULT_INVALID": {0, "result must be one of \"approve\", \"decline\" or \"queue\""},
+	"BOTAPI_WEB_APP_URL_INVALID":         {0, "web_app_url must be an HTTPS URL"},
+	"BOTAPI_GUEST_RESULT_INVALID":        {0, "can't parse inline query result JSON object"},
+	"BOTAPI_ACCESS_RESTRICTED_EMPTY":     {0, "is_access_restricted is required"},
+	"BOTAPI_ADDED_USER_IDS_INVALID":      {0, "added_user_ids must be a list of up to 10 user identifiers"},
+	"BOTAPI_NOT_MANAGED_BOT":             {0, "the user is not a bot managed by the bot"},
 	// Member tags (setChatMemberTag).
 	"ADMIN_RANK_EMOJI_NOT_ALLOWED": {0, "emoji are not allowed in the tag"},
 }
