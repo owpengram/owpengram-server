@@ -218,8 +218,12 @@ func TestChannelStorePublicPreviewDifferenceReplaysVisibleMessages(t *testing.T)
 	if err != nil {
 		t.Fatalf("list public preview mutations: %v", err)
 	}
-	if !mutations.Final || mutations.Pts != deleted.Event.Pts || len(mutations.NewMessages) != 0 || len(mutations.OtherUpdates) != 3 {
-		t.Fatalf("public preview mutations = %+v, want edit/pin/delete through pts %d", mutations, deleted.Event.Pts)
+	// wave3-small: the pin also posts the pinned-a-message service message.
+	if !mutations.Final || mutations.Pts != deleted.Event.Pts || len(mutations.NewMessages) != 1 || len(mutations.OtherUpdates) != 3 {
+		t.Fatalf("public preview mutations = %+v, want pin service message and edit/pin/delete through pts %d", mutations, deleted.Event.Pts)
+	}
+	if pinned.ServiceMessage.ID == 0 || mutations.NewMessages[0].ID != pinned.ServiceMessage.ID {
+		t.Fatalf("public preview pin service message = %+v, want %+v", mutations.NewMessages[0], pinned.ServiceMessage)
 	}
 	wantTypes := []domain.ChannelUpdateEventType{
 		domain.ChannelUpdateEditMessage,
