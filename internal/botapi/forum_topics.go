@@ -13,9 +13,8 @@ import (
 // closeForumTopic, reopenForumTopic, deleteForumTopic,
 // unpinAllForumTopicMessages and unpinAllGeneralForumTopicMessages.
 //
-// editGeneralForumTopic and close/reopen/hide/unhideGeneralForumTopic stay
-// unrouted (404): the General topic is virtual in the channel store (fixed
-// title, always open and visible), so there is no state to change.
+// editGeneralForumTopic and close/reopen/hide/unhideGeneralForumTopic are
+// wave3-small (small_forum_general.go).
 
 // ForumTopicGatewayService carries the forum topic methods. Optional surface.
 type ForumTopicGatewayService interface {

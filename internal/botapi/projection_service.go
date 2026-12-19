@@ -42,6 +42,9 @@ func apiServiceMessageFields(out map[string]any, msg domain.Message, users map[i
 		// The pinned message itself is attached by apiMessageWithReply; on its
 		// own a pin is still a service message the bot is told about.
 		return msg.ReplyTo != nil && msg.ReplyTo.MessageID > 0
+	case domain.MessageServiceActionSetMessagesTTL: // wave3-small
+		out["message_auto_delete_timer_changed"] = map[string]any{"message_auto_delete_time": action.TTLPeriod}
+		return true
 	}
 	return false
 }
@@ -91,6 +94,10 @@ func apiChannelActionFields(out map[string]any, msg domain.Message, action domai
 		out["new_chat_photo"] = sizes
 	case domain.ChannelActionChatDeletePhoto:
 		out["delete_chat_photo"] = true
+	case domain.ChannelActionSetMessagesTTL: // wave3-small
+		out["message_auto_delete_timer_changed"] = map[string]any{"message_auto_delete_time": action.TTLPeriod}
+	case domain.ChannelActionPinMessage: // wave3-small: pinned_message is attached by apiMessageWithReply
+		return msg.ReplyTo != nil && msg.ReplyTo.MessageID > 0
 	case domain.ChannelActionTopicCreate:
 		topic := map[string]any{"name": action.Title, "icon_color": action.IconColor}
 		if action.IconEmojiID != 0 {
@@ -169,7 +176,10 @@ func apiServiceMessageProjectable(msg domain.Message) bool {
 
 // apiPinnedMessageService reports whether msg is a pin service message.
 func apiPinnedMessageService(msg domain.Message) bool {
-	return msg.ChannelAction == nil && msg.Media != nil && msg.Media.Kind == domain.MessageMediaKindService &&
+	if msg.ChannelAction != nil {
+		return msg.ChannelAction.Type == domain.ChannelActionPinMessage // wave3-small
+	}
+	return msg.Media != nil && msg.Media.Kind == domain.MessageMediaKindService &&
 		msg.Media.ServiceAction != nil && msg.Media.ServiceAction.Kind == domain.MessageServiceActionPinMessage
 }
 

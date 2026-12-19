@@ -32,6 +32,6 @@ type HistoryTTLStore interface {
 // ChannelHistoryTTLStore persists channel-level TTL settings and finds expired
 // channel messages.
 type ChannelHistoryTTLStore interface {
-	SetChannelHistoryTTL(ctx context.Context, userID, channelID int64, period int, date int) (domain.Channel, []int64, error)
+	SetChannelHistoryTTL(ctx context.Context, userID, channelID int64, period int, date int) (domain.SetChannelHistoryTTLResult, error)
 	ClaimExpiredChannelMessages(ctx context.Context, now, limit int) ([]domain.DeleteChannelMessagesRequest, error)
 }

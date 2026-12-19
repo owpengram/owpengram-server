@@ -186,13 +186,13 @@ func profileAdminRightsFromAPI(raw string) (domain.ChannelAdminRights, error) {
 	}
 	obj, ok := markupObjectFrom([]byte(raw))
 	if !ok {
-		return rights, errors.New("Can't parse ChatAdministratorRights")
+		return rights, errors.New("Can't parse ChatAdministratorRights JSON object")
 	}
 	implied := false
 	for _, item := range botAPIAdminRightFields {
 		value, err := obj.optBool(item.name)
 		if err != nil {
-			return domain.ChannelAdminRights{}, errors.New("Can't parse ChatAdministratorRights")
+			return domain.ChannelAdminRights{}, errors.New("Can't parse ChatAdministratorRights JSON object")
 		}
 		*item.field(&rights) = value
 		if value && item.name != "is_anonymous" {
@@ -294,7 +294,7 @@ func profilePhotoFromAPI(raw string, files map[string]uploadedFile) (animated bo
 	}
 	obj, ok := markupObjectFrom([]byte(raw))
 	if !ok {
-		return false, nil, 0, errors.New("Can't parse InputProfilePhoto JSON object")
+		return false, nil, 0, errors.New("Can't parse photo JSON object")
 	}
 	kind, _ := obj.optString("type")
 	field := ""
@@ -322,17 +322,14 @@ func profilePhotoFromAPI(raw string, files map[string]uploadedFile) (animated bo
 	ref, err := obj.optString(field)
 	if err != nil || strings.TrimSpace(ref) == "" {
 		if animated {
-			return false, nil, 0, errors.New("Animation isn't specified")
+			return false, nil, 0, errors.New("Can't find field \"animation\"")
 		}
 		return false, nil, 0, errors.New("Photo isn't specified")
 	}
 	name, isAttach := strings.CutPrefix(strings.TrimSpace(ref), "attach://")
 	file, uploaded := files[name]
 	if !isAttach || !uploaded || len(file.Bytes) == 0 {
-		if animated {
-			return false, nil, 0, errors.New("Animation must be uploaded as an InputFile")
-		}
-		return false, nil, 0, errors.New("Photo must be uploaded as an InputFile")
+		return false, nil, 0, errors.New("Photo must be uploaded as a file") // both kinds, as in Client.cpp
 	}
 	return animated, file.Bytes, timestamp, nil
 }
@@ -349,11 +346,10 @@ func (h *handler) removeMyProfilePhoto(w http.ResponseWriter, r *http.Request, b
 	writeAPIOK(w, true)
 }
 
-// logOut and close answer true. Telegram's logOut moves a bot off the cloud
-// Bot API server (and close stops a local server instance, refusing with 429
-// in the first 10 minutes after a launch); this server is the only Bot API
-// server for its bots and keeps no per-bot instance, so there is nothing to
-// log out of or close, and the bot keeps working afterwards.
+// logOut answers true. Telegram's logOut moves a bot off the cloud Bot API
+// server; this server is the only Bot API server for its bots, so there is
+// nothing to log out of and the bot keeps working afterwards. close has its
+// own handler (small_close.go) for the 10-minute rule.
 func (h *handler) logOutOrClose(w http.ResponseWriter) {
 	writeAPIOK(w, true)
 }

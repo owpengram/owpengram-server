@@ -96,6 +96,17 @@ func (r *Router) onMessagesUpdatePinnedMessage(ctx context.Context, req *tg.Mess
 	r.enqueueChannelFanout(ctx, channelFanoutMessageBox, userID, res.Channel.ID, res.Event.Pts, res.Recipients, func(_ context.Context, viewerUserID int64) *tg.Updates {
 		return r.channelPinnedUpdates(viewerUserID, res)
 	})
+	// wave3-small: the "pinned a message" service message reaches members
+	// (and bots, as pinned_message) like any new channel message.
+	if res.ServiceEvent.Pts != 0 && res.ServiceMessage.ID > 0 {
+		sendRes := domain.SendChannelMessageResult{Channel: res.Channel, Message: res.ServiceMessage, Event: res.ServiceEvent, Recipients: res.Recipients}
+		if echo := r.channelMessageUpdatesWithPeerCache(ctx, userID, sendRes, 0, newViewerPeerCache(r)); echo != nil && updates != nil {
+			updates.Updates = append(updates.Updates, echo.Updates...)
+			updates.Users = append(updates.Users, echo.Users...)
+			updates.Chats = append(updates.Chats, echo.Chats...)
+		}
+		r.enqueueChannelMessageFanout(ctx, userID, sendRes, nil)
+	}
 	return updates, nil
 }
 

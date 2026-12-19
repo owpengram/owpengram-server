@@ -11,8 +11,8 @@ import (
 // wave2-updates: poll and poll_answer updates.
 //
 // Telegram sends a bot the state of the polls it sent (poll) and, for its
-// non-anonymous polls, every vote change (poll_answer). Forwarded copies of
-// a bot's poll are not tracked: the server keeps no poll -> message index.
+// non-anonymous polls, every vote change (poll_answer). Votes on forwarded
+// copies of a bot's poll reach it too (wave3-small, botapi_small_poll_copies.go).
 
 // botAPIPollChosen lists the chosen option indexes and their persistent ids
 // in the voter's view of a poll.
@@ -75,6 +75,10 @@ func (r *Router) botAPIChannelPollChanged(ctx context.Context, voterID int64, re
 	}
 	msg := res.Message
 	botID := msg.SenderUserID
+	if msg.Forward != nil && voted && msg.Media != nil { // wave3-small: a forwarded copy
+		r.botAPIForwardedPollChanged(ctx, voterID, domain.Peer{Type: domain.PeerTypeChannel, ID: msg.ChannelID}, msg.Media.Poll)
+		return
+	}
 	if botID == 0 || botID == voterID || msg.Forward != nil || msg.ID <= 0 {
 		return
 	}
@@ -110,6 +114,10 @@ func (r *Router) botAPIPrivatePollChanged(ctx context.Context, voterID int64, re
 		case msg.Out && msg.Forward == nil:
 			botMsg = msg
 		}
+	}
+	if botMsg == nil && voted && voterMsg != nil && voterMsg.Forward != nil && voterMsg.Media != nil { // wave3-small: a forwarded copy
+		r.botAPIForwardedPollChanged(ctx, voterID, domain.Peer{Type: domain.PeerTypeUser, ID: voterID}, voterMsg.Media.Poll)
+		return
 	}
 	if botMsg == nil || botMsg.Media == nil || botMsg.Media.Poll == nil {
 		return

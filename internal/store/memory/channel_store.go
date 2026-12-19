@@ -70,6 +70,9 @@ type ChannelStore struct {
 	members   map[int64]map[int64]domain.ChannelMember
 	dialogs   map[int64]map[int64]domain.ChannelDialog
 	topics    map[int64]map[int]domain.ChannelForumTopic
+	// generalTopics is the General topic state per forum (wave3-small);
+	// created on first write.
+	generalTopics map[int64]domain.GeneralForumTopicState
 	messages  map[int64][]domain.ChannelMessage
 	reactions map[int64]map[int]map[int64][]domain.ChannelMessagePeerReaction
 	top       map[int64]map[string]domain.TopMessageReaction

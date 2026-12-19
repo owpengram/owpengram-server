@@ -206,6 +206,9 @@ func (s *ChannelStore) EditForumTopic(ctx context.Context, req domain.EditChanne
 	if !channel.Forum {
 		return domain.EditChannelForumTopicResult{}, domain.ErrChannelForumMissing
 	}
+	if req.TopicID == domain.ForumGeneralTopicID { // wave3-small
+		return s.editGeneralForumTopic(ctx, req, channel, member)
+	}
 	topic, err := s.getForumTopic(ctx, s.db, req.ChannelID, req.TopicID)
 	if err != nil {
 		return domain.EditChannelForumTopicResult{}, err

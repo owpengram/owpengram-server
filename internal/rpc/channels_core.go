@@ -383,6 +383,9 @@ func (r *Router) onChannelsGetSendAs(ctx context.Context, req *tg.ChannelsGetSen
 					if ch.ID == 0 || ch.ID == view.Channel.ID {
 						continue
 					}
+					if r.senderChatBannedIn(ctx, view.Channel.ID, ch.ID) { // wave3-small
+						continue
+					}
 					sendAs := tg.SendAsPeer{Peer: &tg.PeerChannel{ChannelID: ch.ID}}
 					if ch.ID != view.Channel.LinkedChatID {
 						sendAs.PremiumRequired = true

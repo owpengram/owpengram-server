@@ -633,6 +633,9 @@ const (
 	// MessageServiceActionPayment is messageActionPaymentSentMe: a payer settled
 	// an invoice of ours.
 	MessageServiceActionPayment MessageServiceActionKind = "payment_sent_me"
+	// MessageServiceActionSetMessagesTTL maps messageActionSetMessagesTTL in a
+	// private chat: the auto-delete timer changed (TTLPeriod, 0 = off).
+	MessageServiceActionSetMessagesTTL MessageServiceActionKind = "set_messages_ttl"
 )
 
 // MessagePhoneCallAction 是 messageActionPhoneCall 的协议中立载荷。
@@ -726,6 +729,8 @@ type MessageServiceAction struct {
 	Payment *MessagePaymentAction `json:"payment,omitempty"`
 	// GameScore is messageActionGameScore (wave3-games).
 	GameScore *MessageGameScoreAction `json:"game_score,omitempty"`
+	// TTLPeriod is the new auto-delete period of set_messages_ttl.
+	TTLPeriod int `json:"ttl_period,omitempty"`
 }
 
 // MessagePaymentAction is projected as messageActionPaymentSentMe, which is what

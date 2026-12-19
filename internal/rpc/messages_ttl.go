@@ -55,11 +55,21 @@ func (r *Router) onMessagesSetHistoryTTL(ctx context.Context, req *tg.MessagesSe
 	if err != nil {
 		return nil, err
 	}
+	var service *domain.SendPrivateTextResult
 	switch peer.Type {
 	case domain.PeerTypeUser:
 		if ttlSvc, ok := r.deps.Messages.(historyTTLMessagesService); r.deps.Messages != nil && ok {
+			previous, prevErr := ttlSvc.GetPrivateHistoryTTL(ctx, userID, peer)
 			if err := ttlSvc.SetPrivateHistoryTTL(ctx, userID, peer, req.Period); err != nil {
 				return nil, internalErr()
+			}
+			// wave3-small: a changed timer leaves messageActionSetMessagesTTL
+			// in the chat, as in Telegram (not in Saved Messages).
+			if prevErr == nil && previous != req.Period && peer.ID != userID {
+				if sent, err := r.sendHistoryTTLServiceMessage(ctx, userID, peer.ID, req.Period); err == nil && sent.SenderMessage.ID != 0 {
+					service = &sent
+					r.enqueueBotAPIPrivateMessageUpdateAsync(ctx, sent)
+				}
 			}
 		}
 	case domain.PeerTypeChannel:
@@ -67,15 +77,25 @@ func (r *Router) onMessagesSetHistoryTTL(ctx context.Context, req *tg.MessagesSe
 		if r.deps.Channels == nil || !ok {
 			return nil, channelInvalidErr(domain.ErrChannelInvalid)
 		}
-		channel, recipients, err := ttlSvc.SetHistoryTTL(ctx, userID, peer.ID, req.Period, int(r.clock.Now().Unix()))
+		res, err := ttlSvc.SetHistoryTTL(ctx, userID, peer.ID, req.Period, int(r.clock.Now().Unix()))
 		if err != nil {
-			return nil, channelInvalidErr(err)
+			return nil, channelAdminErr(err)
 		}
 		date := int(r.clock.Now().Unix())
 		out := r.peerHistoryTTLUpdates(ctx, userID, peer, req.Peer, req.Period, date)
-		r.pushChannelUpdates(ctx, userID, channel.ID, recipients, func(viewerUserID int64) *tg.Updates {
+		r.pushChannelUpdates(ctx, userID, res.Channel.ID, res.Recipients, func(viewerUserID int64) *tg.Updates {
 			return r.peerHistoryTTLUpdates(ctx, viewerUserID, peer, req.Peer, req.Period, date)
 		})
+		if res.Changed && res.Event.Pts != 0 {
+			r.invalidateRPCProjectionForChannel(res.Channel.ID)
+			sendRes := domain.SendChannelMessageResult{Channel: res.Channel, Message: res.Message, Event: res.Event, Recipients: res.Recipients}
+			if echo := r.channelMessageUpdatesWithPeerCache(ctx, userID, sendRes, 0, newViewerPeerCache(r)); echo != nil {
+				out.Updates = append(echo.Updates, out.Updates...)
+				out.Users = append(out.Users, echo.Users...)
+				out.Chats = append(out.Chats, echo.Chats...)
+			}
+			r.enqueueChannelMessageFanout(ctx, userID, sendRes, nil)
+		}
 		return out, nil
 	default:
 		return nil, peerIDInvalidErr()
@@ -87,7 +107,38 @@ func (r *Router) onMessagesSetHistoryTTL(ctx context.Context, req *tg.MessagesSe
 		otherPeer := domain.Peer{Type: domain.PeerTypeUser, ID: userID}
 		r.pushUserUpdates(ctx, peer.ID, r.peerHistoryTTLUpdates(ctx, peer.ID, otherPeer, nil, req.Period, date))
 	}
+	if service != nil {
+		if msg := tgMessage(service.SenderMessage); msg != nil {
+			out.Updates = append(out.Updates, &tg.UpdateNewMessage{Message: msg, Pts: service.SenderEvent.Pts, PtsCount: service.SenderEvent.PtsCount})
+			out.Users = append(out.Users, r.usersForMessageUpdate(ctx, userID, service.SenderMessage)...)
+		}
+	}
 	return out, nil
+}
+
+// sendHistoryTTLServiceMessage posts messageActionSetMessagesTTL into a
+// private chat (wave3-small). It is delivered to both sides like any message.
+func (r *Router) sendHistoryTTLServiceMessage(ctx context.Context, userID, peerUserID int64, period int) (domain.SendPrivateTextResult, error) {
+	recipientBlocked, err := r.peerBlocksUser(ctx, userID, peerUserID)
+	if err != nil {
+		return domain.SendPrivateTextResult{}, err
+	}
+	sessionID, _ := SessionIDFrom(ctx)
+	now := r.clock.Now()
+	return r.deps.Messages.SendPrivateText(ctx, userID, domain.SendPrivateTextRequest{
+		SenderUserID:    userID,
+		RecipientUserID: peerUserID,
+		RandomID:        pinServiceMessageRandomID(userID, peerUserID, period, now.UnixNano()^0x54544c),
+		Media: &domain.MessageMedia{
+			Kind:          domain.MessageMediaKindService,
+			ServiceAction: &domain.MessageServiceAction{Kind: domain.MessageServiceActionSetMessagesTTL, TTLPeriod: period},
+		},
+		Silent:           true,
+		Date:             int(now.Unix()),
+		OriginAuthKeyID:  rawAuthKeyIDForOrigin(ctx),
+		OriginSessionID:  sessionID,
+		RecipientBlocked: recipientBlocked,
+	})
 }
 
 func (r *Router) peerHistoryTTLUpdates(ctx context.Context, viewerUserID int64, peer domain.Peer, inputPeer tg.InputPeerClass, period int, date int) *tg.Updates {

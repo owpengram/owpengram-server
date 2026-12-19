@@ -639,6 +639,8 @@ func botAPIMessageMediaProjectable(media *domain.MessageMedia) bool {
 		case domain.MessageServiceActionPinMessage:
 			// Projected as pinned_message; the pinned message is the reply target.
 			return true
+		case domain.MessageServiceActionSetMessagesTTL: // wave3-small
+			return true
 		case domain.MessageServiceActionPayment:
 			// The service message has no media of its own; it is only reachable
 			// as successful_payment, so it would otherwise be filtered out here

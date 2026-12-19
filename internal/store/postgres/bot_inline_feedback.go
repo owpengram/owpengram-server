@@ -8,23 +8,28 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// BotInlineFeedback reports whether the bot asked for chosen_inline_result
-// (BotFather /setinlinefeedback). An unknown bot has it off.
-func (s *BotStore) BotInlineFeedback(ctx context.Context, botUserID int64) (bool, error) {
-	var enabled bool
-	err := s.db.QueryRow(ctx, `SELECT inline_feedback FROM bots WHERE bot_user_id = $1`, botUserID).Scan(&enabled)
+// BotInlineFeedbackPermille returns the probability, in thousandths, that the
+// bot is told about a chosen inline result (BotFather /setinlinefeedback). An
+// unknown bot has it off.
+func (s *BotStore) BotInlineFeedbackPermille(ctx context.Context, botUserID int64) (int, error) {
+	var permille int16
+	err := s.db.QueryRow(ctx, `SELECT inline_feedback_permille FROM bots WHERE bot_user_id = $1`, botUserID).Scan(&permille)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return false, nil
+		return 0, nil
 	}
 	if err != nil {
-		return false, fmt.Errorf("get bot inline feedback: %w", err)
+		return 0, fmt.Errorf("get bot inline feedback: %w", err)
 	}
-	return enabled, nil
+	return int(permille), nil
 }
 
-// SetBotInlineFeedback turns chosen_inline_result on or off for a bot.
-func (s *BotStore) SetBotInlineFeedback(ctx context.Context, botUserID int64, enabled bool) error {
-	if _, err := s.db.Exec(ctx, `UPDATE bots SET inline_feedback = $2 WHERE bot_user_id = $1`, botUserID, enabled); err != nil {
+// SetBotInlineFeedbackPermille sets the chosen_inline_result probability of a
+// bot, in thousandths (0..1000).
+func (s *BotStore) SetBotInlineFeedbackPermille(ctx context.Context, botUserID int64, permille int) error {
+	if permille < 0 || permille > 1000 {
+		return fmt.Errorf("set bot inline feedback: probability %d out of range", permille)
+	}
+	if _, err := s.db.Exec(ctx, `UPDATE bots SET inline_feedback_permille = $2 WHERE bot_user_id = $1`, botUserID, int16(permille)); err != nil {
 		return fmt.Errorf("set bot inline feedback: %w", err)
 	}
 	return nil

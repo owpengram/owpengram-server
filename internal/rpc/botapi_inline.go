@@ -191,14 +191,19 @@ func (r *Router) enqueueBotAPIChosenInlineResult(ctx context.Context, userID int
 }
 
 type botInlineFeedbackReader interface {
-	InlineFeedback(ctx context.Context, botUserID int64) (bool, error)
+	InlineFeedbackPermille(ctx context.Context, botUserID int64) (int, error)
 }
 
+// botInlineFeedbackEnabled samples one chosen result by the bot's inline
+// feedback probability (wave3-small: BotFather's percentages).
 func (r *Router) botInlineFeedbackEnabled(ctx context.Context, botID int64) bool {
 	reader, ok := r.deps.Bots.(botInlineFeedbackReader)
 	if !ok {
 		return false
 	}
-	enabled, err := reader.InlineFeedback(ctx, botID)
-	return err == nil && enabled
+	permille, err := reader.InlineFeedbackPermille(ctx, botID)
+	if err != nil || permille <= 0 {
+		return false
+	}
+	return permille >= 1000 || botAPIInlineFeedbackRoll() < permille
 }

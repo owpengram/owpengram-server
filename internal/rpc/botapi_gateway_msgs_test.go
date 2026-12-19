@@ -129,13 +129,19 @@ func TestBotAPIForwardMessagesKeepsHeaderAndRefusesProtectedContent(t *testing.T
 	wantBotAPIErr(t, "forward missing", err, "MESSAGE_ID_INVALID")
 }
 
-func TestBotAPIForwardRespectsBotPrivacyMode(t *testing.T) {
+// wave3-small: as in Telegram, a bot in privacy mode may forward or copy any
+// message of a group it is a member of by id, even one it never got.
+func TestBotAPIForwardIgnoresBotPrivacyMode(t *testing.T) {
 	fixture, _, groupID := newMsgsFixtureWith(t, false)
 	hidden := ownerChannelPost(t, fixture, "not for bots", 9150)
-	_, err := fixture.router.BotAPIForwardMessages(fixture.ctx, fixture.bot.ID, fixture.owner.ID, groupID, []int{hidden.ID}, false, 0, domain.BotAPISendOptions{})
-	wantBotAPIErr(t, "forward unseen message", err, "MESSAGE_ID_INVALID")
-	_, err = fixture.router.BotAPICopyMessages(fixture.ctx, fixture.bot.ID, fixture.owner.ID, groupID, []int{hidden.ID}, false, domain.BotAPICopyOptions{}, nil, domain.BotAPISendOptions{})
-	wantBotAPIErr(t, "copy unseen message", err, "MESSAGE_ID_INVALID")
+	forwarded, err := fixture.router.BotAPIForwardMessages(fixture.ctx, fixture.bot.ID, fixture.owner.ID, groupID, []int{hidden.ID}, false, 0, domain.BotAPISendOptions{})
+	if err != nil || len(forwarded) != 1 || forwarded[0].Body != "not for bots" {
+		t.Fatalf("forward unseen message = %+v, %v", forwarded, err)
+	}
+	copied, err := fixture.router.BotAPICopyMessages(fixture.ctx, fixture.bot.ID, fixture.owner.ID, groupID, []int{hidden.ID}, false, domain.BotAPICopyOptions{}, nil, domain.BotAPISendOptions{})
+	if err != nil || len(copied) != 1 {
+		t.Fatalf("copy unseen message = %+v, %v", copied, err)
+	}
 }
 
 func TestBotAPIForwardFromChatBotIsNotInIsRefused(t *testing.T) {
@@ -210,8 +216,12 @@ func TestBotAPISendMediaGroupSharesGroupedID(t *testing.T) {
 	}
 	_, err = fixture.router.BotAPISendMediaGroup(fixture.ctx, fixture.bot.ID, groupID, mixed, domain.BotAPISendOptions{})
 	wantBotAPIErr(t, "mixed album", err, botAPIErrMediaGroupInvalid)
-	_, err = fixture.router.BotAPISendMediaGroup(fixture.ctx, fixture.bot.ID, groupID, items[:1], domain.BotAPISendOptions{})
-	wantBotAPIErr(t, "one item", err, botAPIErrMediaGroupSize)
+	// wave3-small: one item is a valid album, as in Telegram.
+	if single, err := fixture.router.BotAPISendMediaGroup(fixture.ctx, fixture.bot.ID, groupID, items[:1], domain.BotAPISendOptions{}); err != nil || len(single) != 1 {
+		t.Fatalf("one item = %+v, %v", single, err)
+	}
+	_, err = fixture.router.BotAPISendMediaGroup(fixture.ctx, fixture.bot.ID, groupID, nil, domain.BotAPISendOptions{})
+	wantBotAPIErr(t, "no items", err, botAPIErrMediaGroupEmpty)
 
 	// Forwarding the album keeps it an album, with a new grouped id.
 	forwarded, err := fixture.router.BotAPIForwardMessages(fixture.ctx, fixture.bot.ID, fixture.owner.ID, groupID, []int{sent[0].ID, sent[1].ID}, true, 0, domain.BotAPISendOptions{})
@@ -252,7 +262,7 @@ func TestBotAPISendPollAndStopPoll(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err = fixture.router.BotAPIStopPoll(fixture.ctx, fixture.bot.ID, groupID, text.ID, false, nil)
-	wantBotAPIErr(t, "stop text", err, "MESSAGE_ID_INVALID")
+	wantBotAPIErr(t, "stop text", err, botAPIErrMessagePollNotFound)
 
 	closed, err := fixture.router.BotAPISendPoll(fixture.ctx, fixture.bot.ID, fixture.owner.ID, domain.BotAPIPollInput{
 		Question: "Closed?", Anonymous: true, Closed: true, Options: []domain.BotAPIPollOption{{Text: "a"}, {Text: "b"}},

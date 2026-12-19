@@ -142,13 +142,16 @@ func (r *Router) botAPIEditBanned(ctx context.Context, botID, channelID, userID 
 
 // BotAPIBanChatMember implements banChatMember. In supergroups and channels
 // Telegram always removes the user's access to the history, so
-// revoke_messages changes nothing here.
+// revoke_messages changes nothing here (wave3-small, checked against TDLib's
+// DialogParticipantManager::ban_dialog_participant: only basic groups pass
+// it on, as messages.deleteChatUser revoke_history; the channel branch is a
+// plain channels.editBanned and deletes none of the user's messages).
 func (r *Router) BotAPIBanChatMember(ctx context.Context, botID, chatID, userID int64, untilDate int, revokeMessages bool) (bool, error) {
 	_ = revokeMessages
 	if r == nil || botID == 0 {
 		return false, errors.New("BOT_INVALID")
 	}
-	target, err := r.botAPILoadChatTarget(ctx, botID, chatID, userID, botAPIErrPrivateMemberStatus)
+	target, err := r.botAPILoadChatTarget(ctx, botID, chatID, userID, botAPIErrPrivateBan) // wave3-small
 	if err != nil {
 		return false, err
 	}
@@ -367,29 +370,15 @@ func (r *Router) botAPIAdminChannel(ctx context.Context, botID, chatID int64, pr
 	return r.botAPIChatChannel(ctx, botID, peer.ID, true)
 }
 
-// BotAPIBanChatSenderChat / BotAPIUnbanChatSenderChat: this server keeps no
-// per-chat bans of sender chats (channels posting into a supergroup), so
-// after the usual chat checks the methods answer that they are unsupported.
+// BotAPIBanChatSenderChat / BotAPIUnbanChatSenderChat ban and unban a
+// channel as a message sender (wave3-small, botapi_small_sender_chat_ban.go).
+// Telegram's bans of sender chats have no time limit: until_date is ignored.
 func (r *Router) BotAPIBanChatSenderChat(ctx context.Context, botID, chatID, senderChatID int64, untilDate int) (bool, error) {
-	return r.botAPISenderChatBan(ctx, botID, chatID, senderChatID)
+	return r.botAPISenderChatBanSet(ctx, botID, chatID, senderChatID, true, botAPIErrPrivateBan)
 }
 
 func (r *Router) BotAPIUnbanChatSenderChat(ctx context.Context, botID, chatID, senderChatID int64) (bool, error) {
-	return r.botAPISenderChatBan(ctx, botID, chatID, senderChatID)
-}
-
-func (r *Router) botAPISenderChatBan(ctx context.Context, botID, chatID, senderChatID int64) (bool, error) {
-	if r == nil || botID == 0 {
-		return false, errors.New("BOT_INVALID")
-	}
-	if _, err := r.botAPIAdminChannel(ctx, botID, chatID, botAPIErrPrivateMemberStatus); err != nil {
-		return false, err
-	}
-	sender, ok := botAPIPeerFromChatID(senderChatID)
-	if !ok || sender.Type != domain.PeerTypeChannel {
-		return false, errors.New("PARTICIPANT_ID_INVALID")
-	}
-	return false, errors.New(botAPIErrSenderChatUnsupported)
+	return r.botAPISenderChatBanSet(ctx, botID, chatID, senderChatID, false, botAPIErrPrivateMemberStatus)
 }
 
 // BotAPIPinChatMessage implements pinChatMessage in private chats,
@@ -510,7 +499,7 @@ func (r *Router) BotAPILeaveChat(ctx context.Context, botID, chatID int64) (bool
 	if r == nil || botID == 0 {
 		return false, errors.New("BOT_INVALID")
 	}
-	view, err := r.botAPIAdminChannel(ctx, botID, chatID, botAPIErrPrivateMemberStatus)
+	view, err := r.botAPIAdminChannel(ctx, botID, chatID, botAPIErrPrivateLeave) // wave3-small
 	if err != nil {
 		return false, err
 	}

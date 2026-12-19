@@ -190,7 +190,9 @@ func (s *ChannelStore) GeneralForumTopic(_ context.Context, viewerUserID, channe
 	return domain.ChannelForumTopic{
 		ChannelID:            channelID,
 		TopicID:              gid,
-		Title:                "General",
+		Title:                s.generalForumTopicStateLocked(channelID).Title, // wave3-small
+		Closed:               s.generalForumTopicStateLocked(channelID).Closed,
+		Hidden:               s.generalForumTopicStateLocked(channelID).Hidden,
 		CreatorUserID:        channel.CreatorUserID,
 		Date:                 channel.Date,
 		TopMessageID:         s.channelTopicTopMessageIDLocked(channelID, gid, member.AvailableMinID),

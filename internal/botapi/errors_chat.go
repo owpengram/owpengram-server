@@ -23,7 +23,6 @@ var apiChatErrorTexts = map[string]apiErrorText{
 	"BOTAPI_OWNER_CUSTOM_TITLE":             {0, "only the owner can edit their custom title"},
 	"BOTAPI_NOT_ADMINISTRATOR":              {0, "user is not an administrator"},
 	"BOTAPI_CUSTOM_TITLE_RIGHTS":            {0, "not enough rights to change custom title of the user"},
-	"BOTAPI_SENDER_CHAT_BAN_UNSUPPORTED":    {0, "banning of sender chats is not supported by this server"},
 	"BOTAPI_SENDER_CHAT_ID_INVALID":         {0, "invalid sender_chat_id specified"},
 	"BOTAPI_SUBSCRIPTION_LINKS_UNSUPPORTED": {0, "subscription invite links are not supported by this server"},
 	"BOTAPI_PERMISSIONS_REQUIRED":           {0, "parameter \"permissions\" is required"},

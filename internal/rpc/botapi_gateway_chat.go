@@ -36,7 +36,6 @@ const (
 	botAPIErrOwnerCustomTitle      = "BOTAPI_OWNER_CUSTOM_TITLE"
 	botAPIErrNotAdministrator      = "BOTAPI_NOT_ADMINISTRATOR"
 	botAPIErrCustomTitleRights     = "BOTAPI_CUSTOM_TITLE_RIGHTS"
-	botAPIErrSenderChatUnsupported = "BOTAPI_SENDER_CHAT_BAN_UNSUPPORTED"
 	botAPIErrSubscriptionLinks     = "BOTAPI_SUBSCRIPTION_LINKS_UNSUPPORTED"
 	botAPIErrUserNotFound          = "USER_NOT_FOUND"
 	botAPIErrUserAdminInvalid      = "USER_ADMIN_INVALID"
@@ -419,6 +418,12 @@ func (r *Router) botAPIGetPrivateChat(ctx context.Context, botID, userID int64) 
 	}
 	if user.Deleted {
 		return out, nil
+	}
+	// wave3-small: the chat's auto-delete timer.
+	if ttlSvc, ok := r.deps.Messages.(historyTTLMessagesService); ok && r.deps.Messages != nil && userID != botID {
+		if period, err := ttlSvc.GetPrivateHistoryTTL(ctx, botID, domain.Peer{Type: domain.PeerTypeUser, ID: userID}); err == nil {
+			out.MessageAutoDeleteTime = period
+		}
 	}
 	if visibility[domain.PrivacyKeyAbout] {
 		out.Bio = strings.TrimSpace(user.About)

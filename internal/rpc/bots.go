@@ -444,6 +444,7 @@ func (r *Router) onBotsSetBotInfo(ctx context.Context, req *tg.BotsSetBotInfoReq
 		}
 		r.invalidateChannelFullBotInfoCache()
 		r.invalidateRPCProjectionForUser(botID)
+		r.forgetLocalizedBotNames(botID) // wave3-small
 		return true, nil
 	}
 	if _, err := r.deps.Bots.SetBotInfo(ctx, botID, upd); err != nil {

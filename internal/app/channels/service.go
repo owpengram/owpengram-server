@@ -902,13 +902,13 @@ func (s *Service) SetNoForwards(ctx context.Context, userID, channelID int64, en
 }
 
 // SetHistoryTTL updates channel/supergroup message auto-delete period.
-func (s *Service) SetHistoryTTL(ctx context.Context, userID, channelID int64, period int, date int) (domain.Channel, []int64, error) {
+func (s *Service) SetHistoryTTL(ctx context.Context, userID, channelID int64, period int, date int) (domain.SetChannelHistoryTTLResult, error) {
 	if s == nil || s.channels == nil || userID == 0 || channelID == 0 || period < 0 {
-		return domain.Channel{}, nil, domain.ErrChannelInvalid
+		return domain.SetChannelHistoryTTLResult{}, domain.ErrChannelInvalid
 	}
 	ttl, ok := s.channels.(store.ChannelHistoryTTLStore)
 	if !ok {
-		return domain.Channel{}, nil, domain.ErrChannelInvalid
+		return domain.SetChannelHistoryTTLResult{}, domain.ErrChannelInvalid
 	}
 	return ttl.SetChannelHistoryTTL(ctx, userID, channelID, period, date)
 }

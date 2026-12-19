@@ -360,6 +360,12 @@ func (s *ChannelStore) nextChannelMessageIDLocked(channelID int64) int {
 }
 
 func (s *ChannelStore) appendChannelServiceMessageLocked(channelID, senderUserID int64, date int, action domain.ChannelMessageAction) (domain.ChannelMessage, domain.ChannelUpdateEvent) {
+	return s.appendChannelServiceMessageWithReplyLocked(channelID, senderUserID, date, action, nil, false)
+}
+
+// appendChannelServiceMessageWithReplyLocked is appendChannelServiceMessageLocked
+// for service messages that point at another message (wave3-small).
+func (s *ChannelStore) appendChannelServiceMessageWithReplyLocked(channelID, senderUserID int64, date int, action domain.ChannelMessageAction, replyTo *domain.MessageReply, silent bool) (domain.ChannelMessage, domain.ChannelUpdateEvent) {
 	channel := s.channels[channelID]
 	msgID := s.nextChannelMessageIDLocked(channelID)
 	pts := s.nextChannelPtsLocked(channelID)
@@ -370,6 +376,8 @@ func (s *ChannelStore) appendChannelServiceMessageLocked(channelID, senderUserID
 		From:         domain.Peer{Type: domain.PeerTypeUser, ID: senderUserID},
 		Date:         date,
 		Post:         channel.Broadcast,
+		Silent:       silent,
+		ReplyTo:      replyTo,
 		Action:       &action,
 		Pts:          pts,
 	}

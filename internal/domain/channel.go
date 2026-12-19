@@ -523,6 +523,10 @@ type ChannelMember struct {
 	// private linked discussion group without joining it. Guest must never be
 	// written to channel_members and is still projected to clients as left.
 	Guest bool
+	// SenderChatID is set (and UserID 0) when this entry is a banned sender
+	// channel rather than a user: the banned list and the admin log show it
+	// as a channelParticipantBanned with a channel peer. wave3-small.
+	SenderChatID int64 `json:",omitempty"`
 }
 
 // CanInviteUsers reports whether this active member may directly add users.
@@ -648,6 +652,12 @@ const (
 	// ChannelActionStarGiftUnique maps messageActionStarGiftUnique's
 	// admin-log snapshot for a channel-owned collectible gift.
 	ChannelActionStarGiftUnique ChannelMessageActionType = "star_gift_unique"
+	// ChannelActionSetMessagesTTL maps messageActionSetMessagesTTL: the
+	// auto-delete timer of the chat changed (TTLPeriod, 0 = off). wave3-small.
+	ChannelActionSetMessagesTTL ChannelMessageActionType = "set_messages_ttl"
+	// ChannelActionPinMessage maps messageActionPinMessage: someone pinned the
+	// message the service message replies to. wave3-small.
+	ChannelActionPinMessage ChannelMessageActionType = "pin_message"
 )
 
 // ChannelMessageAction describes a service action without depending on tg.*.
@@ -700,6 +710,8 @@ type ChannelMessageAction struct {
 	// GameID/GameScore are used only by game_score (wave3-games).
 	GameID    int64 `json:",omitempty"`
 	GameScore int   `json:",omitempty"`
+	// TTLPeriod is the new auto-delete period of set_messages_ttl.
+	TTLPeriod int
 }
 
 // ChannelMessage is a single stored message in a channel/supergroup.
@@ -2105,6 +2117,10 @@ type UpdateChannelPinnedMessageResult struct {
 	// UnpinEvent 携带单置顶替换时旧置顶的 unpin 事件（无则 Pts=0）。
 	UnpinEvent ChannelUpdateEvent
 	Recipients []int64
+	// ServiceMessage/ServiceEvent are the "pinned a message" service message
+	// a pin posts, as in Telegram (wave3-small); Pts 0 when none.
+	ServiceMessage ChannelMessage
+	ServiceEvent   ChannelUpdateEvent
 }
 
 // UnpinAllChannelMessagesRequest clears every pinned message in one channel.
