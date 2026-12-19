@@ -10,9 +10,9 @@ import (
 // their parameters like Telegram and then answer exactly what Telegram
 // answers when there is nothing to act on:
 //
-//   - join request queries and guest queries are never sent to bots here
-//     (setMySettings refuses supports_join_request_queries and
-//     supports_guest_queries), so every query id is unknown;
+//   - guest queries are never sent to bots here (setMySettings refuses
+//     supports_guest_queries), so every query id is unknown (wave5-joinq:
+//     join request queries are real now, see join_request_queries.go);
 //   - no bot can manage other bots here (setMySettings refuses
 //     can_manage_bots), so no user is a bot managed by the caller.
 
