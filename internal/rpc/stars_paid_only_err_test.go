@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"testing"
+	"time"
 
 	"github.com/owpengram/owpengram-td/tgerr"
 
@@ -31,5 +32,19 @@ func TestStarsErrSeparatesPaidOnlyFromLowBalance(t *testing.T) {
 		if got := starsErr(tc.err); !errors.As(got, &rpcErr) || rpcErr.Type != tc.want {
 			t.Errorf("%s: starsErr = %v, want %s", tc.name, got, tc.want)
 		}
+	}
+}
+
+func TestStarsPaidOnlyPopupIsRateLimited(t *testing.T) {
+	const uid = int64(-987654321) // never a real user
+	t0 := time.Unix(1_800_000_000, 0)
+	if !starsPaidOnlyPopupDue(uid, t0) {
+		t.Fatal("first popup must be due")
+	}
+	if starsPaidOnlyPopupDue(uid, t0.Add(5*time.Second)) {
+		t.Fatal("a popup 5 s later must be skipped")
+	}
+	if !starsPaidOnlyPopupDue(uid, t0.Add(31*time.Second)) {
+		t.Fatal("a popup after the gap must be due")
 	}
 }

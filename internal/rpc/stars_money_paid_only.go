@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync"
 	"time"
 
 	"github.com/owpengram/owpengram-td/tg"
@@ -55,6 +56,22 @@ func withPaidOnlyNote(description, note string) string {
 	return description + "\n\n" + note
 }
 
+// starsPaidOnlyPopupGap is the least time between two explanation popups for
+// one user: a client that retries a refused payment must not stack them.
+const starsPaidOnlyPopupGap = 30 * time.Second
+
+var starsPaidOnlyPopupLast sync.Map // user id -> time.Time of the last popup
+
+// starsPaidOnlyPopupDue reports whether userID may get a popup at now, and
+// records it when so.
+func starsPaidOnlyPopupDue(userID int64, now time.Time) bool {
+	if last, ok := starsPaidOnlyPopupLast.Load(userID); ok && now.Sub(last.(time.Time)) < starsPaidOnlyPopupGap {
+		return false
+	}
+	starsPaidOnlyPopupLast.Store(userID, now)
+	return true
+}
+
 // notifyStarsPaidOnly pushes the explanation popup when err is the
 // purchased-only refusal. It never changes the error the caller returns.
 func (r *Router) notifyStarsPaidOnly(ctx context.Context, userID int64, err error) {
@@ -75,6 +92,9 @@ func (r *Router) notifyStarsPaidOnly(ctx context.Context, userID int64, err erro
 			detail.Price, stars, stars, detail.Purchased, stars, stars, stars, stars)
 	}
 	now := r.clock.Now()
+	if !starsPaidOnlyPopupDue(userID, now) {
+		return
+	}
 	update := &tg.UpdateServiceNotification{
 		Popup:    true,
 		Type:     fmt.Sprintf("stars_paid_only_%d", now.UnixNano()),
