@@ -101,7 +101,9 @@ func tgMessage(m domain.Message) tg.MessageClass {
 	if from := tgPeer(m.From); from != nil {
 		msg.FromID = from
 	}
-	if m.ViaBotID != 0 {
+	if caller := m.GuestBotCaller(); caller != 0 { // wave5-guest
+		applyGuestChatViaFrom(msg, caller)
+	} else if m.ViaBotID != 0 {
 		msg.SetViaBotID(m.ViaBotID)
 	}
 	if m.GroupedID != 0 {

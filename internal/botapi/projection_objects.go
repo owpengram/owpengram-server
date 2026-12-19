@@ -152,7 +152,9 @@ func apiMessageObjectFields(out map[string]any, msg domain.Message, users map[in
 		}
 		out["quote"] = quote
 	}
-	if msg.ViaBotID != 0 {
+	if caller := msg.GuestBotCaller(); caller != 0 { // wave5-guest
+		out["guest_bot_caller_user"] = apiUser(apiKnownUser(users, caller))
+	} else if msg.ViaBotID != 0 {
 		out["via_bot"] = apiUser(apiKnownUser(users, msg.ViaBotID))
 	}
 	if msg.GroupedID != 0 {
@@ -239,7 +241,8 @@ func apiBotFullInfo(out map[string]any, profile domain.BotProfile) {
 		out["inline_query_placeholder"] = profile.InlinePlaceholder
 	}
 	out["needs_inline_query_location"] = profile.InlineGeo
-	out["supports_guest_queries"] = false
+	// wave5-guest: guest mode switch.
+	out["supports_guest_queries"] = profile.GuestChat
 	out["can_connect_to_business"] = true // wave4-business: every bot has Business Mode (bot_business)
 	out["has_main_web_app"] = profile.HasMainApp
 	out["has_topics_enabled"] = false

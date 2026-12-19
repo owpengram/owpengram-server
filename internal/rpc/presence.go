@@ -866,6 +866,9 @@ func applyBotProfileFlags(out *tg.User, profile domain.BotProfile) {
 	if botProfileAttachMenu(profile) {
 		out.SetBotAttachMenu(true)
 	}
+	if profile.GuestChat { // wave5-guest
+		out.SetBotGuestchat(true)
+	}
 }
 
 func (r *Router) pushUserStatus(ctx context.Context, userID int64, status domain.UserStatus) {

@@ -124,7 +124,7 @@ func (s *ChannelStore) sendChannelMessageOnce(ctx context.Context, req domain.Se
 	if _, err := messageMetadataParamsFrom(req.Silent, req.NoForwards, replyTo, req.Forward); err != nil {
 		return domain.SendChannelMessageResult{}, err
 	}
-	if wait := channelSlowModeWait(channel, member, req.Date); wait > 0 {
+	if wait := channelSlowModeWait(channel, member, req.Date); wait > 0 && req.GuestBotID == 0 { // wave5-guest: a guest answer is not the caller's own send
 		return domain.SendChannelMessageResult{}, domain.NewSlowModeWaitError(wait)
 	}
 	ttlPeriod := req.TTLPeriod
@@ -227,7 +227,7 @@ func (s *ChannelStore) sendChannelMessageOnce(ctx context.Context, req domain.Se
 		ID:                msgID,
 		RandomID:          req.RandomID,
 		SenderUserID:      req.UserID,
-		From:              domain.Peer{Type: domain.PeerTypeUser, ID: req.UserID},
+		From:              channelSendAuthor(req), // wave5-guest
 		Date:              req.Date,
 		Post:              channel.Broadcast,
 		PostAuthor:        channelPostAuthor(channel, req.PostAuthor),
@@ -321,11 +321,11 @@ func (s *ChannelStore) sendChannelMessageOnce(ctx context.Context, req domain.Se
 	channel.Pts = pts
 	if _, err := tx.Exec(ctx, `
 UPDATE channel_members
-SET slowmode_last_send_date = $3,
+SET slowmode_last_send_date = CASE WHEN $5 THEN slowmode_last_send_date ELSE $3 END,
     read_inbox_max_id = GREATEST(read_inbox_max_id, $4),
     unread_mark = false,
     updated_at = now()
-WHERE channel_id = $1 AND user_id = $2`, req.ChannelID, req.UserID, req.Date, msgID); err != nil {
+WHERE channel_id = $1 AND user_id = $2`, req.ChannelID, req.UserID, req.Date, msgID, req.GuestBotID != 0); err != nil { // wave5-guest
 		return domain.SendChannelMessageResult{}, fmt.Errorf("update channel member slowmode send date: %w", err)
 	}
 	// channel_dialogs.unread_mark 非 NULL 时会在读取路径遮蔽 members 的值

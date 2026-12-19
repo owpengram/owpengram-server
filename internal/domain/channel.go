@@ -1665,6 +1665,10 @@ type SendChannelMessageRequest struct {
 	Action      *ChannelMessageAction
 	Date        int
 	TTLPeriod   int
+	// GuestBotID: a guest bot answers UserID's guest query. UserID's rights
+	// apply (slow mode excepted) and the bot is the message's author.
+	// wave5-guest
+	GuestBotID int64
 }
 
 // SendMonoforumMessageRequest 向频道私信(monoforum)发送一条消息。MonoforumID 是 monoforum

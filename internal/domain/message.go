@@ -178,6 +178,10 @@ type Message struct {
 	// the Bot API projection of a channel message fills it, so the bot sees
 	// new_chat_members, new_chat_title and the other service fields.
 	ChannelAction *ChannelMessageAction `json:"-"`
+	// GuestCallerUserID is the user who invoked the guest bot that posted
+	// this channel message. Only the Bot API projection of a channel message
+	// fills it; see GuestBotCaller. // wave5-guest
+	GuestCallerUserID int64 `json:",omitempty"`
 }
 
 // NewHistoryClearMessage 把一个 owner 视角的现有 box 原位投影为
@@ -376,6 +380,9 @@ type SendPrivateTextRequest struct {
 	// RichMessage 是 Layer 228 富文本消息（richMessage）快照，可选；普通消息恒 nil。
 	RichMessage *MessageRichMessage
 	PaidStars   int64
+	// GuestBotID is set when a guest bot answers the sender's guest query:
+	// the bot is the author of both boxes (see GuestBotCaller). // wave5-guest
+	GuestBotID int64
 }
 
 // HasContent reports whether the command contains a client-visible message payload.

@@ -1262,6 +1262,7 @@ type Deps struct {
 	Updates                      UpdatesService
 	BootstrapUpdates             store.BootstrapUpdateJobStore
 	BotAPIUpdates                store.BotAPIUpdateStore
+	BotGuestQueries              store.BotGuestQueryStore // wave5-guest; nil turns guest mode off
 	BotCallbacks                 store.BotCallbackRegistryStore
 	Contacts                     ContactsService
 	Dialogs                      DialogsService

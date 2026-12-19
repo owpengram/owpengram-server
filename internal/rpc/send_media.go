@@ -53,6 +53,10 @@ type outgoingSend struct {
 	// paidStarsReady means a batch caller already gated paidStars for every item,
 	// so the per-message price is not read again.
 	paidStarsReady bool
+	// guestBotID: the message is that guest bot's answer to the sender's guest
+	// query; guestSent receives the stored message. // wave5-guest
+	guestBotID int64
+	guestSent  *botGuestSent
 }
 
 // sendOutgoing 把一条出站消息落地到私聊或频道，返回 *tg.Updates、是否重复、错误。
@@ -106,10 +110,12 @@ func (r *Router) sendOutgoing(ctx context.Context, userID int64, peer domain.Pee
 			RichMessage:            p.richMessage,
 			SendAs:                 sendAs,
 			Date:                   int(r.clock.Now().Unix()),
+			GuestBotID:             p.guestBotID, // wave5-guest
 		})
 		if err != nil {
 			return nil, false, channelInvalidErr(err)
 		}
+		r.botGuestAfterSend(ctx, userID, peer, p, nil, &res) // wave5-guest
 		// 发送者 echo 走 rpc_result（同步，用独立 cache）；其余成员的 fan-out 异步化，
 		// 移出发送者 RPC 同步路径（设计 Phase 0）。echo 与 fan-out 必须用各自独立的
 		// viewerPeerCache——前者在 RPC goroutine、后者在 worker goroutine，共享会数据竞态。
@@ -202,6 +208,7 @@ func (r *Router) sendOutgoing(ctx context.Context, userID int64, peer domain.Pee
 		GroupedID:              p.groupedID,
 		Effect:                 p.effect,
 		PaidStars:              p.paidStars,
+		GuestBotID:             p.guestBotID, // wave5-guest
 	})
 	if err != nil {
 		fields := append(r.contextLogFields(ctx),
@@ -219,6 +226,7 @@ func (r *Router) sendOutgoing(ctx context.Context, userID int64, peer domain.Pee
 		r.log.Warn("messages.sendMessage private store failed", fields...)
 		return nil, false, messageSendErr(err)
 	}
+	r.botGuestAfterSend(ctx, userID, peer, p, &res, nil) // wave5-guest
 	var users []tg.UserClass
 	var chats []tg.ChatClass
 	if !res.Duplicate {

@@ -354,6 +354,8 @@ type BotProfile struct {
 	HasAttachMenu     bool
 	HasPreviewMedias  bool
 	AppSettings       *BotAppSettings
+	// GuestChat is guest mode (user.bot_guestchat). // wave5-guest
+	GuestChat bool
 }
 
 // BotChatState 是内置 bot（当前仅 BotFather）与某用户的对话状态机持久态。

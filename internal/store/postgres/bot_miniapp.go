@@ -43,15 +43,17 @@ func (s *BotStore) enrichBotProfile(ctx context.Context, profile domain.BotProfi
 	if profile.BotUserID == 0 {
 		return profile, nil
 	}
-	var hasMain, hasAttach, hasPreview bool
+	var hasMain, hasAttach, hasPreview, guestChat bool
 	if err := s.db.QueryRow(ctx, `
 SELECT
   EXISTS(SELECT 1 FROM bot_apps WHERE bot_user_id=$1 AND is_main),
   EXISTS(SELECT 1 FROM attach_menu_bots WHERE bot_user_id=$1),
-  EXISTS(SELECT 1 FROM bot_app_preview_media WHERE bot_user_id=$1)`, profile.BotUserID).
-		Scan(&hasMain, &hasAttach, &hasPreview); err != nil {
+  EXISTS(SELECT 1 FROM bot_app_preview_media WHERE bot_user_id=$1),
+  COALESCE((SELECT guest_chat FROM bots WHERE bot_user_id=$1), false)`, profile.BotUserID).
+		Scan(&hasMain, &hasAttach, &hasPreview, &guestChat); err != nil { // wave5-guest: guest_chat
 		return profile, fmt.Errorf("enrich bot profile: flags: %w", err)
 	}
+	profile.GuestChat = guestChat // wave5-guest
 	profile.HasMainApp = hasMain
 	profile.HasAttachMenu = hasAttach
 	profile.HasPreviewMedias = hasPreview

@@ -93,5 +93,10 @@ func (r *Router) BotAPISetMySettings(ctx context.Context, botID int64, settings 
 			return false, err
 		}
 	}
+	if v := settings.SupportsGuestQueries; v != nil && *v != profile.GuestChat { // wave5-guest
+		if err := r.setBotGuestChat(ctx, botID, *v); err != nil {
+			return false, err
+		}
+	}
 	return true, nil
 }
