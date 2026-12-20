@@ -41,7 +41,10 @@ func TestAccountSettingsRoundTripPostgres(t *testing.T) {
 				PremiumGifts:       true,
 			},
 		},
-		AccountTTLDays:          30,
+		AccountTTLDays: 30,
+		// Stored normalized (NormalizedAuthorizationTTLDays): 0 becomes
+		// DefaultAuthorizationTTLDays, so the round trip uses a real value.
+		AuthorizationTTLDays:    domain.DefaultAuthorizationTTLDays,
 		SensitiveContentEnabled: true,
 		ContactSignUpSilent:     true,
 	}
