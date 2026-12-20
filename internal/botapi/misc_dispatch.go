@@ -198,7 +198,6 @@ func (h *handler) dispatchMiscMore(w http.ResponseWriter, r *http.Request, botID
 		h.joinRequestQuery(w, r, botID, method)
 	case "answerguestquery": // wave5-guest
 		h.answerGuestQuery(w, r, botID)
-		h.unofferedQuery(w, r, method)
 	case "getmanagedbottoken", "replacemanagedbottoken", "getmanagedbotaccesssettings", "setmanagedbotaccesssettings":
 		h.managedBot(w, r, botID, method) // wave5-managed
 	default:
