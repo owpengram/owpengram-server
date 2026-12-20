@@ -1,4 +1,4 @@
-import { KeyRound, Lock, RefreshCw, ShieldCheck, UserPlus, X } from "../components/icons";
+import { KeyRound, Lock, RefreshCw, ShieldCheck, Trash2, UserPlus, X } from "../components/icons";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { api, errorMessage } from "../api";
@@ -18,6 +18,7 @@ export function AdminUsersPage() {
   const [rows, setRows] = useState<AdminConsoleUser[]>([]);
   const [system, setSystem] = useState<AdminConsoleSystemOperator | null>(null);
   const [available, setAvailable] = useState<string[]>([]);
+  const [viewer, setViewer] = useState<{ id: number; full_access: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
@@ -33,6 +34,7 @@ export function AdminUsersPage() {
       setRows(result.rows ?? []);
       setSystem(result.system ?? null);
       setAvailable(result.available_permissions ?? []);
+      setViewer(result.viewer ?? null);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -107,6 +109,23 @@ export function AdminUsersPage() {
                   <button className="btn icon-text" type="button" onClick={() => setResetting(row)}>
                     <KeyRound size={14} /> {"Password"}
                   </button>
+                  {/* Only a main administrator (full access) may delete, and
+                      never the account they are signed in with. The server
+                      checks both again; this only keeps the button honest. */}
+                  {viewer?.full_access && viewer.id !== row.id && (
+                    <ActionButton
+                      label={`Delete operator ${row.username}`}
+                      path={"/api/actions/delete-admin-operator"}
+                      tone="danger"
+                      payload={() => ({ id: row.id })}
+                      onDone={() => void load()}
+                      renderTrigger={(open, disabled) => (
+                        <button className="btn danger icon-text" type="button" disabled={disabled} onClick={open}>
+                          <Trash2 size={14} /> {"Delete"}
+                        </button>
+                      )}
+                    />
+                  )}
                 </td>
               </tr>
             ))}

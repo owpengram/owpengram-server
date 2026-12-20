@@ -1511,6 +1511,9 @@ export type AdminConsoleSystemOperator = {
 };
 
 export type AdminConsoleUserList = {
+  // Who is looking: their operator id (0 for the built-in login) and whether
+  // they hold full access -- only then is Delete offered, never on their own row.
+  viewer?: { id: number; full_access: boolean };
   system?: AdminConsoleSystemOperator;
   rows: AdminConsoleUser[];
   // The rights the server is willing to assign, so the editor cannot drift

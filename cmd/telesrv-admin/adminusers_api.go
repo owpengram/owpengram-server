@@ -48,6 +48,33 @@ var errLastManagerStanding = errors.New("this would leave no enabled account abl
 // resolves before the table is consulted.
 var errUsernameReserved = errors.New("this username is reserved for the built-in operator")
 
+// The main administrator is an operator whose session holds full access ("*"):
+// a named account with the "Full access" toggle on, or the built-in operator
+// with its default TELESRV_ADMIN_UI_PERMISSIONS. admins.manage alone is not
+// enough for the steps below, because an account that can only manage
+// operators must not be able to remove -- or quietly become -- the people
+// above it.
+var (
+	errNotMainAdmin     = errors.New("only an operator with full access can do this")
+	errCannotDeleteSelf = errors.New("you cannot delete the account you are signed in with")
+	errLastMainAdmin    = errors.New("this is the last enabled operator with full access, so it cannot be removed")
+)
+
+// sessionIsMainAdmin reports whether the request's session holds full access.
+func sessionIsMainAdmin(ctx context.Context) bool {
+	return permissionsFromContext(ctx).Has(permissionAll)
+}
+
+// writeForbidden answers in the same shape requirePermission does, so the
+// panel shows the refusal the way it shows any other missing right.
+func writeForbidden(w http.ResponseWriter, err error) {
+	writeJSON(w, http.StatusForbidden, map[string]any{
+		"error":      err.Error(),
+		"code":       "FORBIDDEN",
+		"permission": permissionAll,
+	})
+}
+
 // createAdminConsoleUser inserts a new operator. token_epoch starts at 1; there
 // are no sessions to invalidate yet. Kept for the store-level callers and
 // integration tests; the routed mutation executes the same write inside
@@ -178,7 +205,18 @@ func (s *server) handleListAdminUsersAPI(w http.ResponseWriter, r *http.Request)
 		writeAPIError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
+	var viewerID int64
+	if claims, ok := claimsFromContext(r.Context()); ok {
+		viewerID = claims.UserID
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
+		// Who is looking, so the panel can offer Delete only to a main
+		// administrator and never on their own row. Display only: the delete
+		// route checks both again.
+		"viewer": map[string]any{
+			"id":          viewerID,
+			"full_access": sessionIsMainAdmin(r.Context()),
+		},
 		// The built-in operator has no database row, so it would otherwise be
 		// invisible here -- a list of who can sign in that omits the account
 		// with the most rights is worse than no list. It is reported first and
@@ -209,6 +247,10 @@ func (s *server) handleCreateAdminUserAPI(w http.ResponseWriter, r *http.Request
 	enabled := body.Enabled == nil || *body.Enabled
 	permissions := normalisePermissions(body.Permissions)
 	username := strings.TrimSpace(body.Username)
+	if newPanelPermissions(permissions).Has(permissionAll) && !sessionIsMainAdmin(r.Context()) {
+		writeForbidden(w, errNotMainAdmin)
+		return
+	}
 	// Credential-free params: the password is bound into the request envelope
 	// only as the fingerprint computed by runOperatorCommand.
 	params := map[string]any{"username": username, "permissions": permissions, "enabled": enabled}
@@ -263,12 +305,23 @@ func (s *server) handleUpdateAdminUserAPI(w http.ResponseWriter, r *http.Request
 	enabled := body.Enabled == nil || *body.Enabled
 	permissions := normalisePermissions(body.Permissions)
 	params := map[string]any{"id": body.ID, "permissions": permissions, "enabled": enabled}
+	mainAdmin := sessionIsMainAdmin(r.Context())
+	if newPanelPermissions(permissions).Has(permissionAll) && !mainAdmin {
+		writeForbidden(w, errNotMainAdmin)
+		return
+	}
 
 	fn := func(ctx context.Context, tx pgx.Tx) (admin.CommandResult, error) {
 		if body.ID <= 0 {
 			return admin.CommandResult{}, errAdminUserNotFound
 		}
 		if err := validatePermissions(permissions); err != nil {
+			return admin.CommandResult{}, err
+		}
+		// Only a main administrator may change another main administrator:
+		// otherwise an account trusted with admins.manage alone could disable
+		// or demote the people above it.
+		if err := guardFullAccessTarget(ctx, tx, body.ID, mainAdmin); err != nil {
 			return admin.CommandResult{}, err
 		}
 		// The guard runs for the dry run too, and inside the command
@@ -311,12 +364,18 @@ func (s *server) handleSetAdminUserPasswordAPI(w http.ResponseWriter, r *http.Re
 	// The password is never put in Details -- not even back to the operator
 	// who just typed it -- so params here carry only the target id.
 	params := map[string]any{"id": body.ID}
+	mainAdmin := sessionIsMainAdmin(r.Context())
 
 	fn := func(ctx context.Context, tx pgx.Tx) (admin.CommandResult, error) {
 		if body.ID <= 0 {
 			return admin.CommandResult{}, errAdminUserNotFound
 		}
 		if err := validateAdminPassword(body.Password); err != nil {
+			return admin.CommandResult{}, err
+		}
+		// Resetting a main administrator's password is taking over their
+		// account, so it needs full access too.
+		if err := guardFullAccessTarget(ctx, tx, body.ID, mainAdmin); err != nil {
 			return admin.CommandResult{}, err
 		}
 		if meta.DryRun {
@@ -341,8 +400,98 @@ func (s *server) handleSetAdminUserPasswordAPI(w http.ResponseWriter, r *http.Re
 	writeCommandResultAPI(w, result, err)
 }
 
+// guardFullAccessTarget refuses a change to an operator holding full access
+// unless the acting session holds full access too. It row-locks the target, so
+// the answer still holds when the mutation that follows runs.
+func guardFullAccessTarget(ctx context.Context, tx pgx.Tx, id int64, actorIsMainAdmin bool) error {
+	target, err := adminConsoleUserForUpdateOn(ctx, tx, id)
+	if err != nil {
+		return err
+	}
+	if !actorIsMainAdmin && newPanelPermissions(target.Permissions).Has(permissionAll) {
+		return errNotMainAdmin
+	}
+	return nil
+}
+
+// handleDeleteAdminUserAPI removes an operator account, dry run first.
+//
+// Only a main administrator (full access) may do it; admins.manage gets the
+// request this far but not further. The account the request is signed in with
+// cannot delete itself, and the last enabled full-access account -- like the
+// last account able to manage operators -- cannot be deleted at all.
+//
+// The row is hard-deleted (see deleteAdminConsoleUserOn): that ends its
+// sessions on their next request, frees the username for a new operator, and
+// leaves the audit trail untouched because it records actors by name. The
+// command's own audit row keeps who was deleted -- id, username, rights,
+// when it was created -- so the trail still says who that name belonged to.
+func (s *server) handleDeleteAdminUserAPI(w http.ResponseWriter, r *http.Request) {
+	var body adminUserActionRequest
+	if !s.decodeAdminUserAction(w, r, &body) {
+		return
+	}
+	if !sessionIsMainAdmin(r.Context()) {
+		writeForbidden(w, errNotMainAdmin)
+		return
+	}
+	meta := s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "admin-operator-delete")
+	const action = "delete-admin-operator"
+	params := map[string]any{"id": body.ID}
+	var selfID int64
+	if claims, ok := claimsFromContext(r.Context()); ok {
+		selfID = claims.UserID
+	}
+
+	fn := func(ctx context.Context, tx pgx.Tx) (admin.CommandResult, error) {
+		if body.ID <= 0 {
+			return admin.CommandResult{}, errAdminUserNotFound
+		}
+		// The built-in operator has id 0 and no row, so this only ever
+		// matches a named account deleting itself.
+		if selfID != 0 && selfID == body.ID {
+			return admin.CommandResult{}, errCannotDeleteSelf
+		}
+		target, err := adminConsoleUserForUpdateOn(ctx, tx, body.ID)
+		if err != nil {
+			return admin.CommandResult{}, err
+		}
+		if err := guardOperatorDeletionTx(ctx, tx, target); err != nil {
+			return admin.CommandResult{}, err
+		}
+		details := map[string]any{
+			"id":            target.ID,
+			"username":      target.Username,
+			"permissions":   target.Permissions,
+			"enabled":       target.Enabled,
+			"created_at":    target.CreatedAt,
+			"last_login_at": target.LastLoginAt,
+		}
+		if meta.DryRun {
+			return admin.CommandResult{
+				Status: "ok",
+				DryRun: true,
+				Message: fmt.Sprintf("Would delete operator %q (#%d). They are signed out on their next request; their past actions stay in the audit log.",
+					target.Username, target.ID),
+				Details: details,
+			}, nil
+		}
+		if err := deleteAdminConsoleUserOn(ctx, tx, target.ID); err != nil {
+			return admin.CommandResult{}, err
+		}
+		return admin.CommandResult{
+			Status:  "ok",
+			Message: fmt.Sprintf("Deleted operator %q (#%d). Their sessions are over; the username is free again.", target.Username, target.ID),
+			Details: details,
+		}, nil
+	}
+
+	result, err := s.runOperatorCommand(r.Context(), meta, action, params, "", fn)
+	writeCommandResultAPI(w, result, err)
+}
+
 // decodeAdminUserAction shares the store check, body decode and reason
-// requirement across the three mutations.
+// requirement across the operator mutations.
 func (s *server) decodeAdminUserAction(w http.ResponseWriter, r *http.Request, body *adminUserActionRequest) bool {
 	if s.read == nil {
 		writeAPIError(w, http.StatusServiceUnavailable, "read store is not configured")

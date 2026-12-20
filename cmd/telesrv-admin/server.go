@@ -107,6 +107,8 @@ func (s *server) routes() http.Handler {
 	mux.Handle("POST /api/actions/create-admin-operator", s.requireAdminsManage(http.HandlerFunc(s.handleCreateAdminUserAPI)))
 	mux.Handle("POST /api/actions/set-admin-operator-access", s.requireAdminsManage(http.HandlerFunc(s.handleUpdateAdminUserAPI)))
 	mux.Handle("POST /api/actions/set-admin-operator-password", s.requireAdminsManage(http.HandlerFunc(s.handleSetAdminUserPasswordAPI)))
+	// Deleting additionally needs full access; the handler enforces that.
+	mux.Handle("POST /api/actions/delete-admin-operator", s.requireAdminsManage(http.HandlerFunc(s.handleDeleteAdminUserAPI)))
 	mux.Handle("GET /api/dashboard", s.scopedRoute(permissionDashboardRead, http.HandlerFunc(s.handleDashboardAPI)))
 	mux.Handle("GET /api/dashboard/activity", s.scopedRoute(permissionDashboardRead, http.HandlerFunc(s.handleDashboardActivityAPI)))
 	mux.Handle("GET /api/dashboard/online", s.scopedRoute(permissionDashboardRead, http.HandlerFunc(s.handleDashboardOnlineAPI)))

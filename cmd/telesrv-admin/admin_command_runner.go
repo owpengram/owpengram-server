@@ -379,6 +379,70 @@ WHERE id = $1`, id, hash)
 	return nil
 }
 
+// adminConsoleUserForUpdateOn loads one operator and, inside a transaction,
+// row-locks it so the checks made on it (is it the last full-access account,
+// does it hold the wildcard) still hold when the mutation that follows runs.
+func adminConsoleUserForUpdateOn(ctx context.Context, q pgxRunner, id int64) (AdminConsoleUser, error) {
+	if q == nil {
+		return AdminConsoleUser{}, fmt.Errorf("read store is not configured")
+	}
+	var u AdminConsoleUser
+	err := q.QueryRow(ctx, `
+SELECT `+adminConsoleUserColumns+`
+FROM admin_console_users
+WHERE id = $1
+FOR UPDATE`, id).
+		Scan(&u.ID, &u.Username, &u.Permissions, &u.Enabled, &u.TokenEpoch,
+			&u.CreatedAt, &u.UpdatedAt, &u.LastLoginAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return AdminConsoleUser{}, errAdminUserNotFound
+	}
+	if err != nil {
+		return AdminConsoleUser{}, fmt.Errorf("load admin console user: %w", err)
+	}
+	if u.Permissions == nil {
+		u.Permissions = []string{}
+	}
+	return u, nil
+}
+
+// deleteAdminConsoleUserOn removes the operator row outright.
+//
+// A hard delete is enough to end every session at once: requireAuthAPI
+// re-reads the row by id on each request and treats "no such row" as a
+// confirmed revocation, and ids come from a bigserial that is never reused, so
+// a later operator who takes the same username can never inherit an old
+// cookie. Nothing references this table by key -- the audit trail stores the
+// actor's name as text -- so the history the deleted operator left behind
+// stays exactly as it was.
+func deleteAdminConsoleUserOn(ctx context.Context, q pgxRunner, id int64) error {
+	if q == nil {
+		return fmt.Errorf("read store is not configured")
+	}
+	tag, err := q.Exec(ctx, `DELETE FROM admin_console_users WHERE id = $1`, id)
+	if err != nil {
+		return fmt.Errorf("delete admin console user: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return errAdminUserNotFound
+	}
+	return nil
+}
+
+// countEnabledFullAccessOperatorsOn counts enabled operators besides
+// excludeID that hold the '*' wildcard -- the console's main administrators.
+func countEnabledFullAccessOperatorsOn(ctx context.Context, q pgxRunner, excludeID int64) (int, error) {
+	var n int
+	if err := q.QueryRow(ctx, `
+SELECT count(*)::int FROM admin_console_users
+WHERE enabled
+  AND id <> $1
+  AND permissions @> ARRAY['*']::text[]`, excludeID).Scan(&n); err != nil {
+		return 0, fmt.Errorf("count full-access admin console users: %w", err)
+	}
+	return n, nil
+}
+
 // countEnabledAdminConsoleUsersWithOn counts enabled operators besides
 // excludeID who hold permission, counting the '*' wildcard as holding
 // everything. It backs the last-manager guard.
@@ -409,6 +473,38 @@ func guardManagerRemovalOn(ctx context.Context, q pgxRunner, id int64, permissio
 	}
 	if others == 0 {
 		return errLastManagerStanding
+	}
+	return nil
+}
+
+// guardOperatorDeletionTx refuses deleting the operator the console cannot do
+// without, serialised on the same advisory lock as the access edits so a
+// parallel demotion and deletion cannot both count each other:
+//
+//   - the last enabled account with full access (the main administrator), and
+//   - the last enabled account able to manage operators at all.
+//
+// Neither applies to a disabled or narrower account: removing one of those
+// never leaves the console without somebody who can run it.
+func guardOperatorDeletionTx(ctx context.Context, tx pgx.Tx, target AdminConsoleUser) error {
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock($1)`, managerGuardAdvisoryKey); err != nil {
+		return fmt.Errorf("serialise last-manager guard: %w", err)
+	}
+	if !target.Enabled {
+		return nil
+	}
+	perms := newPanelPermissions(target.Permissions)
+	if perms.Has(permissionAll) {
+		others, err := countEnabledFullAccessOperatorsOn(ctx, tx, target.ID)
+		if err != nil {
+			return err
+		}
+		if others == 0 {
+			return errLastMainAdmin
+		}
+	}
+	if perms.Has(permissionAdminsManage) {
+		return guardManagerRemovalOn(ctx, tx, target.ID, nil, false)
 	}
 	return nil
 }
