@@ -42,16 +42,11 @@ type fakeBaseUserCache struct {
 
 type fakeUserProjectionFactCache struct {
 	freezes []int64
-	phones  []int64
 	flushes int
 }
 
 func (f *fakeUserProjectionFactCache) InvalidateAccountFreezeFact(userID int64) {
 	f.freezes = append(f.freezes, userID)
-}
-
-func (f *fakeUserProjectionFactCache) InvalidateCollectiblePhoneFact(userID int64) {
-	f.phones = append(f.phones, userID)
 }
 
 func (f *fakeUserProjectionFactCache) FlushUserProjectionFactReadModel() {
@@ -168,14 +163,17 @@ func TestReadModelChangeListenerRoutesUserVisibility(t *testing.T) {
 	}
 }
 
-func TestReadModelChangeListenerRoutesUserCollectiblePhone(t *testing.T) {
+// The only user projection fact this server caches is the account freeze:
+// there is no collectible-phone registry (fragment.getCollectibleInfo answers
+// COLLECTIBLE_NOT_FOUND for every phone), so the "user_collectible_phone"
+// model the gramsrv merge brought tests for is not routed anywhere. A flush
+// still reaches the fact cache.
+func TestReadModelChangeListenerFlushesUserProjectionFacts(t *testing.T) {
 	facts := &fakeUserProjectionFactCache{}
 	listener := NewReadModelChangeListener("", ReadModelCacheSet{UserProjectionFacts: facts}, nil)
 	listener.handlePayload(`{"model":"user_collectible_phone","owner_user_id":0,"peer_type":"user","peer_id":777,"version":2,"hash":101}`)
-	listener.handlePayload(`{"model":"user_collectible_phone","owner_user_id":0,"peer_type":"channel","peer_id":888,"version":3,"hash":102}`)
-	listener.handlePayload(`{"model":"user_collectible_phone","owner_user_id":0,"peer_type":"user","peer_id":0,"version":4,"hash":103}`)
-	if len(facts.phones) != 1 || facts.phones[0] != 777 {
-		t.Fatalf("collectible phone fact invalidations = %v, want [777]", facts.phones)
+	if len(facts.freezes) != 0 {
+		t.Fatalf("unknown model touched freeze facts: %v", facts.freezes)
 	}
 	listener.flush("test")
 	if facts.flushes != 1 {
@@ -220,14 +218,14 @@ func TestReadModelChangeListenerRoutesLogicalUserDeletionAsCoarseInvalidation(t 
 	if len(baseUsers.deletedIDs) != 1 || baseUsers.deletedIDs[0] != 777 {
 		t.Fatalf("base user invalidations = %v, want [777]", baseUsers.deletedIDs)
 	}
-	if len(facts.freezes) != 1 || facts.freezes[0] != 777 || len(facts.phones) != 1 || facts.phones[0] != 777 {
-		t.Fatalf("user projection fact invalidations freezes=%v phones=%v, want [777]/[777]", facts.freezes, facts.phones)
+	if len(facts.freezes) != 1 || facts.freezes[0] != 777 {
+		t.Fatalf("user projection fact invalidations freezes=%v, want [777]", facts.freezes)
 	}
 
 	listener.handlePayload(`{"model":"user_deleted","owner_user_id":888,"peer_type":"channel","peer_id":888,"version":1}`)
-	if rpcProjections.flushes != 1 || len(baseUsers.deletedIDs) != 1 || len(facts.freezes) != 1 || len(facts.phones) != 1 {
-		t.Fatalf("invalid user_deleted event was not ignored: flushes=%d base=%v freezes=%v phones=%v",
-			rpcProjections.flushes, baseUsers.deletedIDs, facts.freezes, facts.phones)
+	if rpcProjections.flushes != 1 || len(baseUsers.deletedIDs) != 1 || len(facts.freezes) != 1 {
+		t.Fatalf("invalid user_deleted event was not ignored: flushes=%d base=%v freezes=%v",
+			rpcProjections.flushes, baseUsers.deletedIDs, facts.freezes)
 	}
 }
 
