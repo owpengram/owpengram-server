@@ -604,12 +604,25 @@ func TestChannelStoreSendMessageViaBotIDSurvivesReadPaths(t *testing.T) {
 	assertMarkup("sent message", sent.Message.ReplyMarkup)
 	assertMarkup("sent event", sent.Event.Message.ReplyMarkup)
 
-	duplicate, err := channels.SendChannelMessage(ctx, domain.SendChannelMessageRequest{
+	// A replay with different content is RANDOM_ID_DUPLICATE (request
+	// fingerprint, as Telegram does); only the same request replays the original.
+	if _, err := channels.SendChannelMessage(ctx, domain.SendChannelMessageRequest{
 		UserID:    owner.ID,
 		ChannelID: channelID,
 		RandomID:  990301,
 		Message:   "changed text must not win",
 		Date:      1700001102,
+	}); !errors.Is(err, domain.ErrMessageRandomIDDuplicate) {
+		t.Fatalf("changed replay err = %v, want %v", err, domain.ErrMessageRandomIDDuplicate)
+	}
+	duplicate, err := channels.SendChannelMessage(ctx, domain.SendChannelMessageRequest{
+		UserID:      owner.ID,
+		ChannelID:   channelID,
+		RandomID:    990301,
+		Message:     "inline channel via",
+		ViaBotID:    bot.ID,
+		ReplyMarkup: markup,
+		Date:        1700001102,
 	})
 	if err != nil {
 		t.Fatalf("duplicate channel via: %v", err)
