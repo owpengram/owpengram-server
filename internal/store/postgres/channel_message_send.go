@@ -546,6 +546,11 @@ func (s *ChannelStore) insertServiceMessageWithReply(ctx context.Context, tx pgx
 	if err := insertChannelMessageTx(ctx, tx, msg); err != nil {
 		return domain.ChannelMessage{}, domain.ChannelUpdateEvent{}, err
 	}
+	// The photo/wallpaper a service message shows ("channel photo changed") is
+	// a reference of that message, dropped when the message is deleted.
+	if err := addMediaReferencesTx(ctx, tx, channelActionMedia(action), domain.MediaRefKindChannelMessage, channelMessageRefKey(channel.ID, msgID)); err != nil {
+		return domain.ChannelMessage{}, domain.ChannelUpdateEvent{}, err
+	}
 	if err := insertChannelEventTx(ctx, tx, event); err != nil {
 		return domain.ChannelMessage{}, domain.ChannelUpdateEvent{}, err
 	}
@@ -553,6 +558,19 @@ func (s *ChannelStore) insertServiceMessageWithReply(ctx context.Context, tx pgx
 		return domain.ChannelMessage{}, domain.ChannelUpdateEvent{}, fmt.Errorf("update channel service top: %w", err)
 	}
 	return msg, event, nil
+}
+
+// channelActionMedia wraps the media a channel service action shows, for
+// media_references; nil when it shows none.
+func channelActionMedia(action domain.ChannelMessageAction) *domain.MessageMedia {
+	media := &domain.MessageMedia{Photo: action.Photo}
+	if action.Wallpaper != nil {
+		media.Document = action.Wallpaper.Document
+	}
+	if media.Photo == nil && media.Document == nil {
+		return nil
+	}
+	return media
 }
 
 func insertChannelMessageTx(ctx context.Context, tx pgx.Tx, msg domain.ChannelMessage) error {

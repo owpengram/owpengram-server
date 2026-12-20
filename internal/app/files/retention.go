@@ -2,6 +2,7 @@ package files
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sort"
 	"time"
@@ -131,10 +132,11 @@ func (s *Service) DeleteOrphanedOlderThan(ctx context.Context, now time.Time, li
 		for _, id := range docIDs {
 			blobs, err := store.DeleteDocumentAndBlobs(ctx, id)
 			if err != nil {
-				s.log.Warn("delete orphaned document failed", zap.Int64("document_id", id), zap.Error(err))
+				s.logOrphanDeleteSkipped(domain.MediaKindDocument, id, err)
 				continue
 			}
 			s.deleteOrphanedBlobs(ctx, store, blobs)
+			s.logOrphanDeleted(domain.MediaKindDocument, id, blobs)
 			deleted++
 		}
 	}
@@ -147,10 +149,11 @@ func (s *Service) DeleteOrphanedOlderThan(ctx context.Context, now time.Time, li
 		for _, id := range photoIDs {
 			blobs, err := store.DeletePhotoAndBlobs(ctx, id)
 			if err != nil {
-				s.log.Warn("delete orphaned photo failed", zap.Int64("photo_id", id), zap.Error(err))
+				s.logOrphanDeleteSkipped(domain.MediaKindPhoto, id, err)
 				continue
 			}
 			s.deleteOrphanedBlobs(ctx, store, blobs)
+			s.logOrphanDeleted(domain.MediaKindPhoto, id, blobs)
 			deleted++
 		}
 	}
@@ -163,14 +166,37 @@ func (s *Service) DeleteOrphanedOlderThan(ctx context.Context, now time.Time, li
 		for _, id := range avatarIDs {
 			blobs, err := store.DeletePhotoAndBlobs(ctx, id)
 			if err != nil {
-				s.log.Warn("delete orphaned avatar photo failed", zap.Int64("photo_id", id), zap.Error(err))
+				s.logOrphanDeleteSkipped(domain.MediaKindPhoto, id, err)
 				continue
 			}
 			s.deleteOrphanedBlobs(ctx, store, blobs)
+			s.logOrphanDeleted(domain.MediaKindPhoto, id, blobs)
 			deleted++
 		}
 	}
 	return deleted, nil
+}
+
+// logOrphanDeleted records every document/photo the orphan sweep deletes, so
+// a wrong delete can be traced afterwards (the rows themselves are gone).
+func (s *Service) logOrphanDeleted(kind domain.MediaKind, id int64, blobs []domain.FileBlob) {
+	var bytes int64
+	for _, b := range blobs {
+		bytes += b.Size
+	}
+	s.log.Info("orphaned media deleted",
+		zap.String("media_kind", string(kind)), zap.Int64("media_id", id),
+		zap.Int("blobs", len(blobs)), zap.Int64("bytes", bytes))
+}
+
+func (s *Service) logOrphanDeleteSkipped(kind domain.MediaKind, id int64, err error) {
+	if errors.Is(err, domain.ErrMediaInUse) {
+		s.log.Info("orphaned media kept: still referenced or held",
+			zap.String("media_kind", string(kind)), zap.Int64("media_id", id))
+		return
+	}
+	s.log.Warn("delete orphaned media failed",
+		zap.String("media_kind", string(kind)), zap.Int64("media_id", id), zap.Error(err))
 }
 
 // DeleteBlobBytesForMediaOlderThan implements
@@ -509,6 +535,9 @@ func (s *Service) deleteDocumentNowIfUnreferenced(ctx context.Context, id int64)
 		return false, nil
 	}
 	blobs, err := store.DeleteDocumentAndBlobs(ctx, id)
+	if errors.Is(err, domain.ErrMediaInUse) {
+		return false, nil
+	}
 	if err != nil {
 		return false, fmt.Errorf("delete document: %w", err)
 	}
@@ -531,6 +560,9 @@ func (s *Service) deletePhotoNowIfUnreferenced(ctx context.Context, id int64) (b
 		return false, nil
 	}
 	blobs, err := store.DeletePhotoAndBlobs(ctx, id)
+	if errors.Is(err, domain.ErrMediaInUse) {
+		return false, nil
+	}
 	if err != nil {
 		return false, fmt.Errorf("delete photo: %w", err)
 	}

@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -105,6 +106,30 @@ RETURNING media_kind, media_id`, string(refKind), refKey)
 	return nil
 }
 
+// replaceSinglePhotoReferenceTx points the one-photo reference
+// refKind/refKey (a channel's or community's current photo) at photoID: the
+// previous photo's reference is dropped -- and that photo marked orphaned if
+// nothing else references or holds it -- and photoID (0 = no photo) is
+// registered. Call it after the holder column was updated, in the same
+// transaction.
+func replaceSinglePhotoReferenceTx(ctx context.Context, tx sqlcgen.DBTX, refKind domain.MediaRefKind, refKey string, photoID int64) error {
+	if err := removeMediaReferencesByKeyTx(ctx, tx, refKind, refKey); err != nil {
+		return err
+	}
+	if photoID == 0 {
+		return nil
+	}
+	return addMediaReferencesTx(ctx, tx, &domain.MessageMedia{Photo: &domain.Photo{ID: photoID}}, refKind, refKey)
+}
+
+func channelPhotoRefKey(channelID int64) string {
+	return fmt.Sprintf("channel:%d", channelID)
+}
+
+func communityPhotoRefKey(communityID int64) string {
+	return fmt.Sprintf("community:%d", communityID)
+}
+
 // ListMediaReferences returns every live reference row for (kind, mediaID) --
 // used by the storage retention sweep to turn a hard-retention/eviction blob
 // purge into a visible notice on every message that still embeds the purged
@@ -144,7 +169,8 @@ func (s *MediaStore) OrphanDocumentIfUnreferenced(ctx context.Context, id int64)
 UPDATE documents SET orphaned_at = now()
 WHERE id = $1
   AND orphaned_at IS NULL
-  AND NOT EXISTS (SELECT 1 FROM media_references WHERE media_kind = 'document' AND media_id = $1)`,
+  AND NOT EXISTS (SELECT 1 FROM media_references WHERE media_kind = 'document' AND media_id = $1)
+  AND NOT public.media_holder_exists('document', $1)`,
 		id)
 	if err != nil {
 		return false, fmt.Errorf("orphan document if unreferenced: %w", err)
@@ -159,7 +185,8 @@ func (s *MediaStore) OrphanPhotoIfUnreferenced(ctx context.Context, id int64) (b
 UPDATE photos SET orphaned_at = now()
 WHERE id = $1
   AND orphaned_at IS NULL
-  AND NOT EXISTS (SELECT 1 FROM media_references WHERE media_kind = 'photo' AND media_id = $1)`,
+  AND NOT EXISTS (SELECT 1 FROM media_references WHERE media_kind = 'photo' AND media_id = $1)
+  AND NOT public.media_holder_exists('photo', $1)`,
 		id)
 	if err != nil {
 		return false, fmt.Errorf("orphan photo if unreferenced: %w", err)
@@ -215,14 +242,60 @@ func (s *MediaStore) CountFileBlobRefs(ctx context.Context, backend, objectKey s
 	return int(n), err
 }
 
+// mediaDeletableTx is the last check before a document/photo row and its
+// bytes are deleted: under a row lock, the row must still be marked orphaned
+// and nothing may reference (media_references) or hold (media_holder_exists)
+// it. Otherwise it returns false and clears orphaned_at -- the orphan mark was
+// stale or wrong, and a wrong delete cannot be undone. The caller commits
+// that clear and reports domain.ErrMediaInUse.
+func mediaDeletableTx(ctx context.Context, tx pgx.Tx, kind domain.MediaKind, id int64) (bool, error) {
+	table := "documents"
+	if kind == domain.MediaKindPhoto {
+		table = "photos"
+	}
+	var orphaned, referenced, held bool
+	err := tx.QueryRow(ctx, `
+SELECT m.orphaned_at IS NOT NULL,
+       EXISTS (SELECT 1 FROM media_references r WHERE r.media_kind = $2 AND r.media_id = m.id),
+       public.media_holder_exists($2, m.id)
+FROM `+table+` m
+WHERE m.id = $1
+FOR UPDATE OF m`, id, string(kind)).Scan(&orphaned, &referenced, &held)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return true, nil // already gone; the delete is a no-op
+	}
+	if err != nil {
+		return false, fmt.Errorf("check %s %d before delete: %w", kind, id, err)
+	}
+	if orphaned && !referenced && !held {
+		return true, nil
+	}
+	if orphaned {
+		if _, err := tx.Exec(ctx, `UPDATE `+table+` SET orphaned_at = NULL WHERE id = $1`, id); err != nil {
+			return false, fmt.Errorf("clear stale orphan mark of %s %d: %w", kind, id, err)
+		}
+	}
+	return false, nil
+}
+
 // DeleteDocumentAndBlobs deletes a document row and every file_blobs row it
 // owns (main body + thumbnail variants), returning what was deleted so the
 // caller can physically remove each object from its backend once confirming
 // (via CountFileBlobRefs, after this call) no other row still needs it.
-// Assumes the document is already orphaned -- does not check references.
+// Refuses (domain.ErrMediaInUse) unless the document is orphaned and nothing
+// references or holds it -- see mediaDeletableTx.
 func (s *MediaStore) DeleteDocumentAndBlobs(ctx context.Context, id int64) ([]domain.FileBlob, error) {
 	var blobs []domain.FileBlob
+	inUse := false
 	err := withTx(ctx, s.db, "delete document and blobs", func(tx pgx.Tx) error {
+		deletable, err := mediaDeletableTx(ctx, tx, domain.MediaKindDocument, id)
+		if err != nil {
+			return err
+		}
+		if !deletable {
+			inUse = true
+			return nil
+		}
 		qtx := s.q.WithTx(tx)
 		rows, err := qtx.ListFileBlobsByLocationPrefix(ctx, sqlcgen.ListFileBlobsByLocationPrefixParams{
 			ExactKey:      fmt.Sprintf("doc:%d", id),
@@ -246,6 +319,9 @@ func (s *MediaStore) DeleteDocumentAndBlobs(ctx context.Context, id int64) ([]do
 	})
 	if err != nil {
 		return nil, err
+	}
+	if inUse {
+		return nil, domain.ErrMediaInUse
 	}
 	s.documents.remove(id)
 	return blobs, nil
@@ -447,10 +523,20 @@ func (s *MediaStore) ListOldestMediaForEviction(ctx context.Context, limit int) 
 // (one per rendition size), returning what was deleted so the caller can
 // physically remove each object from its backend once confirming (via
 // CountFileBlobRefs, after this call) no other row still needs it. Assumes
-// the photo is already orphaned -- does not check references.
+// the photo is orphaned and nothing references or holds it, see
+// mediaDeletableTx (domain.ErrMediaInUse otherwise).
 func (s *MediaStore) DeletePhotoAndBlobs(ctx context.Context, id int64) ([]domain.FileBlob, error) {
 	var blobs []domain.FileBlob
+	inUse := false
 	err := withTx(ctx, s.db, "delete photo and blobs", func(tx pgx.Tx) error {
+		deletable, err := mediaDeletableTx(ctx, tx, domain.MediaKindPhoto, id)
+		if err != nil {
+			return err
+		}
+		if !deletable {
+			inUse = true
+			return nil
+		}
 		qtx := s.q.WithTx(tx)
 		rows, err := qtx.ListFileBlobsByLocationPrefix(ctx, sqlcgen.ListFileBlobsByLocationPrefixParams{
 			ExactKey:      fmt.Sprintf("photo:%d", id),
@@ -474,6 +560,9 @@ func (s *MediaStore) DeletePhotoAndBlobs(ctx context.Context, id int64) ([]domai
 	})
 	if err != nil {
 		return nil, err
+	}
+	if inUse {
+		return nil, domain.ErrMediaInUse
 	}
 	return blobs, nil
 }

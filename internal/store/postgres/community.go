@@ -1215,8 +1215,13 @@ func (s *CommunityStore) SetCommunityPhoto(ctx context.Context, actorUserID, com
 		if c.PhotoID == id && c.PhotoDCID == dc && string(c.PhotoStripped) == string(stripped) {
 			return false, nil
 		}
-		_, e = tx.Exec(ctx, `UPDATE communities SET photo_id=$2,photo_dc_id=$3,photo_stripped=$4,updated_at=now() WHERE id=$1`, communityID, id, dc, stripped)
-		return true, e
+		if _, e = tx.Exec(ctx, `UPDATE communities SET photo_id=$2,photo_dc_id=$3,photo_stripped=$4,updated_at=now() WHERE id=$1`, communityID, id, dc, stripped); e != nil {
+			return false, e
+		}
+		if e = replaceSinglePhotoReferenceTx(ctx, tx, domain.MediaRefKindCommunityPhoto, communityPhotoRefKey(communityID), id); e != nil {
+			return false, fmt.Errorf("update community photo reference: %w", e)
+		}
+		return true, nil
 	})
 	if err != nil {
 		return domain.CommunityView{}, false, err

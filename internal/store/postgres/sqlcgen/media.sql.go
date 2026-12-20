@@ -894,6 +894,8 @@ const listAvatarOrphanedPhotoIDsOlderThan = `-- name: ListAvatarOrphanedPhotoIDs
 SELECT p.id FROM photos p
 WHERE p.orphaned_at IS NOT NULL AND p.orphaned_at < $1::timestamptz
   AND EXISTS (SELECT 1 FROM profile_photos pp WHERE pp.photo_id = p.id AND pp.active)
+  AND NOT EXISTS (SELECT 1 FROM media_references r WHERE r.media_kind = 'photo' AND r.media_id = p.id)
+  AND NOT public.media_holder_exists('photo', p.id)
 ORDER BY p.orphaned_at ASC
 LIMIT $2::int
 `
@@ -909,6 +911,8 @@ type ListAvatarOrphanedPhotoIDsOlderThanParams struct {
 // active profile_photos row is itself a media_references entry), so this
 // bucket is expected to stay empty under "orphan" mode; kept for symmetry
 // with the "hard" mode avatar split, which is the one that actually matters.
+// With media_holder_exists counting an active avatar as held, this stays
+// empty: a live avatar is never deleted by the orphan sweep.
 func (q *Queries) ListAvatarOrphanedPhotoIDsOlderThan(ctx context.Context, arg ListAvatarOrphanedPhotoIDsOlderThanParams) ([]int64, error) {
 	rows, err := q.db.Query(ctx, listAvatarOrphanedPhotoIDsOlderThan, arg.Cutoff, arg.BatchLimit)
 	if err != nil {
@@ -1211,10 +1215,12 @@ func (q *Queries) ListOldestPhotosForEviction(ctx context.Context, batchLimit in
 }
 
 const listOrphanedDocumentIDsOlderThan = `-- name: ListOrphanedDocumentIDsOlderThan :many
-SELECT id FROM documents
-WHERE orphaned_at IS NOT NULL AND orphaned_at < $1::timestamptz
-  AND category = $2::smallint
-ORDER BY orphaned_at ASC
+SELECT d.id FROM documents d
+WHERE d.orphaned_at IS NOT NULL AND d.orphaned_at < $1::timestamptz
+  AND d.category = $2::smallint
+  AND NOT EXISTS (SELECT 1 FROM media_references r WHERE r.media_kind = 'document' AND r.media_id = d.id)
+  AND NOT public.media_holder_exists('document', d.id)
+ORDER BY d.orphaned_at ASC
 LIMIT $3::int
 `
 
@@ -1228,6 +1234,9 @@ type ListOrphanedDocumentIDsOlderThanParams struct {
 // retention age, see internal/app/files/retention.go) -- 0 (MediaCategoryNone)
 // covers unclassified documents (e.g. stickers), which always use the shared
 // global age since there is no per-category override for that bucket.
+// A row that is referenced or held again is never a candidate, even if its
+// orphaned_at was not cleared (belt and braces; DeleteDocumentAndBlobs checks
+// once more under a row lock).
 func (q *Queries) ListOrphanedDocumentIDsOlderThan(ctx context.Context, arg ListOrphanedDocumentIDsOlderThanParams) ([]int64, error) {
 	rows, err := q.db.Query(ctx, listOrphanedDocumentIDsOlderThan, arg.Cutoff, arg.Category, arg.BatchLimit)
 	if err != nil {
@@ -1252,6 +1261,8 @@ const listOrphanedPhotoIDsOlderThan = `-- name: ListOrphanedPhotoIDsOlderThan :m
 SELECT p.id FROM photos p
 WHERE p.orphaned_at IS NOT NULL AND p.orphaned_at < $1::timestamptz
   AND NOT EXISTS (SELECT 1 FROM profile_photos pp WHERE pp.photo_id = p.id AND pp.active)
+  AND NOT EXISTS (SELECT 1 FROM media_references r WHERE r.media_kind = 'photo' AND r.media_id = p.id)
+  AND NOT public.media_holder_exists('photo', p.id)
 ORDER BY p.orphaned_at ASC
 LIMIT $2::int
 `
@@ -1529,8 +1540,11 @@ WHERE id = $1::bigint
   AND NOT EXISTS (
     SELECT 1 FROM media_references WHERE media_kind = 'document' AND media_id = $1::bigint
   )
+  AND NOT public.media_holder_exists('document', $1::bigint)
 `
 
+// Not orphaned while anything holds it outside messages either (sticker sets,
+// emoji statuses, wallpapers, gifts... see media_holder_exists).
 func (q *Queries) OrphanDocumentIfUnreferenced(ctx context.Context, mediaID int64) error {
 	_, err := q.db.Exec(ctx, orphanDocumentIfUnreferenced, mediaID)
 	return err
@@ -1543,8 +1557,11 @@ WHERE id = $1::bigint
   AND NOT EXISTS (
     SELECT 1 FROM media_references WHERE media_kind = 'photo' AND media_id = $1::bigint
   )
+  AND NOT public.media_holder_exists('photo', $1::bigint)
 `
 
+// Not orphaned while anything holds it outside messages either (a channel's
+// current photo, a contact photo, an active avatar... see media_holder_exists).
 func (q *Queries) OrphanPhotoIfUnreferenced(ctx context.Context, mediaID int64) error {
 	_, err := q.db.Exec(ctx, orphanPhotoIfUnreferenced, mediaID)
 	return err

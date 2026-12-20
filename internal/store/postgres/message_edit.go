@@ -160,6 +160,10 @@ UPDATE message_boxes SET pts = $3
 WHERE owner_user_id = $1 AND box_id = $2`, box.OwnerUserID, box.BoxID, int32(pts)); err != nil {
 				return res, fmt.Errorf("bump message box pts for web page: %w", err)
 			}
+			// The resolved preview's photo/documents are references of the box.
+			if err := addMediaReferencesTx(ctx, tx, req.Media, domain.MediaRefKindMessageBox, messageBoxRefKey(box.OwnerUserID, int(box.BoxID))); err != nil {
+				return res, err
+			}
 			msg, err := messageFromVisibleBoxRow(box)
 			if err != nil {
 				return res, err

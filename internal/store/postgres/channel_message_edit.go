@@ -111,6 +111,10 @@ UPDATE channel_messages SET media = $3, pts = $4, updated_at = now()
 WHERE channel_id = $1 AND id = $2`, req.ChannelID, req.ID, mediaJSON, pts); err != nil {
 			return domain.EditChannelMessageResult{}, fmt.Errorf("update channel web page media: %w", err)
 		}
+		// The resolved preview's photo/documents are references of the message.
+		if err := addMediaReferencesTx(ctx, tx, req.Media, domain.MediaRefKindChannelMessage, channelMessageRefKey(req.ChannelID, req.ID)); err != nil {
+			return domain.EditChannelMessageResult{}, err
+		}
 		media := *req.Media
 		msg.Media = &media
 		msg.Pts = pts

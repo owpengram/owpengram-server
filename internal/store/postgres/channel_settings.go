@@ -516,14 +516,20 @@ func (s *ChannelStore) SetChannelPhotoAdmin(ctx context.Context, channelID int64
 	if stripped == nil {
 		stripped = []byte{}
 	}
-	result, err := s.db.Exec(ctx, `UPDATE channels
+	err = withTx(ctx, s.db, "set channel photo admin", func(tx pgx.Tx) error {
+		result, err := tx.Exec(ctx, `UPDATE channels
 SET photo_id = $2, photo_dc_id = $3, photo_stripped = $4, updated_at = now()
 WHERE id = $1 AND NOT deleted`, channelID, photo.ID, photo.DCID, stripped)
+		if err != nil {
+			return fmt.Errorf("set channel photo admin: %w", err)
+		}
+		if result.RowsAffected() != 1 {
+			return domain.ErrChannelInvalid
+		}
+		return replaceSinglePhotoReferenceTx(ctx, tx, domain.MediaRefKindChannelPhoto, channelPhotoRefKey(channelID), photo.ID)
+	})
 	if err != nil {
-		return domain.Channel{}, fmt.Errorf("set channel photo admin: %w", err)
-	}
-	if result.RowsAffected() != 1 {
-		return domain.Channel{}, domain.ErrChannelInvalid
+		return domain.Channel{}, err
 	}
 	if s.rowCache != nil {
 		s.rowCache.delete(channelID)
@@ -677,6 +683,9 @@ func (s *ChannelStore) SetChannelPhoto(ctx context.Context, userID, channelID in
 	if _, err := tx.Exec(ctx, `UPDATE channels SET photo_id = $2, photo_dc_id = $3, photo_stripped = $4, updated_at = now() WHERE id = $1`,
 		channelID, photoID, dcID, stripped); err != nil {
 		return domain.SetChannelPhotoResult{}, fmt.Errorf("update channel photo: %w", err)
+	}
+	if err := replaceSinglePhotoReferenceTx(ctx, tx, domain.MediaRefKindChannelPhoto, channelPhotoRefKey(channelID), photoID); err != nil {
+		return domain.SetChannelPhotoResult{}, fmt.Errorf("update channel photo reference: %w", err)
 	}
 	if s.rowCache != nil {
 		s.rowCache.delete(channelID)

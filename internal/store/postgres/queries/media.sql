@@ -220,30 +220,41 @@ WHERE media_kind = sqlc.arg(media_kind)::text
   AND ref_key = sqlc.arg(ref_key)::text;
 
 -- name: OrphanDocumentIfUnreferenced :exec
+-- Not orphaned while anything holds it outside messages either (sticker sets,
+-- emoji statuses, wallpapers, gifts... see media_holder_exists).
 UPDATE documents SET orphaned_at = now()
 WHERE id = sqlc.arg(media_id)::bigint
   AND orphaned_at IS NULL
   AND NOT EXISTS (
     SELECT 1 FROM media_references WHERE media_kind = 'document' AND media_id = sqlc.arg(media_id)::bigint
-  );
+  )
+  AND NOT public.media_holder_exists('document', sqlc.arg(media_id)::bigint);
 
 -- name: OrphanPhotoIfUnreferenced :exec
+-- Not orphaned while anything holds it outside messages either (a channel's
+-- current photo, a contact photo, an active avatar... see media_holder_exists).
 UPDATE photos SET orphaned_at = now()
 WHERE id = sqlc.arg(media_id)::bigint
   AND orphaned_at IS NULL
   AND NOT EXISTS (
     SELECT 1 FROM media_references WHERE media_kind = 'photo' AND media_id = sqlc.arg(media_id)::bigint
-  );
+  )
+  AND NOT public.media_holder_exists('photo', sqlc.arg(media_id)::bigint);
 
 -- name: ListOrphanedDocumentIDsOlderThan :many
 -- category selects one documents.category bucket per sweep tick (per-category
 -- retention age, see internal/app/files/retention.go) -- 0 (MediaCategoryNone)
 -- covers unclassified documents (e.g. stickers), which always use the shared
 -- global age since there is no per-category override for that bucket.
-SELECT id FROM documents
-WHERE orphaned_at IS NOT NULL AND orphaned_at < sqlc.arg(cutoff)::timestamptz
-  AND category = sqlc.arg(category)::smallint
-ORDER BY orphaned_at ASC
+-- A row that is referenced or held again is never a candidate, even if its
+-- orphaned_at was not cleared (belt and braces; DeleteDocumentAndBlobs checks
+-- once more under a row lock).
+SELECT d.id FROM documents d
+WHERE d.orphaned_at IS NOT NULL AND d.orphaned_at < sqlc.arg(cutoff)::timestamptz
+  AND d.category = sqlc.arg(category)::smallint
+  AND NOT EXISTS (SELECT 1 FROM media_references r WHERE r.media_kind = 'document' AND r.media_id = d.id)
+  AND NOT public.media_holder_exists('document', d.id)
+ORDER BY d.orphaned_at ASC
 LIMIT sqlc.arg(batch_limit)::int;
 
 -- name: ListOrphanedPhotoIDsOlderThan :many
@@ -252,6 +263,8 @@ LIMIT sqlc.arg(batch_limit)::int;
 SELECT p.id FROM photos p
 WHERE p.orphaned_at IS NOT NULL AND p.orphaned_at < sqlc.arg(cutoff)::timestamptz
   AND NOT EXISTS (SELECT 1 FROM profile_photos pp WHERE pp.photo_id = p.id AND pp.active)
+  AND NOT EXISTS (SELECT 1 FROM media_references r WHERE r.media_kind = 'photo' AND r.media_id = p.id)
+  AND NOT public.media_holder_exists('photo', p.id)
 ORDER BY p.orphaned_at ASC
 LIMIT sqlc.arg(batch_limit)::int;
 
@@ -262,9 +275,13 @@ LIMIT sqlc.arg(batch_limit)::int;
 -- active profile_photos row is itself a media_references entry), so this
 -- bucket is expected to stay empty under "orphan" mode; kept for symmetry
 -- with the "hard" mode avatar split, which is the one that actually matters.
+-- With media_holder_exists counting an active avatar as held, this stays
+-- empty: a live avatar is never deleted by the orphan sweep.
 SELECT p.id FROM photos p
 WHERE p.orphaned_at IS NOT NULL AND p.orphaned_at < sqlc.arg(cutoff)::timestamptz
   AND EXISTS (SELECT 1 FROM profile_photos pp WHERE pp.photo_id = p.id AND pp.active)
+  AND NOT EXISTS (SELECT 1 FROM media_references r WHERE r.media_kind = 'photo' AND r.media_id = p.id)
+  AND NOT public.media_holder_exists('photo', p.id)
 ORDER BY p.orphaned_at ASC
 LIMIT sqlc.arg(batch_limit)::int;
 
