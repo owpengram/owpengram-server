@@ -2,6 +2,7 @@ package mtprotoedge
 
 import (
 	"errors"
+	"runtime"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -20,6 +21,14 @@ func TestRPCDeliveryHookExecutorBoundsAdmissionWithoutBlockingDelivery(t *testin
 	first := hookTestMessage(1, nil, func() {
 		close(started)
 		<-release
+		// The snapshot below must report a non-zero hook duration. On
+		// Windows the monotonic clock only advances on the system timer
+		// tick (0.5-15.6ms), so a hook that is released microseconds after
+		// it started can measure exactly zero. Run until the clock has
+		// visibly moved so the duration is measurable on every platform.
+		for begin := time.Now(); time.Since(begin) <= 0; {
+			runtime.Gosched()
+		}
 	})
 	if err := first.prepareDeliveryHook(executor); err != nil {
 		t.Fatalf("reserve first hook: %v", err)
