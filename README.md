@@ -593,6 +593,12 @@ thank for the foundation.
 
 [Apache License 2.0](LICENSE)
 
+Bundled third-party assets keep their own licences. The server's Basic Emoji and
+Basic Stickers sets (`data/sticker-seed/owpengram_*_export`) are made from
+[Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji-animated)
+(MIT License, Copyright (c) Microsoft Corporation; full text in
+`data/sticker-seed/owpengram_*_export/LICENSE-fluent-emoji.txt`).
+
 ---
 
 ⭐ If OwpenGram is useful to you, a star on GitHub helps the project grow.
