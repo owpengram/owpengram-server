@@ -68,6 +68,9 @@ func TestLangPackSeedFillVersionsPostgres(t *testing.T) {
 		svc := applangpack.NewService(store,
 			applangpack.WithBranding(cfg),
 			applangpack.WithPublicBaseURL("https://owpengram.org"),
+			// telegram.org links follow the website (TELESRV_PUBLIC_SITE_URL),
+			// not the public link root, since 6ce078335.
+			applangpack.WithPublicSiteURL("https://owpengram.org"),
 			applangpack.WithPremiumLimits(premiumtext.DefaultLimits()),
 		)
 		if _, err := svc.SeedDirectory(ctx, seedDir); err != nil {
