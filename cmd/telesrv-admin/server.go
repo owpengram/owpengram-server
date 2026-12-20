@@ -19,7 +19,6 @@ import (
 
 	"github.com/owpengram/owpengram-td/tg"
 	"github.com/owpengram/owpengram-td/tlprofile"
-	"golang.org/x/sync/errgroup"
 
 	"telesrv/internal/admin"
 	"telesrv/internal/config"
@@ -518,32 +517,20 @@ func (s *server) handleDashboardAPI(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, http.StatusServiceUnavailable, "read store is not configured")
 		return
 	}
-	// The two halves hit different tables and neither feeds the other, so the
-	// page waited for their sum for no reason. Storage in particular is the
-	// expensive one; running it alongside the counts means the response costs
-	// whichever is slower rather than both.
-	var (
-		counts  DashboardCounts
-		storage StorageStatsRow
-	)
-	g, gctx := errgroup.WithContext(r.Context())
-	g.Go(func() error {
-		var err error
-		counts, err = s.stats.dashboard.Get(gctx)
-		return err
-	})
-	g.Go(func() error {
-		var err error
-		storage, err = s.stats.storage.Get(gctx)
-		return err
-	})
-	if err := g.Wait(); err != nil {
+	counts, err := s.stats.dashboard.Get(r.Context())
+	if err != nil {
 		writeAPIError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
 	resp := map[string]any{
-		"counts":  counts,
-		"storage": storage,
+		"counts": counts,
+	}
+	// Storage is the expensive aggregate, and this endpoint is polled every 5
+	// seconds: it is only ever read from memory here. Until the first load
+	// lands the card shows a dash and fills in on a later poll.
+	if storage, at, ok := s.stats.storage.Peek(); ok {
+		resp["storage"] = storage
+		resp["storage_as_of"] = at.UTC().Format(time.RFC3339)
 	}
 	if s.hostStats != nil {
 		resp["host"] = s.hostStats.Snapshot()
@@ -2927,12 +2914,22 @@ func (s *server) handleStorageStatsAPI(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, http.StatusServiceUnavailable, "read store is not configured")
 		return
 	}
-	stats, err := s.stats.storage.Get(r.Context())
+	stats, at, err := s.stats.storage.GetAt(r.Context())
 	if err != nil {
 		writeAPIError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, stats)
+	writeJSON(w, http.StatusOK, storageStatsResponse{
+		StorageStatsRow: stats,
+		AsOf:            at.UTC().Format(time.RFC3339),
+	})
+}
+
+// storageStatsResponse is the cached storage overview plus when it was
+// computed (the page shows "updated N min ago").
+type storageStatsResponse struct {
+	StorageStatsRow
+	AsOf string `json:"as_of"`
 }
 
 // handleStorageAccountsAPI pages the per-account storage breakdown,
@@ -2964,7 +2961,8 @@ func (s *server) handleStorageAccountsAPI(w http.ResponseWriter, r *http.Request
 		page, err = s.stats.storageList(query.Get("sort"), sortDesc).Get(r.Context())
 		rows, hasMore = page.rows, page.hasMore
 	} else {
-		rows, hasMore, err = s.read.ListAccountStorageUsage(
+		// Searches and later pages are live, but on the capped stats pool.
+		rows, hasMore, err = s.stats.read.ListAccountStorageUsage(
 			r.Context(),
 			query.Get("q"),
 			query.Get("sort"),

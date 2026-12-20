@@ -86,7 +86,7 @@ WHERE ($1::timestamptz IS NULL OR p.created_at < $1::timestamptz)
   AND EXISTS (
     SELECT 1 FROM file_blobs fb
     WHERE fb.location_key = 'photo:' || p.id::text
-       OR fb.location_key LIKE 'photo:' || p.id::text || ':%'
+       OR (fb.location_key ~>=~ ('photo:' || p.id::text || ':') AND fb.location_key ~<~ ('photo:' || p.id::text || ';'))
   )
 `
 
@@ -105,7 +105,7 @@ WHERE ($1::timestamptz IS NULL OR d.created_at < $1::timestamptz)
   AND EXISTS (
     SELECT 1 FROM file_blobs fb
     WHERE fb.location_key = 'doc:' || d.id::text
-       OR fb.location_key LIKE 'doc:' || d.id::text || ':%'
+       OR (fb.location_key ~>=~ ('doc:' || d.id::text || ':') AND fb.location_key ~<~ ('doc:' || d.id::text || ';'))
   )
 `
 
@@ -147,7 +147,7 @@ WHERE ($1::timestamptz IS NULL OR p.created_at < $1::timestamptz)
   AND EXISTS (
     SELECT 1 FROM file_blobs fb
     WHERE fb.location_key = 'photo:' || p.id::text
-       OR fb.location_key LIKE 'photo:' || p.id::text || ':%'
+       OR (fb.location_key ~>=~ ('photo:' || p.id::text || ':') AND fb.location_key ~<~ ('photo:' || p.id::text || ';'))
   )
 `
 
@@ -936,7 +936,7 @@ WHERE ($1::timestamptz IS NULL OR p.created_at < $1::timestamptz)
   AND EXISTS (
     SELECT 1 FROM file_blobs fb
     WHERE fb.location_key = 'photo:' || p.id::text
-       OR fb.location_key LIKE 'photo:' || p.id::text || ':%'
+       OR (fb.location_key ~>=~ ('photo:' || p.id::text || ':') AND fb.location_key ~<~ ('photo:' || p.id::text || ';'))
   )
 ORDER BY p.created_at ASC
 LIMIT $2::int
@@ -978,7 +978,7 @@ WHERE ($1::timestamptz IS NULL OR d.created_at < $1::timestamptz)
   AND EXISTS (
     SELECT 1 FROM file_blobs fb
     WHERE fb.location_key = 'doc:' || d.id::text
-       OR fb.location_key LIKE 'doc:' || d.id::text || ':%'
+       OR (fb.location_key ~>=~ ('doc:' || d.id::text || ':') AND fb.location_key ~<~ ('doc:' || d.id::text || ';'))
   )
 ORDER BY d.created_at ASC
 LIMIT $3::int
@@ -1004,6 +1004,14 @@ type ListDocumentIDsForHardRetentionOlderThanParams struct {
 // action, which unlike the automatic sweep can target "everything" with no
 // age cutoff. The automatic sweep (files.Service.DeleteBlobBytesForMediaOlderThan)
 // always passes a real, non-null cutoff.
+//
+// "Has a variant key doc:<id>:..." is written as the byte-order range
+// [doc:<id>: , doc:<id>;) with the ~>=~/~<~ operators (';' follows ':'),
+// not LIKE 'doc:' || id || ':%': a LIKE whose pattern is built per row can
+// never use an index, so every document scanned all of file_blobs (~30 s per
+// count on prod, 2026-12-20). The range is answered by
+// file_blobs_location_key_pattern_idx (text_pattern_ops), ~0.1 s. Same in
+// every query below.
 func (q *Queries) ListDocumentIDsForHardRetentionOlderThan(ctx context.Context, arg ListDocumentIDsForHardRetentionOlderThanParams) ([]int64, error) {
 	rows, err := q.db.Query(ctx, listDocumentIDsForHardRetentionOlderThan, arg.Cutoff, arg.Category, arg.BatchLimit)
 	if err != nil {
@@ -1125,7 +1133,7 @@ SELECT d.id, d.created_at FROM documents d
 WHERE EXISTS (
     SELECT 1 FROM file_blobs fb
     WHERE fb.location_key = 'doc:' || d.id::text
-       OR fb.location_key LIKE 'doc:' || d.id::text || ':%'
+       OR (fb.location_key ~>=~ ('doc:' || d.id::text || ':') AND fb.location_key ~<~ ('doc:' || d.id::text || ';'))
   )
 ORDER BY d.created_at ASC
 LIMIT $1::int
@@ -1168,7 +1176,7 @@ SELECT p.id, p.created_at FROM photos p
 WHERE EXISTS (
     SELECT 1 FROM file_blobs fb
     WHERE fb.location_key = 'photo:' || p.id::text
-       OR fb.location_key LIKE 'photo:' || p.id::text || ':%'
+       OR (fb.location_key ~>=~ ('photo:' || p.id::text || ':') AND fb.location_key ~<~ ('photo:' || p.id::text || ';'))
   )
 ORDER BY p.created_at ASC
 LIMIT $1::int
@@ -1282,7 +1290,7 @@ WHERE ($1::timestamptz IS NULL OR p.created_at < $1::timestamptz)
   AND EXISTS (
     SELECT 1 FROM file_blobs fb
     WHERE fb.location_key = 'photo:' || p.id::text
-       OR fb.location_key LIKE 'photo:' || p.id::text || ':%'
+       OR (fb.location_key ~>=~ ('photo:' || p.id::text || ':') AND fb.location_key ~<~ ('photo:' || p.id::text || ';'))
   )
 ORDER BY p.created_at ASC
 LIMIT $2::int

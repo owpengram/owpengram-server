@@ -1153,6 +1153,9 @@ export type StorageStatsResponse = {
   PhotoCount: string;
   AccountCount: string;
   BackendKind: string;
+  // When these totals were computed (RFC 3339). They are cached server-side
+  // and refreshed every couple of minutes, so the page says how old they are.
+  as_of?: string;
 };
 
 export type DashboardCounts = {
@@ -1195,7 +1198,10 @@ export type HostSample = {
 
 export type DashboardResponse = {
   counts: DashboardCounts;
-  storage: StorageStatsResponse;
+  // Absent until the server's first storage count has finished (the
+  // overview never waits for it); filled in on a later poll.
+  storage?: StorageStatsResponse;
+  storage_as_of?: string;
   host?: HostStatsSnapshot;
   // The last ~15 minutes of host samples, oldest first; empty after a restart.
   host_history?: HostSample[];

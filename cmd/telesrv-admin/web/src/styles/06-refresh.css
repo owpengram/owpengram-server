@@ -207,6 +207,13 @@
   border-radius: var(--radius);
 }
 
+/* "Totals updated 2 min ago" under a strip of cached figures. */
+.metric-row-note {
+  margin: -8px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 .metric-row + .metric-row {
   margin-top: -16px;
   border-top: 0;

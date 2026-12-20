@@ -25,7 +25,7 @@ import { RestartOverlay, useAdminRestartWatcher } from "./ServerSettingsPage";
 import { BarLineChart, Meter, Sparkline, TimeAreaChart } from "../components/charts";
 import { Alert } from "../components/ui";
 import { cacheGet, cacheKeys, cacheSet } from "../lib/cache";
-import { formatBytes, formatQuantity } from "../lib/format";
+import { formatBytes, formatQuantity, formatRelative } from "../lib/format";
 import {
   appBreakdown,
   appUsers,
@@ -151,7 +151,13 @@ export function Dashboard({ navigate }: { navigate: Navigate }) {
     // back first; the history may take longer and must not hold them up.
     async function loadCounts() {
       try {
-        const res = await api.dashboard();
+        const fetched = await api.dashboard();
+        // The server leaves storage out until its first count is done; keep
+        // the figures already on screen (or cached) rather than blanking them.
+        const prev = cacheGet<DashboardResponse>(cacheKeys.dashboard);
+        const res = fetched.storage || !prev?.storage
+          ? fetched
+          : { ...fetched, storage: prev.storage, storage_as_of: prev.storage_as_of };
         cacheSet(cacheKeys.dashboard, res);
         if (!cancelled) setData(res);
       } catch (err) {
@@ -589,6 +595,14 @@ export function Dashboard({ navigate }: { navigate: Navigate }) {
             <InventoryItem label="Documents" value={storage ? formatQuantity(storage.DocumentCount) : ""} />
             <InventoryItem label="Backend" value={storage?.BackendKind ?? ""} />
           </div>
+          <span
+            className="overview-card-hint"
+            title={data?.storage_as_of ? new Date(data.storage_as_of).toLocaleString() : undefined}
+          >
+            {data?.storage_as_of
+              ? `Updated ${formatRelative(data.storage_as_of)}`
+              : storage ? "" : "Counting stored media…"}
+          </span>
         </section>
       </div>
 

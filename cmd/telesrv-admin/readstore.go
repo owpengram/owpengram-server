@@ -65,6 +65,9 @@ type readStore struct {
 	// panel process does not export .env into its environment, so it cannot
 	// be read back with os.Getenv.
 	blobBackendKind string
+	// statsPool, when set, is the small statement-capped pool the overview and
+	// Storage aggregates run on (see newStatsPool and forStats).
+	statsPool *pgxpool.Pool
 }
 
 func newReadStore(pool *pgxpool.Pool) *readStore {
@@ -2842,37 +2845,47 @@ const (
 	storageUsageListMaxLimit     = 200
 )
 
-// perOwnerMediaSizeSQL is shared between StorageStats and
-// ListAccountStorageUsage: attributes each document/photo's REAL remaining
-// bytes (the sum of every file_blobs row it still owns -- main body plus
-// thumbnail/rendition variants) to its owner, one row per document/photo so
-// an outer COUNT(*)/SUM(size) aggregate still gets an accurate file count
-// alongside the byte total. This used to read documents.size / the largest
-// photo rendition size directly -- a static value on the metadata row that
-// survives a hard-retention purge unchanged, so it kept counting bytes for
-// files whose blobs were long gone. Joining through file_blobs instead means
-// a purged item correctly contributes 0: there is nothing left to attribute.
-const perOwnerMediaSizeSQL = `
-SELECT d.owner_user_id, COALESCE((
-    SELECT SUM(fb.size) FROM file_blobs fb
-    WHERE fb.location_key = 'doc:' || d.id::text
-       OR fb.location_key LIKE 'doc:' || d.id::text || ':%'
-), 0) AS size
-FROM documents d
-UNION ALL
-SELECT p.owner_user_id, COALESCE((
-    SELECT SUM(fb.size) FROM file_blobs fb
-    WHERE fb.location_key = 'photo:' || p.id::text
-       OR fb.location_key LIKE 'photo:' || p.id::text || ':%'
-), 0) AS size
-FROM photos p
+// mediaBlobOwnersSQL is shared between StorageStats and
+// ListAccountStorageUsage: every file_blobs row that belongs to a document or
+// photo (main body plus thumbnail/rendition variants), with the item it
+// belongs to and that item's owner. Sizes come from file_blobs, never from
+// documents.size -- a purged item keeps its metadata row forever but owns no
+// blobs, so it correctly contributes nothing.
+//
+// It walks file_blobs once and reads the item id out of the key ("doc:<id>",
+// "doc:<id>:<thumb>", "photo:<id>:<size>"), then looks the item up by primary
+// key. The previous form went the other way -- for every document and photo,
+// "the blobs whose key is 'doc:' || id or LIKE 'doc:' || id || ':%'" -- and a
+// LIKE whose pattern is built per row cannot use any index, so each of the
+// ~13k items scanned all ~22k blobs: 70 s for one total on prod (2026-12-20),
+// and the overview polled it every minute. This direction takes ~0.1 s.
+//
+// The CASE keeps the cast total: a second field that is not a number, or one
+// too big for bigint, yields NULL and matches no item (as the string compare
+// matched nothing); keys of other kinds ("enc:<id>") match neither join.
+const mediaBlobOwnersSQL = `
+SELECT fb.backend, fb.object_key, fb.size, k.kind, k.item_id,
+       COALESCE(d.owner_user_id, p.owner_user_id) AS owner_user_id
+FROM file_blobs fb
+CROSS JOIN LATERAL (
+    SELECT split_part(fb.location_key, ':', 1) AS kind,
+           CASE
+               WHEN split_part(fb.location_key, ':', 2) !~ '^-?[0-9]{1,19}$' THEN NULL
+               WHEN split_part(fb.location_key, ':', 2)::numeric
+                    NOT BETWEEN -9223372036854775808 AND 9223372036854775807 THEN NULL
+               ELSE split_part(fb.location_key, ':', 2)::bigint
+           END AS item_id
+) k
+LEFT JOIN documents d ON k.kind = 'doc' AND d.id = k.item_id
+LEFT JOIN photos p ON k.kind = 'photo' AND p.id = k.item_id
+WHERE d.id IS NOT NULL OR p.id IS NOT NULL
 `
 
 // StorageStatsRow is the admin panel's storage overview: physical bytes
 // (from file_blobs, backend-dedup-aware -- what's actually consuming disk
 // or S3, deduplicated exactly once across the whole system) versus logical
 // bytes (the SAME real, still-existing file_blobs bytes as physical, just
-// summed per-owner via perOwnerMediaSizeSQL without deduplicating content
+// summed per-owner via mediaBlobOwnersSQL without deduplicating content
 // shared across accounts/documents -- so logical can legitimately be higher
 // than physical when the same blob is attributed to more than one
 // document/photo, but a purged file with no file_blobs rows left correctly
@@ -2912,110 +2925,49 @@ type StorageStatsRow struct {
 	BackendKind   string
 }
 
-// StorageStats returns the admin panel's storage overview.
-// StorageStats runs six aggregates over file_blobs/documents/photos. They are
-// independent and each is expensive, so they run concurrently rather than
-// summing their latencies -- see file_blobs_location_key_pattern_idx for why
-// they were slow in the first place.
+// StorageStats returns the admin panel's storage overview in one statement:
+// a single pass over file_blobs (see mediaBlobOwnersSQL), every total read
+// off the same set of rows.
+//
+// Physical usage dedups by (backend, object_key), but only counts an object
+// if at least one real user's (owner_user_id <> 0) document/photo still
+// references it -- content shared between a system asset and a real upload
+// (content-addressed storage, so only via a byte-for-byte coincidental
+// duplicate) still counts, since a real user genuinely has that data stored.
+//
+// Documents/Photos/AccountCount count only items that still own file_blobs
+// rows -- documents/photos rows are deliberately kept forever after a
+// hard-retention purge (so a message can still render "here was a file"), so
+// a plain count(*) would keep growing as everything it counts becomes
+// physically empty. owner_user_id <> 0 excludes system/bundled content -- see
+// StorageStatsRow's doc comment. An account counts once it owns a non-empty
+// blob, which is the same as owning an item whose blobs add up to more than 0.
 func (s *readStore) StorageStats(ctx context.Context) (StorageStatsRow, error) {
 	var stats StorageStatsRow
-	g, gctx := errgroup.WithContext(ctx)
-
-	// Physical usage dedups by (backend, object_key) like the unfiltered
-	// version used to, but only counts an object if at least one real user's
-	// (owner_user_id <> 0) document/photo still references it -- content
-	// shared between a system asset and a real upload (content-addressed
-	// storage, so only possible via a byte-for-byte coincidental duplicate)
-	// still counts, since a real user genuinely has that data stored.
-	g.Go(func() error {
-		// Reads the owner out of the location_key ("doc:<id>", "doc:<id>:<thumb>",
-		// "photo:<id>:<size>") and looks it up by primary key, instead of asking
-		// "is there any document whose id, glued into a string, equals this key".
-		//
-		// That original phrasing was the one query file_blobs_location_key_pattern_idx
-		// could not help: the pattern is built from d.id and matched against
-		// fb.location_key, so no index on location_key applies and every blob had
-		// to scan documents (then photos) end to end. This direction is a plain
-		// PK probe per blob.
-		//
-		// The CASE keeps the cast total -- a key whose second field isn't numeric
-		// yields NULL rather than raising, and NULL matches no id, exactly like
-		// the string form matched no row. Keys of other kinds ("enc:<id>") are
-		// excluded by the kind check, as before.
-		if err := s.pool.QueryRow(gctx, `
-SELECT COALESCE(SUM(size), 0)::bigint FROM (
-    SELECT DISTINCT ON (fb.backend, fb.object_key) fb.backend, fb.object_key, fb.size
-    FROM file_blobs fb
-    CROSS JOIN LATERAL (
-        SELECT split_part(fb.location_key, ':', 1) AS kind,
-               CASE WHEN split_part(fb.location_key, ':', 2) ~ '^[0-9]+$'
-                    THEN split_part(fb.location_key, ':', 2)::bigint
-               END AS owner_id
-    ) k
-    WHERE (k.kind = 'doc' AND EXISTS (
-        SELECT 1 FROM documents d WHERE d.id = k.owner_id AND d.owner_user_id <> 0
-    )) OR (k.kind = 'photo' AND EXISTS (
-        SELECT 1 FROM photos p WHERE p.id = k.owner_id AND p.owner_user_id <> 0
-    ))
-) x`).Scan(&stats.PhysicalBytes); err != nil {
-			return fmt.Errorf("sum physical blob bytes: %w", err)
-		}
-		return nil
-	})
-	g.Go(func() error {
-		if err := s.pool.QueryRow(gctx, `
-SELECT COALESCE(SUM(size), 0)::bigint FROM (`+perOwnerMediaSizeSQL+`) x WHERE owner_user_id <> 0`).Scan(&stats.LogicalBytes); err != nil {
-			return fmt.Errorf("sum logical media bytes: %w", err)
-		}
-		return nil
-	})
-	g.Go(func() error {
-		if err := s.pool.QueryRow(gctx, `
-SELECT COALESCE(SUM(size), 0)::bigint FROM (`+perOwnerMediaSizeSQL+`) x WHERE owner_user_id = 0`).Scan(&stats.SystemBytes); err != nil {
-			return fmt.Errorf("sum system media bytes: %w", err)
-		}
-		return nil
-	})
-	// Documents/Photos/AccountCount all count only items that still own real
-	// file_blobs bytes -- documents/photos rows are deliberately kept forever
-	// after a hard-retention purge (so a message can still render "here was
-	// a file"), so a plain count(*) would keep growing even as everything it
-	// counts becomes physically empty, wildly diverging from PhysicalBytes
-	// above and making the overview page look broken/confusing rather than
-	// informative. owner_user_id <> 0 excludes system/bundled content -- see
-	// StorageStatsRow's doc comment.
-	g.Go(func() error {
-		if err := s.pool.QueryRow(gctx, `
-SELECT count(*)::bigint FROM documents d WHERE d.owner_user_id <> 0 AND EXISTS (
-    SELECT 1 FROM file_blobs fb
-    WHERE fb.location_key = 'doc:' || d.id::text
-       OR fb.location_key LIKE 'doc:' || d.id::text || ':%'
-)`).Scan(&stats.DocumentCount); err != nil {
-			return fmt.Errorf("count documents: %w", err)
-		}
-		return nil
-	})
-	g.Go(func() error {
-		if err := s.pool.QueryRow(gctx, `
-SELECT count(*)::bigint FROM photos p WHERE p.owner_user_id <> 0 AND EXISTS (
-    SELECT 1 FROM file_blobs fb
-    WHERE fb.location_key = 'photo:' || p.id::text
-       OR fb.location_key LIKE 'photo:' || p.id::text || ':%'
-)`).Scan(&stats.PhotoCount); err != nil {
-			return fmt.Errorf("count photos: %w", err)
-		}
-		return nil
-	})
-	g.Go(func() error {
-		if err := s.pool.QueryRow(gctx, `
-SELECT count(DISTINCT owner_user_id)::bigint FROM (`+perOwnerMediaSizeSQL+`) x WHERE owner_user_id <> 0 AND size > 0`).Scan(&stats.AccountCount); err != nil {
-			return fmt.Errorf("count storage accounts: %w", err)
-		}
-		return nil
-	})
-
-	if err := g.Wait(); err != nil {
-		return StorageStatsRow{}, err
+	if err := s.pool.QueryRow(ctx, `
+WITH owned AS MATERIALIZED (`+mediaBlobOwnersSQL+`)
+SELECT
+    COALESCE((
+        SELECT SUM(size) FROM (
+            SELECT DISTINCT ON (backend, object_key) size
+            FROM owned
+            WHERE owner_user_id <> 0
+        ) physical
+    ), 0)::bigint,
+    COALESCE(SUM(size) FILTER (WHERE owner_user_id <> 0), 0)::bigint,
+    COALESCE(SUM(size) FILTER (WHERE owner_user_id = 0), 0)::bigint,
+    count(DISTINCT item_id) FILTER (WHERE kind = 'doc' AND owner_user_id <> 0)::bigint,
+    count(DISTINCT item_id) FILTER (WHERE kind = 'photo' AND owner_user_id <> 0)::bigint,
+    count(DISTINCT owner_user_id) FILTER (WHERE owner_user_id <> 0 AND size > 0)::bigint
+FROM owned`).Scan(
+		&stats.PhysicalBytes,
+		&stats.LogicalBytes,
+		&stats.SystemBytes,
+		&stats.DocumentCount,
+		&stats.PhotoCount,
+		&stats.AccountCount,
+	); err != nil {
+		return StorageStatsRow{}, fmt.Errorf("storage stats: %w", err)
 	}
 
 	stats.BackendKind = strings.ToLower(strings.TrimSpace(s.blobBackendKind))
@@ -3094,15 +3046,18 @@ func (s *readStore) ListAccountStorageUsage(ctx context.Context, q string, sortB
 	limitArg := argN + 1
 	args = append(args, offset, limit+1)
 	rows, err := s.pool.Query(ctx, `
-WITH totals AS (
-    -- size > 0 excludes documents/photos whose file_blobs bytes have already
-    -- been purged -- their row is kept forever (see perOwnerMediaSizeSQL's
-    -- doc comment) so counting every row here would keep FileCount growing
-    -- long after Bytes has settled at (or near) 0, same mismatch this query
-    -- used to have before it was joined through file_blobs at all.
+WITH items AS (
+    -- One row per document/photo that still owns blobs, with their total.
+    SELECT owner_user_id, kind, item_id, SUM(size) AS size
+    FROM (`+mediaBlobOwnersSQL+`) b
+    WHERE owner_user_id <> 0
+    GROUP BY owner_user_id, kind, item_id
+), totals AS (
+    -- size > 0 leaves out items whose bytes are all gone, so FileCount does
+    -- not keep counting files Bytes no longer includes.
     SELECT owner_user_id, SUM(size)::bigint AS bytes, COUNT(*)::bigint AS file_count
-    FROM (`+perOwnerMediaSizeSQL+`) x
-    WHERE owner_user_id <> 0 AND size > 0
+    FROM items
+    WHERE size > 0
     GROUP BY owner_user_id
 )
 SELECT t.owner_user_id, COALESCE(u.username, ''), COALESCE(u.first_name, ''), t.bytes, t.file_count

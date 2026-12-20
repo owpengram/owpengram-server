@@ -70,8 +70,15 @@ func run() error {
 	hs := hoststats.NewPoller(cfg.DiskStatsPath)
 	go hs.Run(ctx, hostStatsPollInterval)
 
+	statsPool, err := newStatsPool(ctx, cfg.PostgresDSN)
+	if err != nil {
+		return fmt.Errorf("connect postgres (stats): %w", err)
+	}
+	defer statsPool.Close()
+
 	read := newReadStore(pool)
 	read.blobBackendKind = cfg.BlobBackendKind
+	read.statsPool = statsPool
 	srv, err := newServer(cfg, read, hs)
 	if err != nil {
 		return err
