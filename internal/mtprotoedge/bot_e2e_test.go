@@ -190,9 +190,12 @@ func TestBotManagementRPCFlow(t *testing.T) {
 				t.Fatalf("getBotCommands = %+v, %v", got, err)
 			}
 
-			// setBotMenuButton(webview)。
+			// setBotMenuButton(webview) for the bot's default button: user_id is
+			// inputUserEmpty, as TDLib and the Bot API send it. A concrete
+			// user_id sets one private chat's button only (82976cf7f), and the
+			// bot itself is not a valid chat partner (USER_ID_INVALID).
 			if ok, err := raw.BotsSetBotMenuButton(ctx, &tg.BotsSetBotMenuButtonRequest{
-				UserID: &tg.InputUserSelf{},
+				UserID: &tg.InputUserEmpty{},
 				Button: &tg.BotMenuButton{Text: "Open", URL: "https://example.com/app"},
 			}); err != nil || !ok {
 				t.Fatalf("setBotMenuButton = %v,%v", ok, err)
