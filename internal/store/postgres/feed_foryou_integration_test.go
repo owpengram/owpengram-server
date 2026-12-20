@@ -51,6 +51,12 @@ func TestFeedForYouStoreIntegration(t *testing.T) {
 			t.Fatalf("create %s: %v", title, err)
 		}
 		channelIDs = append(channelIDs, created.Channel.ID)
+		// For You only takes channels with an avatar (quality gates,
+		// 2a204f92d); give every channel one so each exclusion below is
+		// down to the rule it tests.
+		if _, err := pool.Exec(ctx, "UPDATE channels SET photo_id = $1 WHERE id = $2", created.Channel.ID, created.Channel.ID); err != nil {
+			t.Fatalf("avatar %s: %v", title, err)
+		}
 		if username != "" {
 			if _, err := pool.Exec(ctx, "UPDATE channels SET username = $1 WHERE id = $2", username+suffix, created.Channel.ID); err != nil {
 				t.Fatalf("publish %s: %v", title, err)
