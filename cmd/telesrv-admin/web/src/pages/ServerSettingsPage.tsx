@@ -36,7 +36,7 @@ import { StorageSettings, isStorageGroup } from "../components/StorageSettings";
 import { useServerUpdate } from "../components/pageHeader";
 import { Alert, LoadingSurface, Metric, PageFrame, SectionHead } from "../components/ui";
 import { formatBytes } from "../lib/format";
-import type { DashboardResponse, EnvGroup, ServerIdentity, ServerStatus, SignInOverview } from "../types";
+import type { DashboardResponse, EnvGroup, ServerIdentity, ServerStatus, ServiceStatus, SignInOverview } from "../types";
 import { withBase } from "../lib/base";
 
 // Server Settings: identity, login messages, every .env group and the live
@@ -1101,7 +1101,16 @@ function ServicesTab() {
   }, [load]);
 
   const loading = status === null && !statusError;
-  const allUp = Boolean(status?.ServerAlive && status?.AdminAlive);
+  const services = status?.services ?? [];
+  const downServices = services.filter((service) => !service.up).length;
+  const allUp = Boolean(status?.ServerAlive && status?.AdminAlive) && downServices === 0;
+  const headline = !status?.ServerAlive
+    ? "The server is stopped"
+    : !status?.AdminAlive
+      ? "The admin panel is not running"
+      : downServices > 0
+        ? `${downServices} ${downServices === 1 ? "service is" : "services are"} down`
+        : "Everything is running";
   const snap = host?.host;
   const history = host?.host_history ?? [];
   const memPct = snap?.Ready && snap.MemTotalBytes > 0 ? (snap.MemUsedBytes / snap.MemTotalBytes) * 100 : 0;
@@ -1118,7 +1127,7 @@ function ServicesTab() {
           <section className={`status-hero ${allUp ? "up" : "down"}`}>
             <span className="status-hero-dot" aria-hidden="true" />
             <div className="status-hero-text">
-              <strong>{allUp ? "Everything is running" : status?.ServerAlive ? "The admin panel is not running" : "The server is stopped"}</strong>
+              <strong>{headline}</strong>
               {releaseUpdate && <span>{`${releaseUpdate} is available`}</span>}
             </div>
             <div className="status-hero-actions">
@@ -1136,11 +1145,14 @@ function ServicesTab() {
 
           {status && (
             <section className="section-block settings-panel">
-              <SectionHead title={"Processes"} />
+              <SectionHead title={"Processes and services"} />
               <div className="process-list">
                 <ProcessRow name={"Server"} detail={"MTProto, web client, public pages"} alive={status.ServerAlive} pid={status.ServerPID} />
                 <ProcessRow name={"Admin panel"} detail={"This console"} alive={status.AdminAlive} pid={status.AdminPID} />
                 <ProcessRow name={"Supervisor"} detail={"owpengram-ctl, restarts the others"} alive={status.CtlAlive} pid={status.CtlPID} />
+                {services.map((service) => (
+                  <ServiceRow key={service.id} service={service} />
+                ))}
               </div>
             </section>
           )}
@@ -1176,6 +1188,23 @@ function ServicesTab() {
       {restartWatcher.waiting && <RestartOverlay timedOut={false} onDismiss={restartWatcher.dismiss} logLines={restartWatcher.logLines} />}
       {restartWatcher.timedOut && <RestartOverlay timedOut={true} onDismiss={restartWatcher.dismiss} logLines={restartWatcher.logLines} />}
     </>
+  );
+}
+
+// ServiceRow is one of the services beyond the three processes: green with
+// its pid when it answers, red with the reason when it does not.
+function ServiceRow({ service }: { service: ServiceStatus }) {
+  const { up } = service;
+  return (
+    <div className={`process-row ${up ? "up" : "down"}`}>
+      <span className="process-dot" aria-hidden="true" />
+      <div className="process-text">
+        <strong>{service.name}</strong>
+        <span>{service.detail}</span>
+      </div>
+      <span className={`process-pid${up ? " mono" : ""}`}>{up ? (service.pid ? `pid ${service.pid}` : "") : service.note ?? ""}</span>
+      <span className={`badge ${up ? "good" : "danger"}`}>{up ? (service.remote ? "Reachable" : "Running") : "Down"}</span>
+    </div>
   );
 }
 

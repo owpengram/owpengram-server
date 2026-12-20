@@ -173,6 +173,10 @@ type uiConfig struct {
 	// loaded it: the fallback for server.accountIdentity when .env does not
 	// set TELESRV_EMAIL_SIGNUP_ENABLE (see signin.go).
 	EmailSignupEnabled bool
+	// ServiceProbes are the extra rows of Server Settings' Processes card --
+	// the database, AI model server, transcription, mail, ... that this .env
+	// enables (services.go). They hold hosts and ports, never credentials.
+	ServiceProbes []serviceProbe
 }
 
 // loadConfig 通过 internal/config.Load() 加载 .env 配置文件与环境变量，
@@ -240,6 +244,7 @@ func loadConfig() (uiConfig, error) {
 		PublicBaseURL:              appCfg.PublicBaseURL,
 		BasePath:                   basePath,
 		EmailSignupEnabled:         appCfg.EmailSignupEnable,
+		ServiceProbes:              buildServiceProbes(appCfg, repoRoot),
 	}, nil
 }
 

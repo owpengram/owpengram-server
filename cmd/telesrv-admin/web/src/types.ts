@@ -1440,6 +1440,22 @@ export type ServerStatus = {
   ServerAlive: boolean;
   AdminPID: number;
   AdminAlive: boolean;
+  // Every other service the server uses and has enabled (database, AI model
+  // server, voice transcription, mail, ...). Mirrors serviceStatus in
+  // cmd/telesrv-admin/services.go; a disabled service has no entry.
+  services?: ServiceStatus[];
+};
+
+export type ServiceStatus = {
+  id: string;
+  name: string;
+  detail: string;
+  up: boolean;
+  // On another host: the panel only knows it answers ("Reachable").
+  remote: boolean;
+  pid?: number;
+  // Why it is down.
+  note?: string;
 };
 
 // Where PostgreSQL and uploaded media live -- the first-run wizard's storage

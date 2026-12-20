@@ -360,8 +360,15 @@ func (s *server) handleUpdateServerEnvAPI(w http.ResponseWriter, r *http.Request
 
 // --- status / restart / update -------------------------------------------
 
+// serverStatusResponse is the three processes owpengram-ctl runs plus every
+// other service this server uses (services.go).
+type serverStatusResponse struct {
+	procctl.Status
+	Services []serviceStatus `json:"services"`
+}
+
 func (s *server) handleServerStatusAPI(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, s.serverCtl.Status())
+	writeJSON(w, http.StatusOK, serverStatusResponse{Status: s.serverCtl.Status(), Services: s.services.Statuses()})
 }
 
 // handleCheckServerUpdatesAPI backs the Update button's "Check updates"
