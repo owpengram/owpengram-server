@@ -24,13 +24,9 @@ func TestAccountLifecycleScheduleCancelAndTombstonePostgres(t *testing.T) {
 	deleted := createTestUser(t, ctx, users, fmt.Sprintf("15571%d", nonce), "Delete", "Me")
 	peer := createTestUser(t, ctx, users, fmt.Sprintf("15572%d", nonce), "Keep", "Peer")
 	var channelID int64
-	var collectiblePhoneID int64
 	t.Cleanup(func() {
 		if channelID != 0 {
 			_, _ = pool.Exec(ctx, `DELETE FROM channels WHERE id = $1`, channelID)
-		}
-		if collectiblePhoneID != 0 {
-			_, _ = pool.Exec(ctx, `DELETE FROM collectible_phones WHERE id = $1`, collectiblePhoneID)
 		}
 		_, _ = pool.Exec(ctx, `DELETE FROM stars_transactions WHERE user_id = ANY($1)`, []int64{deleted.ID, peer.ID})
 		_, _ = pool.Exec(ctx, `DELETE FROM ton_transactions WHERE user_id = ANY($1)`, []int64{deleted.ID, peer.ID})
@@ -68,13 +64,9 @@ VALUES ($1, $2, 'stale-phone', 'Stale', 'Alias')`, peer.ID, deleted.ID); err != 
 	if _, err := pool.Exec(ctx, `INSERT INTO ton_balances (user_id, balance_nanoton) VALUES ($1, 100)`, deleted.ID); err != nil {
 		t.Fatalf("insert TON balance: %v", err)
 	}
-	collectiblePhone := fmt.Sprintf("888%010d", nonce%10_000_000_000)
-	if err := pool.QueryRow(ctx, `INSERT INTO collectible_phones
-(phone, tier, status, owner_user_id, purchase_date, currency, amount, created_at, updated_at)
-VALUES ($1, 'standard', 'owned', $2, $3, 'XTR', 100, $3, $3)
-RETURNING id`, collectiblePhone, deleted.ID, time.Now().UTC()).Scan(&collectiblePhoneID); err != nil {
-		t.Fatalf("insert collectible phone: %v", err)
-	}
+	// No collectible-phone part: this server has no collectible_phones
+	// registry (fragment.getCollectibleInfo answers COLLECTIBLE_NOT_FOUND
+	// for every phone); the gramsrv merge brought this test with one.
 	createdChannel, err := NewChannelStore(pool).CreateChannel(ctx, domain.CreateChannelRequest{
 		CreatorUserID: deleted.ID,
 		Title:         "Retained deletion membership",
@@ -238,14 +230,6 @@ SELECT COALESCE((SELECT version FROM read_model_versions
 	}
 	if stars != 50 || ton != 100 || starClear != 0 || tonClear != 0 {
 		t.Fatalf("logical-delete retained finances stars=%d ton=%d star_tx=%d ton_tx=%d", stars, ton, starClear, tonClear)
-	}
-	var collectibleStatus string
-	var collectibleOwner int64
-	if err := pool.QueryRow(ctx, `SELECT status, owner_user_id FROM collectible_phones WHERE id = $1`, collectiblePhoneID).Scan(&collectibleStatus, &collectibleOwner); err != nil {
-		t.Fatal(err)
-	}
-	if collectibleStatus != "owned" || collectibleOwner != deleted.ID {
-		t.Fatalf("logical-delete collectible phone status=%q owner=%d, want owned by tombstone %d", collectibleStatus, collectibleOwner, deleted.ID)
 	}
 }
 
