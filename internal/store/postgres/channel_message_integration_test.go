@@ -1384,6 +1384,8 @@ func TestChannelStoreDeleteHistoryForEveryoneBatchesHugeMaxID(t *testing.T) {
 	channelID = created.Channel.ID
 
 	total := domain.MaxDeleteHistoryBatch + 2
+	// The create service message is id 1 at pts FirstChannelEventPts (2), so
+	// seeded message id N gets pts N+1 and the channel ends at pts total+2.
 	if _, err := pool.Exec(ctx, `
 WITH src AS (
   SELECT generate_series(2, $3::int + 1) AS id
@@ -1411,7 +1413,7 @@ msgs AS (
     1700000600 + id,
     'bulk channel history',
     '[]'::jsonb,
-    id
+    id + 1
   FROM src
   RETURNING id, message_date
 )
@@ -1427,7 +1429,7 @@ INSERT INTO channel_update_events (
 )
 SELECT
   $1::bigint,
-  id,
+  id + 1,
   1,
   message_date,
   'new_channel_message',
@@ -1441,9 +1443,9 @@ FROM msgs
 	if _, err := pool.Exec(ctx, `
 UPDATE channels
 SET top_message_id = $2,
-    pts = $2,
+    pts = $3,
     updated_at = now()
-WHERE id = $1`, channelID, total+1); err != nil {
+WHERE id = $1`, channelID, total+1, total+2); err != nil {
 		t.Fatalf("update channel bulk top: %v", err)
 	}
 
@@ -1457,7 +1459,7 @@ WHERE id = $1`, channelID, total+1); err != nil {
 	if err != nil {
 		t.Fatalf("DeleteChannelHistory first batch: %v", err)
 	}
-	wantFirstPts := total + 1 + domain.MaxDeleteHistoryBatch
+	wantFirstPts := total + 2 + domain.MaxDeleteHistoryBatch
 	if first.Offset != 1 || first.Event.Pts != wantFirstPts || first.Event.PtsCount != domain.MaxDeleteHistoryBatch || len(first.DeletedIDs) != domain.MaxDeleteHistoryBatch {
 		t.Fatalf("first batch = %+v, want offset=1 pts=%d pts_count=%d", first, wantFirstPts, domain.MaxDeleteHistoryBatch)
 	}
