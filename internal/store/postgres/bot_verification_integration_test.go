@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -147,6 +148,18 @@ func botVerificationChannelPeer(id int64) domain.Peer {
 	return domain.Peer{Type: domain.PeerTypeChannel, ID: id}
 }
 
+// waitBotVerificationClockPast returns once the store clock reads later than
+// ts. The store keeps updated_at monotonic with GREATEST(updated_at, now), so
+// an update only moves it forward once the wall clock has moved; on Windows
+// the wall clock advances only on the system timer tick (0.5-15.6 ms), and an
+// update issued within the same tick as the previous write keeps the old
+// value. Tests asserting "the update moved updated_at" wait for the tick.
+func waitBotVerificationClockPast(ts time.Time) {
+	for !botVerificationNow().After(ts) {
+		runtime.Gosched()
+	}
+}
+
 // botVerificationIconIndex locates an entry in a catalogue listing. The
 // catalogue is deployment-wide, so a test asserts on positions of its own rows
 // rather than on the length of the page.
@@ -181,6 +194,7 @@ func TestBotVerificationIconCataloguePostgres(t *testing.T) {
 	}
 
 	// document_id is the identity of an entry: a second upsert edits in place.
+	waitBotVerificationClockPast(first.UpdatedAt)
 	edited, err := s.UpsertVerificationIcon(ctx, domain.VerificationIcon{
 		DocumentID: first.DocumentID, OwnerBotID: 42, Name: "Blue check v2", Active: true,
 	})
@@ -199,6 +213,7 @@ func TestBotVerificationIconCataloguePostgres(t *testing.T) {
 		t.Fatalf("upsert without document err = %v, want ErrVerificationIconInvalid", err)
 	}
 
+	waitBotVerificationClockPast(second.UpdatedAt)
 	retired, err := s.SetVerificationIconActive(ctx, second.ID, false)
 	if err != nil {
 		t.Fatalf("retire icon: %v", err)
@@ -297,6 +312,7 @@ func TestBotVerifierSettingsLifecyclePostgres(t *testing.T) {
 		t.Fatalf("stale upsert err = %v, want ErrCustomVerificationVersionConflict", err)
 	}
 
+	waitBotVerificationClockPast(created.UpdatedAt)
 	edited, err := s.UpsertBotVerifierSettings(ctx, domain.BotVerifierSettings{
 		BotID:              bot,
 		IconDocumentID:     icon.DocumentID + 1,
@@ -498,6 +514,7 @@ func TestCustomVerificationProjectionPostgres(t *testing.T) {
 	}
 
 	// Granting through alpha replaces beta's mark on the same peer.
+	waitBotVerificationClockPast(betaMark.UpdatedAt)
 	regranted, created, err := s.GrantCustomVerification(ctx, domain.CustomVerification{
 		VerifierBotID: alpha.BotID, Peer: peer, IconDocumentID: icon.DocumentID + 99,
 		Description: "checked by alpha, again",
