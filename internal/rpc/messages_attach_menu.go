@@ -152,6 +152,13 @@ func (r *Router) tgAttachMenuBot(ctx context.Context, item domain.BotAttachMenuB
 		PeerTypes:                tgAttachMenuPeerTypes(item.PeerTypes),
 		Icons:                    r.tgAttachMenuIcons(ctx, item.Icons),
 	}
+	// peer_types shares flags.3 with show_in_attach_menu in the TL schema, so
+	// sending peer types also turns show_in_attach_menu on. A bot that is not
+	// shown in the attachment menu must go without peer types.
+	if !out.ShowInAttachMenu {
+		out.PeerTypes = nil
+		return out
+	}
 	if len(out.PeerTypes) == 0 {
 		out.PeerTypes = []tg.AttachMenuPeerTypeClass{&tg.AttachMenuPeerTypePM{}, &tg.AttachMenuPeerTypeChat{}, &tg.AttachMenuPeerTypeBroadcast{}}
 	}
