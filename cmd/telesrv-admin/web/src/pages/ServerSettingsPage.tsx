@@ -1102,6 +1102,8 @@ function ServicesTab() {
 
   const loading = status === null && !statusError;
   const services = status?.services ?? [];
+  const ownServices = services.filter((service) => !service.remote);
+  const externalServices = services.filter((service) => service.remote);
   const downServices = services.filter((service) => !service.up).length;
   const allUp = Boolean(status?.ServerAlive && status?.AdminAlive) && downServices === 0;
   const headline = !status?.ServerAlive
@@ -1109,7 +1111,7 @@ function ServicesTab() {
     : !status?.AdminAlive
       ? "The admin panel is not running"
       : downServices > 0
-        ? `${downServices} ${downServices === 1 ? "service is" : "services are"} down`
+        ? `${downServices} ${downServices === 1 ? "service needs" : "services need"} attention`
         : "Everything is running";
   const snap = host?.host;
   const history = host?.host_history ?? [];
@@ -1150,7 +1152,18 @@ function ServicesTab() {
                 <ProcessRow name={"Server"} detail={"MTProto, web client, public pages"} alive={status.ServerAlive} pid={status.ServerPID} />
                 <ProcessRow name={"Admin panel"} detail={"This console"} alive={status.AdminAlive} pid={status.AdminPID} />
                 <ProcessRow name={"Supervisor"} detail={"owpengram-ctl, restarts the others"} alive={status.CtlAlive} pid={status.CtlPID} />
-                {services.map((service) => (
+                {ownServices.map((service) => (
+                  <ServiceRow key={service.id} service={service} />
+                ))}
+              </div>
+            </section>
+          )}
+
+          {externalServices.length > 0 && (
+            <section className="section-block settings-panel">
+              <SectionHead title={"External services"} />
+              <div className="process-list">
+                {externalServices.map((service) => (
                   <ServiceRow key={service.id} service={service} />
                 ))}
               </div>
@@ -1191,10 +1204,18 @@ function ServicesTab() {
   );
 }
 
+const SERVICE_STATE_LABELS: Record<ServiceStatus["state"], string> = {
+  running: "Running",
+  reachable: "Reachable",
+  down: "Down",
+  not_ready: "Not ready",
+};
+
 // ServiceRow is one of the services beyond the three processes: green with
 // its pid when it answers, red with the reason when it does not.
 function ServiceRow({ service }: { service: ServiceStatus }) {
   const { up } = service;
+  const label = SERVICE_STATE_LABELS[service.state] ?? (up ? "Running" : "Down");
   return (
     <div className={`process-row ${up ? "up" : "down"}`}>
       <span className="process-dot" aria-hidden="true" />
@@ -1203,7 +1224,7 @@ function ServiceRow({ service }: { service: ServiceStatus }) {
         <span>{service.detail}</span>
       </div>
       <span className={`process-pid${up ? " mono" : ""}`}>{up ? (service.pid ? `pid ${service.pid}` : "") : service.note ?? ""}</span>
-      <span className={`badge ${up ? "good" : "danger"}`}>{up ? (service.remote ? "Reachable" : "Running") : "Down"}</span>
+      <span className={`badge ${up ? "good" : "danger"}`}>{label}</span>
     </div>
   );
 }

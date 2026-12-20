@@ -75,7 +75,11 @@ func newServer(cfg uiConfig, read *readStore, hostStats *hoststats.Poller) (*ser
 		serverCtl: newServerCtl(cfg.RepoRoot),
 		updates:   updatecheck.New(cfg.UpdateCheckEnabled, version.Release, ""),
 		stats:     newStatsCaches(read),
-		services:  newServiceMonitor(cfg.ServiceProbes, probeDeps{Ping: read.ping()}),
+		services: newServiceMonitor(cfg.ServiceProbes, probeDeps{
+			Ping:           read.ping(),
+			SpeechModels:   read.speechModels(),
+			CryptoProvider: read.cryptoProvider(),
+		}),
 	}, nil
 }
 

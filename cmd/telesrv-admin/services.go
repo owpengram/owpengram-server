@@ -49,14 +49,28 @@ const (
 	serviceBodyLimit = 256 << 10
 )
 
+// Values of serviceStatus.State.
+const (
+	serviceRunning   = "running"   // ours, answers
+	serviceReachable = "reachable" // someone else's, answers
+	serviceDown      = "down"
+	// serviceNotReady: the service is there but cannot do its job yet
+	// (speech models still missing).
+	serviceNotReady = "not_ready"
+)
+
 // serviceStatus is one row of the card.
 type serviceStatus struct {
 	ID     string `json:"id"`
 	Name   string `json:"name"`
 	Detail string `json:"detail"`
 	Up     bool   `json:"up"`
-	// Remote marks a service on another host: the panel can only say it
-	// answers ("Reachable"), not that it runs here.
+	// State is serviceRunning, serviceReachable, serviceDown or
+	// serviceNotReady; Up is true for the first two.
+	State string `json:"state"`
+	// Remote marks a third-party service (another host, someone else's
+	// API): the panel can only say it answers ("Reachable"). The UI lists
+	// these under "External services".
 	Remote bool   `json:"remote"`
 	PID    int    `json:"pid,omitempty"`
 	Note   string `json:"note,omitempty"`
@@ -71,6 +85,19 @@ type probeDeps struct {
 	Home string
 	// Getenv reads PM2_HOME / WHISPER_HOME (nil = os.Getenv).
 	Getenv func(string) string
+	// SpeechModels returns, of the given system document ids, the stored
+	// ones with their size (document and blob both stored, same size).
+	SpeechModels func(ctx context.Context, ids []int64) (map[int64]int64, error)
+	// CryptoProvider reads the crypto payment provider settings the admin
+	// panel saved: the chosen provider, whether an API key is stored (never
+	// the key) and the sandbox switch.
+	CryptoProvider func(ctx context.Context) (cryptoProviderState, error)
+}
+
+type cryptoProviderState struct {
+	Provider string
+	KeySet   bool
+	Sandbox  bool
 }
 
 func (d probeDeps) home() string {
@@ -92,6 +119,11 @@ type probeResult struct {
 	Up   bool
 	Note string
 	PID  int
+	// NotReady: down because it is not done yet rather than broken.
+	NotReady bool
+	// Hidden drops the row: what the database says turns the service off
+	// (crypto payments with no provider chosen, no speech models at all).
+	Hidden bool
 	// Detail, when set, replaces the probe's static detail -- e.g. once the
 	// model server has said which model it serves.
 	Detail string
@@ -102,7 +134,11 @@ type serviceProbe struct {
 	Name   string
 	Detail string
 	Remote bool
-	check  func(context.Context, probeDeps) probeResult
+	// Every, when set, keeps a result this long across rounds -- for HTTP
+	// requests to someone else's API, which should not be asked every
+	// round.
+	Every time.Duration
+	check func(context.Context, probeDeps) probeResult
 }
 
 // --- which services this server has ---------------------------------------
@@ -123,6 +159,9 @@ func buildServiceProbes(cfg config.Config, repoRoot string) []serviceProbe {
 	if p, ok := botAPIProbe(cfg); ok {
 		out = append(out, p)
 	}
+	out = append(out, speechModelProbes(cfg)...)
+	out = append(out, cryptoPaymentsProbe())
+	out = append(out, outboundProbes(cfg)...)
 	return out
 }
 
@@ -706,9 +745,16 @@ type serviceMonitor struct {
 	results    []serviceStatus
 	checkedAt  time.Time
 	refreshing bool
+	// kept holds results of probes with Every set, by probe id.
+	kept map[string]keptResult
 	// firstRound serializes the blocking first round, so concurrent first
 	// requests share it instead of each probing.
 	firstRound sync.Mutex
+}
+
+type keptResult struct {
+	result probeResult
+	at     time.Time
 }
 
 func newServiceMonitor(probes []serviceProbe, deps probeDeps) *serviceMonitor {
@@ -720,7 +766,7 @@ func newServiceMonitor(probes []serviceProbe, deps probeDeps) *serviceMonitor {
 			Transport:     &http.Transport{Proxy: nil, MaxIdleConns: 4, IdleConnTimeout: 30 * time.Second},
 		}
 	}
-	return &serviceMonitor{probes: probes, deps: deps, now: time.Now}
+	return &serviceMonitor{probes: probes, deps: deps, now: time.Now, kept: map[string]keptResult{}}
 }
 
 func (m *serviceMonitor) Statuses() []serviceStatus {
@@ -751,29 +797,64 @@ func (m *serviceMonitor) Statuses() []serviceStatus {
 func (m *serviceMonitor) round() []serviceStatus {
 	ctx, cancel := context.WithTimeout(context.Background(), serviceCheckTimeout)
 	defer cancel()
-	out := make([]serviceStatus, len(m.probes))
+	start := m.now()
+	m.mu.Lock()
+	kept := make(map[string]keptResult, len(m.kept))
+	for id, k := range m.kept {
+		kept[id] = k
+	}
+	m.mu.Unlock()
+
+	results := make([]probeResult, len(m.probes))
+	fresh := make([]bool, len(m.probes))
 	var wg sync.WaitGroup
 	for i, p := range m.probes {
+		if k, ok := kept[p.ID]; ok && p.Every > 0 && start.Sub(k.at) < p.Every {
+			results[i] = k.result
+			continue
+		}
+		fresh[i] = true
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			r := p.check(ctx, m.deps)
-			detail := p.Detail
-			if r.Detail != "" {
-				detail = r.Detail
-			}
-			out[i] = serviceStatus{ID: p.ID, Name: p.Name, Detail: detail, Up: r.Up, Remote: p.Remote, PID: r.PID, Note: r.Note}
-			if !r.Up && out[i].Note == "" {
-				out[i].Note = "not answering"
-			}
+			results[i] = p.check(ctx, m.deps)
 		}()
 	}
 	wg.Wait()
+
+	out := make([]serviceStatus, 0, len(m.probes))
 	m.mu.Lock()
+	defer m.mu.Unlock()
+	for i, p := range m.probes {
+		r := results[i]
+		if fresh[i] && p.Every > 0 {
+			m.kept[p.ID] = keptResult{result: r, at: start}
+		}
+		if r.Hidden {
+			continue
+		}
+		row := serviceStatus{ID: p.ID, Name: p.Name, Detail: p.Detail, Up: r.Up, Remote: p.Remote, PID: r.PID, Note: r.Note}
+		if r.Detail != "" {
+			row.Detail = r.Detail
+		}
+		switch {
+		case r.Up && p.Remote:
+			row.State = serviceReachable
+		case r.Up:
+			row.State = serviceRunning
+		case r.NotReady:
+			row.State = serviceNotReady
+		default:
+			row.State = serviceDown
+		}
+		if !r.Up && row.Note == "" {
+			row.Note = "not answering"
+		}
+		out = append(out, row)
+	}
 	m.results = out
 	m.checkedAt = m.now()
 	m.refreshing = false
-	m.mu.Unlock()
 	return out
 }
 

@@ -1451,7 +1451,9 @@ export type ServiceStatus = {
   name: string;
   detail: string;
   up: boolean;
-  // On another host: the panel only knows it answers ("Reachable").
+  state: "running" | "reachable" | "down" | "not_ready";
+  // A third-party service: the panel only knows it answers ("Reachable").
+  // Listed under "External services".
   remote: boolean;
   pid?: number;
   // Why it is down.
