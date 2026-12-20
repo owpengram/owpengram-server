@@ -9,6 +9,7 @@ import (
 	"go.uber.org/zap/zaptest"
 
 	"telesrv/internal/domain"
+	"telesrv/internal/seed/catalog"
 )
 
 func TestStickerSetsCatalogHashMatchesTDesktopFormula(t *testing.T) {
@@ -487,27 +488,9 @@ func TestMessagesGetOldFeaturedStickersExcludesCurrentFeatured(t *testing.T) {
 	}
 }
 
-func TestMessagesGetEmojiStickerGroupsUsesSeededEmojiCatalog(t *testing.T) {
+func TestMessagesGetEmojiStickerGroupsUsesSeededEmojiGroups(t *testing.T) {
 	ctx := context.Background()
-	files := &fakeFiles{
-		sets: map[domain.StickerSetKind][]domain.StickerSet{
-			domain.StickerSetKindEmoji: {
-				{
-					ID:              20,
-					AccessHash:      200,
-					ShortName:       "emoji",
-					Title:           "Emoji",
-					Kind:            domain.StickerSetKindEmoji,
-					Count:           1,
-					Hash:            999,
-					Emojis:          true,
-					ThumbDocumentID: 555,
-					DocumentIDs:     []int64{201},
-				},
-			},
-		},
-	}
-	r := &Router{deps: Deps{Files: files}}
+	r := &Router{}
 	first, err := r.onMessagesGetEmojiStickerGroups(ctx, 0)
 	if err != nil {
 		t.Fatalf("getEmojiStickerGroups: %v", err)
@@ -516,12 +499,13 @@ func TestMessagesGetEmojiStickerGroupsUsesSeededEmojiCatalog(t *testing.T) {
 	if !ok {
 		t.Fatalf("getEmojiStickerGroups = %T, want *tg.MessagesEmojiGroups", first)
 	}
-	if len(full.Groups) != 1 {
-		t.Fatalf("emoji sticker groups = %d, want one", len(full.Groups))
+	seeded, _ := catalog.EmojiGroups()
+	if len(seeded) == 0 || len(full.Groups) != len(seeded) {
+		t.Fatalf("emoji sticker groups = %d, want the %d seeded emoji groups", len(full.Groups), len(seeded))
 	}
-	group, ok := full.Groups[0].(*tg.EmojiGroupPremium)
-	if !ok || group.IconEmojiID != 555 {
-		t.Fatalf("emoji sticker group = %T %+v, want premium icon 555", full.Groups[0], full.Groups[0])
+	group, ok := full.Groups[0].(*tg.EmojiGroup)
+	if !ok || group.Title != seeded[0].Title || group.IconEmojiID != seeded[0].IconEmojiID || len(group.Emoticons) == 0 {
+		t.Fatalf("first emoji sticker group = %T %+v, want %q with its icon and emoticons", full.Groups[0], full.Groups[0], seeded[0].Title)
 	}
 	second, err := r.onMessagesGetEmojiStickerGroups(ctx, full.Hash)
 	if err != nil {
