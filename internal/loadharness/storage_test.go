@@ -86,3 +86,22 @@ func TestWriteFileAtomicReplacesExisting(t *testing.T) {
 		t.Fatalf("replacement = %q, %v", got, err)
 	}
 }
+
+// assertOwnerOnlyFile checks that a file holding session/state data was
+// written owner-only (0600). Windows has no POSIX permission bits: os.Stat
+// reports 0666 for any writable file whatever mode it was created with, and
+// access is governed by the user profile's ACLs instead, so the check only
+// runs where the mode means something.
+func assertOwnerOnlyFile(t *testing.T, path, what string) {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		return
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := info.Mode().Perm(); got != 0o600 {
+		t.Fatalf("%s mode = %o, want 600", what, got)
+	}
+}
