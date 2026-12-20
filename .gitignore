@@ -26,6 +26,10 @@ __pycache__/
 *.key
 /secrets/
 /data/*
+!/data/sticker-seed/
+/data/sticker-seed/*
+!/data/sticker-seed/owpengram_*/
+!/data/sticker-seed/owpengram_*/**
 !/data/langpack/
 !/data/langpack/**
 !/data/langpack-upstream/

@@ -1,0 +1,1577 @@
+{
+  "api_call": "messages.getStickerSet",
+  "input_set_type": "*tg.InputStickerSetShortName",
+  "_owpengram_note": "Own set built from Microsoft Fluent Emoji (MIT). See media/own-stickers/README.md.",
+  "result": {
+    "_": "StickerSet",
+    "set": {
+      "id": 3616390651919801038,
+      "access_hash": -6924025349197319546,
+      "title": "Basic Stickers",
+      "short_name": "BasicStickers",
+      "count": 30,
+      "hash": 325127628,
+      "official": true,
+      "masks": false,
+      "emojis": false,
+      "videos": true,
+      "thumb_document_id": 1444865521045645425
+    },
+    "packs": [
+      {
+        "emoticon": "👋",
+        "documents": [
+          1444865521045645425
+        ]
+      },
+      {
+        "emoticon": "🙋",
+        "documents": [
+          1444865521045645425
+        ]
+      },
+      {
+        "emoticon": "👌",
+        "documents": [
+          3568764760555904692,
+          3677230057673161761
+        ]
+      },
+      {
+        "emoticon": "👍",
+        "documents": [
+          3677230057673161761,
+          4022899272148968593
+        ]
+      },
+      {
+        "emoticon": "✅",
+        "documents": [
+          3677230057673161761
+        ]
+      },
+      {
+        "emoticon": "👎",
+        "documents": [
+          1560796616290015881
+        ]
+      },
+      {
+        "emoticon": "❌",
+        "documents": [
+          1560796616290015881
+        ]
+      },
+      {
+        "emoticon": "🚫",
+        "documents": [
+          1560796616290015881
+        ]
+      },
+      {
+        "emoticon": "😂",
+        "documents": [
+          1599468829821067986
+        ]
+      },
+      {
+        "emoticon": "😆",
+        "documents": [
+          1599468829821067986
+        ]
+      },
+      {
+        "emoticon": "🤣",
+        "documents": [
+          1599468829821067986
+        ]
+      },
+      {
+        "emoticon": "🙏",
+        "documents": [
+          3529465135947016033
+        ]
+      },
+      {
+        "emoticon": "🤲",
+        "documents": [
+          3529465135947016033
+        ]
+      },
+      {
+        "emoticon": "🥰",
+        "documents": [
+          3827038468856518616
+        ]
+      },
+      {
+        "emoticon": "😍",
+        "documents": [
+          3827038468856518616
+        ]
+      },
+      {
+        "emoticon": "💕",
+        "documents": [
+          3827038468856518616
+        ]
+      },
+      {
+        "emoticon": "❤️",
+        "documents": [
+          2098514239256551856
+        ]
+      },
+      {
+        "emoticon": "💖",
+        "documents": [
+          2098514239256551856
+        ]
+      },
+      {
+        "emoticon": "💗",
+        "documents": [
+          2098514239256551856
+        ]
+      },
+      {
+        "emoticon": "😲",
+        "documents": [
+          2269049461049931513
+        ]
+      },
+      {
+        "emoticon": "😮",
+        "documents": [
+          2269049461049931513
+        ]
+      },
+      {
+        "emoticon": "😯",
+        "documents": [
+          2269049461049931513
+        ]
+      },
+      {
+        "emoticon": "😢",
+        "documents": [
+          1553963379181749638
+        ]
+      },
+      {
+        "emoticon": "😔",
+        "documents": [
+          1553963379181749638
+        ]
+      },
+      {
+        "emoticon": "😞",
+        "documents": [
+          1553963379181749638
+        ]
+      },
+      {
+        "emoticon": "😭",
+        "documents": [
+          2245837680841546980
+        ]
+      },
+      {
+        "emoticon": "😿",
+        "documents": [
+          2245837680841546980
+        ]
+      },
+      {
+        "emoticon": "😡",
+        "documents": [
+          3540518733541775416
+        ]
+      },
+      {
+        "emoticon": "😠",
+        "documents": [
+          3540518733541775416
+        ]
+      },
+      {
+        "emoticon": "🤬",
+        "documents": [
+          3540518733541775416
+        ]
+      },
+      {
+        "emoticon": "🤔",
+        "documents": [
+          2288187363821250286
+        ]
+      },
+      {
+        "emoticon": "🧐",
+        "documents": [
+          2288187363821250286
+        ]
+      },
+      {
+        "emoticon": "🤦",
+        "documents": [
+          3578914032209987988
+        ]
+      },
+      {
+        "emoticon": "🤦‍♂️",
+        "documents": [
+          3578914032209987988
+        ]
+      },
+      {
+        "emoticon": "🤦‍♀️",
+        "documents": [
+          3578914032209987988
+        ]
+      },
+      {
+        "emoticon": "🤷",
+        "documents": [
+          4151482940185483550
+        ]
+      },
+      {
+        "emoticon": "🤷‍♂️",
+        "documents": [
+          4151482940185483550
+        ]
+      },
+      {
+        "emoticon": "🤷‍♀️",
+        "documents": [
+          4151482940185483550
+        ]
+      },
+      {
+        "emoticon": "🥳",
+        "documents": [
+          3482902276147836032
+        ]
+      },
+      {
+        "emoticon": "🎊",
+        "documents": [
+          3482902276147836032,
+          3995237002801511528
+        ]
+      },
+      {
+        "emoticon": "🎉",
+        "documents": [
+          3995237002801511528
+        ]
+      },
+      {
+        "emoticon": "🥂",
+        "documents": [
+          3995237002801511528
+        ]
+      },
+      {
+        "emoticon": "☕",
+        "documents": [
+          2158461702924722116
+        ]
+      },
+      {
+        "emoticon": "🍵",
+        "documents": [
+          2158461702924722116
+        ]
+      },
+      {
+        "emoticon": "😴",
+        "documents": [
+          1817592368026148621
+        ]
+      },
+      {
+        "emoticon": "💤",
+        "documents": [
+          1817592368026148621
+        ]
+      },
+      {
+        "emoticon": "😪",
+        "documents": [
+          1817592368026148621
+        ]
+      },
+      {
+        "emoticon": "😎",
+        "documents": [
+          3707631798172092495
+        ]
+      },
+      {
+        "emoticon": "🆒",
+        "documents": [
+          3707631798172092495
+        ]
+      },
+      {
+        "emoticon": "🔥",
+        "documents": [
+          1398413420782386098
+        ]
+      },
+      {
+        "emoticon": "❤️‍🔥",
+        "documents": [
+          1398413420782386098
+        ]
+      },
+      {
+        "emoticon": "👏",
+        "documents": [
+          4022899272148968593
+        ]
+      },
+      {
+        "emoticon": "💯",
+        "documents": [
+          3488592157767413901
+        ]
+      },
+      {
+        "emoticon": "💪",
+        "documents": [
+          3488592157767413901,
+          1652308559622443983
+        ]
+      },
+      {
+        "emoticon": "👀",
+        "documents": [
+          1725967225979846247
+        ]
+      },
+      {
+        "emoticon": "👁",
+        "documents": [
+          1725967225979846247
+        ]
+      },
+      {
+        "emoticon": "🤯",
+        "documents": [
+          4041253750596147305
+        ]
+      },
+      {
+        "emoticon": "😵",
+        "documents": [
+          4041253750596147305
+        ]
+      },
+      {
+        "emoticon": "😱",
+        "documents": [
+          3658594662303850634
+        ]
+      },
+      {
+        "emoticon": "😨",
+        "documents": [
+          3658594662303850634
+        ]
+      },
+      {
+        "emoticon": "😰",
+        "documents": [
+          3658594662303850634
+        ]
+      },
+      {
+        "emoticon": "😘",
+        "documents": [
+          4266410142554648124
+        ]
+      },
+      {
+        "emoticon": "😗",
+        "documents": [
+          4266410142554648124
+        ]
+      },
+      {
+        "emoticon": "💋",
+        "documents": [
+          4266410142554648124
+        ]
+      },
+      {
+        "emoticon": "🤗",
+        "documents": [
+          1944345369499963667
+        ]
+      },
+      {
+        "emoticon": "🫂",
+        "documents": [
+          1944345369499963667
+        ]
+      },
+      {
+        "emoticon": "🏋",
+        "documents": [
+          1652308559622443983
+        ]
+      },
+      {
+        "emoticon": "🚀",
+        "documents": [
+          1596740238585186011
+        ]
+      }
+    ],
+    "documents": [
+      {
+        "id": 1444865521045645425,
+        "access_hash": -1934115040980071867,
+        "file_reference": "",
+        "date": "2026-12-20T00:00:00Z",
+        "mime_type": "video/webm",
+        "size": 173122,
+        "dc_id": 1,
+        "attributes": [
+          {
+            "_": "DocumentAttributeVideo",
+            "w": 512,
+            "h": 512,
+            "duration": 2.042,
+            "nosound": true
+          },
+          {
+            "_": "DocumentAttributeFilename",
+            "file_name": "sticker.webm"
+          },
+          {
+            "_": "DocumentAttributeSticker",
+            "alt": "👋",
+            "stickerset": {
+              "id": 3616390651919801038,
+              "access_hash": -6924025349197319546
+            }
+          }
+        ],
+        "_owpengram": {
+          "fluent_name": "Waving hand",
+          "source": "animated",
+          "label": "hi",
+          "fps": 24,
+          "frames": 49,
+          "crf": 30
+        }
+      },
+      {
+        "id": 3568764760555904692,
+        "access_hash": 2780156905990985245,
+        "file_reference": "",
+        "date": "2026-12-20T00:00:00Z",
+        "mime_type": "video/webm",
+        "size": 104129,
+        "dc_id": 1,
+        "attributes": [
+          {
+            "_": "DocumentAttributeVideo",
+            "w": 512,
+            "h": 512,
+            "duration": 2.917,
+            "nosound": true
+          },
+          {
+            "_": "DocumentAttributeFilename",
+            "file_name": "sticker.webm"
+          },
+          {
+            "_": "DocumentAttributeSticker",
+            "alt": "👌",
+            "stickerset": {
+              "id": 3616390651919801038,
+              "access_hash": -6924025349197319546
+            }
+          }
+        ],
+        "_owpengram": {
+          "fluent_name": "Ok hand",
+          "source": "animated",
+          "label": "ok",
+          "fps": 24,
+          "frames": 70,
+          "crf": 30
+        }
+      },
+      {
+        "id": 3677230057673161761,
+        "access_hash": -5546692639465525804,
+        "file_reference": "",
+        "date": "2026-12-20T00:00:00Z",
+        "mime_type": "video/webm",
+        "size": 66165,
+        "dc_id": 1,
+        "attributes": [
+          {
+            "_": "DocumentAttributeVideo",
+            "w": 512,
+            "h": 512,
+            "duration": 2.125,
+            "nosound": true
+          },
+          {
+            "_": "DocumentAttributeFilename",
+            "file_name": "sticker.webm"
+          },
+          {
+            "_": "DocumentAttributeSticker",
+            "alt": "👍",
+            "stickerset": {
+              "id": 3616390651919801038,
+              "access_hash": -6924025349197319546
+            }
+          }
+        ],
+        "_owpengram": {
+          "fluent_name": "Thumbs up",
+          "source": "animated",
+          "label": "yes",
+          "fps": 24,
+          "frames": 51,
+          "crf": 30
+        }
+      },
+      {
+        "id": 1560796616290015881,
+        "access_hash": -6113115610069773115,
+        "file_reference": "",
+        "date": "2026-12-20T00:00:00Z",
+        "mime_type": "video/webm",
+        "size": 71693,
+        "dc_id": 1,
+        "attributes": [
+          {
+            "_": "DocumentAttributeVideo",
+            "w": 512,
+            "h": 512,
+            "duration": 2.542,
+            "nosound": true
+          },
+          {
+            "_": "DocumentAttributeFilename",
+            "file_name": "sticker.webm"
+          },
+          {
+            "_": "DocumentAttributeSticker",
+            "alt": "👎",
+            "stickerset": {
+              "id": 3616390651919801038,
+              "access_hash": -6924025349197319546
+            }
+          }
+        ],
+        "_owpengram": {
+          "fluent_name": "Thumbs down",
+          "source": "animated",
+          "label": "no",
+          "fps": 24,
+          "frames": 61,
+          "crf": 30
+        }
+      },
+      {
+        "id": 1599468829821067986,
+        "access_hash": 2103421195432274918,
+        "file_reference": "",
+        "date": "2026-12-20T00:00:00Z",
+        "mime_type": "video/webm",
+        "size": 72929,
+        "dc_id": 1,
+        "attributes": [
+          {
+            "_": "DocumentAttributeVideo",
+            "w": 512,
+            "h": 512,
+            "duration": 2.0,
+            "nosound": true
+          },
+          {
+            "_": "DocumentAttributeFilename",
+            "file_name": "sticker.webm"
+          },
+          {
+            "_": "DocumentAttributeSticker",
+            "alt": "😂",
+            "stickerset": {
+              "id": 3616390651919801038,
+              "access_hash": -6924025349197319546
+            }
+          }
+        ],
+        "_owpengram": {
+          "fluent_name": "Face with tears of joy",
+          "source": "animated",
+          "label": "lol",
+          "fps": 24,
+          "frames": 48,
+          "crf": 30
+        }
+      },
+      {
+        "id": 3529465135947016033,
+        "access_hash": -2514454473187715243,
+        "file_reference": "",
+        "date": "2026-12-20T00:00:00Z",
+        "mime_type": "video/webm",
+        "size": 99217,
+        "dc_id": 1,
+        "attributes": [
+          {
+            "_": "DocumentAttributeVideo",
+            "w": 512,
+            "h": 512,
+            "duration": 2.917,
+            "nosound": true
+          },
+          {
+            "_": "DocumentAttributeFilename",
+            "file_name": "sticker.webm"
+          },
+          {
+            "_": "DocumentAttributeSticker",
+            "alt": "🙏",
+            "stickerset": {
+              "id": 3616390651919801038,
+              "access_hash": -6924025349197319546
+            }
+          }
+        ],
+        "_owpengram": {
+          "fluent_name": "Folded hands",
+          "source": "animated",
+          "label": "thanks",
+          "fps": 24,
+          "frames": 70,
+          "crf": 30
+        }
+      },
+      {
+        "id": 3827038468856518616,
+        "access_hash": -5809601431317896741,
+        "file_reference": "",
+        "date": "2026-12-20T00:00:00Z",
+        "mime_type": "video/webm",
+        "size": 127649,
+        "dc_id": 1,
+        "attributes": [
+          {
+            "_": "DocumentAttributeVideo",
+            "w": 512,
+            "h": 512,
+            "duration": 2.917,
+            "nosound": true
+          },
+          {
+            "_": "DocumentAttributeFilename",
+            "file_name": "sticker.webm"
+          },
+          {
+            "_": "DocumentAttributeSticker",
+            "alt": "🥰",
+            "stickerset": {
+              "id": 3616390651919801038,
+              "access_hash": -6924025349197319546
+            }
+          }
+        ],
+        "_owpengram": {
+          "fluent_name": "Smiling face with hearts",
+          "source": "animated",
+          "label": "love",
+          "fps": 24,
+          "frames": 70,
+          "crf": 30
+        }
+      },
+      {
+        "id": 2098514239256551856,
+        "access_hash": 6918722783525293979,
+        "file_reference": "",
+        "date": "2026-12-20T00:00:00Z",
+        "mime_type": "video/webm",
+        "size": 83870,
+        "dc_id": 1,
+        "attributes": [
+          {
+            "_": "DocumentAttributeVideo",
+            "w": 512,
+            "h": 512,
+            "duration": 2.917,
+            "nosound": true
+          },
+          {
+            "_": "DocumentAttributeFilename",
+            "file_name": "sticker.webm"
+          },
+          {
+            "_": "DocumentAttributeSticker",
+            "alt": "❤️",
+            "stickerset": {
+              "id": 3616390651919801038,
+              "access_hash": -6924025349197319546
+            }
+          }
+        ],
+        "_owpengram": {
+          "fluent_name": "Red heart",
+          "source": "animated",
+          "label": "heart",
+          "fps": 24,
+          "frames": 70,
+          "crf": 30
+        }
+      },
+      {
+        "id": 2269049461049931513,
+        "access_hash": 7998937489886040580,
+        "file_reference": "",
+        "date": "2026-12-20T00:00:00Z",
+        "mime_type": "video/webm",
+        "size": 68479,
+        "dc_id": 1,
+        "attributes": [
+          {
+            "_": "DocumentAttributeVideo",
+            "w": 512,
+            "h": 512,
+            "duration": 2.917,
+            "nosound": true
+          },
+          {
+            "_": "DocumentAttributeFilename",
+            "file_name": "sticker.webm"
+          },
+          {
+            "_": "DocumentAttributeSticker",
+            "alt": "😲",
+            "stickerset": {
+              "id": 3616390651919801038,
+              "access_hash": -6924025349197319546
+            }
+          }
+        ],
+        "_owpengram": {
+          "fluent_name": "Astonished face",
+          "source": "animated",
+          "label": "wow",
+          "fps": 24,
+          "frames": 70,
+          "crf": 30
+        }
+      },
+      {
+        "id": 1553963379181749638,
+        "access_hash": 2005678174138680050,
+        "file_reference": "",
+        "date": "2026-12-20T00:00:00Z",
+        "mime_type": "video/webm",
+        "size": 76006,
+        "dc_id": 1,
+        "attributes": [
+          {
+            "_": "DocumentAttributeVideo",
+            "w": 512,
+            "h": 512,
+            "duration": 2.917,
+            "nosound": true
+          },
+          {
+            "_": "DocumentAttributeFilename",
+            "file_name": "sticker.webm"
+          },
+          {
+            "_": "DocumentAttributeSticker",
+            "alt": "😢",
+            "stickerset": {
+              "id": 3616390651919801038,
+              "access_hash": -6924025349197319546
+            }
+          }
+        ],
+        "_owpengram": {
+          "fluent_name": "Crying face",
+          "source": "animated",
+          "label": "sad",
+          "fps": 24,
+          "frames": 70,
+          "crf": 30
+        }
+      },
+      {
+        "id": 2245837680841546980,
+        "access_hash": -7114158244752938997,
+        "file_reference": "",
+        "date": "2026-12-20T00:00:00Z",
+        "mime_type": "video/webm",
+        "size": 82159,
+        "dc_id": 1,
+        "attributes": [
+          {
+            "_": "DocumentAttributeVideo",
+            "w": 512,
+            "h": 512,
+            "duration": 2.917,
+            "nosound": true
+          },
+          {
+            "_": "DocumentAttributeFilename",
+            "file_name": "sticker.webm"
+          },
+          {
+            "_": "DocumentAttributeSticker",
+            "alt": "😭",
+            "stickerset": {
+              "id": 3616390651919801038,
+              "access_hash": -6924025349197319546
+            }
+          }
+        ],
+        "_owpengram": {
+          "fluent_name": "Loudly crying face",
+          "source": "animated",
+          "label": "cry",
+          "fps": 24,
+          "frames": 70,
+          "crf": 30
+        }
+      },
+      {
+        "id": 3540518733541775416,
+        "access_hash": 7844296785160604614,
+        "file_reference": "",
+        "date": "2026-12-20T00:00:00Z",
+        "mime_type": "video/webm",
+        "size": 93628,
+        "dc_id": 1,
+        "attributes": [
+          {
+            "_": "DocumentAttributeVideo",
+            "w": 512,
+            "h": 512,
+            "duration": 2.917,
+            "nosound": true
+          },
+          {
+            "_": "DocumentAttributeFilename",
+            "file_name": "sticker.webm"
+          },
+          {
+            "_": "DocumentAttributeSticker",
+            "alt": "😡",
+            "stickerset": {
+              "id": 3616390651919801038,
+              "access_hash": -6924025349197319546
+            }
+          }
+        ],
+        "_owpengram": {
+          "fluent_name": "Pouting face",
+          "source": "animated",
+          "label": "angry",
+          "fps": 24,
+          "frames": 70,
+          "crf": 30
+        }
+      },
+      {
+        "id": 2288187363821250286,
+        "access_hash": 3273791850850924763,
+        "file_reference": "",
+        "date": "2026-12-20T00:00:00Z",
+        "mime_type": "video/webm",
+        "size": 85902,
+        "dc_id": 1,
+        "attributes": [
+          {
+            "_": "DocumentAttributeVideo",
+            "w": 512,
+            "h": 512,
+            "duration": 2.917,
+            "nosound": true
+          },
+          {
+            "_": "DocumentAttributeFilename",
+            "file_name": "sticker.webm"
+          },
+          {
+            "_": "DocumentAttributeSticker",
+            "alt": "🤔",
+            "stickerset": {
+              "id": 3616390651919801038,
+              "access_hash": -6924025349197319546
+            }
+          }
+        ],
+        "_owpengram": {
+          "fluent_name": "Thinking face",
+          "source": "animated",
+          "label": "hmm",
+          "fps": 24,
+          "frames": 70,
+          "crf": 30
+        }
+      },
+      {
+        "id": 3578914032209987988,
+        "access_hash": 6863955006851147332,
+        "file_reference": "",
+        "date": "2026-12-20T00:00:00Z",
+        "mime_type": "video/webm",
+        "size": 81815,
+        "dc_id": 1,
+        "attributes": [
+          {
+            "_": "DocumentAttributeVideo",
+            "w": 512,
+            "h": 512,
+            "duration": 2.917,
+            "nosound": true
+          },
+          {
+            "_": "DocumentAttributeFilename",
+            "file_name": "sticker.webm"
+          },
+          {
+            "_": "DocumentAttributeSticker",
+            "alt": "🤦",
+            "stickerset": {
+              "id": 3616390651919801038,
+              "access_hash": -6924025349197319546
+            }
+          }
+        ],
+        "_owpengram": {
+          "fluent_name": "Person facepalming",
+          "source": "animated",
+          "label": "facepalm",
+          "fps": 24,
+          "frames": 70,
+          "crf": 30
+        }
+      },
+      {
+        "id": 4151482940185483550,
+        "access_hash": -1202722485659269396,
+        "file_reference": "",
+        "date": "2026-12-20T00:00:00Z",
+        "mime_type": "video/webm",
+        "size": 102135,
+        "dc_id": 1,
+        "attributes": [
+          {
+            "_": "DocumentAttributeVideo",
+            "w": 512,
+            "h": 512,
+            "duration": 2.917,
+            "nosound": true
+          },
+          {
+            "_": "DocumentAttributeFilename",
+            "file_name": "sticker.webm"
+          },
+          {
+            "_": "DocumentAttributeSticker",
+            "alt": "🤷",
+            "stickerset": {
+              "id": 3616390651919801038,
+              "access_hash": -6924025349197319546
+            }
+          }
+        ],
+        "_owpengram": {
+          "fluent_name": "Person shrugging",
+          "source": "animated",
+          "label": "shrug",
+          "fps": 24,
+          "frames": 70,
+          "crf": 30
+        }
+      },
+      {
+        "id": 3482902276147836032,
+        "access_hash": 8283925503894008409,
+        "file_reference": "",
+        "date": "2026-12-20T00:00:00Z",
+        "mime_type": "video/webm",
+        "size": 157380,
+        "dc_id": 1,
+        "attributes": [
+          {
+            "_": "DocumentAttributeVideo",
+            "w": 512,
+            "h": 512,
+            "duration": 2.917,
+            "nosound": true
+          },
+          {
+            "_": "DocumentAttributeFilename",
+            "file_name": "sticker.webm"
+          },
+          {
+            "_": "DocumentAttributeSticker",
+            "alt": "🥳",
+            "stickerset": {
+              "id": 3616390651919801038,
+              "access_hash": -6924025349197319546
+            }
+          }
+        ],
+        "_owpengram": {
+          "fluent_name": "Partying face",
+          "source": "animated",
+          "label": "party",
+          "fps": 24,
+          "frames": 70,
+          "crf": 30
+        }
+      },
+      {
+        "id": 3995237002801511528,
+        "access_hash": 7893260868628613862,
+        "file_reference": "",
+        "date": "2026-12-20T00:00:00Z",
+        "mime_type": "video/webm",
+        "size": 174962,
+        "dc_id": 1,
+        "attributes": [
+          {
+            "_": "DocumentAttributeVideo",
+            "w": 512,
+            "h": 512,
+            "duration": 2.542,
+            "nosound": true
+          },
+          {
+            "_": "DocumentAttributeFilename",
+            "file_name": "sticker.webm"
+          },
+          {
+            "_": "DocumentAttributeSticker",
+            "alt": "🎉",
+            "stickerset": {
+              "id": 3616390651919801038,
+              "access_hash": -6924025349197319546
+            }
+          }
+        ],
+        "_owpengram": {
+          "fluent_name": "Party popper",
+          "source": "animated",
+          "label": "congrats",
+          "fps": 24,
+          "frames": 61,
+          "crf": 30
+        }
+      },
+      {
+        "id": 2158461702924722116,
+        "access_hash": -3988097460112647563,
+        "file_reference": "",
+        "date": "2026-12-20T00:00:00Z",
+        "mime_type": "video/webm",
+        "size": 97381,
+        "dc_id": 1,
+        "attributes": [
+          {
+            "_": "DocumentAttributeVideo",
+            "w": 512,
+            "h": 512,
+            "duration": 2.917,
+            "nosound": true
+          },
+          {
+            "_": "DocumentAttributeFilename",
+            "file_name": "sticker.webm"
+          },
+          {
+            "_": "DocumentAttributeSticker",
+            "alt": "☕",
+            "stickerset": {
+              "id": 3616390651919801038,
+              "access_hash": -6924025349197319546
+            }
+          }
+        ],
+        "_owpengram": {
+          "fluent_name": "Hot beverage",
+          "source": "animated",
+          "label": "coffee",
+          "fps": 24,
+          "frames": 70,
+          "crf": 30
+        }
+      },
+      {
+        "id": 1817592368026148621,
+        "access_hash": -7224849391233218338,
+        "file_reference": "",
+        "date": "2026-12-20T00:00:00Z",
+        "mime_type": "video/webm",
+        "size": 87885,
+        "dc_id": 1,
+        "attributes": [
+          {
+            "_": "DocumentAttributeVideo",
+            "w": 512,
+            "h": 512,
+            "duration": 2.917,
+            "nosound": true
+          },
+          {
+            "_": "DocumentAttributeFilename",
+            "file_name": "sticker.webm"
+          },
+          {
+            "_": "DocumentAttributeSticker",
+            "alt": "😴",
+            "stickerset": {
+              "id": 3616390651919801038,
+              "access_hash": -6924025349197319546
+            }
+          }
+        ],
+        "_owpengram": {
+          "fluent_name": "Sleeping face",
+          "source": "animated",
+          "label": "sleep",
+          "fps": 24,
+          "frames": 70,
+          "crf": 30
+        }
+      },
+      {
+        "id": 3707631798172092495,
+        "access_hash": -8346587840557049657,
+        "file_reference": "",
+        "date": "2026-12-20T00:00:00Z",
+        "mime_type": "video/webm",
+        "size": 77457,
+        "dc_id": 1,
+        "attributes": [
+          {
+            "_": "DocumentAttributeVideo",
+            "w": 512,
+            "h": 512,
+            "duration": 2.917,
+            "nosound": true
+          },
+          {
+            "_": "DocumentAttributeFilename",
+            "file_name": "sticker.webm"
+          },
+          {
+            "_": "DocumentAttributeSticker",
+            "alt": "😎",
+            "stickerset": {
+              "id": 3616390651919801038,
+              "access_hash": -6924025349197319546
+            }
+          }
+        ],
+        "_owpengram": {
+          "fluent_name": "Smiling face with sunglasses",
+          "source": "animated",
+          "label": "cool",
+          "fps": 24,
+          "frames": 70,
+          "crf": 30
+        }
+      },
+      {
+        "id": 1398413420782386098,
+        "access_hash": -5834128510485954685,
+        "file_reference": "",
+        "date": "2026-12-20T00:00:00Z",
+        "mime_type": "video/webm",
+        "size": 71050,
+        "dc_id": 1,
+        "attributes": [
+          {
+            "_": "DocumentAttributeVideo",
+            "w": 512,
+            "h": 512,
+            "duration": 2.0,
+            "nosound": true
+          },
+          {
+            "_": "DocumentAttributeFilename",
+            "file_name": "sticker.webm"
+          },
+          {
+            "_": "DocumentAttributeSticker",
+            "alt": "🔥",
+            "stickerset": {
+              "id": 3616390651919801038,
+              "access_hash": -6924025349197319546
+            }
+          }
+        ],
+        "_owpengram": {
+          "fluent_name": "Fire",
+          "source": "animated",
+          "label": "fire",
+          "fps": 24,
+          "frames": 48,
+          "crf": 30
+        }
+      },
+      {
+        "id": 4022899272148968593,
+        "access_hash": -1704641156807498949,
+        "file_reference": "",
+        "date": "2026-12-20T00:00:00Z",
+        "mime_type": "video/webm",
+        "size": 85346,
+        "dc_id": 1,
+        "attributes": [
+          {
+            "_": "DocumentAttributeVideo",
+            "w": 512,
+            "h": 512,
+            "duration": 1.167,
+            "nosound": true
+          },
+          {
+            "_": "DocumentAttributeFilename",
+            "file_name": "sticker.webm"
+          },
+          {
+            "_": "DocumentAttributeSticker",
+            "alt": "👏",
+            "stickerset": {
+              "id": 3616390651919801038,
+              "access_hash": -6924025349197319546
+            }
+          }
+        ],
+        "_owpengram": {
+          "fluent_name": "Clapping hands",
+          "source": "animated",
+          "label": "clap",
+          "fps": 24,
+          "frames": 28,
+          "crf": 30
+        }
+      },
+      {
+        "id": 3488592157767413901,
+        "access_hash": 7103778006456862872,
+        "file_reference": "",
+        "date": "2026-12-20T00:00:00Z",
+        "mime_type": "video/webm",
+        "size": 146596,
+        "dc_id": 1,
+        "attributes": [
+          {
+            "_": "DocumentAttributeVideo",
+            "w": 512,
+            "h": 512,
+            "duration": 2.0,
+            "nosound": true
+          },
+          {
+            "_": "DocumentAttributeFilename",
+            "file_name": "sticker.webm"
+          },
+          {
+            "_": "DocumentAttributeSticker",
+            "alt": "💯",
+            "stickerset": {
+              "id": 3616390651919801038,
+              "access_hash": -6924025349197319546
+            }
+          }
+        ],
+        "_owpengram": {
+          "fluent_name": "Hundred points",
+          "source": "animated",
+          "label": "100",
+          "fps": 24,
+          "frames": 48,
+          "crf": 30
+        }
+      },
+      {
+        "id": 1725967225979846247,
+        "access_hash": -9142146219571601871,
+        "file_reference": "",
+        "date": "2026-12-20T00:00:00Z",
+        "mime_type": "video/webm",
+        "size": 36894,
+        "dc_id": 1,
+        "attributes": [
+          {
+            "_": "DocumentAttributeVideo",
+            "w": 512,
+            "h": 512,
+            "duration": 2.042,
+            "nosound": true
+          },
+          {
+            "_": "DocumentAttributeFilename",
+            "file_name": "sticker.webm"
+          },
+          {
+            "_": "DocumentAttributeSticker",
+            "alt": "👀",
+            "stickerset": {
+              "id": 3616390651919801038,
+              "access_hash": -6924025349197319546
+            }
+          }
+        ],
+        "_owpengram": {
+          "fluent_name": "Eyes",
+          "source": "animated",
+          "label": "eyes",
+          "fps": 24,
+          "frames": 49,
+          "crf": 30
+        }
+      },
+      {
+        "id": 4041253750596147305,
+        "access_hash": 8927481088045557501,
+        "file_reference": "",
+        "date": "2026-12-20T00:00:00Z",
+        "mime_type": "video/webm",
+        "size": 167669,
+        "dc_id": 1,
+        "attributes": [
+          {
+            "_": "DocumentAttributeVideo",
+            "w": 512,
+            "h": 512,
+            "duration": 2.917,
+            "nosound": true
+          },
+          {
+            "_": "DocumentAttributeFilename",
+            "file_name": "sticker.webm"
+          },
+          {
+            "_": "DocumentAttributeSticker",
+            "alt": "🤯",
+            "stickerset": {
+              "id": 3616390651919801038,
+              "access_hash": -6924025349197319546
+            }
+          }
+        ],
+        "_owpengram": {
+          "fluent_name": "Exploding head",
+          "source": "animated",
+          "label": "mind blown",
+          "fps": 24,
+          "frames": 70,
+          "crf": 30
+        }
+      },
+      {
+        "id": 3658594662303850634,
+        "access_hash": 2545165981772416739,
+        "file_reference": "",
+        "date": "2026-12-20T00:00:00Z",
+        "mime_type": "video/webm",
+        "size": 87515,
+        "dc_id": 1,
+        "attributes": [
+          {
+            "_": "DocumentAttributeVideo",
+            "w": 512,
+            "h": 512,
+            "duration": 2.333,
+            "nosound": true
+          },
+          {
+            "_": "DocumentAttributeFilename",
+            "file_name": "sticker.webm"
+          },
+          {
+            "_": "DocumentAttributeSticker",
+            "alt": "😱",
+            "stickerset": {
+              "id": 3616390651919801038,
+              "access_hash": -6924025349197319546
+            }
+          }
+        ],
+        "_owpengram": {
+          "fluent_name": "Face screaming in fear",
+          "source": "animated",
+          "label": "scared",
+          "fps": 24,
+          "frames": 56,
+          "crf": 30
+        }
+      },
+      {
+        "id": 4266410142554648124,
+        "access_hash": 5788164771666342229,
+        "file_reference": "",
+        "date": "2026-12-20T00:00:00Z",
+        "mime_type": "video/webm",
+        "size": 111738,
+        "dc_id": 1,
+        "attributes": [
+          {
+            "_": "DocumentAttributeVideo",
+            "w": 512,
+            "h": 512,
+            "duration": 2.917,
+            "nosound": true
+          },
+          {
+            "_": "DocumentAttributeFilename",
+            "file_name": "sticker.webm"
+          },
+          {
+            "_": "DocumentAttributeSticker",
+            "alt": "😘",
+            "stickerset": {
+              "id": 3616390651919801038,
+              "access_hash": -6924025349197319546
+            }
+          }
+        ],
+        "_owpengram": {
+          "fluent_name": "Face blowing a kiss",
+          "source": "animated",
+          "label": "kiss",
+          "fps": 24,
+          "frames": 70,
+          "crf": 30
+        }
+      },
+      {
+        "id": 1944345369499963667,
+        "access_hash": 4979398882756294236,
+        "file_reference": "",
+        "date": "2026-12-20T00:00:00Z",
+        "mime_type": "video/webm",
+        "size": 110759,
+        "dc_id": 1,
+        "attributes": [
+          {
+            "_": "DocumentAttributeVideo",
+            "w": 512,
+            "h": 512,
+            "duration": 2.917,
+            "nosound": true
+          },
+          {
+            "_": "DocumentAttributeFilename",
+            "file_name": "sticker.webm"
+          },
+          {
+            "_": "DocumentAttributeSticker",
+            "alt": "🤗",
+            "stickerset": {
+              "id": 3616390651919801038,
+              "access_hash": -6924025349197319546
+            }
+          }
+        ],
+        "_owpengram": {
+          "fluent_name": "Hugging face",
+          "source": "animated",
+          "label": "hug",
+          "fps": 24,
+          "frames": 70,
+          "crf": 30
+        }
+      },
+      {
+        "id": 1652308559622443983,
+        "access_hash": -4983746457471586116,
+        "file_reference": "",
+        "date": "2026-12-20T00:00:00Z",
+        "mime_type": "video/webm",
+        "size": 102157,
+        "dc_id": 1,
+        "attributes": [
+          {
+            "_": "DocumentAttributeVideo",
+            "w": 512,
+            "h": 512,
+            "duration": 2.917,
+            "nosound": true
+          },
+          {
+            "_": "DocumentAttributeFilename",
+            "file_name": "sticker.webm"
+          },
+          {
+            "_": "DocumentAttributeSticker",
+            "alt": "💪",
+            "stickerset": {
+              "id": 3616390651919801038,
+              "access_hash": -6924025349197319546
+            }
+          }
+        ],
+        "_owpengram": {
+          "fluent_name": "Flexed biceps",
+          "source": "animated",
+          "label": "strong",
+          "fps": 24,
+          "frames": 70,
+          "crf": 30
+        }
+      },
+      {
+        "id": 1596740238585186011,
+        "access_hash": -3994826055948712488,
+        "file_reference": "",
+        "date": "2026-12-20T00:00:00Z",
+        "mime_type": "video/webm",
+        "size": 131537,
+        "dc_id": 1,
+        "attributes": [
+          {
+            "_": "DocumentAttributeVideo",
+            "w": 512,
+            "h": 512,
+            "duration": 2.917,
+            "nosound": true
+          },
+          {
+            "_": "DocumentAttributeFilename",
+            "file_name": "sticker.webm"
+          },
+          {
+            "_": "DocumentAttributeSticker",
+            "alt": "🚀",
+            "stickerset": {
+              "id": 3616390651919801038,
+              "access_hash": -6924025349197319546
+            }
+          }
+        ],
+        "_owpengram": {
+          "fluent_name": "Rocket",
+          "source": "animated",
+          "label": "let's go",
+          "fps": 24,
+          "frames": 70,
+          "crf": 30
+        }
+      }
+    ]
+  }
+}
