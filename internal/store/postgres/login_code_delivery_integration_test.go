@@ -223,15 +223,15 @@ func TestLoginCodeDeliveryPostgresDifferentUsersDoNotRewriteOfficialIdentity(t *
 	if err := pool.QueryRow(ctx, `SELECT xmin::text FROM users WHERE id = $1`, domain.OfficialSystemUserID).Scan(&xminBefore); err != nil {
 		t.Fatalf("load official user xmin: %v", err)
 	}
+	// Whatever username registry row the installation has for 777000 (the
+	// 0001 seed still carries the old "telesrv"; the compiled official
+	// account has had no username since 79c64ee91) must stay untouched.
 	var usernameBefore, usernameXminBefore string
 	if err := pool.QueryRow(ctx, `
-SELECT username_lower, xmin::text
+SELECT COALESCE(max(username_lower), ''), COALESCE(max(xmin::text), '')
 FROM peer_usernames
 WHERE peer_type = 'user' AND peer_id = $1`, domain.OfficialSystemUserID).Scan(&usernameBefore, &usernameXminBefore); err != nil {
 		t.Fatalf("load official username identity: %v", err)
-	}
-	if want := strings.ToLower(domain.OfficialSystemUser().Username); usernameBefore != want {
-		t.Fatalf("official username = %q, want %q", usernameBefore, want)
 	}
 
 	const workers = 12
@@ -269,7 +269,7 @@ WHERE peer_type = 'user' AND peer_id = $1`, domain.OfficialSystemUserID).Scan(&u
 	}
 	var usernameAfter, usernameXminAfter string
 	if err := pool.QueryRow(ctx, `
-SELECT username_lower, xmin::text
+SELECT COALESCE(max(username_lower), ''), COALESCE(max(xmin::text), '')
 FROM peer_usernames
 WHERE peer_type = 'user' AND peer_id = $1`, domain.OfficialSystemUserID).Scan(&usernameAfter, &usernameXminAfter); err != nil {
 		t.Fatalf("reload official username identity: %v", err)
@@ -283,17 +283,17 @@ func TestLoginCodeDeliveryPostgresSurvivesCompiledOfficialUsernameChange(t *test
 	pool := testPool(t)
 	ctx := context.Background()
 	recipient := createLoginCodeDeliveryTestUser(t, ctx, pool, "official-source-update-recipient")
-	decoy := createLoginCodeDeliveryTestUser(t, ctx, pool, "official-source-update-decoy")
-	canonical := strings.ToLower(domain.OfficialSystemUser().Username)
 	legacy := "legacy_" + strings.ToLower(randomSuffix(t))
-	if canonical == "" {
-		t.Fatal("official system username must be non-empty")
+	var original string
+	if err := pool.QueryRow(ctx, `SELECT username FROM users WHERE id = $1`, domain.OfficialSystemUserID).Scan(&original); err != nil {
+		t.Fatalf("load official username: %v", err)
 	}
 
 	// Model an installation upgraded across a source revision: the persisted
-	// official account still has the old username and the newly compiled default
-	// has since been claimed. Login-code delivery must not attempt request-time
-	// identity migration and fail on the unique indexes.
+	// official account still has a username the compiled default no longer
+	// has (here the compiled official account has none at all, see
+	// domain.OfficialSystemUser). Login-code delivery must not attempt a
+	// request-time identity migration.
 	if _, err := pool.Exec(ctx, `
 UPDATE peer_usernames SET username_lower = $2, username = $2, updated_at = now()
 WHERE peer_type = 'user' AND peer_id = $1 AND editable`, domain.OfficialSystemUserID, legacy); err != nil {
@@ -302,21 +302,11 @@ WHERE peer_type = 'user' AND peer_id = $1 AND editable`, domain.OfficialSystemUs
 	if _, err := pool.Exec(ctx, `UPDATE users SET username = $2 WHERE id = $1`, domain.OfficialSystemUserID, legacy); err != nil {
 		t.Fatalf("move official username to legacy value: %v", err)
 	}
-	if _, err := pool.Exec(ctx, `UPDATE users SET username = $2 WHERE id = $1`, decoy.ID, canonical); err != nil {
-		t.Fatalf("assign compiled username to decoy: %v", err)
-	}
-	if _, err := pool.Exec(ctx, `
-INSERT INTO peer_usernames (username_lower, username, peer_type, peer_id, active, editable, sort_order)
-VALUES ($1, $1, 'user', $2, true, true, 0)`, canonical, decoy.ID); err != nil {
-		t.Fatalf("register compiled username for decoy: %v", err)
-	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(ctx, `DELETE FROM peer_usernames WHERE peer_type = 'user' AND peer_id = $1`, decoy.ID)
-		_, _ = pool.Exec(ctx, `UPDATE users SET username = '' WHERE id = $1`, decoy.ID)
-		_, _ = pool.Exec(ctx, `UPDATE users SET username = $2 WHERE id = $1`, domain.OfficialSystemUserID, canonical)
+		_, _ = pool.Exec(ctx, `UPDATE users SET username = $2 WHERE id = $1`, domain.OfficialSystemUserID, original)
 		_, _ = pool.Exec(ctx, `
-UPDATE peer_usernames SET username_lower = $2, username = $2, updated_at = now()
-WHERE peer_type = 'user' AND peer_id = $1 AND editable`, domain.OfficialSystemUserID, canonical)
+UPDATE peer_usernames SET username_lower = lower($2), username = $2, updated_at = now()
+WHERE peer_type = 'user' AND peer_id = $1 AND editable`, domain.OfficialSystemUserID, original)
 	})
 
 	now := int(time.Now().Unix())
