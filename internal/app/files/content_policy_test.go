@@ -4,7 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"compress/gzip"
-	"crypto/rand"
+	"crypto/sha256"
 	"encoding/binary"
 	"fmt"
 	"hash/crc32"
@@ -13,20 +13,37 @@ import (
 	"image/gif"
 	"image/jpeg"
 	"image/png"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	"go.uber.org/zap"
 )
 
+// cpRandomCalls numbers the cpRandom calls of each test.
+var cpRandomCalls sync.Map // *testing.T -> *int
+
+// cpRandom returns n bytes that are statistically indistinguishable from
+// ciphertext. They come from a ChaCha8 stream seeded by the test name and the
+// call's ordinal within that test, so every run of a test inspects the same
+// bytes: the opaque-data detector has a designed false-negative tail (about
+// 1e-4 for a 2 KiB sample), which made these tests fail now and then with
+// fresh random input. TestInspectFakeHeadersAcrossSeeds covers many streams.
 func cpRandom(t *testing.T, n int) []byte {
 	t.Helper()
+	v, _ := cpRandomCalls.LoadOrStore(t, new(int))
+	calls := v.(*int)
+	*calls++
+	return cpSeededRandom(fmt.Sprintf("%s#%d", t.Name(), *calls), n)
+}
+
+func cpSeededRandom(seed string, n int) []byte {
+	stream := rand.NewChaCha8(sha256.Sum256([]byte(seed)))
 	b := make([]byte, n)
-	if _, err := rand.Read(b); err != nil {
-		t.Fatal(err)
-	}
+	_, _ = stream.Read(b)
 	return b
 }
 
@@ -223,6 +240,43 @@ func TestInspectContentCatchesEvasions(t *testing.T) {
 	for _, c := range cases {
 		if in := inspectBytes(c.data); in.Kind != c.want {
 			t.Errorf("%s: %+v, want %s", c.name, in, c.want)
+		}
+	}
+}
+
+// Structural checks must reject a copied signature in front of ciphertext for
+// every ciphertext, not for most: before the fixes below roughly 20% of
+// random bodies passed behind a JPEG SOI (decoder "unsupported"/EOF instead of
+// a format error), 11% behind a RAR5 signature (main header size beyond the
+// sample), 2% appended to an MP4 (first 8 bytes read as a printable box that
+// runs past EOF) and 0.2% behind a PNG signature (an unknown first chunk
+// instead of IHDR).
+func TestInspectFakeHeadersAcrossSeeds(t *testing.T) {
+	mp4 := cpFixture(t, "video.mp4")
+	cases := []struct {
+		name   string
+		prefix []byte
+		want   inspectKind
+	}{
+		{"fake jpeg header", []byte{0xFF, 0xD8, 0xFF, 0xE0}, inspectInvalidStructure},
+		{"fake png header", []byte{0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A}, inspectInvalidStructure},
+		{"fake rar5 header", []byte("Rar!\x1A\x07\x01\x00"), inspectInvalidStructure},
+		{"mp4 + ciphertext", mp4, inspectTrailingData},
+	}
+	const seeds = 300
+	for _, c := range cases {
+		misses := 0
+		for i := range seeds {
+			cipher := cpSeededRandom(fmt.Sprintf("%s/%d", c.name, i), 200<<10)
+			if in := inspectBytes(cat(c.prefix, cipher)); in.Kind != c.want {
+				if misses == 0 {
+					t.Errorf("%s seed %d: %+v, want %s", c.name, i, in, c.want)
+				}
+				misses++
+			}
+		}
+		if misses > 0 {
+			t.Errorf("%s: %d of %d ciphertexts passed", c.name, misses, seeds)
 		}
 	}
 }

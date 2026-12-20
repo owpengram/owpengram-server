@@ -706,7 +706,12 @@ func inspectRAR5(head []byte) inspection {
 	}
 	end := 4 + n + int(hsize)
 	if end > len(p) {
-		return inspection{} // header beyond sample: cannot verify, do not guess
+		// The first header of a RAR5 archive is the main archive header or
+		// the archive encryption header: a few dozen bytes, at most a few
+		// hundred with a locator/metadata record. One that does not fit in
+		// the 64 KiB sample (or in the file) is a size field read from
+		// random bytes behind a copied signature.
+		return invalid("rar5 first header larger than the sample")
 	}
 	if crc32.ChecksumIEEE(p[4:end]) != crc {
 		return invalid("rar5 header crc")
@@ -919,8 +924,18 @@ func jpegEnd(r io.ByteReader) (int64, bool) {
 }
 
 func inspectJPEG(src contentSource, head []byte, depth int) inspection {
-	if in := inspectImageConfig(head, jpeg.DecodeConfig); in.Kind != inspectOK {
-		return in
+	if _, err := jpeg.DecodeConfig(bytes.NewReader(head)); err != nil {
+		if isFormatError(err) {
+			return invalid("image header: " + err.Error())
+		}
+		// The decoder gave up without calling the header malformed: an
+		// unsupported marker or feature, or no frame header inside the
+		// sample. Real JPEGs get here too (arithmetic coding, rare
+		// subsampling, huge EXIF/ICC segments before the SOF), and their
+		// body is metadata and entropy-coded image data, never uniform.
+		// Random bytes behind a copied FF D8 FF signature get here about
+		// one time in five, and they are.
+		return mediaInvalid(src, 4, "jpeg header unverifiable: "+err.Error())
 	}
 	if src.Size() > maxFullScanBytes {
 		return inspection{}
@@ -935,6 +950,13 @@ func inspectJPEG(src contentSource, head []byte, depth int) inspection {
 }
 
 func inspectPNG(src contentSource, head []byte, depth int) inspection {
+	// The PNG spec requires IHDR (13 data bytes) as the first chunk.
+	// image/png skips unknown chunks before it and then reports a short
+	// read, not a format error, when a random "length" runs past the
+	// sample, so random bytes behind a copied signature could pass.
+	if len(head) >= 16 && (binary.BigEndian.Uint32(head[8:12]) != 13 || string(head[12:16]) != "IHDR") {
+		return invalid("png first chunk is not IHDR")
+	}
 	if in := inspectImageConfig(head, png.DecodeConfig); in.Kind != inspectOK {
 		return in
 	}
@@ -1071,12 +1093,21 @@ func inspectISOBMFF(src contentSource, depth int) inspection {
 			}
 			return mediaInvalid(src, 64, "box size")
 		}
+		indexBefore := hasIndex
 		switch typ {
 		case "moov", "moof", "meta":
 			hasIndex = true
 		}
 		if off+boxSize > size {
-			// Last box runs past EOF (truncated file).
+			// Last box runs past EOF (truncated file). Behind a complete
+			// index this is also what bytes appended to a real file look
+			// like whenever their first 8 bytes happen to read as a
+			// printable box type (about 2% of random data), so judge the
+			// rest like any other trailer: a cut-off box of codec or
+			// metadata bytes is tolerated, ciphertext is not.
+			if indexBefore {
+				return analyzeTrailer(src, off, depth)
+			}
 			break
 		}
 		off += boxSize
