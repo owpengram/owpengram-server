@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"telesrv/internal/domain"
+	"telesrv/internal/seed/freeze"
 	"telesrv/internal/store"
 
 	"go.uber.org/zap"
@@ -820,8 +821,22 @@ func (s *Service) GetDocuments(ctx context.Context, ids []int64) ([]domain.Docum
 }
 
 // ListStickerSets 列出某类贴纸集（用于 getAllStickers 等）。
+// The catalog never includes the bundled "freeze" set: it only backs the
+// frozen-account mark (accountFrozenMarkIcon) and must not be offered to
+// users in trending, emoji groups or default emoji lists.
 func (s *Service) ListStickerSets(ctx context.Context, kind domain.StickerSetKind) ([]domain.StickerSet, error) {
-	return s.media.ListStickerSets(ctx, kind)
+	sets, err := s.media.ListStickerSets(ctx, kind)
+	if err != nil {
+		return nil, err
+	}
+	out := sets[:0:0]
+	for _, set := range sets {
+		if set.ID == freeze.SetID {
+			continue
+		}
+		out = append(out, set)
+	}
+	return out, nil
 }
 
 // ResolveStickerSet 按 ref 解析贴纸集，并按 DocumentIDs 顺序加载其文档。

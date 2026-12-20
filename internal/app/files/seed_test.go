@@ -1330,4 +1330,15 @@ func TestSeedFreezeEmojiMarkDocumentImportsFromBinary(t *testing.T) {
 	if set.Kind != domain.StickerSetKindEmoji || !set.Emojis {
 		t.Fatalf("freeze set kind = %v emojis=%v, want emoji set", set.Kind, set.Emojis)
 	}
+	// The set only backs the frozen-account mark: the catalog (trending,
+	// emoji groups, default emoji lists) must never offer it to users.
+	catalog, err := svc.ListStickerSets(context.Background(), domain.StickerSetKindEmoji)
+	if err != nil {
+		t.Fatalf("list emoji sets: %v", err)
+	}
+	for _, s := range catalog {
+		if s.ID == freezeSeedSetID() {
+			t.Fatalf("freeze set is listed in the emoji catalog")
+		}
+	}
 }
