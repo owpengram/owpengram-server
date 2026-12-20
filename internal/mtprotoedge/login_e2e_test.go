@@ -187,9 +187,14 @@ func TestLoginRegisterFlow(t *testing.T) {
 		}
 		// 注意：client.Run 回调里 t.Fatalf 只会杀当前 goroutine、测试主协程
 		// 会等到 ctx 超时——断言失败用 return fmt.Errorf 让 Run 立即返回。
+		// The served hash is the seeded row's hash plus the offsets of the
+		// server-side overlays (premium limits, map tiles, terms URLs, ...;
+		// see internal/app/help), each of which only adds. It therefore
+		// equals the seed hash no more, but can never fall below it; the
+		// default config's hash (a few dozen) always would.
 		cfg, ok := appConfig.(*tg.HelpAppConfig)
-		if !ok || cfg.Hash != seedAppConfigHash {
-			return fmt.Errorf("help.getAppConfig = %T %+v, want seeded base hash=%d", appConfig, appConfig, seedAppConfigHash)
+		if !ok || cfg.Hash < seedAppConfigHash {
+			return fmt.Errorf("help.getAppConfig = %T %+v, want a hash built on the seeded base hash=%d", appConfig, appConfig, seedAppConfigHash)
 		}
 		object, ok := cfg.Config.(*tg.JSONObject)
 		if !ok {
@@ -206,6 +211,11 @@ func TestLoginRegisterFlow(t *testing.T) {
 		}
 		if value, ok := values["quote_length_max"].(*tg.JSONNumber); !ok || value.Value != 1024 {
 			return fmt.Errorf("help.getAppConfig lost seeded base config: quote_length_max=%T %+v", values["quote_length_max"], values["quote_length_max"])
+		}
+		// 200 only exists in the seeded row (the built-in default is 1e9),
+		// so this proves the seed, not the default, was served.
+		if value, ok := values["telegram_antispam_group_size_min"].(*tg.JSONNumber); !ok || value.Value != 200 {
+			return fmt.Errorf("help.getAppConfig served the default config, not the seed: telegram_antispam_group_size_min=%T %+v", values["telegram_antispam_group_size_min"], values["telegram_antispam_group_size_min"])
 		}
 		countriesRes, err := raw.HelpGetCountriesList(ctx, &tg.HelpGetCountriesListRequest{LangCode: "en"})
 		if err != nil {
