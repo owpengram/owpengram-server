@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/owpengram/owpengram-td/tg"
@@ -334,9 +335,45 @@ const tdesktopPremiumPromoCurrency = "\u2060⭐"
 // shortest first, for TDesktop's Premium page. bot_url stays empty so the
 // Subscribe button falls back to the premium_bot_username flow.
 func (r *Router) premiumStarsPeriodOptions(ctx context.Context) []tg.PremiumSubscriptionOption {
+	out := []tg.PremiumSubscriptionOption{}
+	for _, plan := range r.premiumPeriodPlans(ctx) {
+		out = append(out, tg.PremiumSubscriptionOption{
+			Months: plan.Months, Currency: tdesktopPremiumPromoCurrency, Amount: plan.AmountStars * 100,
+		})
+	}
+	return out
+}
+
+// premiumMobileStarsPeriodOptions lists the enabled plans, shortest first, for
+// the OwpenGram Android and iOS Premium pages: currency "XTR" with the amount
+// in whole Stars (Telegram's own XTR exponent is 0), and a bot_url per plan:
+// a link on this server's own link host to the Premium bot with
+// start=buy_<months>. Both clients open bot_url on Subscribe when there is no
+// store product (DrKLO's invoice billing; Telegram-iOS without StoreKit, in
+// the OwpenGram fork), and both resolve the server's link host as a link of
+// this account's own server; the bot answers buy_<months> with that plan's
+// Stars invoice. bot_url is never empty: DrKLO parses it and dereferences its
+// host.
+func (r *Router) premiumMobileStarsPeriodOptions(ctx context.Context, botUsername string) []tg.PremiumSubscriptionOption {
+	out := []tg.PremiumSubscriptionOption{}
+	if botUsername == "" {
+		return out
+	}
+	for _, plan := range r.premiumPeriodPlans(ctx) {
+		out = append(out, tg.PremiumSubscriptionOption{
+			Months: plan.Months, Currency: domain.PremiumCurrencyStars, Amount: plan.AmountStars,
+			BotURL: r.publicLinkParam(botUsername, "start", fmt.Sprintf("buy_%d", plan.Months)),
+		})
+	}
+	return out
+}
+
+// premiumPeriodPlans returns the newest enabled plan of each length, shortest
+// first.
+func (r *Router) premiumPeriodPlans(ctx context.Context) []domain.PremiumPlan {
 	plans, err := r.deps.Premium.Plans(ctx)
 	if err != nil {
-		return []tg.PremiumSubscriptionOption{}
+		return nil
 	}
 	byMonths := map[int]domain.PremiumPlan{}
 	for _, plan := range plans {
@@ -347,14 +384,53 @@ func (r *Router) premiumStarsPeriodOptions(ctx context.Context) []tg.PremiumSubs
 			byMonths[plan.Months] = plan
 		}
 	}
-	out := make([]tg.PremiumSubscriptionOption, 0, len(byMonths))
+	out := make([]domain.PremiumPlan, 0, len(byMonths))
 	for _, plan := range byMonths {
-		out = append(out, tg.PremiumSubscriptionOption{
-			Months: plan.Months, Currency: tdesktopPremiumPromoCurrency, Amount: plan.AmountStars * 100,
-		})
+		out = append(out, plan)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Months < out[j].Months })
 	return out
+}
+
+// mobilePremiumStarsOptionsSupported reports whether this mobile client shows
+// the Stars period options sensibly. Every OwpenGram Android build is a
+// standalone (invoice billing) build: it prints "XTR <n>" and opens bot_url.
+// iOS builds before Telegram-iOS 13.5 (OwpenGram O10.1 is 13.2, the only
+// public iOS release so far) format an unknown currency as US dollars
+// ("$2.50") and leave the button dead without StoreKit, so they keep getting
+// no options.
+func mobilePremiumStarsOptionsSupported(ctx context.Context) bool {
+	switch ClientTypeFrom(ctx) {
+	case ClientTypeAndroid:
+		return true
+	case ClientTypeIOS:
+		info, _ := ClientInfoFrom(ctx)
+		return appVersionAtLeast(info.AppVersion, 13, 5)
+	default:
+		return false
+	}
+}
+
+// appVersionAtLeast compares the leading "major.minor" of an app version
+// such as "13.5" or "13.5.1 (31234)".
+func appVersionAtLeast(version string, major, minor int) bool {
+	version = strings.TrimSpace(version)
+	if end := strings.IndexFunc(version, func(c rune) bool { return (c < '0' || c > '9') && c != '.' }); end >= 0 {
+		version = version[:end]
+	}
+	parts := strings.Split(version, ".")
+	if len(parts) < 2 {
+		return false
+	}
+	gotMajor, err := strconv.Atoi(parts[0])
+	if err != nil {
+		return false
+	}
+	gotMinor, err := strconv.Atoi(parts[1])
+	if err != nil {
+		return false
+	}
+	return gotMajor > major || (gotMajor == major && gotMinor >= minor)
 }
 
 func premiumPaymentErr(err error) error {

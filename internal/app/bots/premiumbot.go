@@ -110,7 +110,13 @@ func (s *Service) respondAsPremium(userID int64, msg domain.Message) {
 		// Settings → Premium → Subscribe opens this chat with /start <ref>
 		// (appconfig premium_bot_username): answer that deep link with the
 		// plans, one tap from paying. A bare /start opens the main menu.
-		if premiumBotCommandArgument(msg.Body) != "" {
+		// The mobile Premium page's options carry /start buy_<months> (see
+		// rpc premiumMobileStarsPeriodOptions): post that plan's invoice.
+		if arg := premiumBotCommandArgument(msg.Body); arg != "" {
+			if months, ok := premiumBotStartPlanMonths(arg); ok {
+				s.sendPremiumBotInvoices(ctx, userID, months)
+				return
+			}
 			reply(s.premiumBuyPage(ctx))
 			return
 		}
@@ -190,6 +196,20 @@ func premiumBotInvoice(plan domain.PremiumPlan) botReply {
 			}}},
 		},
 	}
+}
+
+// premiumBotStartPlanMonths reads the plan length of a "buy_<months>" start
+// parameter.
+func premiumBotStartPlanMonths(arg string) (int, bool) {
+	rest, ok := strings.CutPrefix(arg, "buy_")
+	if !ok {
+		return 0, false
+	}
+	months, err := strconv.Atoi(rest)
+	if err != nil || months <= 0 {
+		return 0, false
+	}
+	return months, true
 }
 
 // premiumBotCommandArgument returns the text after the command word.

@@ -227,11 +227,25 @@ func (r *Router) onHelpGetPremiumPromo(ctx context.Context) (*tg.HelpPremiumProm
 			botUsers = []domain.User{domain.PremiumBotUser()}
 		}
 		promo.Users = tgUsersForViewer(userID, botUsers)
-		// TDesktop leaves the Subscribe button blank without period options.
-		// It renders XTR as a star amount and, with an empty bot_url, opens
-		// the Premium bot on click. Other clients expect fiat currencies only.
-		if ClientTypeFrom(ctx) == ClientTypeTDesktop {
+		// Every client leaves the Subscribe button blank (and dead) without
+		// period options. TDesktop renders its own star currency and, with an
+		// empty bot_url, opens the Premium bot on click. The OwpenGram mobile
+		// apps get XTR options whose bot_url opens the bot on the chosen plan.
+		// Other clients expect fiat currencies only.
+		switch {
+		case ClientTypeFrom(ctx) == ClientTypeTDesktop:
 			promo.PeriodOptions = r.premiumStarsPeriodOptions(ctx)
+		case mobilePremiumStarsOptionsSupported(ctx):
+			botUsername := ""
+			if botID == domain.PremiumBotUserID {
+				botUsername = domain.PremiumBotUser().Username
+			}
+			for _, u := range botUsers {
+				if u.ID == botID && u.Username != "" {
+					botUsername = u.Username
+				}
+			}
+			promo.PeriodOptions = r.premiumMobileStarsPeriodOptions(ctx, botUsername)
 		}
 	}
 	if r.deps.PremiumPromo != nil {

@@ -580,3 +580,33 @@ func TestPremiumBotTermsLinks(t *testing.T) {
 		t.Fatal("non-absolute terms URLs accepted")
 	}
 }
+
+// TestPremiumBotStartBuyPlanPostsThatInvoice: the mobile Premium page opens
+// the bot with start=buy_<months> (rpc premiumMobileStarsPeriodOptions); the
+// bot answers with that plan's invoice, and with the plans page for a plan it
+// does not sell.
+func TestPremiumBotStartBuyPlanPostsThatInvoice(t *testing.T) {
+	f := newPremiumBotFixture(t)
+	saved := premiumBotInvoicePause
+	premiumBotInvoicePause = 0
+	defer func() { premiumBotInvoicePause = saved }()
+
+	before := len(f.botMessages(t))
+	f.send(t, "/start buy_3")
+	msgs := f.botMessages(t)
+	if len(msgs)-before != 1 {
+		t.Fatalf("/start buy_3 sent %d messages, want one invoice", len(msgs)-before)
+	}
+	inv := msgs[len(msgs)-1]
+	if inv.Media == nil || inv.Media.Kind != domain.MessageMediaKindInvoice || inv.Media.PremiumInvoice == nil ||
+		inv.Media.PremiumInvoice.Months != 3 || inv.Media.PremiumInvoice.AmountStars != 1200 {
+		t.Fatalf("invoice = %+v", inv.Media)
+	}
+
+	if msg := f.send(t, "/start buy_12"); msg.Media != nil {
+		t.Fatalf("/start buy_12 (disabled plan) sent an invoice: %+v", msg.Media)
+	}
+	if msg := f.send(t, "/start buy_x"); !strings.Contains(msg.Body, "Choose a plan") {
+		t.Fatalf("/start buy_x -> %q, want the plans page", msg.Body)
+	}
+}
