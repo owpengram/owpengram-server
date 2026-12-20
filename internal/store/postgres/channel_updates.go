@@ -17,7 +17,7 @@ var errChannelDifferenceCutChanged = errors.New("channel difference stable cut c
 
 func (s *ChannelStore) ListChannelDifference(ctx context.Context, req domain.ChannelDifferenceRequest) (domain.ChannelDifference, error) {
 	for attempt := 0; attempt < 3; attempt++ {
-		diff, retry, err := s.listChannelDifferenceAttempt(ctx, req)
+		diff, retry, err := s.listChannelDifferenceAttempt(ctx, req, attempt > 0)
 		if !retry {
 			return diff, err
 		}
@@ -31,12 +31,23 @@ func (s *ChannelStore) ListChannelDifference(ctx context.Context, req domain.Cha
 	return domain.ChannelDifference{}, fmt.Errorf("list channel difference: stable cut changed repeatedly for channel %d", req.ChannelID)
 }
 
-func (s *ChannelStore) listChannelDifferenceAttempt(ctx context.Context, req domain.ChannelDifferenceRequest) (domain.ChannelDifference, bool, error) {
+func (s *ChannelStore) listChannelDifferenceAttempt(ctx context.Context, req domain.ChannelDifferenceRequest, reread bool) (domain.ChannelDifference, bool, error) {
 	channel, member, preview, err := s.getChannelForViewer(ctx, s.db, req.UserID, req.ChannelID)
 	if err != nil {
 		return domain.ChannelDifference{}, false, err
 	}
-	if req.Pts < 0 || req.Pts > channel.Pts {
+	if req.Pts < 0 {
+		return domain.ChannelDifference{}, false, domain.ErrPersistentTimestamp
+	}
+	if req.Pts > channel.Pts {
+		// The row cache learns a committed send only when its NOTIFY is
+		// consumed, while the client already holds the new pts from the
+		// push. A cursor ahead of a cached row is therefore re-checked
+		// against a fresh read (the retry drops the cached row) before it
+		// is called invalid.
+		if !reread && s.rowCache != nil {
+			return domain.ChannelDifference{}, true, nil
+		}
 		return domain.ChannelDifference{}, false, domain.ErrPersistentTimestamp
 	}
 	if !preview && member.AvailableMinPts > req.Pts {
