@@ -40,12 +40,12 @@ func TestLoadRejectsInvalidMapTileConfig(t *testing.T) {
 		t.Run(tc.key, func(t *testing.T) {
 			disableDefaultConfigFile(t)
 			t.Setenv(tc.key, tc.value)
-			if _, err := Load(); err == nil || !strings.Contains(err.Error(), tc.want) {
+			if _, err := loadStrict(); err == nil || !strings.Contains(err.Error(), tc.want) {
 				t.Fatalf("Load error = %v, want %s", err, tc.want)
 			}
 			// Disabled tiles do not validate their settings.
 			t.Setenv("TELESRV_MAP_TILES_ENABLED", "false")
-			if _, err := Load(); err != nil {
+			if _, err := loadStrict(); err != nil {
 				t.Fatalf("disabled: %v", err)
 			}
 		})

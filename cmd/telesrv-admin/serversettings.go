@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"telesrv/internal/admin"
+	"telesrv/internal/config"
 	"telesrv/internal/domain"
 	"telesrv/internal/identity"
 	"telesrv/internal/procctl"
@@ -351,11 +352,27 @@ func (s *server) handleUpdateServerEnvAPI(w http.ResponseWriter, r *http.Request
 	}
 	details := map[string]any{"keys_changed": len(body.Values)}
 	if meta.DryRun {
+		// The dry run runs the save-time validation too, so a bad value is
+		// refused before the operator is asked to confirm.
+		if check := s.validateEnvValues(body.Values); !check.OK {
+			if check.Key != "" {
+				details["key"] = check.Key
+			}
+			writeJSON(w, http.StatusOK, serverCommandResult(meta, "server.update_env", errors.New(check.Error), "", details))
+			return
+		}
 		writeJSON(w, http.StatusOK, serverCommandResult(meta, "server.update_env", nil, "would update .env -- takes effect on the next restart", details))
 		return
 	}
 	err := s.serverCtl.WriteEnvValues(body.Values)
-	writeJSON(w, http.StatusOK, serverCommandResult(meta, "server.update_env", err, ".env updated -- restart the server for changes to take effect", details))
+	message := ".env updated -- restart the server for changes to take effect"
+	if err != nil {
+		message = ""
+		if key := config.IssueKey(err.Error()); key != "" {
+			details["key"] = key
+		}
+	}
+	writeJSON(w, http.StatusOK, serverCommandResult(meta, "server.update_env", err, message, details))
 }
 
 // --- status / restart / update -------------------------------------------

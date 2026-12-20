@@ -189,7 +189,7 @@ func newHandler(cfg Config, logger *zap.Logger) (http.Handler, error) {
 	if strings.TrimSpace(cfg.DownloadURL) == "" {
 		cfg.DownloadURL = links.DefaultDownloadURL
 	}
-	if cfg.DownloadURL, err = links.ValidateBaseURL(cfg.DownloadURL); err != nil {
+	if cfg.DownloadURL, err = links.ValidateLinkURL(cfg.DownloadURL); err != nil {
 		return nil, fmt.Errorf("download URL: %w", err)
 	}
 	if logger == nil {

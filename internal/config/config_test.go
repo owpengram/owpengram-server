@@ -73,7 +73,7 @@ func TestLoadDialogListSnapshotRedisTTL(t *testing.T) {
 func TestLoadRejectsInvalidDialogListSnapshotRedisTTL(t *testing.T) {
 	disableDefaultConfigFile(t)
 	t.Setenv("TELESRV_DIALOG_LIST_SNAPSHOT_REDIS_TTL", "0s")
-	if _, err := Load(); err == nil {
+	if _, err := loadStrict(); err == nil {
 		t.Fatal("zero dialog list snapshot Redis TTL accepted")
 	}
 }
@@ -115,7 +115,7 @@ func TestLoadRejectsInvalidActiveChannelIDsReadModel(t *testing.T) {
 		t.Run(test.key+"="+test.value, func(t *testing.T) {
 			disableDefaultConfigFile(t)
 			t.Setenv(test.key, test.value)
-			if _, err := Load(); err == nil {
+			if _, err := loadStrict(); err == nil {
 				t.Fatalf("invalid %s=%s accepted", test.key, test.value)
 			}
 		})
@@ -146,7 +146,7 @@ func TestLoadRejectsInvalidChannelDifferenceCache(t *testing.T) {
 		t.Run(test.key+"="+test.value, func(t *testing.T) {
 			disableDefaultConfigFile(t)
 			t.Setenv(test.key, test.value)
-			if _, err := Load(); err == nil {
+			if _, err := loadStrict(); err == nil {
 				t.Fatalf("invalid %s=%s accepted", test.key, test.value)
 			}
 		})
@@ -205,7 +205,7 @@ func TestLoadRejectsInvalidReadModelVersionBatch(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			disableDefaultConfigFile(t)
 			t.Setenv(test.key, test.value)
-			if _, err := Load(); err == nil {
+			if _, err := loadStrict(); err == nil {
 				t.Fatalf("invalid %s=%s accepted", test.key, test.value)
 			}
 		})
@@ -245,7 +245,7 @@ func TestLoadRejectsInvalidAuthKeyGetBatch(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			disableDefaultConfigFile(t)
 			t.Setenv(test.key, test.value)
-			if _, err := Load(); err == nil {
+			if _, err := loadStrict(); err == nil {
 				t.Fatalf("invalid %s=%s accepted", test.key, test.value)
 			}
 		})
@@ -285,7 +285,7 @@ func TestLoadRejectsInvalidContactReverseBatch(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			disableDefaultConfigFile(t)
 			t.Setenv(test.key, test.value)
-			if _, err := Load(); err == nil {
+			if _, err := loadStrict(); err == nil {
 				t.Fatalf("invalid %s=%s accepted", test.key, test.value)
 			}
 		})
@@ -306,7 +306,7 @@ func TestLoadRejectsInvalidLayerAdvanceBatch(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			disableDefaultConfigFile(t)
 			t.Setenv(test.key, test.value)
-			if _, err := Load(); err == nil {
+			if _, err := loadStrict(); err == nil {
 				t.Fatalf("invalid %s=%s accepted", test.key, test.value)
 			}
 		})
@@ -346,7 +346,7 @@ func TestLoadRejectsInvalidBootstrapReadyBatch(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			disableDefaultConfigFile(t)
 			t.Setenv(test.key, test.value)
-			if _, err := Load(); err == nil {
+			if _, err := loadStrict(); err == nil {
 				t.Fatalf("invalid %s=%s accepted", test.key, test.value)
 			}
 		})
@@ -390,7 +390,7 @@ func TestLoadRejectsInvalidPresenceLastSeenBatch(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			disableDefaultConfigFile(t)
 			t.Setenv(test.key, test.value)
-			if _, err := Load(); err == nil {
+			if _, err := loadStrict(); err == nil {
 				t.Fatalf("invalid %s=%s accepted", test.key, test.value)
 			}
 		})
@@ -461,7 +461,7 @@ func TestLoadRejectsInvalidStorageCapacityConfig(t *testing.T) {
 		t.Run(item.key+"="+item.value, func(t *testing.T) {
 			disableDefaultConfigFile(t)
 			t.Setenv(item.key, item.value)
-			if _, err := Load(); err == nil {
+			if _, err := loadStrict(); err == nil {
 				t.Fatalf("Load accepted invalid %s=%s", item.key, item.value)
 			}
 		})
@@ -571,7 +571,7 @@ func TestLoadUpdateServiceDefaultsInternalURLToPublic(t *testing.T) {
 func TestLoadRejectsInvalidUpdateServiceConfig(t *testing.T) {
 	disableDefaultConfigFile(t)
 	t.Setenv("TELESRV_UPDATE_PUBLIC_URL", "file:///updates")
-	if _, err := Load(); err == nil {
+	if _, err := loadStrict(); err == nil {
 		t.Fatal("invalid update public URL accepted")
 	}
 }
@@ -662,7 +662,7 @@ func TestLoadRejectsInvalidDefaultCountryCode(t *testing.T) {
 			disableDefaultConfigFile(t)
 			t.Setenv("TELESRV_DEFAULT_COUNTRY_CODE", value)
 
-			if _, err := Load(); err == nil {
+			if _, err := loadStrict(); err == nil {
 				t.Fatalf("Load accepted TELESRV_DEFAULT_COUNTRY_CODE=%q", value)
 			}
 		})
@@ -833,7 +833,7 @@ func TestLoadRejectsNonPositiveContactSnapshotCache(t *testing.T) {
 		t.Run(value, func(t *testing.T) {
 			disableDefaultConfigFile(t)
 			t.Setenv("TELESRV_CONTACT_SNAPSHOT_CACHE_MAX_VIEWERS", value)
-			if _, err := Load(); err == nil {
+			if _, err := loadStrict(); err == nil {
 				t.Fatalf("Load accepted contact snapshot cache capacity %s", value)
 			}
 		})
@@ -853,7 +853,7 @@ func TestLoadRejectsInvalidProfilePhotoCache(t *testing.T) {
 		t.Run(test.key+"="+test.value, func(t *testing.T) {
 			disableDefaultConfigFile(t)
 			t.Setenv(test.key, test.value)
-			if _, err := Load(); err == nil {
+			if _, err := loadStrict(); err == nil {
 				t.Fatalf("Load accepted invalid %s=%s", test.key, test.value)
 			}
 		})
@@ -875,7 +875,7 @@ func TestLoadRejectsMalformedMTProtoCapacity(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			disableDefaultConfigFile(t)
 			t.Setenv(test.key, test.value)
-			if _, err := Load(); err == nil {
+			if _, err := loadStrict(); err == nil {
 				t.Fatalf("Load accepted %s=%q", test.key, test.value)
 			}
 		})
@@ -1313,7 +1313,7 @@ func TestValidateTelegramLoginConfigAcceptsHTTPHostAndIPWhenEnabled(t *testing.T
 func TestLoadPublicSiteURL(t *testing.T) {
 	disableDefaultConfigFile(t)
 	t.Setenv("TELESRV_PUBLIC_SITE_URL", "")
-	cfg, err := Load()
+	cfg, err := loadStrict()
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
@@ -1322,7 +1322,7 @@ func TestLoadPublicSiteURL(t *testing.T) {
 	}
 
 	t.Setenv("TELESRV_PUBLIC_SITE_URL", " https://site.example.test/ ")
-	cfg, err = Load()
+	cfg, err = loadStrict()
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
@@ -1331,7 +1331,7 @@ func TestLoadPublicSiteURL(t *testing.T) {
 	}
 
 	t.Setenv("TELESRV_PUBLIC_SITE_URL", "https://site.example.test/?x=1")
-	if _, err := Load(); err == nil {
+	if _, err := loadStrict(); err == nil {
 		t.Fatal("Load succeeded with a query-bearing public site URL")
 	}
 }
@@ -1365,7 +1365,7 @@ func TestLoadRejectsInvalidPublicLinkClientConfig(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			disableDefaultConfigFile(t)
 			t.Setenv(tc.key, tc.value)
-			if _, err := Load(); err == nil {
+			if _, err := loadStrict(); err == nil {
 				t.Fatalf("Load succeeded with %s=%q", tc.key, tc.value)
 			}
 		})
@@ -1433,7 +1433,7 @@ func TestLoadCollectibleUsernameURLTemplate(t *testing.T) {
 		disableDefaultConfigFile(t)
 		t.Setenv("TELESRV_COLLECTIBLE_USERNAME_URL_TEMPLATE", " https://frag.example/u/{username} ")
 
-		cfg, err := Load()
+		cfg, err := loadStrict()
 		if err != nil {
 			t.Fatalf("Load: %v", err)
 		}
@@ -1446,7 +1446,7 @@ func TestLoadCollectibleUsernameURLTemplate(t *testing.T) {
 		t.Run("rejects "+invalid, func(t *testing.T) {
 			disableDefaultConfigFile(t)
 			t.Setenv("TELESRV_COLLECTIBLE_USERNAME_URL_TEMPLATE", invalid)
-			if _, err := Load(); err == nil {
+			if _, err := loadStrict(); err == nil {
 				t.Fatalf("Load accepted template %q", invalid)
 			}
 		})
@@ -1542,7 +1542,7 @@ func TestLoadRejectsInvalidVerificationConfig(t *testing.T) {
 		t.Run(test.key+"="+test.value, func(t *testing.T) {
 			disableDefaultConfigFile(t)
 			t.Setenv(test.key, test.value)
-			if _, err := Load(); err == nil {
+			if _, err := loadStrict(); err == nil {
 				t.Fatalf("Load accepted invalid %s=%s", test.key, test.value)
 			}
 		})
@@ -1809,7 +1809,7 @@ func TestLoadCollectibleUsernameSalesConfig(t *testing.T) {
 func TestLoadPremiumPromoHide(t *testing.T) {
 	disableDefaultConfigFile(t)
 	t.Setenv("TELESRV_PREMIUM_PROMO_HIDE", "")
-	cfg, err := Load()
+	cfg, err := loadStrict()
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
@@ -1818,17 +1818,17 @@ func TestLoadPremiumPromoHide(t *testing.T) {
 	}
 
 	t.Setenv("TELESRV_PREMIUM_PROMO_HIDE", "none")
-	if cfg, err = Load(); err != nil || len(cfg.PremiumPromoHide) != 0 {
+	if cfg, err = loadStrict(); err != nil || len(cfg.PremiumPromoHide) != 0 {
 		t.Fatalf("none = %v, %v", cfg.PremiumPromoHide, err)
 	}
 
 	t.Setenv("TELESRV_PREMIUM_PROMO_HIDE", " No_Ads , business ")
-	if cfg, err = Load(); err != nil || strings.Join(cfg.PremiumPromoHide, ",") != "no_ads,business" {
+	if cfg, err = loadStrict(); err != nil || strings.Join(cfg.PremiumPromoHide, ",") != "no_ads,business" {
 		t.Fatalf("custom = %v, %v", cfg.PremiumPromoHide, err)
 	}
 
 	t.Setenv("TELESRV_PREMIUM_PROMO_HIDE", "no_adz")
-	if _, err = Load(); err == nil || !strings.Contains(err.Error(), "TELESRV_PREMIUM_PROMO_HIDE") {
+	if _, err = loadStrict(); err == nil || !strings.Contains(err.Error(), "TELESRV_PREMIUM_PROMO_HIDE") {
 		t.Fatalf("unknown id: err = %v", err)
 	}
 }

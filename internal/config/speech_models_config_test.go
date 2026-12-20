@@ -7,7 +7,7 @@ import (
 
 func TestLoadSpeechModelsConfig(t *testing.T) {
 	disableDefaultConfigFile(t)
-	cfg, err := Load()
+	cfg, err := loadStrict()
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
@@ -18,7 +18,7 @@ func TestLoadSpeechModelsConfig(t *testing.T) {
 	t.Setenv("TELESRV_SPEECH_MODELS_FETCH", "false")
 	t.Setenv("TELESRV_SPEECH_MODELS_BASE_URL", " https://mirror.example/tinyasr ")
 	t.Setenv("TELESRV_SPEECH_MODELS_DIR", "/srv/speech-models")
-	if cfg, err = Load(); err != nil {
+	if cfg, err = loadStrict(); err != nil {
 		t.Fatalf("Load: %v", err)
 	}
 	if cfg.SpeechModelsFetch || cfg.SpeechModelsBaseURL != "https://mirror.example/tinyasr" || cfg.SpeechModelsDir != "/srv/speech-models" {
@@ -27,7 +27,7 @@ func TestLoadSpeechModelsConfig(t *testing.T) {
 
 	for _, bad := range []string{"mirror.example/tinyasr", "ftp://mirror.example", "https://user:pw@mirror.example", "https://mirror.example/?x=1"} {
 		t.Setenv("TELESRV_SPEECH_MODELS_BASE_URL", bad)
-		if _, err := Load(); err == nil || !strings.Contains(err.Error(), "TELESRV_SPEECH_MODELS_BASE_URL") {
+		if _, err := loadStrict(); err == nil || !strings.Contains(err.Error(), "TELESRV_SPEECH_MODELS_BASE_URL") {
 			t.Fatalf("base URL %q: err = %v", bad, err)
 		}
 	}

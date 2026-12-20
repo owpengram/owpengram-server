@@ -1433,6 +1433,15 @@ export type EnvGroup = {
   fields: EnvField[];
 };
 
+// An invalid .env setting (GET /api/server/config-issues). blocking: the
+// server will not start because of it; otherwise the server ignores it and
+// runs with the setting's default.
+export type ConfigIssue = {
+  key: string;
+  problem: string;
+  blocking: boolean;
+};
+
 export type ServerStatus = {
   CtlPID: number;
   CtlAlive: boolean;

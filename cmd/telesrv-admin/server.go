@@ -307,6 +307,8 @@ func (s *server) routes() http.Handler {
 	mux.Handle("GET /api/server/env", s.serverManage(s.handleServerEnvAPI))
 	mux.Handle("GET /api/server/sign-in", s.serverManage(s.handleSignInOverviewAPI))
 	mux.Handle("POST /api/actions/update-server-env", s.serverManage(s.handleUpdateServerEnvAPI))
+	mux.Handle("GET /api/server/config-issues", s.serverManage(s.handleConfigIssuesAPI))
+	mux.Handle("POST /api/server/env/validate", s.serverManage(s.handleValidateServerEnvAPI))
 	mux.Handle("GET /api/server/status", s.serverManage(s.handleServerStatusAPI))
 	mux.Handle("GET /api/server/startup-log", s.serverManage(s.handleServerStartupLogAPI))
 	mux.Handle("GET /api/server/storage", s.serverManage(s.handleServerStorageAPI))

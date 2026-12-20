@@ -902,6 +902,10 @@ type Config struct {
 	// ConfigFile is the env file the configuration was read from (see
 	// Load); "" for ValidateEnvFile / tests.
 	ConfigFile string
+	// Fallbacks are optional settings whose value was invalid and was ignored
+	// in favour of the default (see resilient.go). The server logs them at
+	// startup and the admin panel shows them; they never stop the server.
+	Fallbacks []Issue
 	// StarsAntiFarmGuardEnabled withholds the starting grant and /claim when
 	// the requesting device_model+system_version+platform+ip fingerprint
 	// already received one on a DIFFERENT account -- the same heuristic the
@@ -1202,16 +1206,21 @@ func ResolvePostgresMode(mode, legacyEdition, dsn string) string {
 }
 
 // Load 从环境变量与可选配置文件读取配置并填充默认值。环境变量优先于配置文件。
+//
+// An invalid optional setting does not fail Load: it is ignored in favour of
+// its default and listed in Config.Fallbacks (resilient.go). Any other invalid
+// setting fails Load as before.
 func Load() (Config, error) {
 	fileEnv, err := loadConfigEnv()
 	if err != nil {
 		return Config{}, err
 	}
-	cfg, err := loadFromEnv(fileEnv)
+	cfg, issues, err := loadResilient(fileEnv, false, nil)
 	if err != nil {
 		return Config{}, err
 	}
 	cfg.ConfigFile = configFilePath()
+	cfg.Fallbacks = issues
 	return cfg, nil
 }
 
@@ -1297,7 +1306,9 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 	if err != nil {
 		return Config{}, fmt.Errorf("TELESRV_PUBLIC_APP_NAME: %w", err)
 	}
-	publicDownloadURL, err := links.ValidateBaseURL(envOr("TELESRV_PUBLIC_DOWNLOAD_URL", links.DefaultDownloadURL))
+	// Only ever the target of a "Download" link, so unlike the base URLs it
+	// may carry a query or a #fragment (https://example.org/#download).
+	publicDownloadURL, err := links.ValidateLinkURL(envOr("TELESRV_PUBLIC_DOWNLOAD_URL", links.DefaultDownloadURL))
 	if err != nil {
 		return Config{}, fmt.Errorf("TELESRV_PUBLIC_DOWNLOAD_URL: %w", err)
 	}
@@ -2801,6 +2812,9 @@ func (e envSource) envBoolOr(key string, def bool) bool {
 }
 
 func (e envSource) envOr(key, def string) string {
+	if e.masked(key) {
+		return def
+	}
 	if v := os.Getenv(key); v != "" {
 		return v
 	}
@@ -2813,6 +2827,9 @@ func (e envSource) envOr(key, def string) string {
 // envAllowEmptyOr is for nullable settings where an explicitly empty process
 // environment value must override a non-empty config-file value or default.
 func (e envSource) envAllowEmptyOr(key, def string) string {
+	if e.masked(key) {
+		return def
+	}
 	if v, ok := os.LookupEnv(key); ok {
 		return v
 	}

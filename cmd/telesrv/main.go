@@ -850,6 +850,12 @@ func run(logger *zap.Logger) error {
 	for _, warning := range cfg.DeprecatedEnvWarnings {
 		logger.Warn("config: deprecated setting", zap.String("detail", warning))
 	}
+	// Optional settings with an invalid value do not stop the server; they
+	// run on their default. Loud, so it is not mistaken for the value working.
+	for _, issue := range cfg.Fallbacks {
+		logger.Error("config: invalid setting ignored, using its default -- fix it in the admin panel (Settings) or .env",
+			zap.String("key", issue.Key), zap.String("problem", issue.Problem))
+	}
 	logger.Info("telesrv starting",
 		zap.String("listen", cfg.ListenAddr),
 		zap.Int("dc", cfg.DC),

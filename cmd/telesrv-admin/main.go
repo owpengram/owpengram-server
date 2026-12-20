@@ -179,12 +179,50 @@ type uiConfig struct {
 	ServiceProbes []serviceProbe
 }
 
+// panelEssentialKeys are the settings the panel itself cannot run without:
+// where it listens and under which path, how operators sign in to it and what
+// the built-in login may do, how it reaches the main server's admin API, and
+// which database it reads. Only an invalid value here stops the panel. Every
+// other setting is the server's: when one of those is invalid the panel still
+// starts and shows it (configcheck.go), so it can be fixed from here instead
+// of by hand in .env.
+func panelEssentialKey(key string) bool {
+	switch key {
+	case "TELESRV_ADMIN_SESSION_KEY", "TELESRV_ADMIN_API_ADDR", "TELESRV_ADMIN_API_TOKEN", "TELESRV_EDITION":
+		return true
+	}
+	for _, prefix := range []string{"TELESRV_ADMIN_UI_", "TELESRV_POSTGRES_", "TELESRV_EMBEDDED_POSTGRES_"} {
+		if strings.HasPrefix(key, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+// loadPanelConfig loads .env the way the panel needs it (see
+// panelEssentialKey); the error names the setting and says it is the panel's.
+func loadPanelConfig() (config.PanelLoad, error) {
+	loaded, err := config.LoadForPanel(panelEssentialKey)
+	if err != nil {
+		return loaded, fmt.Errorf("load config: the admin panel needs this setting to start -- fix it in .env: %w", err)
+	}
+	return loaded, nil
+}
+
 // loadConfig 通过 internal/config.Load() 加载 .env 配置文件与环境变量，
 // 并转换为 telesrv-admin 需要的 uiConfig。环境变量优先级高于 .env 文件。
 func loadConfig() (uiConfig, error) {
-	appCfg, err := config.Load()
+	loaded, err := loadPanelConfig()
 	if err != nil {
-		return uiConfig{}, fmt.Errorf("load config: %w", err)
+		return uiConfig{}, err
+	}
+	appCfg := loaded.Config
+	for _, issue := range loaded.Issues {
+		if issue.Blocking {
+			log.Printf("config: owpengram-server cannot start: %s", issue.Problem)
+		} else {
+			log.Printf("config: invalid setting ignored by owpengram-server, using its default: %s", issue.Problem)
+		}
 	}
 
 	adminAPIAddr := appCfg.AdminAPIAddr
@@ -212,13 +250,15 @@ func loadConfig() (uiConfig, error) {
 		return uiConfig{}, err
 	}
 
-	_, serverPortStr, err := net.SplitHostPort(appCfg.ListenAddr)
-	if err != nil {
-		return uiConfig{}, fmt.Errorf("parse TELESRV_LISTEN %q: %w", appCfg.ListenAddr, err)
-	}
-	serverPort, err := strconv.Atoi(serverPortStr)
-	if err != nil {
-		return uiConfig{}, fmt.Errorf("parse TELESRV_LISTEN port %q: %w", serverPortStr, err)
+	// The server's port only feeds the Share / "Add server" link, so a bad
+	// TELESRV_LISTEN (the server's problem, shown as such) must not keep the
+	// panel down: the link just goes without a port.
+	serverPort := 0
+	if _, serverPortStr, err := net.SplitHostPort(appCfg.ListenAddr); err != nil {
+		log.Printf("config: TELESRV_LISTEN %q: %v", appCfg.ListenAddr, err)
+	} else if serverPort, err = strconv.Atoi(serverPortStr); err != nil {
+		log.Printf("config: TELESRV_LISTEN port %q: %v", serverPortStr, err)
+		serverPort = 0
 	}
 
 	return uiConfig{

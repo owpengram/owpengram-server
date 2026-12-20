@@ -50,6 +50,7 @@ import { Meter, Sparkline } from "../components/charts";
 import { StorageSettings, isStorageGroup } from "../components/StorageSettings";
 import { useServerUpdate } from "../components/pageHeader";
 import { Alert, LoadingSurface, Metric, PageFrame, SectionHead } from "../components/ui";
+import { issueForKey, useConfigIssues } from "../components/ConfigIssues";
 import { formatBytes } from "../lib/format";
 import type { DashboardResponse, EnvGroup, ServerIdentity, ServerStatus, ServiceStatus, SignInOverview } from "../types";
 import { withBase } from "../lib/base";
@@ -64,21 +65,27 @@ import { withBase } from "../lib/base";
 // one Save at the bottom made a one-field change a scroll-and-hunt.
 type SettingsSection = "status" | "identity" | "signin" | "messages" | `env:${string}`;
 
-export function ServerSettingsPage() {
+export function ServerSettingsPage({ focusKey = "" }: { focusKey?: string }) {
   // Status first: it is what the overview's "Update now" links to.
   const [section, setSection] = useState<SettingsSection>("status");
   const [groups, setGroups] = useState<EnvGroup[]>([]);
   const [envError, setEnvError] = useState("");
-  const [search, setSearch] = useState("");
+  // "Fix" on the invalid-setting banner opens this page with ?key=: the
+  // search then shows exactly that field, marked with its problem.
+  const [search, setSearch] = useState(focusKey);
+  useEffect(() => { if (focusKey) setSearch(focusKey); }, [focusKey]);
+  const { refresh: refreshIssues } = useConfigIssues();
 
   const loadEnv = useCallback(async () => {
     setEnvError("");
+    // A save may have fixed (or caused) an invalid setting.
+    refreshIssues();
     try {
       setGroups(await api.serverEnv());
     } catch (err) {
       setEnvError(errorMessage(err));
     }
-  }, []);
+  }, [refreshIssues]);
 
   useEffect(() => { void loadEnv(); }, [loadEnv]);
 
@@ -212,6 +219,28 @@ function EnvGroupPanel({ group, onSaved, showTitle }: { group: EnvGroup; onSaved
   }, [values, initial, group]);
   const changedCount = Object.keys(changed).length;
 
+  // The save-time check, run as the operator types: a value the server would
+  // refuse is pointed out at its field and Save stays off until it is fixed.
+  const { issues } = useConfigIssues();
+  const [check, setCheck] = useState<{ key?: string; error?: string } | null>(null);
+  const changedJSON = JSON.stringify(changed);
+  useEffect(() => {
+    if (changedCount === 0) {
+      setCheck(null);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      api.validateServerEnv(changed)
+        .then((result) => { if (!cancelled) setCheck(result.ok ? null : { key: result.key, error: result.error }); })
+        .catch(() => { if (!cancelled) setCheck(null); });
+    }, 400);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+    // changedJSON stands for changed: a new object every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [changedJSON, changedCount]);
+  const checkOnField = check?.key ? group.fields.some((f) => f.key === check.key) : false;
+
   return (
     <section className="section-block settings-panel">
       {showTitle && <SectionHead title={group.title} text={group.description || undefined} />}
@@ -221,11 +250,17 @@ function EnvGroupPanel({ group, onSaved, showTitle }: { group: EnvGroup; onSaved
           const effective = value || field.default_value;
           const toggle = isBoolValue(effective) && (isBoolValue(field.default_value) || isBoolValue(value));
           const dirty = field.key in changed;
+          // What is wrong with this field: the live check of the edit, else
+          // (while untouched) what the server reported about the saved value.
+          const problem = check?.key === field.key
+            ? check.error
+            : !dirty ? issueForKey(issues, field.key)?.problem : undefined;
           return (
-            <div key={field.key} className={`settings-field ${dirty ? "dirty" : ""}`.trim()}>
+            <div key={field.key} className={`settings-field ${dirty ? "dirty" : ""} ${problem ? "invalid" : ""}`.trim()}>
               <div className="settings-field-text">
                 <span className="settings-field-key mono">{field.key}</span>
                 {field.description && <span className="settings-field-desc">{field.description}</span>}
+                {problem && <span className="settings-field-error" role="alert">{problem}</span>}
               </div>
               <div className="settings-field-control">
                 {toggle ? (
@@ -268,6 +303,7 @@ function EnvGroupPanel({ group, onSaved, showTitle }: { group: EnvGroup; onSaved
           );
         })}
       </div>
+      {check?.error && !checkOnField && <Alert>{check.error}</Alert>}
       <div className="settings-save-row">
         <span className="settings-save-note">
           {changedCount > 0
@@ -282,7 +318,7 @@ function EnvGroupPanel({ group, onSaved, showTitle }: { group: EnvGroup; onSaved
           label={changedCount > 0 ? `Save ${changedCount} change${changedCount === 1 ? "" : "s"}` : "Save"}
           path="/api/actions/update-server-env"
           payload={() => ({ values: changed })}
-          disabled={changedCount === 0}
+          disabled={changedCount === 0 || Boolean(check?.error)}
           onDone={onSaved}
         />
       </div>

@@ -46,6 +46,7 @@ import type {
   CollectibleUsernameDetail,
   CollectibleUsernameListResponse,
   CommandResult,
+  ConfigIssue,
   EnvGroup,
   SignInOverview,
   ServerIdentity,
@@ -347,6 +348,15 @@ export const api = {
   uploadServerIcon: (form: FormData) => request<CommandResult>("/api/actions/upload-server-icon", { method: "POST", body: form }),
   serverIconURL: () => withBase(`/api/server/icon?t=${Date.now()}`),
   serverEnv: () => request<EnvGroup[]>("/api/server/env"),
+  // Invalid .env settings: blocking ones stop owpengram-server, the rest it
+  // ignores in favour of the default. Re-read from .env on every call.
+  configIssues: () => request<{ issues: ConfigIssue[] }>("/api/server/config-issues"),
+  // The save-time check on values being edited, without saving anything.
+  validateServerEnv: (values: Record<string, string>) =>
+    request<{ ok: boolean; key?: string; error?: string }>("/api/server/env/validate", {
+      method: "POST",
+      body: JSON.stringify({ values })
+    }),
   signInOverview: () => request<SignInOverview>("/api/server/sign-in"),
   serverStatus: () => request<ServerStatus>("/api/server/status"),
   serverStartupLog: () => request<ServerStartupLog>("/api/server/startup-log"),

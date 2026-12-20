@@ -58,6 +58,7 @@ import { type Navigate, type RouteState, routeSection, routeTitle } from "../rou
 import { AddServerLinkModal } from "./AddServerLinkModal";
 import { AppBackground } from "./AppBackground";
 import { AppLink } from "./AppLink";
+import { ConfigIssuesBanner, ConfigIssuesProvider } from "./ConfigIssues";
 import { PageHeaderContext, ServerUpdateContext } from "./pageHeader";
 import { withBase } from "../lib/base";
 
@@ -489,9 +490,14 @@ export function Shell({
           </div>
         </header>
         <main className="content">
-          <PageHeaderContext.Provider value={slots}>
-            <ServerUpdateContext.Provider value={serverUpdate}>{children}</ServerUpdateContext.Provider>
-          </PageHeaderContext.Provider>
+          <ConfigIssuesProvider enabled={canManageServer}>
+            {/* An invalid .env setting, above whatever page is open: the
+                panel is often the only thing still running when it matters. */}
+            <ConfigIssuesBanner onFix={(key) => navigate(`/server-settings?key=${encodeURIComponent(key)}`)} />
+            <PageHeaderContext.Provider value={slots}>
+              <ServerUpdateContext.Provider value={serverUpdate}>{children}</ServerUpdateContext.Provider>
+            </PageHeaderContext.Provider>
+          </ConfigIssuesProvider>
         </main>
       </div>
       {/* Behind everything, fixed to the viewport. The sidebar and topbar paint

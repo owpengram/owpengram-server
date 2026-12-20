@@ -2750,3 +2750,99 @@
   min-height: 64px;
   resize: vertical;
 }
+
+/* Invalid .env settings (components/ConfigIssues.tsx): a banner above every
+   page, red when the server cannot start, amber when it runs on defaults. */
+.config-issues {
+  display: grid;
+  gap: 10px;
+}
+
+.config-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius);
+  background: var(--danger-tint);
+}
+
+.config-banner.warn {
+  border-color: var(--warn-border);
+  background: var(--warn-tint);
+}
+
+.config-banner-icon {
+  display: grid;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  color: #ffffff;
+  background: var(--danger);
+  border-radius: 10px;
+}
+
+.config-banner.warn .config-banner-icon {
+  color: #1a1407;
+  background: var(--warn);
+}
+
+.config-banner-text {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 6px;
+}
+
+.config-banner-text strong {
+  color: var(--heading);
+}
+
+.config-banner-text > span {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.config-banner-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.config-banner-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.config-banner-list li .mono {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--danger-text);
+  font-size: 12.5px;
+}
+
+.config-banner.warn .config-banner-list li .mono {
+  color: var(--warn);
+}
+
+.settings-field.invalid .settings-field-key {
+  color: var(--danger-text);
+}
+
+.settings-field.invalid .settings-field-control input {
+  border-color: var(--danger);
+}
+
+.settings-field-error {
+  color: var(--danger-text);
+  font-size: 12.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}

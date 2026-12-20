@@ -502,14 +502,69 @@ func (m *Manager) WriteEnvValues(values map[string]string) error {
 	if _, err := m.MigrateEnv(); err != nil {
 		return err
 	}
+	content, err := m.envCandidate(values)
+	if err != nil {
+		return err
+	}
+	envPath := filepath.Join(m.Root, ".env")
+	if m.ValidateEnv == nil {
+		return os.WriteFile(envPath, content, 0o644)
+	}
+	tmpPath := envPath + ".candidate"
+	if err := os.WriteFile(tmpPath, content, 0o644); err != nil {
+		return fmt.Errorf("write .env candidate: %w", err)
+	}
+	if err := m.ValidateEnv(tmpPath); err != nil {
+		_ = os.Remove(tmpPath)
+		return fmt.Errorf("settings not saved: %w", err)
+	}
+	if err := os.Rename(tmpPath, envPath); err != nil {
+		_ = os.Remove(tmpPath)
+		return fmt.Errorf("replace .env: %w", err)
+	}
+	return nil
+}
+
+// ValidateEnvValues runs the save-time check of WriteEnvValues without saving:
+// the .env that saving values would produce, through ValidateEnv. The panel
+// calls it while an operator edits a field and on the dry run, so a bad value
+// is pointed out at the field before anything is written. It never touches
+// .env itself.
+func (m *Manager) ValidateEnvValues(values map[string]string) error {
+	if m.ValidateEnv == nil {
+		return nil
+	}
+	content, err := m.envCandidate(values)
+	if err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(m.Root, ".env.check-*")
+	if err != nil {
+		return fmt.Errorf("write .env check file: %w", err)
+	}
+	tmpPath := tmp.Name()
+	defer func() { _ = os.Remove(tmpPath) }()
+	if _, err := tmp.Write(content); err != nil {
+		_ = tmp.Close()
+		return fmt.Errorf("write .env check file: %w", err)
+	}
+	if err := tmp.Close(); err != nil {
+		return fmt.Errorf("write .env check file: %w", err)
+	}
+	return m.ValidateEnv(tmpPath)
+}
+
+// envCandidate builds the .env text saving values would write (see
+// WriteEnvValues for how the template and the current values combine).
+func (m *Manager) envCandidate(values map[string]string) ([]byte, error) {
 	tmplPath := filepath.Join(m.Root, ".env.example")
 	tmplData, err := os.ReadFile(tmplPath)
 	if err != nil {
-		return fmt.Errorf("read .env.example: %w", err)
+		return nil, fmt.Errorf("read .env.example: %w", err)
 	}
 	existing, err := m.readEnvFile()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	lines := strings.Split(string(tmplData), "\n")
 	// Split() on a trailing "\n" leaves one empty trailing element; drop it
@@ -555,24 +610,7 @@ func (m *Manager) WriteEnvValues(values map[string]string) error {
 		}
 		out = append(out, raw)
 	}
-	content := []byte(strings.Join(out, "\n") + "\n")
-	envPath := filepath.Join(m.Root, ".env")
-	if m.ValidateEnv == nil {
-		return os.WriteFile(envPath, content, 0o644)
-	}
-	tmpPath := envPath + ".candidate"
-	if err := os.WriteFile(tmpPath, content, 0o644); err != nil {
-		return fmt.Errorf("write .env candidate: %w", err)
-	}
-	if err := m.ValidateEnv(tmpPath); err != nil {
-		_ = os.Remove(tmpPath)
-		return fmt.Errorf("settings not saved, the server would refuse to start: %w", err)
-	}
-	if err := os.Rename(tmpPath, envPath); err != nil {
-		_ = os.Remove(tmpPath)
-		return fmt.Errorf("replace .env: %w", err)
-	}
-	return nil
+	return []byte(strings.Join(out, "\n") + "\n"), nil
 }
 
 // StopChildren stops owpengram-server and owpengram-admin-panel; the

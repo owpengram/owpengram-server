@@ -238,6 +238,29 @@ func ValidateBaseURL(raw string) (string, error) {
 	return strings.TrimRight(parsed.String(), "/"), nil
 }
 
+// ValidateLinkURL validates a URL that is only ever used whole, as the target
+// of a link (the landing page's "Download" button), never as a base that paths
+// are appended to. So unlike ValidateBaseURL a query and a #fragment are fine
+// -- https://example.org/#download is a normal thing to point at. It must
+// still be http(s) with a host and without credentials.
+func ValidateLinkURL(raw string) (string, error) {
+	normalized := NormalizeBaseURL(raw)
+	parsed, err := url.Parse(normalized)
+	if err != nil {
+		return "", fmt.Errorf("parse URL: %w", err)
+	}
+	if parsed.Opaque != "" || (parsed.Scheme != "http" && parsed.Scheme != "https") {
+		return "", fmt.Errorf("scheme must be http or https")
+	}
+	if parsed.Host == "" || parsed.Hostname() == "" {
+		return "", fmt.Errorf("host is required")
+	}
+	if parsed.User != nil {
+		return "", fmt.Errorf("credentials are not allowed")
+	}
+	return parsed.String(), nil
+}
+
 func Build(baseURL, path string, query url.Values) string {
 	baseURL, err := ValidateBaseURL(baseURL)
 	if err != nil {
