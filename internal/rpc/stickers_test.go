@@ -388,9 +388,12 @@ func TestMessagesGetFeaturedStickersSurfacesSeededSets(t *testing.T) {
 				{ID: 10, AccessHash: 100, ShortName: "one", Title: "One", Count: 2, Hash: 123, DocumentIDs: []int64{201, 202}},
 				{ID: 11, AccessHash: 110, ShortName: "two", Title: "Two", Count: 1, Hash: 456, DocumentIDs: []int64{301}},
 				{ID: 12, AccessHash: 120, ShortName: "arch", Title: "Arch", Hash: 789, Archived: true, DocumentIDs: []int64{301}},
+				{ID: 13, AccessHash: 130, ShortName: "mine", Title: "Mine", Count: 1, Hash: 790, CreatorUserID: 777, DocumentIDs: []int64{301}},
+				{ID: 14, AccessHash: 140, ShortName: "botset_by_x_bot", Title: "Bot set", Count: 1, Hash: 791, CreatorUserID: 778, CreatorBotID: 99, DocumentIDs: []int64{301}},
 			},
 			domain.StickerSetKindEmoji: {
 				{ID: 20, AccessHash: 200, ShortName: "emo", Title: "Emo", Count: 1, Hash: 999, Emojis: true, DocumentIDs: []int64{201}},
+				{ID: 21, AccessHash: 210, ShortName: "myemo", Title: "My emo", Count: 1, Hash: 998, Emojis: true, CreatorUserID: 777, DocumentIDs: []int64{201}},
 			},
 		},
 	}
@@ -405,7 +408,7 @@ func TestMessagesGetFeaturedStickersSurfacesSeededSets(t *testing.T) {
 		t.Fatalf("first getFeaturedStickers = %T, want *tg.MessagesFeaturedStickers", first)
 	}
 	if full.Count != 2 || len(full.Sets) != 2 {
-		t.Fatalf("featured = count %d / %d sets, want 2/2 (archived excluded)", full.Count, len(full.Sets))
+		t.Fatalf("featured = count %d / %d sets, want 2/2 (archived and user/bot-made sets excluded)", full.Count, len(full.Sets))
 	}
 	covered, ok := full.Sets[0].(*tg.StickerSetMultiCovered)
 	if !ok {

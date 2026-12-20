@@ -465,6 +465,12 @@ func (r *Router) featuredStickersForKind(ctx context.Context, hash int64, kind d
 		if s.ID == 0 || s.Archived {
 			continue
 		}
+		// Trending only promotes the server's own sets: packs users or bots made
+		// (stickers.createStickerSet / Bot API) stay installable by link and
+		// searchable, but never get advertised to everyone.
+		if !featuredServerSet(s) {
+			continue
+		}
 		visible = append(visible, s)
 	}
 	if len(visible) == 0 {
@@ -491,6 +497,12 @@ func (r *Router) featuredStickersForKind(ctx context.Context, hash int64, kind d
 		Sets:   covered,
 		Unread: []int64{},
 	}, nil
+}
+
+// featuredServerSet reports whether a set belongs to the server itself (seeded
+// from the server's catalog), not to a user or a bot.
+func featuredServerSet(s domain.StickerSet) bool {
+	return s.CreatorUserID == 0 && s.CreatorBotID == 0
 }
 
 // resolveFeaturedCovers 批量解析所有 featured 集的前若干封面文档（一次查询）。
