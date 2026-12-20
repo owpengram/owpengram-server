@@ -26,7 +26,6 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
-	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -80,11 +79,6 @@ type serviceStatus struct {
 type probeDeps struct {
 	Ping func(context.Context) error
 	HTTP *http.Client
-	// Home is where pm2's pid files and the deploy/ installers' settings
-	// files are looked up ("" = os.UserHomeDir).
-	Home string
-	// Getenv reads PM2_HOME / WHISPER_HOME (nil = os.Getenv).
-	Getenv func(string) string
 	// SpeechModels returns, of the given system document ids, the stored
 	// ones with their size (document and blob both stored, same size).
 	SpeechModels func(ctx context.Context, ids []int64) (map[int64]int64, error)
@@ -98,21 +92,6 @@ type cryptoProviderState struct {
 	Provider string
 	KeySet   bool
 	Sandbox  bool
-}
-
-func (d probeDeps) home() string {
-	if d.Home != "" {
-		return d.Home
-	}
-	h, _ := os.UserHomeDir()
-	return h
-}
-
-func (d probeDeps) getenv(key string) string {
-	if d.Getenv != nil {
-		return d.Getenv(key)
-	}
-	return os.Getenv(key)
 }
 
 type probeResult struct {
@@ -288,7 +267,7 @@ func aiProbes(cfg config.Config) []serviceProbe {
 				Name:   "AI model server",
 				Detail: usesText + " · " + model,
 				check: func(ctx context.Context, deps probeDeps) probeResult {
-					return checkModelServer(ctx, deps, base, usesText, model, u.Hostname())
+					return checkModelServer(ctx, deps, base, usesText, model)
 				},
 			})
 			continue
@@ -332,7 +311,7 @@ func aiProviderKind(kind string) (vendor, defaultBase, defaultModel string, ok b
 // llama-server answers /health (200 ready, 503 still loading the model) and
 // tells its model file in /props; anything else (Ollama, vLLM) is up when
 // {base}/models answers.
-func checkModelServer(ctx context.Context, deps probeDeps, base, uses, model, host string) probeResult {
+func checkModelServer(ctx context.Context, deps probeDeps, base, uses, model string) probeResult {
 	root := strings.TrimSuffix(base, "/v1")
 	code, _, err := httpGet(ctx, deps.HTTP, root+"/health")
 	if err != nil {
@@ -359,11 +338,7 @@ func checkModelServer(ctx context.Context, deps probeDeps, base, uses, model, ho
 	if engine != "" {
 		detail += " · " + engine
 	}
-	r := probeResult{Up: true, Detail: detail}
-	if isLoopbackHost(host) {
-		r.PID = pm2PID(deps, "owpengram-llm")
-	}
-	return r
+	return probeResult{Up: true, Detail: detail}
 }
 
 // llamaModelName is the served model file's name from llama-server's
@@ -413,14 +388,7 @@ func transcriptionProbe(cfg config.Config) (serviceProbe, bool) {
 		Detail: detail,
 		Remote: !isLocalHost(host),
 		check: func(ctx context.Context, deps probeDeps) probeResult {
-			r := checkWhisperServer(ctx, deps.HTTP, base)
-			if r.Up && isLoopbackHost(host) {
-				if model := whisperModelName(deps); model != "" {
-					r.Detail = detail + " · " + model
-				}
-				r.PID = pm2PID(deps, "owpengram-whisper")
-			}
-			return r
+			return checkWhisperServer(ctx, deps.HTTP, base)
 		},
 	}, true
 }
@@ -449,72 +417,6 @@ func checkWhisperServer(ctx context.Context, client *http.Client, base string) p
 		return probeResult{Note: fmt.Sprintf("HTTP %d", code)}
 	}
 	return probeResult{Up: true}
-}
-
-// whisperModelName reads WHISPER_MODEL_PATH from the whisper.env that
-// deploy/whisper/install.sh writes ("ggml-small" for .../ggml-small.bin).
-func whisperModelName(deps probeDeps) string {
-	dir := deps.getenv("WHISPER_HOME")
-	if dir == "" {
-		home := deps.home()
-		if home == "" {
-			return ""
-		}
-		dir = filepath.Join(home, "owpengram-whisper")
-	}
-	data, err := os.ReadFile(filepath.Join(dir, "whisper.env"))
-	if err != nil {
-		return ""
-	}
-	for _, line := range strings.Split(string(data), "\n") {
-		if v, ok := strings.CutPrefix(strings.TrimSpace(line), "WHISPER_MODEL_PATH="); ok {
-			return modelFileName(strings.Trim(strings.TrimSpace(v), `"'`), ".bin")
-		}
-	}
-	return ""
-}
-
-// pm2PID is the PID pm2 recorded for a process started under name (the
-// deploy/llm and deploy/whisper installers name theirs owpengram-llm and
-// owpengram-whisper); 0 when pm2 does not run it.
-func pm2PID(deps probeDeps, name string) int {
-	dir := deps.getenv("PM2_HOME")
-	if dir == "" {
-		home := deps.home()
-		if home == "" {
-			return 0
-		}
-		dir = filepath.Join(home, ".pm2")
-	}
-	matches, _ := filepath.Glob(filepath.Join(dir, "pids", name+"-*.pid"))
-	type pidFile struct {
-		pid int
-		mod time.Time
-	}
-	var files []pidFile
-	for _, m := range matches {
-		// "owpengram-llm-3.pid" but not "owpengram-llm-extra-3.pid".
-		id := strings.TrimSuffix(strings.TrimPrefix(filepath.Base(m), name+"-"), ".pid")
-		if _, err := strconv.Atoi(id); err != nil {
-			continue
-		}
-		info, err := os.Stat(m)
-		if err != nil {
-			continue
-		}
-		data, err := os.ReadFile(m)
-		if err != nil {
-			continue
-		}
-		if pid, err := strconv.Atoi(strings.TrimSpace(string(data))); err == nil && pid > 0 {
-			files = append(files, pidFile{pid, info.ModTime()})
-		}
-	}
-	if len(files) == 0 {
-		return 0
-	}
-	sort.Slice(files, func(i, j int) bool { return files[i].mod.After(files[j].mod) })
-	return files[0].pid
 }
 
 // deliveryProbes: where login codes go out -- SMTP for email codes, or the

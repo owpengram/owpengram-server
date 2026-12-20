@@ -195,27 +195,27 @@ func TestModelServerCheck(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	deps := probeDeps{Home: t.TempDir(), Getenv: func(string) string { return "" }}
+	deps := probeDeps{}
 	base := srv.URL + "/v1"
 
-	r := checkModelServer(context.Background(), deps, base, "AI tools", "owpengram-llm", "127.0.0.1")
-	if !r.Up || r.Detail != "AI tools · gemma-4-E4B-it-Q4_K_M · llama.cpp" {
+	r := checkModelServer(context.Background(), deps, base, "AI tools", "owpengram-llm")
+	if !r.Up || r.PID != 0 || r.Detail != "AI tools · gemma-4-E4B-it-Q4_K_M · llama.cpp" {
 		t.Fatalf("llama-server ready: %+v", r)
 	}
 
 	health.Store(http.StatusServiceUnavailable)
-	if r := checkModelServer(context.Background(), deps, base, "AI tools", "owpengram-llm", "127.0.0.1"); r.Up || r.Note != "loading the model" {
+	if r := checkModelServer(context.Background(), deps, base, "AI tools", "owpengram-llm"); r.Up || r.Note != "loading the model" {
 		t.Fatalf("llama-server loading: %+v", r)
 	}
 
 	// No /health (Ollama, vLLM): /v1/models answering is enough.
 	health.Store(http.StatusNotFound)
-	if r := checkModelServer(context.Background(), deps, base, "AI tools", "qwen", "127.0.0.1"); !r.Up || r.Detail != "AI tools · qwen" {
+	if r := checkModelServer(context.Background(), deps, base, "AI tools", "qwen"); !r.Up || r.Detail != "AI tools · qwen" {
 		t.Fatalf("generic server: %+v", r)
 	}
 
 	srv.Close()
-	if r := checkModelServer(context.Background(), deps, base, "AI tools", "qwen", "127.0.0.1"); r.Up || r.Note != "not answering" {
+	if r := checkModelServer(context.Background(), deps, base, "AI tools", "qwen"); r.Up || r.Note != "not answering" {
 		t.Fatalf("stopped server: %+v", r)
 	}
 }
@@ -247,35 +247,22 @@ func TestWhisperServerCheck(t *testing.T) {
 	}
 }
 
-func TestTranscriptionProbeReadsModelAndPM2PID(t *testing.T) {
+// The model and transcription servers are reached by URL and may live on
+// another machine: nothing about them is looked up on this one.
+func TestTranscriptionProbeUsesOnlyItsURL(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(`{"status":"ok"}`))
 	}))
 	defer srv.Close()
-	home := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(home, "owpengram-whisper"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(home, "owpengram-whisper", "whisper.env"), []byte("WHISPER_BIN=/x/whisper-server\nWHISPER_MODEL_PATH=/home/u/owpengram-whisper/models/ggml-small.bin\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.MkdirAll(filepath.Join(home, ".pm2", "pids"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	for name, pid := range map[string]string{"owpengram-whisper-4.pid": "777\n", "owpengram-whisper-extra-5.pid": "888"} {
-		if err := os.WriteFile(filepath.Join(home, ".pm2", "pids", name), []byte(pid), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
 	cfg := baseServicesConfig()
 	cfg.ASRURL = srv.URL + "/"
 	p, ok := transcriptionProbe(cfg)
-	if !ok {
-		t.Fatal("no transcription row with TELESRV_ASR_URL set")
+	if !ok || p.Remote {
+		t.Fatalf("transcription row = %+v, %v", p, ok)
 	}
-	r := p.check(context.Background(), probeDeps{Home: home, Getenv: func(string) string { return "" }})
-	if !r.Up || r.PID != 777 || r.Detail != "Voice message transcription · whisper.cpp · ggml-small" {
-		t.Fatalf("transcription = %+v", r)
+	r := p.check(context.Background(), probeDeps{})
+	if !r.Up || r.PID != 0 || r.Detail != "" || p.Detail != "Voice message transcription · whisper.cpp" {
+		t.Fatalf("transcription = %+v, detail %q", r, p.Detail)
 	}
 }
 

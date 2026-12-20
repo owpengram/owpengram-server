@@ -27,7 +27,22 @@ import {
 import { ChevronDown, CircleCheck, CircleOff, CircleX, Download, ImageOff, ImagePlus, Loader2, RefreshCw, Trash2, Upload, X } from "../components/icons";
 import { SignInMethodForm, changeImpact, presetLabel } from "../components/SignInMethod";
 import { envValues, formFromEnv, isSignInGroup, presetChanges, presetFor } from "../lib/signInPresets";
+import {
+  ArrowDownToLine,
+  Bucket,
+  CreditCard,
+  Display,
+  GearPlay,
+  Layers,
+  LogoGithub,
+  LogoWebhook,
+  Microphone,
+  Picture,
+  PlugConnection,
+  Sparkles,
+} from "@gravity-ui/icons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ComponentType, SVGProps } from "react";
 import { createPortal } from "react-dom";
 import { api, errorMessage } from "../api";
 import { ActionButton } from "../components/ActionButton";
@@ -1148,12 +1163,12 @@ function ServicesTab() {
           {status && (
             <section className="section-block settings-panel">
               <SectionHead title={"Processes and services"} />
-              <div className="process-list">
-                <ProcessRow name={"Server"} detail={"MTProto, web client, public pages"} alive={status.ServerAlive} pid={status.ServerPID} />
-                <ProcessRow name={"Admin panel"} detail={"This console"} alive={status.AdminAlive} pid={status.AdminPID} />
-                <ProcessRow name={"Supervisor"} detail={"owpengram-ctl, restarts the others"} alive={status.CtlAlive} pid={status.CtlPID} />
+              <div className="service-grid">
+                <ServiceTile icon={Server} name={"Server"} detail={"MTProto, web client, public pages"} state={status.ServerAlive ? "running" : "stopped"} pid={status.ServerPID} />
+                <ServiceTile icon={Display} name={"Admin panel"} detail={"This console"} state={status.AdminAlive ? "running" : "stopped"} pid={status.AdminPID} />
+                <ServiceTile icon={GearPlay} name={"Supervisor"} detail={"owpengram-ctl, restarts the others"} state={status.CtlAlive ? "running" : "stopped"} pid={status.CtlPID} />
                 {ownServices.map((service) => (
-                  <ServiceRow key={service.id} service={service} />
+                  <ServiceTile key={service.id} icon={serviceIcon(service.id)} name={service.name} detail={service.detail} state={service.state} pid={service.pid} note={service.note} />
                 ))}
               </div>
             </section>
@@ -1162,9 +1177,9 @@ function ServicesTab() {
           {externalServices.length > 0 && (
             <section className="section-block settings-panel">
               <SectionHead title={"External services"} />
-              <div className="process-list">
+              <div className="service-grid">
                 {externalServices.map((service) => (
-                  <ServiceRow key={service.id} service={service} />
+                  <ServiceTile key={service.id} icon={serviceIcon(service.id)} name={service.name} detail={service.detail} state={service.state} pid={service.pid} note={service.note} />
                 ))}
               </div>
             </section>
@@ -1204,41 +1219,61 @@ function ServicesTab() {
   );
 }
 
-const SERVICE_STATE_LABELS: Record<ServiceStatus["state"], string> = {
+type TileState = ServiceStatus["state"] | "stopped";
+
+const TILE_STATE_LABELS: Record<TileState, string> = {
   running: "Running",
   reachable: "Reachable",
   down: "Down",
   not_ready: "Not ready",
+  stopped: "Stopped",
 };
 
-// ServiceRow is one of the services beyond the three processes: green with
-// its pid when it answers, red with the reason when it does not.
-function ServiceRow({ service }: { service: ServiceStatus }) {
-  const { up } = service;
-  const label = SERVICE_STATE_LABELS[service.state] ?? (up ? "Running" : "Down");
-  return (
-    <div className={`process-row ${up ? "up" : "down"}`}>
-      <span className="process-dot" aria-hidden="true" />
-      <div className="process-text">
-        <strong>{service.name}</strong>
-        <span>{service.detail}</span>
-      </div>
-      <span className={`process-pid${up ? " mono" : ""}`}>{up ? (service.pid ? `pid ${service.pid}` : "") : service.note ?? ""}</span>
-      <span className={`badge ${up ? "good" : "danger"}`}>{label}</span>
-    </div>
-  );
+type TileIcon = ComponentType<SVGProps<SVGSVGElement>>;
+
+// serviceIcon picks a glyph by the row id services.go gives each service.
+function serviceIcon(id: string): TileIcon {
+  if (id.startsWith("ai:")) return Sparkles;
+  const icons: Record<string, TileIcon> = {
+    database: Database,
+    transcription: Microphone,
+    "speech-models": Smartphone,
+    "speech-models-source": ArrowDownToLine,
+    mail: Envelope,
+    "otp-webhook": LogoWebhook,
+    "object-storage": Bucket,
+    "bot-api": FaceRobot,
+    "crypto-payments": CreditCard,
+    "map-tiles": Layers,
+    mapbox: Picture,
+    places: MapPin,
+    geoip: Globe,
+    "update-service": ArrowsRotateRight,
+    "release-check": LogoGithub,
+  };
+  return icons[id] ?? PlugConnection;
 }
 
-function ProcessRow({ name, detail, alive, pid }: { name: string; detail: string; alive: boolean; pid: number }) {
+// ServiceTile is one square of the status grid: what it is, whether it
+// works, and its pid where this machine runs it (the three processes and
+// the built-in database -- services reached by URL have none).
+function ServiceTile({ icon: Icon, name, detail, state, pid, note }: { icon: TileIcon; name: string; detail: string; state: TileState; pid?: number; note?: string }) {
+  const up = state === "running" || state === "reachable";
   return (
-    <div className={`process-row ${alive ? "up" : "down"}`}>
-      <span className="process-dot" aria-hidden="true" />
-      <div className="process-text">
+    <article className={`service-tile ${up ? "up" : "down"}`}>
+      <header className="service-tile-head">
+        <span className="service-tile-icon" aria-hidden="true">
+          <Icon width={20} height={20} />
+        </span>
+        <span className={`badge ${up ? "good" : "danger"}`}>{TILE_STATE_LABELS[state] ?? (up ? "Running" : "Down")}</span>
+      </header>
+      <div className="service-tile-text">
         <strong>{name}</strong>
-        <span>{detail}</span>
+        <span title={detail}>{detail}</span>
       </div>
-      <span className="process-pid mono">{alive && pid ? `pid ${pid}` : ""}</span>
-      <span className={`badge ${alive ? "good" : "danger"}`}>{alive ? "Running" : "Stopped"}</span>
-    </div>
+      {(up ? Boolean(pid) : Boolean(note)) && (
+        <footer className={`service-tile-foot${up ? " mono" : " problem"}`}>{up ? `pid ${pid}` : note}</footer>
+      )}
+    </article>
   );
 }
