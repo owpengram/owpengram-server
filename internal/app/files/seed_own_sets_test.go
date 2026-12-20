@@ -29,6 +29,11 @@ const (
 // media/own-stickers emits (set_info.json + stickers/<id>.webm + a raster thumb).
 func writeVideoSetSeed(t *testing.T, root, catalog, shortName string, setID, docID int64, emojis bool) {
 	t.Helper()
+	writeVideoSetSeedWithHash(t, root, catalog, shortName, setID, docID, emojis, 11)
+}
+
+func writeVideoSetSeedWithHash(t *testing.T, root, catalog, shortName string, setID, docID int64, emojis bool, setHash int) {
+	t.Helper()
 	setDir := filepath.Join(root, catalog, fmt.Sprintf("%s_%d", shortName, setID))
 	stickersDir := filepath.Join(setDir, "stickers")
 	if err := os.MkdirAll(stickersDir, 0o755); err != nil {
@@ -41,11 +46,11 @@ func writeVideoSetSeed(t *testing.T, root, catalog, shortName string, setID, doc
 		setAttr = fmt.Sprintf(`{"_":"DocumentAttributeCustomEmoji","alt":"👋","free":true,"text_color":false,"stickerset":{"id":%d,"access_hash":7}}`, setID)
 	}
 	raw := fmt.Sprintf(`{"api_call":"messages.getStickerSet","input_set_type":"*tg.InputStickerSetShortName","result":{"_":"StickerSet",
-"set":{"id":%d,"access_hash":7,"title":"T %s","short_name":%q,"count":1,"hash":11,"official":true,"masks":false,"emojis":%t,"videos":true,"thumb_document_id":%d},
+"set":{"id":%d,"access_hash":7,"title":"T %s","short_name":%q,"count":1,"hash":%d,"official":true,"masks":false,"emojis":%t,"videos":true,"thumb_document_id":%d},
 "packs":[{"emoticon":"👋","documents":[%d]}],
 "documents":[{"id":%d,"access_hash":8,"file_reference":"","date":"2026-12-20T00:00:00Z","mime_type":"video/webm","size":4,"dc_id":1,
 "attributes":[{"_":"DocumentAttributeVideo","w":%d,"h":%d,"duration":2.875,"nosound":true},{"_":"DocumentAttributeFilename","file_name":"sticker.webm"},%s]}]}}`,
-		setID, shortName, shortName, emojis, docID, docID, docID, px, px, setAttr)
+		setID, shortName, shortName, setHash, emojis, docID, docID, docID, px, px, setAttr)
 	if err := os.WriteFile(filepath.Join(setDir, "set_info.json"), []byte(raw), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -316,5 +321,68 @@ func TestSeedBundledOwnSets(t *testing.T) {
 				t.Fatalf("%s: doc %d main blob %+v found=%v, want %d bytes", w.short, doc.ID, blob, ok, doc.Size)
 			}
 		}
+	}
+}
+
+// TestSeedReseedWithChangedDocumentsUpdatesSet: a rebuilt own set keeps its set
+// id but ships new document ids and a new hash (Basic Stickers lost its
+// captions this way). The next startup seed must rewrite the set row -- hash,
+// documents, packs, cover -- so installed users and getStickerSet get the new
+// stickers, while the old documents stay for messages that already carry them.
+func TestSeedReseedWithChangedDocumentsUpdatesSet(t *testing.T) {
+	ctx := context.Background()
+	root := t.TempDir()
+	const newDocID int64 = 1300000000000000099
+	writeVideoSetSeedWithHash(t, root, "owpengram_stickers_export", "BasicStickers", testOwnStickersSetID, testOwnStickerDocID, false, 11)
+
+	svc, media := newOwnSetsTestService(t)
+	if _, err := svc.SeedMedia(ctx, root, 0); err != nil {
+		t.Fatalf("first seed: %v", err)
+	}
+	ref := domain.StickerSetRef{Kind: domain.StickerSetRefByShortName, ShortName: "BasicStickers"}
+	if _, docs, ok, err := svc.ResolveStickerSet(ctx, ref); err != nil || !ok || len(docs) != 1 || docs[0].ID != testOwnStickerDocID {
+		t.Fatalf("first resolve ok=%v err=%v docs=%+v", ok, err, docs)
+	}
+
+	// Rebuild: same set dir and id, new document, new hash.
+	if err := os.RemoveAll(filepath.Join(root, "owpengram_stickers_export")); err != nil {
+		t.Fatal(err)
+	}
+	writeVideoSetSeedWithHash(t, root, "owpengram_stickers_export", "BasicStickers", testOwnStickersSetID, newDocID, false, 12)
+	stats, err := svc.SeedMedia(ctx, root, 0)
+	if err != nil {
+		t.Fatalf("re-seed: %v", err)
+	}
+	if stats.StickerSets != 1 || stats.Documents != 1 {
+		t.Fatalf("re-seed stats = %+v, want the one changed set and its one new document", stats)
+	}
+
+	set, ok, err := media.GetStickerSetByID(ctx, testOwnStickersSetID)
+	if err != nil || !ok {
+		t.Fatalf("set ok=%v err=%v", ok, err)
+	}
+	if set.Hash != 12 || set.Count != 1 || !reflect.DeepEqual(set.DocumentIDs, []int64{newDocID}) || set.ThumbDocumentID != newDocID {
+		t.Fatalf("set after re-seed = hash %d count %d docs %v cover %d, want hash 12, docs [%d]", set.Hash, set.Count, set.DocumentIDs, set.ThumbDocumentID, newDocID)
+	}
+	if len(set.Packs) != 1 || !reflect.DeepEqual(set.Packs[0].DocumentIDs, []int64{newDocID}) {
+		t.Fatalf("packs after re-seed = %+v, want only the new document", set.Packs)
+	}
+	if !set.Videos || set.Installed || set.ShortName != "BasicStickers" {
+		t.Fatalf("set flags after re-seed = %+v", set)
+	}
+	if _, docs, ok, err := svc.ResolveStickerSet(ctx, ref); err != nil || !ok || len(docs) != 1 || docs[0].ID != newDocID {
+		t.Fatalf("resolve after re-seed ok=%v err=%v docs=%+v, want the new document (cache refreshed)", ok, err, docs)
+	}
+	if _, ok, _ := media.GetDocument(ctx, testOwnStickerDocID); !ok {
+		t.Fatal("old document dropped: messages that already carry it must keep working")
+	}
+	if blob, ok, _ := media.GetFileBlob(ctx, blobKeyDoc(newDocID)); !ok || blob.MimeType != "video/webm" {
+		t.Fatalf("new document blob = %+v found=%v", blob, ok)
+	}
+
+	// Unchanged on the next start: nothing is re-imported.
+	stats, err = svc.SeedMedia(ctx, root, 0)
+	if err != nil || stats.StickerSets != 0 {
+		t.Fatalf("third seed stats = %+v err=%v, want the unchanged set skipped", stats, err)
 	}
 }
