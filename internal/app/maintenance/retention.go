@@ -253,7 +253,12 @@ func (w *RetentionWorker) WithOrphanAuthKeyRetention(store OrphanAuthKeyRetentio
 }
 
 func (w *RetentionWorker) Run(ctx context.Context) {
-	w.runOnce(ctx)
+	w.runOutboxPoisonOnce(ctx)
+	w.runRetentionOnce(ctx)
+	w.runMediaRetentionOnce(ctx)
+	if w.userUpdates != nil {
+		go w.runUserUpdateRetentionLoop(ctx)
+	}
 	retentionTicker := time.NewTicker(w.interval)
 	defer retentionTicker.Stop()
 	poisonTicker := time.NewTicker(w.outboxPoisonInterval)
@@ -296,6 +301,57 @@ func (w *RetentionWorker) runOnce(ctx context.Context) {
 	w.runOutboxPoisonOnce(ctx)
 	w.runRetentionOnce(ctx)
 	w.runMediaRetentionOnce(ctx)
+	w.runUserUpdateRetentionOnce(ctx)
+}
+
+// userUpdateRetentionCatchUpPause is the gap between user_update_events
+// retention passes while a backlog remains (a pass filled its batch). The
+// store already paces each transaction; this keeps a long catch-up -- ~14M
+// rows on prod the first time -- running in the background over a few hours
+// instead of one pass per TELESRV_RETENTION_INTERVAL (which would take months)
+// or one unbroken burst.
+var userUpdateRetentionCatchUpPause = 5 * time.Second
+
+// runUserUpdateRetentionLoop runs user_update_events retention on its own
+// schedule, apart from the other housekeeping: back to back (with
+// userUpdateRetentionCatchUpPause) while there is a backlog, then once per
+// interval. Its own goroutine, so a long catch-up never delays the rest.
+func (w *RetentionWorker) runUserUpdateRetentionLoop(ctx context.Context) {
+	for {
+		deleted := w.runUserUpdateRetentionOnce(ctx)
+		wait := w.interval
+		if deleted >= w.batch {
+			wait = userUpdateRetentionCatchUpPause
+		}
+		timer := time.NewTimer(wait)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return
+		case <-timer.C:
+		}
+	}
+}
+
+// runUserUpdateRetentionOnce runs one bounded pass and returns how many events
+// it deleted. A pass cut short by shutdown is not an error worth a warning:
+// everything committed before it stays committed.
+func (w *RetentionWorker) runUserUpdateRetentionOnce(ctx context.Context) int {
+	if w.userUpdates == nil {
+		return 0
+	}
+	deleted, err := w.userUpdates.DeleteConfirmedPrefix(ctx, w.retention, w.batch)
+	switch {
+	case err != nil && ctx.Err() != nil:
+		if deleted > 0 {
+			w.logger.Info("jointly-confirmed user_update_events prefix cleanup stopped by shutdown", zap.Int("deleted", deleted))
+		}
+	case err != nil:
+		w.logger.Warn("jointly-confirmed user_update_events prefix cleanup failed", zap.Int("deleted", deleted), zap.Error(err))
+	case deleted > 0:
+		w.logger.Info("jointly-confirmed user_update_events prefix cleanup complete", zap.Int("deleted", deleted))
+	}
+	return deleted
 }
 
 // mediaRetentionInterval derives how often the storage media sweep
@@ -510,14 +566,6 @@ func (w *RetentionWorker) runRetentionOnce(ctx context.Context) {
 			w.logger.Warn("bot_api_updates queue cleanup failed", zap.Error(err))
 		} else if botAPIDeleted > 0 {
 			w.logger.Info("bot_api_updates queue cleanup complete", zap.Int("deleted", botAPIDeleted))
-		}
-	}
-	if w.userUpdates != nil {
-		userDeleted, err := w.userUpdates.DeleteConfirmedPrefix(ctx, w.retention, w.batch)
-		if err != nil {
-			w.logger.Warn("jointly-confirmed user_update_events prefix cleanup failed", zap.Error(err))
-		} else if userDeleted > 0 {
-			w.logger.Info("jointly-confirmed user_update_events prefix cleanup complete", zap.Int("deleted", userDeleted))
 		}
 	}
 	if w.channelUpdates != nil {

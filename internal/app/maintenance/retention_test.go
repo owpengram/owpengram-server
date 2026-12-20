@@ -270,6 +270,83 @@ func TestRetentionWorkerReclaimsOnlyConfirmedUserUpdatePrefix(t *testing.T) {
 	}
 }
 
+// scriptedUserUpdateRetention returns the scripted results in order and then
+// reports 0 forever; it cancels ctx once the script is used up.
+type scriptedUserUpdateRetention struct {
+	results []int
+	errs    []error
+	calls   int
+	cancel  context.CancelFunc
+}
+
+func (f *scriptedUserUpdateRetention) DeleteConfirmedPrefix(ctx context.Context, _ time.Duration, _ int) (int, error) {
+	i := f.calls
+	f.calls++
+	if i >= len(f.results) {
+		f.cancel()
+		return 0, ctx.Err()
+	}
+	var err error
+	if i < len(f.errs) {
+		err = f.errs[i]
+	}
+	return f.results[i], err
+}
+
+// While a pass fills its batch there is a backlog, so the next pass follows
+// after the short catch-up pause instead of a whole retention interval.
+func TestUserUpdateRetentionLoopCatchesUpWithoutWaitingForInterval(t *testing.T) {
+	pause := userUpdateRetentionCatchUpPause
+	userUpdateRetentionCatchUpPause = time.Millisecond
+	t.Cleanup(func() { userUpdateRetentionCatchUpPause = pause })
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	store := &scriptedUserUpdateRetention{results: []int{50, 50, 50}, cancel: cancel}
+	w := NewRetentionWorker(&fakeOutboxRetention{}, nil, zap.NewNop(), time.Hour, time.Hour, 50).
+		WithUserUpdateRetention(store)
+	done := make(chan struct{})
+	go func() {
+		w.runUserUpdateRetentionLoop(ctx)
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(10 * time.Second):
+		t.Fatal("catch-up loop waited for the hourly interval between full passes")
+	}
+	if store.calls != 4 {
+		t.Fatalf("passes = %d, want 3 full ones and a final one", store.calls)
+	}
+}
+
+// A pass that is cut short by shutdown is not a failure: no warning.
+func TestUserUpdateRetentionShutdownIsNotAWarning(t *testing.T) {
+	core, logs := observer.New(zapcore.InfoLevel)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	store := &scriptedUserUpdateRetention{results: []int{7}, errs: []error{context.Canceled}, cancel: func() {}}
+	w := NewRetentionWorker(&fakeOutboxRetention{}, nil, zap.New(core), time.Hour, time.Hour, 50).
+		WithUserUpdateRetention(store)
+	if got := w.runUserUpdateRetentionOnce(ctx); got != 7 {
+		t.Fatalf("deleted = %d, want 7", got)
+	}
+	if n := logs.FilterLevelExact(zapcore.WarnLevel).Len(); n != 0 {
+		t.Fatalf("warnings on shutdown = %d, want 0", n)
+	}
+	if n := logs.FilterMessage("jointly-confirmed user_update_events prefix cleanup stopped by shutdown").Len(); n != 1 {
+		t.Fatalf("shutdown info logs = %d, want 1", n)
+	}
+
+	core, logs = observer.New(zapcore.InfoLevel)
+	w = NewRetentionWorker(&fakeOutboxRetention{}, nil, zap.New(core), time.Hour, time.Hour, 50).
+		WithUserUpdateRetention(&scriptedUserUpdateRetention{results: []int{0}, errs: []error{errors.New("boom")}, cancel: func() {}})
+	w.runUserUpdateRetentionOnce(context.Background())
+	if n := logs.FilterLevelExact(zapcore.WarnLevel).Len(); n != 1 {
+		t.Fatalf("warnings on real failure = %d, want 1", n)
+	}
+}
+
 type fakeChannelUpdateRetention struct {
 	calls     int
 	olderThan time.Duration

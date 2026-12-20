@@ -1,0 +1,11 @@
+-- user_update_events_retention_global_idx (date, user_id, pts) served the old
+-- user_update_events retention, which looked for the globally oldest event
+-- across the whole table. Retention now walks the signed-in users and probes
+-- each one's head through the (user_id, pts) primary key, so nothing reads this
+-- index any more -- and even the old query was planned as a sequential scan.
+-- On prod it is ~800 MB and every new update event had to be written into it.
+--
+-- CONCURRENTLY: no lock that blocks writers to the busy table while it goes.
+-- It must stay the only statement in this file (it cannot run in a
+-- transaction block).
+DROP INDEX CONCURRENTLY IF EXISTS public.user_update_events_retention_global_idx;

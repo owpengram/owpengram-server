@@ -7,9 +7,41 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
-const userUpdateRetentionTransactionBatch = 256
+// User update retention runs as many short, paced transactions rather than one
+// long pass. On prod the table had grown to ~17M rows / 10 GB because the old
+// candidate query sought the globally oldest event across the whole table
+// (seq scan + a correlated subquery per row, 25+ minutes), was re-run once per
+// user, and was cancelled on every restart -- so nothing was ever deleted.
+//
+// Now candidates are found per user with authorizations (few thousand rows,
+// primary-key probes; well under a second on prod), each transaction removes
+// at most userUpdateRetentionTransactionBatch events of one user under its own
+// statement and lock timeouts, and the loop sleeps between transactions for at
+// least as long as the transaction took, so retention never holds more than
+// about half of one connection. Every transaction commits its deletions and the
+// advanced retained floor together, so a restart loses no work: the next pass
+// simply starts from the floors already stored.
+const (
+	userUpdateRetentionTransactionBatch = 1000
+	userUpdateRetentionCandidateBatch   = 64
+	userUpdateRetentionStatementTimeout = "30s"
+	// A live transaction holding the user's watermark row wins: retention
+	// gives up on that user for this pass instead of queueing behind traffic.
+	userUpdateRetentionLockTimeout = "3s"
+	userUpdateRetentionMinPause    = 25 * time.Millisecond
+)
+
+// userUpdateRetentionPause is the pause after a chunk that took elapsed; a
+// variable so tests can run without it.
+var userUpdateRetentionPause = func(elapsed time.Duration) time.Duration {
+	if elapsed < userUpdateRetentionMinPause {
+		return userUpdateRetentionMinPause
+	}
+	return elapsed
+}
 
 // DeleteConfirmedPrefix 删除账号 durable update 的共同确认安全前缀。
 //
@@ -17,6 +49,9 @@ const userUpdateRetentionTransactionBatch = 256
 // 因而不会删除它可能仍需的事件。AuthorizationStore.Bind 会为新授权以账号当前水位
 // 初始化 delivered state、以已回收 floor 初始化 observed baseline：新设备无需恢复其授权
 // 创建前已删除的事件，但在主动报告后续 pts 前仍会阻塞新的前缀回收。
+//
+// limit bounds the events deleted by one call; the caller decides how soon to
+// call again (the maintenance worker keeps calling while a call fills it).
 func (s *UpdateEventStore) DeleteConfirmedPrefix(ctx context.Context, olderThan time.Duration, limit int) (int, error) {
 	if s == nil || s.db == nil {
 		return 0, nil
@@ -32,77 +67,139 @@ func (s *UpdateEventStore) DeleteConfirmedPrefix(ctx context.Context, olderThan 
 	}
 	cutoff := int32(time.Now().Add(-olderThan).Unix())
 	deletedTotal := 0
+	// Users done for this call: their prefix is exhausted, they hit a gap or
+	// the date boundary, or a live transaction held their row. Excluding them
+	// keeps one user from being picked again and again.
 	excluded := make([]int64, 0)
 	for deletedTotal < limit {
-		userID, err := s.oldestConfirmedRetentionCandidate(ctx, cutoff, excluded)
+		candidates, err := s.confirmedRetentionCandidates(ctx, cutoff, excluded, userUpdateRetentionCandidateBatch)
 		if err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
+			return deletedTotal, err
+		}
+		if len(candidates) == 0 {
+			break
+		}
+		for _, userID := range candidates {
+			for deletedTotal < limit {
+				chunk := limit - deletedTotal
+				if chunk > userUpdateRetentionTransactionBatch {
+					chunk = userUpdateRetentionTransactionBatch
+				}
+				started := time.Now()
+				deleted, err := s.pruneConfirmedUserPrefixChunk(ctx, userID, cutoff, chunk)
+				if err != nil {
+					if ctx.Err() == nil && isRetentionBackoff(err) {
+						excluded = append(excluded, userID)
+						break
+					}
+					return deletedTotal, err
+				}
+				deletedTotal += deleted
+				if deleted < chunk {
+					// Nothing more for this user now: exhausted, a gap, the
+					// date boundary, or (deleted == 0) a race with another
+					// worker. Never pick it again in this call.
+					excluded = append(excluded, userID)
+				}
+				if deleted > 0 {
+					if !sleepCtx(ctx, userUpdateRetentionPause(time.Since(started))) {
+						return deletedTotal, ctx.Err()
+					}
+				}
+				if deleted < chunk {
+					break
+				}
+			}
+			if deletedTotal >= limit {
 				break
 			}
-			return deletedTotal, err
 		}
-		deleted := 0
-		err = withTx(ctx, s.db, "delete confirmed user update prefix", func(tx pgx.Tx) error {
-			var pruneErr error
-			chunkLimit := limit - deletedTotal
-			if chunkLimit > userUpdateRetentionTransactionBatch {
-				chunkLimit = userUpdateRetentionTransactionBatch
-			}
-			deleted, pruneErr = pruneConfirmedUserPrefixTx(ctx, tx, userID, cutoff, chunkLimit)
-			return pruneErr
-		})
-		if err != nil {
-			return deletedTotal, err
-		}
-		if deleted == 0 {
-			// candidate 在选取与加锁之间可能被其它 worker 处理，或遇到既有空洞；
-			// 本轮排除后继续找其它用户，避免一个竞态账号饿死全局回收。
-			// candidate SQL 已只允许 floor 后的 immediate head，不再让“新 head+旧 tail”
-			// 或缺口账号占用任意 256-pass 配额；因此这里也不再设人为 256 截断。
-			excluded = append(excluded, userID)
-			continue
-		}
-		deletedTotal += deleted
 	}
 	return deletedTotal, nil
 }
 
-func (s *UpdateEventStore) oldestConfirmedRetentionCandidate(ctx context.Context, cutoff int32, excluded []int64) (int64, error) {
-	var userID int64
-	err := s.db.QueryRow(ctx, `
-SELECT e.user_id
-FROM user_update_events e
-LEFT JOIN user_update_retention r ON r.user_id = e.user_id
-WHERE e.date < $1
-  AND e.pts > COALESCE(r.retained_through_pts, 0)
-  AND e.pts_count > 0
-  -- Only the first complete event immediately after the retained floor may make
-  -- a user a candidate.  A later old-dated tail behind a recent head must not
-  -- repeatedly win the global date seek and then produce a zero-row prune.
-  AND e.pts = COALESCE(r.retained_through_pts, 0) + e.pts_count
-  AND NOT EXISTS (
-    SELECT 1
-    FROM user_update_events earlier
-    WHERE earlier.user_id = e.user_id
-      AND earlier.pts > COALESCE(r.retained_through_pts, 0)
-      AND earlier.pts < e.pts
-  )
-  AND NOT (e.user_id = ANY($2::bigint[]))
-  AND EXISTS (SELECT 1 FROM authorizations a WHERE a.user_id = e.user_id)
-  AND e.pts <= COALESCE((
+// pruneConfirmedUserPrefixChunk is one short transaction of retention for one
+// user, bounded by its own statement and lock timeouts.
+func (s *UpdateEventStore) pruneConfirmedUserPrefixChunk(ctx context.Context, userID int64, cutoff int32, limit int) (int, error) {
+	deleted := 0
+	err := withTx(ctx, s.db, "delete confirmed user update prefix", func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `SELECT set_config('statement_timeout', $1, true), set_config('lock_timeout', $2, true)`,
+			userUpdateRetentionStatementTimeout, userUpdateRetentionLockTimeout); err != nil {
+			return fmt.Errorf("bound user update retention transaction: %w", err)
+		}
+		var pruneErr error
+		deleted, pruneErr = pruneConfirmedUserPrefixTx(ctx, tx, userID, cutoff, limit)
+		return pruneErr
+	})
+	return deleted, err
+}
+
+// isRetentionBackoff reports a lock or statement timeout: the user is busy
+// right now, which is a reason to move on, not to fail the whole pass.
+func isRetentionBackoff(err error) bool {
+	var pgErr *pgconn.PgError
+	if !errors.As(err, &pgErr) {
+		return false
+	}
+	return pgErr.Code == "55P03" || pgErr.Code == "57014"
+}
+
+// confirmedRetentionCandidates returns up to limit users whose next event
+// after the retained floor is old enough and confirmed by every current
+// authorization, oldest such event first.
+//
+// It walks the users that have authorizations (the only ones retention may
+// touch) and probes each one's head through the (user_id, pts) primary key,
+// instead of seeking the oldest event across the whole table: the cost
+// follows the number of signed-in users, not the size of the event log.
+func (s *UpdateEventStore) confirmedRetentionCandidates(ctx context.Context, cutoff int32, excluded []int64, limit int) ([]int64, error) {
+	rows, err := s.db.Query(ctx, `
+SELECT u.user_id
+FROM (
+  SELECT DISTINCT a.user_id
+  FROM authorizations a
+  WHERE NOT (a.user_id = ANY($2::bigint[]))
+) u
+LEFT JOIN user_update_retention r ON r.user_id = u.user_id
+CROSS JOIN LATERAL (
+  SELECT e.pts, e.pts_count, e.date
+  FROM user_update_events e
+  WHERE e.user_id = u.user_id
+    AND e.pts > COALESCE(r.retained_through_pts, 0)
+  ORDER BY e.pts ASC
+  LIMIT 1
+) head
+WHERE head.date < $1
+  AND head.pts_count > 0
+  -- Only the first complete event immediately after the retained floor
+  -- qualifies; a head behind a gap is never pruned across.
+  AND head.pts = COALESCE(r.retained_through_pts, 0) + head.pts_count
+  AND head.pts <= COALESCE((
     SELECT MIN(COALESCE(s.observed_pts, 0))
     FROM authorizations a
     LEFT JOIN update_states s
       ON s.auth_key_id = a.auth_key_id
      AND s.user_id = a.user_id
-    WHERE a.user_id = e.user_id
+    WHERE a.user_id = u.user_id
   ), 0)
-ORDER BY e.date ASC, e.user_id ASC, e.pts ASC
-LIMIT 1`, cutoff, excluded).Scan(&userID)
+ORDER BY head.date ASC, u.user_id ASC
+LIMIT $3`, cutoff, excluded, limit)
 	if err != nil {
-		return 0, err
+		return nil, fmt.Errorf("list user update retention candidates: %w", err)
 	}
-	return userID, nil
+	defer rows.Close()
+	out := make([]int64, 0, limit)
+	for rows.Next() {
+		var userID int64
+		if err := rows.Scan(&userID); err != nil {
+			return nil, fmt.Errorf("scan user update retention candidate: %w", err)
+		}
+		out = append(out, userID)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate user update retention candidates: %w", err)
+	}
+	return out, nil
 }
 
 type retainedUserEventRow struct {
