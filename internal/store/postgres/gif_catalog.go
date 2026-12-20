@@ -16,18 +16,48 @@ func NewGifCatalogStore(db sqlcgen.DBTX) *GifCatalogStore {
 	return &GifCatalogStore{db: db}
 }
 
+// gifCatalogCreateLockKey serializes catalog creates (pg_advisory_xact_lock),
+// so the MaxGifCatalogEntries check and the insert are one atomic step.
+const gifCatalogCreateLockKey int64 = 0x6769666361746c67 // "gifcatlg"
+
 func (s *GifCatalogStore) CreateGifCatalogEntry(ctx context.Context, entry domain.GifCatalogEntry) (domain.GifCatalogEntry, error) {
 	if entry.ID == 0 || entry.DocumentID == 0 {
 		return domain.GifCatalogEntry{}, fmt.Errorf("create gif catalog entry: id and document_id are required")
 	}
+	beginner, ok := s.db.(txBeginner)
+	if !ok {
+		return createGifCatalogEntry(ctx, s.db, entry)
+	}
+	// Count-then-insert outside a lock let concurrent creates (two admin
+	// uploads, or an upload during the seed import) both see room for one
+	// more entry and push the catalog past the cap.
+	tx, err := beginner.Begin(ctx)
+	if err != nil {
+		return domain.GifCatalogEntry{}, fmt.Errorf("create gif catalog entry begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock($1)`, gifCatalogCreateLockKey); err != nil {
+		return domain.GifCatalogEntry{}, fmt.Errorf("create gif catalog entry lock: %w", err)
+	}
+	out, err := createGifCatalogEntry(ctx, tx, entry)
+	if err != nil {
+		return domain.GifCatalogEntry{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return domain.GifCatalogEntry{}, fmt.Errorf("create gif catalog entry commit: %w", err)
+	}
+	return out, nil
+}
+
+func createGifCatalogEntry(ctx context.Context, db sqlcgen.DBTX, entry domain.GifCatalogEntry) (domain.GifCatalogEntry, error) {
 	var count int64
-	if err := s.db.QueryRow(ctx, `SELECT count(*) FROM gif_catalog`).Scan(&count); err != nil {
+	if err := db.QueryRow(ctx, `SELECT count(*) FROM gif_catalog`).Scan(&count); err != nil {
 		return domain.GifCatalogEntry{}, fmt.Errorf("count gif catalog entries: %w", err)
 	}
 	if count >= domain.MaxGifCatalogEntries {
 		return domain.GifCatalogEntry{}, domain.ErrGifCatalogFull
 	}
-	row := s.db.QueryRow(ctx, `
+	row := db.QueryRow(ctx, `
 INSERT INTO gif_catalog (id, title, document_id, enabled, sort_order, created_by, source_filename, category)
 VALUES ($1, $2, $3, true, $4, $5, $6, $7)
 RETURNING id, title, document_id, enabled, sort_order, created_by, created_at, updated_at, source_filename, category`,

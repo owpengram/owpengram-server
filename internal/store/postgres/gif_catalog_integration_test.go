@@ -23,14 +23,14 @@ func TestGifCatalogCapacityIsAtomic(t *testing.T) {
 		_, _ = pool.Exec(ctx, `DELETE FROM documents WHERE id >= $1 AND id < $2`, base, base+domain.MaxGifCatalogEntries+extraDocuments)
 	})
 
-	var existing, reserved int
-	if err := pool.QueryRow(ctx, `
-SELECT (SELECT count(*) FROM gif_catalog), entry_count
-FROM gif_catalog_capacity WHERE singleton`).Scan(&existing, &reserved); err != nil {
-		t.Fatalf("load initial gif catalog capacity: %v", err)
+	// The cap is enforced by serializing creates (advisory lock), not by the
+	// gramsrv gif_catalog_capacity counter table this test was written for.
+	var existing int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM gif_catalog`).Scan(&existing); err != nil {
+		t.Fatalf("load initial gif catalog size: %v", err)
 	}
-	if existing != 0 || reserved != 0 {
-		t.Fatalf("dedicated test database has gif catalog rows: count=%d reserved=%d", existing, reserved)
+	if existing != 0 {
+		t.Fatalf("dedicated test database has gif catalog rows: count=%d", existing)
 	}
 
 	media := NewMediaStore(pool)
@@ -96,13 +96,11 @@ FROM gif_catalog_capacity WHERE singleton`).Scan(&existing, &reserved); err != n
 
 func assertGifCatalogCapacity(t *testing.T, ctx context.Context, pool *pgxpool.Pool, want int) {
 	t.Helper()
-	var rows, reserved int
-	if err := pool.QueryRow(ctx, `
-SELECT (SELECT count(*) FROM gif_catalog), entry_count
-FROM gif_catalog_capacity WHERE singleton`).Scan(&rows, &reserved); err != nil {
-		t.Fatalf("load gif catalog capacity: %v", err)
+	var rows int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM gif_catalog`).Scan(&rows); err != nil {
+		t.Fatalf("load gif catalog size: %v", err)
 	}
-	if rows != want || reserved != want {
-		t.Fatalf("gif catalog capacity: rows=%d reserved=%d want=%d", rows, reserved, want)
+	if rows != want {
+		t.Fatalf("gif catalog size: rows=%d want=%d", rows, want)
 	}
 }
