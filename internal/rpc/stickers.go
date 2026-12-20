@@ -448,7 +448,42 @@ func (r *Router) onMessagesGetOldFeaturedStickers(ctx context.Context, req *tg.M
 	if req == nil {
 		return r.onMessagesGetFeaturedStickers(ctx, 0)
 	}
-	return r.onMessagesGetFeaturedStickers(ctx, req.Hash)
+	res, err := r.onMessagesGetFeaturedStickers(ctx, req.Hash)
+	if err != nil {
+		return nil, err
+	}
+	full, ok := res.(*tg.MessagesFeaturedStickers)
+	if !ok {
+		return res, nil
+	}
+	// Clients page through "old" featured sets with offset and append every page
+	// to the trending list they already hold, so each page must hold only its own
+	// window: returning the whole catalog again repeats every set in the client.
+	return pageFeaturedStickers(full, req.Offset, req.Limit), nil
+}
+
+// pageFeaturedStickers returns the offset/limit window of a featured catalog,
+// keeping its hash and total count.
+func pageFeaturedStickers(full *tg.MessagesFeaturedStickers, offset, limit int) *tg.MessagesFeaturedStickers {
+	sets := full.Sets
+	if offset < 0 {
+		offset = 0
+	}
+	if offset >= len(sets) {
+		sets = nil
+	} else {
+		sets = sets[offset:]
+		if limit > 0 && limit < len(sets) {
+			sets = sets[:limit]
+		}
+	}
+	return &tg.MessagesFeaturedStickers{
+		Premium: full.Premium,
+		Hash:    full.Hash,
+		Count:   full.Count,
+		Sets:    append([]tg.StickerSetCoveredClass{}, sets...),
+		Unread:  []int64{},
+	}
 }
 
 // featuredStickersForKind 把已 seed 的（未归档）贴纸/emoji 集作为 trending 呈现。
