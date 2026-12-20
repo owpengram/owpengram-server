@@ -34,12 +34,16 @@ func (s *ChannelStore) allocateFreshChannelID(ctx context.Context) (int64, error
 		return 0, fmt.Errorf("allocate channel id: %w", err)
 	}
 	for attempt := 0; attempt < maxAttempts; attempt++ {
-		var exists bool
-		if err := s.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM channels WHERE id = $1)`, channelID).Scan(&exists); err != nil {
-			return 0, fmt.Errorf("probe channel id %d: %w", channelID, err)
-		}
-		if !exists {
-			return channelID, nil
+		// A non-positive id is never free: channel 0 would be created and then
+		// rejected as invalid by every later lookup (retention, getChannel).
+		if channelID > 0 {
+			var exists bool
+			if err := s.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM channels WHERE id = $1)`, channelID).Scan(&exists); err != nil {
+				return 0, fmt.Errorf("probe channel id %d: %w", channelID, err)
+			}
+			if !exists {
+				return channelID, nil
+			}
 		}
 		var maxID int64
 		if err := s.db.QueryRow(ctx, `SELECT COALESCE(MAX(id), 0) FROM channels`).Scan(&maxID); err != nil {
