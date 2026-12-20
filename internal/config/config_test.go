@@ -431,10 +431,7 @@ func TestLoadRejectsInvalidBlobStorageConfig(t *testing.T) {
 		secret   string
 	}{
 		{name: "unknown backend", backend: "mirror"},
-		{name: "missing s3 endpoint", backend: "s3", bucket: "media", access: "access", secret: "secret"},
 		{name: "endpoint has scheme", backend: "s3", endpoint: "http://minio:9000", bucket: "media", access: "access", secret: "secret"},
-		{name: "missing s3 bucket", backend: "s3", endpoint: "minio:9000", access: "access", secret: "secret"},
-		{name: "missing s3 credentials", backend: "s3", endpoint: "minio:9000", bucket: "media"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -448,6 +445,36 @@ func TestLoadRejectsInvalidBlobStorageConfig(t *testing.T) {
 				t.Fatal("invalid blob storage config accepted")
 			}
 		})
+	}
+}
+
+// An s3 backend with the endpoint, bucket or credentials left empty uses the
+// bundled MinIO defaults (portable mode, 2a32c82de) -- these used to be listed
+// as rejected above, which has not been true since then. It stays safe: the
+// backend stays s3 at the configured endpoint, so media is never written
+// anywhere else; wrong credentials only make S3 calls fail. A setting that is
+// present but invalid (a URL scheme, an unknown backend) still stops the
+// server, and none of these keys is an optional one that falls back.
+func TestLoadS3EmptyValuesUseBundledMinIODefaults(t *testing.T) {
+	disableDefaultConfigFile(t)
+	t.Setenv("TELESRV_BLOB_BACKEND", "s3")
+	t.Setenv("TELESRV_S3_ENDPOINT", "")
+	t.Setenv("TELESRV_S3_BUCKET", "")
+	t.Setenv("TELESRV_S3_ACCESS_KEY_ID", "")
+	t.Setenv("TELESRV_S3_SECRET_ACCESS_KEY", "")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	if cfg.BlobBackendKind != "s3" || cfg.S3Endpoint != "127.0.0.1:9000" || cfg.S3Bucket != "owpengram-media" ||
+		cfg.S3AccessKeyID == "" || cfg.S3SecretAccessKey == "" {
+		t.Fatalf("s3 defaults: backend=%q endpoint=%q bucket=%q creds_set=%v", cfg.BlobBackendKind, cfg.S3Endpoint, cfg.S3Bucket,
+			cfg.S3AccessKeyID != "" && cfg.S3SecretAccessKey != "")
+	}
+	for _, key := range []string{"TELESRV_BLOB_BACKEND", "TELESRV_S3_ENDPOINT", "TELESRV_S3_BUCKET", "TELESRV_S3_ACCESS_KEY_ID", "TELESRV_S3_SECRET_ACCESS_KEY"} {
+		if IsOptionalKey(key) {
+			t.Fatalf("%s must not fall back to a default when invalid", key)
+		}
 	}
 }
 
