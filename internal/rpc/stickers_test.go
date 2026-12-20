@@ -440,7 +440,7 @@ func TestMessagesGetFeaturedStickersSurfacesSeededSets(t *testing.T) {
 	}
 }
 
-func TestMessagesGetOldFeaturedStickersUsesFeaturedCatalog(t *testing.T) {
+func TestMessagesGetOldFeaturedStickersExcludesCurrentFeatured(t *testing.T) {
 	ctx := context.Background()
 	files := &fakeFiles{
 		docs: map[int64]domain.Document{
@@ -462,30 +462,28 @@ func TestMessagesGetOldFeaturedStickersUsesFeaturedCatalog(t *testing.T) {
 		},
 	}
 	r := &Router{deps: Deps{Files: files}}
-	res, err := r.onMessagesGetOldFeaturedStickers(ctx, &tg.MessagesGetOldFeaturedStickersRequest{Limit: 20})
+	featured, err := r.onMessagesGetFeaturedStickers(ctx, 0)
 	if err != nil {
-		t.Fatalf("getOldFeaturedStickers: %v", err)
+		t.Fatalf("getFeaturedStickers: %v", err)
 	}
-	full, ok := res.(*tg.MessagesFeaturedStickers)
-	if !ok {
-		t.Fatalf("getOldFeaturedStickers = %T, want *tg.MessagesFeaturedStickers", res)
-	}
-	if len(full.Sets) != 1 {
-		t.Fatalf("old featured sets = %d, want one", len(full.Sets))
+	if got := len(featured.(*tg.MessagesFeaturedStickers).Sets); got != 1 {
+		t.Fatalf("featured sets = %d, want one", got)
 	}
 
-	// A page past the catalog must be empty: clients append every page to the
-	// list they already hold, so repeating the catalog duplicates each set.
-	res, err = r.onMessagesGetOldFeaturedStickers(ctx, &tg.MessagesGetOldFeaturedStickersRequest{Offset: 1, Limit: 20})
-	if err != nil {
-		t.Fatalf("getOldFeaturedStickers offset 1: %v", err)
-	}
-	page, ok := res.(*tg.MessagesFeaturedStickers)
-	if !ok {
-		t.Fatalf("getOldFeaturedStickers offset 1 = %T, want *tg.MessagesFeaturedStickers", res)
-	}
-	if len(page.Sets) != 0 || page.Count != 1 {
-		t.Fatalf("old featured page past end = %d sets, count %d; want 0 sets, count 1", len(page.Sets), page.Count)
+	// Clients append old-featured pages after the current featured list, so a set
+	// already returned by getFeaturedStickers must never come back here.
+	for _, offset := range []int{0, 1} {
+		res, err := r.onMessagesGetOldFeaturedStickers(ctx, &tg.MessagesGetOldFeaturedStickersRequest{Offset: offset, Limit: 40})
+		if err != nil {
+			t.Fatalf("getOldFeaturedStickers offset %d: %v", offset, err)
+		}
+		page, ok := res.(*tg.MessagesFeaturedStickers)
+		if !ok {
+			t.Fatalf("getOldFeaturedStickers offset %d = %T, want *tg.MessagesFeaturedStickers", offset, res)
+		}
+		if len(page.Sets) != 0 {
+			t.Fatalf("old featured offset %d = %d sets, want none", offset, len(page.Sets))
+		}
 	}
 }
 
