@@ -6,7 +6,9 @@ import (
 
 	"github.com/owpengram/owpengram-td/tg"
 
+	botsapp "telesrv/internal/app/bots"
 	"telesrv/internal/domain"
+	"telesrv/internal/seed/attachmenuicon"
 )
 
 func (r *Router) onMessagesGetAttachMenuBots(ctx context.Context, hash int64) (tg.AttachMenuBotsClass, error) {
@@ -17,34 +19,60 @@ func (r *Router) onMessagesGetAttachMenuBots(ctx context.Context, hash int64) (t
 	if userID == 0 || r.deps.Bots == nil {
 		return &tg.AttachMenuBots{Hash: 0, Bots: []tg.AttachMenuBot{}, Users: []tg.UserClass{}}, nil
 	}
-	items, err := r.deps.Bots.ListAttachMenuBots(ctx)
+	catalog, err := r.deps.Bots.ListAttachMenuBots(ctx)
 	if err != nil {
 		return nil, internalErr()
 	}
-	stateByBot := make(map[int64]domain.BotAttachMenuState, len(items))
-	for _, item := range items {
-		if state, found, err := r.deps.Bots.GetAttachMenuState(ctx, userID, item.BotUserID); err == nil && found {
-			stateByBot[item.BotUserID] = state
-		} else if err != nil {
+	// Clients put every listed bot with show_in_attach_menu into the
+	// paperclip menu, inactive ones too (Telegram uses that to promote
+	// official bots). So a user gets only the bots they added, plus the ones
+	// an operator promoted to everyone.
+	items := make([]domain.BotAttachMenuBot, 0, len(catalog))
+	stateByBot := make(map[int64]domain.BotAttachMenuState, len(catalog))
+	for _, item := range catalog {
+		state, found, err := r.deps.Bots.GetAttachMenuState(ctx, userID, item.BotUserID)
+		if err != nil {
 			return nil, internalErr()
 		}
+		if !(found && state.Enabled) && !item.Promoted {
+			continue
+		}
+		if found {
+			stateByBot[item.BotUserID] = state
+		}
+		items = append(items, item)
 	}
-	outHash := attachMenuBotsHash(userID, items, stateByBot)
+	userIDs := make([]int64, 0, len(items))
+	for _, item := range items {
+		userIDs = append(userIDs, item.BotUserID)
+	}
+	users := r.attachMenuUsers(ctx, userID, userIDs, stateByBot)
+	labels := attachMenuLabels(users)
+	outHash := attachMenuBotsHash(userID, items, stateByBot, labels)
 	if hash != 0 && hash == outHash {
 		return &tg.AttachMenuBotsNotModified{}, nil
 	}
 	bots := make([]tg.AttachMenuBot, 0, len(items))
-	userIDs := make([]int64, 0, len(items))
 	for _, item := range items {
-		state := stateByBot[item.BotUserID]
-		bots = append(bots, r.tgAttachMenuBot(ctx, item, state))
-		userIDs = append(userIDs, item.BotUserID)
+		bots = append(bots, r.tgAttachMenuBot(ctx, item, stateByBot[item.BotUserID], labels[item.BotUserID]))
 	}
 	return &tg.AttachMenuBots{
 		Hash:  outHash,
 		Bots:  bots,
-		Users: r.attachMenuUsers(ctx, userID, userIDs, stateByBot),
+		Users: users,
 	}, nil
+}
+
+// attachMenuLabels maps each bot to its attachment-menu label: the name the
+// viewer sees for it, so a renamed bot is relabelled at once.
+func attachMenuLabels(users []tg.UserClass) map[int64]string {
+	out := make(map[int64]string, len(users))
+	for _, u := range users {
+		if user, ok := u.(*tg.User); ok {
+			out[user.ID] = botsapp.AttachMenuLabel(user.FirstName, user.Username)
+		}
+	}
+	return out
 }
 
 func (r *Router) onMessagesGetAttachMenuBot(ctx context.Context, bot tg.InputUserClass) (*tg.AttachMenuBotsBot, error) {
@@ -66,9 +94,10 @@ func (r *Router) onMessagesGetAttachMenuBot(ctx context.Context, bot tg.InputUse
 		return nil, internalErr()
 	}
 	stateByBot := map[int64]domain.BotAttachMenuState{target.ID: state}
+	users := r.attachMenuUsers(ctx, userID, []int64{target.ID}, stateByBot)
 	return &tg.AttachMenuBotsBot{
-		Bot:   r.tgAttachMenuBot(ctx, item, state),
-		Users: r.attachMenuUsers(ctx, userID, []int64{target.ID}, stateByBot),
+		Bot:   r.tgAttachMenuBot(ctx, item, state, attachMenuLabels(users)[target.ID]),
+		Users: users,
 	}, nil
 }
 
@@ -139,7 +168,12 @@ func (r *Router) attachMenuBotTarget(ctx context.Context, bot tg.InputUserClass)
 	return userID, u, nil
 }
 
-func (r *Router) tgAttachMenuBot(ctx context.Context, item domain.BotAttachMenuBot, state domain.BotAttachMenuState) tg.AttachMenuBot {
+// tgAttachMenuBot renders one entry. label is the bot's current name
+// (attachMenuLabels); the stored label is the fallback.
+func (r *Router) tgAttachMenuBot(ctx context.Context, item domain.BotAttachMenuBot, state domain.BotAttachMenuState, label string) tg.AttachMenuBot {
+	if label == "" {
+		label = item.ShortName
+	}
 	out := tg.AttachMenuBot{
 		Inactive:                 item.Inactive || !state.Enabled,
 		HasSettings:              item.HasSettings,
@@ -148,7 +182,7 @@ func (r *Router) tgAttachMenuBot(ctx context.Context, item domain.BotAttachMenuB
 		ShowInSideMenu:           item.ShowInSideMenu,
 		SideMenuDisclaimerNeeded: item.SideMenuDisclaimerNeeded,
 		BotID:                    item.BotUserID,
-		ShortName:                item.ShortName,
+		ShortName:                label,
 		PeerTypes:                tgAttachMenuPeerTypes(item.PeerTypes),
 		Icons:                    r.tgAttachMenuIcons(ctx, item.Icons),
 	}
@@ -165,11 +199,11 @@ func (r *Router) tgAttachMenuBot(ctx context.Context, item domain.BotAttachMenuB
 	return out
 }
 
+// tgAttachMenuIcons renders a bot's icons. Names the bot has no icon for
+// (attachmenuicon.IconNames) get the server's neutral default, so the entry is
+// never drawn blank.
 func (r *Router) tgAttachMenuIcons(ctx context.Context, icons []domain.BotAttachMenuIcon) []tg.AttachMenuBotIcon {
-	if len(icons) == 0 {
-		return []tg.AttachMenuBotIcon{}
-	}
-	out := make([]tg.AttachMenuBotIcon, 0, len(icons))
+	out := make([]tg.AttachMenuBotIcon, 0, len(icons)+len(attachmenuicon.IconNames))
 	for _, icon := range icons {
 		if icon.Name == "" || icon.DocumentID == 0 || r.deps.Files == nil {
 			continue
@@ -192,7 +226,31 @@ func (r *Router) tgAttachMenuIcons(ctx context.Context, icons []domain.BotAttach
 		}
 		out = append(out, tgIcon)
 	}
-	return out
+	return r.withDefaultAttachMenuIcons(ctx, out)
+}
+
+func (r *Router) withDefaultAttachMenuIcons(ctx context.Context, icons []tg.AttachMenuBotIcon) []tg.AttachMenuBotIcon {
+	have := make(map[string]bool, len(icons))
+	for _, icon := range icons {
+		have[icon.Name] = true
+	}
+	var missing []string
+	for _, name := range attachmenuicon.IconNames {
+		if !have[name] {
+			missing = append(missing, name)
+		}
+	}
+	if len(missing) == 0 || r.deps.Files == nil {
+		return icons
+	}
+	doc, found, err := r.deps.Files.GetDocument(ctx, attachmenuicon.DocumentID)
+	if err != nil || !found {
+		return icons
+	}
+	for _, name := range missing {
+		icons = append(icons, tg.AttachMenuBotIcon{Name: name, Icon: tgDocument(doc)})
+	}
+	return icons
 }
 
 func tgAttachMenuPeerTypes(in []string) []tg.AttachMenuPeerTypeClass {
@@ -239,7 +297,7 @@ func (r *Router) attachMenuUsers(ctx context.Context, viewerID int64, ids []int6
 	return out
 }
 
-func attachMenuBotsHash(userID int64, items []domain.BotAttachMenuBot, states map[int64]domain.BotAttachMenuState) int64 {
+func attachMenuBotsHash(userID int64, items []domain.BotAttachMenuBot, states map[int64]domain.BotAttachMenuState, labels map[int64]string) int64 {
 	if len(items) == 0 {
 		return 0
 	}
@@ -249,6 +307,8 @@ func attachMenuBotsHash(userID int64, items []domain.BotAttachMenuBot, states ma
 		parts = append(parts,
 			strconv.FormatInt(item.BotUserID, 10),
 			item.ShortName,
+			labels[item.BotUserID],
+			strconv.FormatBool(item.Promoted),
 			strconv.FormatBool(item.Inactive),
 			strconv.FormatBool(item.HasSettings),
 			strconv.FormatBool(item.RequestWriteAccess),

@@ -1377,6 +1377,13 @@ func run(logger *zap.Logger) error {
 			zap.Int64("set_id", freezeseed.SetID),
 		)
 	}
+	// Default icon for attachment-menu bots without their own. Not fatal:
+	// without it such bots are listed with no icon.
+	if seeded, err := filesService.SeedAttachMenuIcon(ctx); err != nil {
+		logger.Warn("seed attach menu icon failed", zap.Error(err))
+	} else if seeded {
+		logger.Info("attach menu default icon seeded")
+	}
 	// Opus DNN weights for calls (messages.getVoipModels). Not fatal: without
 	// it getVoipModels answers an empty list and calls run without DRED.
 	if stats, err := filesService.SeedVoipModel(ctx); err != nil {

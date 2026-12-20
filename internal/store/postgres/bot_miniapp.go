@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -47,7 +48,7 @@ func (s *BotStore) enrichBotProfile(ctx context.Context, profile domain.BotProfi
 	if err := s.db.QueryRow(ctx, `
 SELECT
   EXISTS(SELECT 1 FROM bot_apps WHERE bot_user_id=$1 AND is_main),
-  EXISTS(SELECT 1 FROM attach_menu_bots WHERE bot_user_id=$1),
+  EXISTS(SELECT 1 FROM attach_menu_bots WHERE bot_user_id=$1 AND review_status='approved'),
   EXISTS(SELECT 1 FROM bot_app_preview_media WHERE bot_user_id=$1),
   COALESCE((SELECT join_request_queries FROM bots WHERE bot_user_id=$1), false),
   COALESCE((SELECT guest_chat FROM bots WHERE bot_user_id=$1), false)`, profile.BotUserID).
@@ -315,17 +316,28 @@ func (s *BotStore) UpsertAttachMenuBot(ctx context.Context, bot domain.BotAttach
 	if bot.BotUserID == 0 || strings.TrimSpace(bot.ShortName) == "" {
 		return 0, domain.ErrBotAttachMenuInvalid
 	}
-	bot.ShortName = strings.ToLower(strings.TrimSpace(bot.ShortName))
+	bot.ShortName = strings.TrimSpace(bot.ShortName)
+	review := bot.ReviewStatus
+	if review == "" {
+		review = domain.AttachMenuReviewPending
+	}
+	if !domain.ValidAttachMenuReviewStatus(review) {
+		return 0, domain.ErrBotAttachMenuInvalid
+	}
 	icons, err := json.Marshal(bot.Icons)
 	if err != nil {
 		return 0, fmt.Errorf("upsert attach menu bot: icons: %w", err)
 	}
 	return s.withBotInfoBumpRawTx(ctx, bot.BotUserID, func(tx pgx.Tx) error {
+		// review_status/promoted/reviewed_* are only written on insert: a bot
+		// re-registering (e.g. setting its menu button again) must not undo
+		// or skip the operator's review.
 		_, err := tx.Exec(ctx, `
 INSERT INTO attach_menu_bots (
   bot_user_id, app_id, short_name, inactive, has_settings, request_write_access,
-  show_in_attach_menu, show_in_side_menu, side_menu_disclaimer_needed, peer_types, icons
-) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+  show_in_attach_menu, show_in_side_menu, side_menu_disclaimer_needed, peer_types, icons,
+  review_status
+) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
 ON CONFLICT (bot_user_id) DO UPDATE SET
   app_id=EXCLUDED.app_id,
   short_name=EXCLUDED.short_name,
@@ -339,12 +351,53 @@ ON CONFLICT (bot_user_id) DO UPDATE SET
   icons=EXCLUDED.icons,
   updated_at=now()`,
 			bot.BotUserID, nullableInt64(bot.AppID), bot.ShortName, bot.Inactive, bot.HasSettings, bot.RequestWriteAccess,
-			bot.ShowInAttachMenu, bot.ShowInSideMenu, bot.SideMenuDisclaimerNeeded, bot.PeerTypes, icons)
+			bot.ShowInAttachMenu, bot.ShowInSideMenu, bot.SideMenuDisclaimerNeeded, bot.PeerTypes, icons, review)
 		if err != nil {
 			return fmt.Errorf("upsert attach menu bot: %w", err)
 		}
 		return nil
 	})
+}
+
+var errAttachMenuNotRegistered = errors.New("attach menu bot not registered")
+
+// SetAttachMenuBotReview records an operator's review decision. It bumps the
+// bot's info version: whether the bot carries bot_attach_menu depends on it.
+func (s *BotStore) SetAttachMenuBotReview(ctx context.Context, botUserID int64, status string, promoted bool, reviewer string) (bool, error) {
+	if botUserID == 0 || !domain.ValidAttachMenuReviewStatus(status) {
+		return false, domain.ErrBotAttachMenuInvalid
+	}
+	found := false
+	_, err := s.withBotInfoBumpRawTx(ctx, botUserID, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `
+UPDATE attach_menu_bots
+SET review_status=$2, promoted=$3, reviewed_by=$4, reviewed_at=now(), updated_at=now()
+WHERE bot_user_id=$1`, botUserID, status, promoted, reviewer)
+		if err != nil {
+			return fmt.Errorf("set attach menu bot review: %w", err)
+		}
+		found = tag.RowsAffected() > 0
+		if !found {
+			return errAttachMenuNotRegistered
+		}
+		return nil
+	})
+	if errors.Is(err, errAttachMenuNotRegistered) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return found, nil
+}
+
+// CountAttachMenuEnabledUsers counts users who added the bot to their menu.
+func (s *BotStore) CountAttachMenuEnabledUsers(ctx context.Context, botUserID int64) (int, error) {
+	var n int
+	if err := s.db.QueryRow(ctx, `SELECT count(*) FROM attach_menu_user_states WHERE bot_user_id=$1 AND enabled`, botUserID).Scan(&n); err != nil {
+		return 0, fmt.Errorf("count attach menu users: %w", err)
+	}
+	return n, nil
 }
 
 func (s *BotStore) GetAttachMenuBot(ctx context.Context, botUserID int64) (domain.BotAttachMenuBot, bool, error) {
@@ -567,7 +620,7 @@ func scanBotAppAny(row rowScanner) (domain.BotApp, error) {
 func attachMenuBotSelectSQL() string {
 	return `SELECT bot_user_id, COALESCE(app_id,0), short_name, inactive, has_settings,
 request_write_access, show_in_attach_menu, show_in_side_menu, side_menu_disclaimer_needed,
-peer_types, icons FROM attach_menu_bots`
+peer_types, icons, review_status, promoted, reviewed_by, reviewed_at, created_at FROM attach_menu_bots`
 }
 
 func scanAttachMenuBot(row rowScanner) (domain.BotAttachMenuBot, bool, error) {
@@ -588,8 +641,13 @@ func scanAttachMenuBotRows(rows pgx.Rows) (domain.BotAttachMenuBot, error) {
 func scanAttachMenuBotAny(row rowScanner) (domain.BotAttachMenuBot, error) {
 	var bot domain.BotAttachMenuBot
 	var icons []byte
-	if err := row.Scan(&bot.BotUserID, &bot.AppID, &bot.ShortName, &bot.Inactive, &bot.HasSettings, &bot.RequestWriteAccess, &bot.ShowInAttachMenu, &bot.ShowInSideMenu, &bot.SideMenuDisclaimerNeeded, &bot.PeerTypes, &icons); err != nil {
+	var reviewedAt *time.Time
+	if err := row.Scan(&bot.BotUserID, &bot.AppID, &bot.ShortName, &bot.Inactive, &bot.HasSettings, &bot.RequestWriteAccess, &bot.ShowInAttachMenu, &bot.ShowInSideMenu, &bot.SideMenuDisclaimerNeeded, &bot.PeerTypes, &icons,
+		&bot.ReviewStatus, &bot.Promoted, &bot.ReviewedBy, &reviewedAt, &bot.CreatedAt); err != nil {
 		return domain.BotAttachMenuBot{}, err
+	}
+	if reviewedAt != nil {
+		bot.ReviewedAt = *reviewedAt
 	}
 	if len(icons) > 0 {
 		_ = json.Unmarshal(icons, &bot.Icons)

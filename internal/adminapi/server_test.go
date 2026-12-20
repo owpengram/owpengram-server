@@ -615,6 +615,14 @@ func (fakeService) ResetWallpaperGallery(_ context.Context, req admin.ResetWallp
 	return admin.CommandResult{CommandID: req.CommandID, Status: "completed", DryRun: req.DryRun}, nil
 }
 
+func (fakeService) AttachMenuBots(context.Context) (admin.AttachMenuBotsView, error) {
+	return admin.AttachMenuBotsView{}, nil
+}
+
+func (fakeService) SetAttachMenuBotReview(_ context.Context, req admin.SetAttachMenuBotReviewRequest) (admin.CommandResult, error) {
+	return admin.CommandResult{CommandID: req.CommandID, Status: "completed", DryRun: req.DryRun}, nil
+}
+
 func (fakeService) StorageOrphans(context.Context, int) (domain.StorageOrphanReport, error) {
 	return domain.StorageOrphanReport{Supported: true}, nil
 }

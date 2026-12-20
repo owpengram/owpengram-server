@@ -36,6 +36,7 @@ export const permissionAccountsRead = "accounts.read";
 export const permissionChannelsRead = "channels.read";
 export const permissionChannelsManage = "channels.manage";
 export const permissionBotsRead = "bots.read";
+export const permissionBotsManage = "bots.manage";
 export const permissionMessagesRead = "messages.read";
 export const permissionMessagesManage = "messages.manage";
 export const permissionModerationReview = "moderation.review";
@@ -193,7 +194,7 @@ const permissionLabels: Record<string, { title: string; hint: string }> = {
   "channels.read": { title: "View groups and channels", hint: "Browse supergroups and channels" },
   "channels.manage": { title: "Edit groups and channels", hint: "Change settings, usernames and avatars" },
   "bots.read": { title: "View bots", hint: "Browse the bot list and their details" },
-  "bots.manage": { title: "Create and delete bots", hint: "Add new bots and remove existing ones" },
+  "bots.manage": { title: "Create and delete bots", hint: "Add new bots and remove existing ones, review attach menu bots" },
   "bots.token.read": { title: "Reveal bot tokens", hint: "Export a bot's live credential" },
   "messages.read": { title: "View messages", hint: "Read private and group message history" },
   "messages.manage": { title: "Delete messages", hint: "Remove messages and clear history" },

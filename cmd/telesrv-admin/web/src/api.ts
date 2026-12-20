@@ -63,6 +63,7 @@ import type {
   StickerSetListResponse,
   GifCatalogListResponse,
   WallpaperGalleryResponse,
+  AttachMenuBotsResponse,
   VerificationApplicationDetail,
   VerificationApplicationListResponse,
   VerificationCountsResponse
@@ -328,6 +329,7 @@ export const api = {
 	gifCatalog: () => request<GifCatalogListResponse>("/api/gif-catalog"),
 	createGifCatalogEntry: (form: FormData) => request<CommandResult>("/api/actions/create-gif-catalog-entry", { method: "POST", body: form }),
 	wallpaperGallery: () => request<WallpaperGalleryResponse>("/api/wallpapers"),
+	attachMenuBots: () => request<AttachMenuBotsResponse>("/api/attach-menu-bots"),
 	wallpaperThumbURL: (id: string) => withBase(`/api/wallpapers/${encodeURIComponent(id)}/thumb`),
 	createGalleryWallpaper: (form: FormData) => request<CommandResult>("/api/actions/create-gallery-wallpaper", { method: "POST", body: form }),
 	starGiftCatalog: () => request<StarGiftCatalogListResponse>("/api/star-gift-catalog"),

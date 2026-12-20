@@ -14,7 +14,7 @@ import (
 // carry peer types, or the encoded flag shows it in every attachment menu.
 func TestAttachMenuBotHiddenHasNoPeerTypes(t *testing.T) {
 	r := &Router{}
-	out := r.tgAttachMenuBot(context.Background(), domain.BotAttachMenuBot{BotUserID: 1, ShortName: "x", ShowInAttachMenu: false, PeerTypes: []string{"pm"}}, domain.BotAttachMenuState{})
+	out := r.tgAttachMenuBot(context.Background(), domain.BotAttachMenuBot{BotUserID: 1, ShortName: "x", ShowInAttachMenu: false, PeerTypes: []string{"pm"}}, domain.BotAttachMenuState{}, "")
 	if out.PeerTypes != nil {
 		t.Fatalf("hidden bot has peer types: %v", out.PeerTypes)
 	}
@@ -29,7 +29,7 @@ func TestAttachMenuBotHiddenHasNoPeerTypes(t *testing.T) {
 	if back.ShowInAttachMenu {
 		t.Fatal("decoded show_in_attach_menu = true for a hidden bot")
 	}
-	shown := r.tgAttachMenuBot(context.Background(), domain.BotAttachMenuBot{BotUserID: 1, ShortName: "x", ShowInAttachMenu: true}, domain.BotAttachMenuState{})
+	shown := r.tgAttachMenuBot(context.Background(), domain.BotAttachMenuBot{BotUserID: 1, ShortName: "x", ShowInAttachMenu: true}, domain.BotAttachMenuState{}, "")
 	if len(shown.PeerTypes) == 0 {
 		t.Fatal("shown bot lost its default peer types")
 	}

@@ -184,10 +184,34 @@ type BotAttachMenuIcon struct {
 	Colors     []BotAttachMenuIconColor
 }
 
+// Attach-menu review states. A bot's attach/side menu registration stays
+// hidden from clients until an operator approves it (Telegram only lets
+// approved bots into the attachment menu); "disabled" hides an approved bot
+// again without deleting its users' install state.
+const (
+	AttachMenuReviewPending  = "pending"
+	AttachMenuReviewApproved = "approved"
+	AttachMenuReviewDisabled = "disabled"
+)
+
+// ValidAttachMenuReviewStatus reports whether s is a known review state.
+func ValidAttachMenuReviewStatus(s string) bool {
+	switch s {
+	case AttachMenuReviewPending, AttachMenuReviewApproved, AttachMenuReviewDisabled:
+		return true
+	}
+	return false
+}
+
+// MaxBotAttachMenuLabelLen bounds the attach-menu label (attachMenuBot.short_name).
+const MaxBotAttachMenuLabelLen = 64
+
 // BotAttachMenuBot 是全局 attach/side menu catalog 的一项。
 type BotAttachMenuBot struct {
-	BotUserID                int64
-	AppID                    int64
+	BotUserID int64
+	AppID     int64
+	// ShortName is the menu label clients show (attachMenuBot.short_name):
+	// the bot's display name, never the main app's short name ("main").
 	ShortName                string
 	Inactive                 bool
 	HasSettings              bool
@@ -197,6 +221,31 @@ type BotAttachMenuBot struct {
 	SideMenuDisclaimerNeeded bool
 	PeerTypes                []string
 	Icons                    []BotAttachMenuIcon
+	// ReviewStatus is one of AttachMenuReview*; only approved bots reach
+	// clients. Set by the operator, never by a bot's own writes.
+	ReviewStatus string
+	// Promoted puts an approved bot into every user's attachment menu (as an
+	// inactive entry they can add); otherwise a user sees it only after
+	// adding it. Approval is not promotion. Operator-only, default off.
+	Promoted   bool
+	ReviewedBy string
+	ReviewedAt time.Time
+	CreatedAt  time.Time
+}
+
+// Approved reports whether clients may see this attach-menu bot.
+func (b BotAttachMenuBot) Approved() bool {
+	return b.ReviewStatus == AttachMenuReviewApproved
+}
+
+// BotAttachMenuReview is one attach-menu registration as the operator sees it.
+type BotAttachMenuReview struct {
+	Bot          BotAttachMenuBot
+	Label        string
+	Username     string
+	OwnerUserID  int64
+	EnabledUsers int
+	System       bool
 }
 
 // BotAttachMenuState 是用户对某个 attach menu bot 的启用与写权限状态。

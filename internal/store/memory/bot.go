@@ -562,15 +562,27 @@ func (s *BotStore) UpsertAttachMenuBot(_ context.Context, bot domain.BotAttachMe
 	if bot.BotUserID == 0 || bot.ShortName == "" {
 		return 0, domain.ErrBotAttachMenuInvalid
 	}
-	bot.ShortName = strings.ToLower(strings.TrimSpace(bot.ShortName))
+	bot.ShortName = strings.TrimSpace(bot.ShortName)
+	if bot.ReviewStatus == "" {
+		bot.ReviewStatus = domain.AttachMenuReviewPending
+	}
+	if !domain.ValidAttachMenuReviewStatus(bot.ReviewStatus) {
+		return 0, domain.ErrBotAttachMenuInvalid
+	}
 	s.mu.Lock()
 	if _, ok := s.byID[bot.BotUserID]; !ok {
 		s.mu.Unlock()
 		return 0, domain.ErrBotNotFound
 	}
+	if prev, ok := s.attachMenu[bot.BotUserID]; ok {
+		// The review is the operator's: a re-registration keeps it.
+		bot.ReviewStatus, bot.Promoted, bot.ReviewedBy, bot.ReviewedAt, bot.CreatedAt = prev.ReviewStatus, prev.Promoted, prev.ReviewedBy, prev.ReviewedAt, prev.CreatedAt
+	} else {
+		bot.CreatedAt = time.Now()
+	}
 	s.attachMenu[bot.BotUserID] = cloneAttachMenuBot(bot)
 	p := s.byID[bot.BotUserID]
-	p.HasAttachMenu = true
+	p.HasAttachMenu = bot.Approved()
 	s.byID[bot.BotUserID] = p
 	s.mu.Unlock()
 	ver, ok := s.users.bumpBotInfoVersion(bot.BotUserID)
@@ -578,6 +590,42 @@ func (s *BotStore) UpsertAttachMenuBot(_ context.Context, bot domain.BotAttachMe
 		return 0, domain.ErrBotNotFound
 	}
 	return ver, nil
+}
+
+func (s *BotStore) SetAttachMenuBotReview(_ context.Context, botUserID int64, status string, promoted bool, reviewer string) (bool, error) {
+	if botUserID == 0 || !domain.ValidAttachMenuReviewStatus(status) {
+		return false, domain.ErrBotAttachMenuInvalid
+	}
+	s.mu.Lock()
+	bot, ok := s.attachMenu[botUserID]
+	if !ok {
+		s.mu.Unlock()
+		return false, nil
+	}
+	bot.ReviewStatus, bot.Promoted, bot.ReviewedBy, bot.ReviewedAt = status, promoted, reviewer, time.Now()
+	s.attachMenu[botUserID] = bot
+	if p, ok := s.byID[botUserID]; ok {
+		p.HasAttachMenu = bot.Approved()
+		s.byID[botUserID] = p
+	}
+	s.mu.Unlock()
+	if _, ok := s.users.bumpBotInfoVersion(botUserID); !ok {
+		return false, domain.ErrBotNotFound
+	}
+	return true, nil
+}
+
+// CountAttachMenuEnabledUsers counts users who added the bot to their menu.
+func (s *BotStore) CountAttachMenuEnabledUsers(_ context.Context, botUserID int64) (int, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	n := 0
+	for _, state := range s.attachStates {
+		if state.BotUserID == botUserID && state.Enabled {
+			n++
+		}
+	}
+	return n, nil
 }
 
 func (s *BotStore) GetAttachMenuBot(_ context.Context, botUserID int64) (domain.BotAttachMenuBot, bool, error) {
@@ -746,7 +794,7 @@ func (s *BotStore) enrichBotProfileLocked(p domain.BotProfile) domain.BotProfile
 			break
 		}
 	}
-	if _, ok := s.attachMenu[p.BotUserID]; ok {
+	if bot, ok := s.attachMenu[p.BotUserID]; ok && bot.Approved() {
 		p.HasAttachMenu = true
 	}
 	for _, items := range s.previewMedia {

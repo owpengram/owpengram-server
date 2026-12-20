@@ -29,6 +29,7 @@ export const ROUTES: { prefix: string; title: string; section: string }[] = [
   { prefix: "/channels", title: "Groups and channels", section: "Users and chats" },
   { prefix: "/messages", title: "Messages", section: "Users and chats" },
   { prefix: "/bots", title: "Bots", section: "Users and chats" },
+  { prefix: "/attach-menu", title: "Attach menu bots", section: "Users and chats" },
   { prefix: "/broadcasts", title: "Broadcasts", section: "Users and chats" },
   { prefix: "/stickers", title: "Stickers", section: "Content" },
   { prefix: "/emoji", title: "Emoji", section: "Content" },

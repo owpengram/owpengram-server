@@ -48,10 +48,17 @@ func (s *Service) EnsureMenuBotApp(ctx context.Context, botUserID int64, button 
 	if err != nil {
 		return domain.BotApp{}, 0, err
 	}
+	// Built-in bots open their apps from the chat's menu button only; they
+	// never register for everyone's attachment/side menu.
+	if domain.IsSystemUserID(botUserID) {
+		return app, version, nil
+	}
+	// A third-party web app menu button also registers the bot for the
+	// attachment menu. The registration stays hidden from clients until an
+	// operator approves it (admin panel -> Attach menu bots).
 	if _, err := s.UpsertAttachMenuBot(ctx, botUserID, domain.BotAttachMenuBot{
 		BotUserID:          botUserID,
 		AppID:              app.ID,
-		ShortName:          app.ShortName,
 		RequestWriteAccess: app.RequestWriteAccess,
 		ShowInAttachMenu:   true,
 		ShowInSideMenu:     true,
@@ -190,22 +197,25 @@ func (s *Service) ReorderBotAppPreviewMedia(ctx context.Context, botUserID, appI
 }
 
 func (s *Service) UpsertAttachMenuBot(ctx context.Context, botUserID int64, bot domain.BotAttachMenuBot) (int, error) {
-	if s == nil || s.bots == nil || botUserID == 0 {
+	if s == nil || s.bots == nil || botUserID == 0 || domain.IsSystemUserID(botUserID) {
 		return 0, domain.ErrBotAttachMenuInvalid
 	}
 	bot.BotUserID = botUserID
-	bot.ShortName = strings.ToLower(strings.TrimSpace(bot.ShortName))
-	if bot.ShortName == "" {
+	// The review is the operator's (SetAttachMenuBotReview); a bot's own
+	// registration can neither set nor reset it.
+	bot.ReviewStatus, bot.ReviewedBy, bot.Promoted = "", "", false
+	if bot.AppID == 0 {
 		if app, found, err := s.GetMainBotApp(ctx, botUserID); err == nil && found {
 			bot.AppID = app.ID
-			bot.ShortName = app.ShortName
 			bot.HasSettings = app.HasSettings
 			bot.RequestWriteAccess = app.RequestWriteAccess
 		}
 	}
-	if !validBotAppShortName(bot.ShortName) {
-		return 0, domain.ErrBotAttachMenuInvalid
+	label, err := s.attachMenuLabel(ctx, botUserID, bot.ShortName)
+	if err != nil {
+		return 0, err
 	}
+	bot.ShortName = label
 	if len(bot.PeerTypes) == 0 {
 		bot.PeerTypes = []string{"pm", "chat", "megagroup", "broadcast"}
 	}
@@ -224,13 +234,54 @@ func (s *Service) UpsertAttachMenuBot(ctx context.Context, botUserID int64, bot 
 	return version, nil
 }
 
-func (s *Service) GetAttachMenuBot(ctx context.Context, botUserID int64) (domain.BotAttachMenuBot, bool, error) {
-	if s == nil || s.bots == nil {
-		return domain.BotAttachMenuBot{}, false, nil
+// attachMenuLabel is the attachment-menu label (attachMenuBot.short_name) for
+// a bot: the requested label, unless that is empty or an app short name like
+// "main", in which case the bot's display name.
+func (s *Service) attachMenuLabel(ctx context.Context, botUserID int64, requested string) (string, error) {
+	label := strings.TrimSpace(requested)
+	if label == "" || strings.EqualFold(label, defaultMainAppShortName) {
+		label = ""
+		if s.users != nil {
+			u, found, err := s.users.ByID(ctx, botUserID)
+			if err != nil {
+				return "", err
+			}
+			if found {
+				label = AttachMenuLabel(u.FirstName, u.Username)
+			}
+		}
 	}
-	return s.bots.GetAttachMenuBot(ctx, botUserID)
+	label = strings.TrimSpace(truncateRunes(label, domain.MaxBotAttachMenuLabelLen))
+	if label == "" {
+		return "", domain.ErrBotAttachMenuInvalid
+	}
+	return label, nil
 }
 
+// AttachMenuLabel is what the attachment menu calls a bot: its display name,
+// or its username when the name is empty. Never an app short name.
+func AttachMenuLabel(firstName, username string) string {
+	if name := strings.TrimSpace(firstName); name != "" {
+		return truncateRunes(name, domain.MaxBotAttachMenuLabelLen)
+	}
+	return truncateRunes(strings.TrimSpace(username), domain.MaxBotAttachMenuLabelLen)
+}
+
+// GetAttachMenuBot returns a bot's attach-menu entry as clients may see it:
+// only an approved, non-system registration is found.
+func (s *Service) GetAttachMenuBot(ctx context.Context, botUserID int64) (domain.BotAttachMenuBot, bool, error) {
+	if s == nil || s.bots == nil || domain.IsSystemUserID(botUserID) {
+		return domain.BotAttachMenuBot{}, false, nil
+	}
+	bot, found, err := s.bots.GetAttachMenuBot(ctx, botUserID)
+	if err != nil || !found || !bot.Approved() {
+		return domain.BotAttachMenuBot{}, false, err
+	}
+	return bot, true, nil
+}
+
+// ListAttachMenuBots returns the attach-menu catalog clients may see: approved
+// registrations of non-system bots.
 func (s *Service) ListAttachMenuBots(ctx context.Context) ([]domain.BotAttachMenuBot, error) {
 	if s == nil || s.bots == nil {
 		return nil, nil
@@ -239,15 +290,73 @@ func (s *Service) ListAttachMenuBots(ctx context.Context) ([]domain.BotAttachMen
 	if err != nil {
 		return nil, err
 	}
-	// The built-in mini apps open from their chats' menu button only; they are
-	// not offered in everyone's attachment/side menu.
+	// Built-in bots open their mini apps from their chats' menu button only;
+	// they are not offered in anyone's attachment/side menu.
 	out := make([]domain.BotAttachMenuBot, 0, len(bots))
 	for _, b := range bots {
-		if !IsBuiltinMiniAppBot(b.BotUserID) {
+		if b.Approved() && !domain.IsSystemUserID(b.BotUserID) {
 			out = append(out, b)
 		}
 	}
 	return out, nil
+}
+
+// ListAttachMenuBotsForReview returns every attach-menu registration with its
+// review state, for the admin panel.
+func (s *Service) ListAttachMenuBotsForReview(ctx context.Context) ([]domain.BotAttachMenuReview, error) {
+	if s == nil || s.bots == nil {
+		return nil, nil
+	}
+	bots, err := s.bots.ListAttachMenuBots(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]domain.BotAttachMenuReview, 0, len(bots))
+	for _, b := range bots {
+		item := domain.BotAttachMenuReview{Bot: b, Label: b.ShortName, System: domain.IsSystemUserID(b.BotUserID)}
+		if s.users != nil {
+			if u, found, err := s.users.ByID(ctx, b.BotUserID); err != nil {
+				return nil, err
+			} else if found {
+				item.Username = u.Username
+				if label := AttachMenuLabel(u.FirstName, u.Username); label != "" {
+					item.Label = label
+				}
+			}
+		}
+		if profile, found, err := s.bots.GetBot(ctx, b.BotUserID); err == nil && found {
+			item.OwnerUserID = profile.OwnerUserID
+		}
+		if n, err := s.bots.CountAttachMenuEnabledUsers(ctx, b.BotUserID); err == nil {
+			item.EnabledUsers = n
+		}
+		out = append(out, item)
+	}
+	return out, nil
+}
+
+// SetAttachMenuBotReview approves, disables or re-queues a bot's attach-menu
+// registration, and sets whether an approved bot is promoted to every user's
+// menu. System bots cannot be approved; only an approved bot can be promoted.
+func (s *Service) SetAttachMenuBotReview(ctx context.Context, botUserID int64, status string, promoted bool, reviewer string) error {
+	if s == nil || s.bots == nil || botUserID == 0 || !domain.ValidAttachMenuReviewStatus(status) {
+		return domain.ErrBotAttachMenuInvalid
+	}
+	if status == domain.AttachMenuReviewApproved && domain.IsSystemUserID(botUserID) {
+		return domain.ErrBotAttachMenuInvalid
+	}
+	if status != domain.AttachMenuReviewApproved {
+		promoted = false
+	}
+	found, err := s.bots.SetAttachMenuBotReview(ctx, botUserID, status, promoted, reviewer)
+	if err != nil {
+		return err
+	}
+	if !found {
+		return domain.ErrBotNotFound
+	}
+	s.invalidateBotReadCaches(ctx, botUserID)
+	return nil
 }
 
 func (s *Service) GetAttachMenuState(ctx context.Context, userID, botUserID int64) (domain.BotAttachMenuState, bool, error) {

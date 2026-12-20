@@ -9,6 +9,7 @@ import { ChannelDetailPage } from "./ChannelDetailPage";
 import { ChannelsPage } from "./ChannelsPage";
 import { BotDetailPage } from "./BotDetailPage";
 import { BotsPage } from "./BotsPage";
+import { AttachMenuBotsPage } from "./AttachMenuBotsPage";
 import { BroadcastsPage } from "./BroadcastsPage";
 import { Dashboard } from "./Dashboard";
 import { MessagesPage } from "./MessagesPage";
@@ -145,6 +146,9 @@ export function Routes({ route, navigate }: { route: RouteState; navigate: Navig
   }
   if (route.path === "/bots") {
     return gate(permissionBotsRead, <BotsPage navigate={navigate} />);
+  }
+  if (route.path === "/attach-menu") {
+    return gate(permissionBotsRead, <AttachMenuBotsPage navigate={navigate} />);
   }
   if (route.path === "/moderation") {
     return gate(permissionModerationReview, <ModerationCasesPage navigate={navigate} />);

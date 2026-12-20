@@ -1003,6 +1003,29 @@ export type WallpaperGalleryResponse = {
   max_upload_bytes: number;
 };
 
+// AttachMenuBot is one bot registered for the attachment/side menu
+// (GET /api/attach-menu-bots).
+export type AttachMenuBot = {
+  bot_user_id: string;
+  label: string;
+  username: string;
+  owner_user_id: string;
+  review_status: "pending" | "approved" | "disabled";
+  promoted: boolean;
+  show_in_attach_menu: boolean;
+  show_in_side_menu: boolean;
+  has_own_icon: boolean;
+  enabled_users: number;
+  system: boolean;
+  reviewed_by: string;
+  reviewed_at?: string;
+  created_at: string;
+};
+
+export type AttachMenuBotsResponse = {
+  bots: AttachMenuBot[];
+};
+
 // StarGiftCatalogRow is one entry of the admin-curated StarGift storefront.
 // Auction/collectible fields are deliberately absent -- see
 // cmd/telesrv-admin/readstore.go's StarGiftCatalogRow doc comment.

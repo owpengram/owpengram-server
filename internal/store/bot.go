@@ -44,7 +44,15 @@ type BotStore interface {
 	DeleteBotAppPreviewMedia(ctx context.Context, botUserID, appID, mediaID int64) (int, error)
 	ReorderBotAppPreviewMedia(ctx context.Context, botUserID, appID int64, mediaIDs []int64) (int, error)
 
+	// UpsertAttachMenuBot writes a bot's attach-menu registration. It never
+	// changes the review fields of an existing row; a new row starts with
+	// bot.ReviewStatus, or pending when that is empty.
 	UpsertAttachMenuBot(ctx context.Context, bot domain.BotAttachMenuBot) (int, error)
+	// SetAttachMenuBotReview records an operator's review decision; false when
+	// the bot has no attach-menu registration.
+	SetAttachMenuBotReview(ctx context.Context, botUserID int64, status string, promoted bool, reviewer string) (bool, error)
+	// CountAttachMenuEnabledUsers counts users who added the bot to their menu.
+	CountAttachMenuEnabledUsers(ctx context.Context, botUserID int64) (int, error)
 
 	// Bot invoices. CreateBotInvoice records the sale right after the invoice
 	// message is stored, so the payment form can resolve the price later.

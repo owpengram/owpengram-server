@@ -179,9 +179,9 @@ func botProfileFlagsMissing(u *tg.User, profile domain.BotProfile) bool {
 }
 
 // botProfileAttachMenu reports whether the user object should carry
-// bot_attach_menu. The built-in @BotFather/@PremiumBot mini apps are
+// bot_attach_menu. Built-in bots (@BotFather, @PremiumBot...) are
 // first-party: flagging them as attach-menu bots makes clients ask for the
 // third-party mini app Terms of Use before every first launch (tweb, Android).
 func botProfileAttachMenu(profile domain.BotProfile) bool {
-	return profile.HasAttachMenu && profile.BotUserID != domain.BotFatherUserID && profile.BotUserID != domain.PremiumBotUserID
+	return profile.HasAttachMenu && !domain.IsSystemUserID(profile.BotUserID)
 }

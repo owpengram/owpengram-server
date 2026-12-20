@@ -9,6 +9,7 @@ import {
   Database,
   Envelope,
   FaceRobot,
+  Paperclip,
   FaceSmile,
   Gem,
   Filmstrip,
@@ -318,7 +319,7 @@ export function Shell({
 
           {(canReadAccounts || canReadChannels || canReadMessages || canReadBots || canReadBroadcasts) && (
             <NavSection title={"Users and chats"} icon={<Persons />} route={route} collapsed={navCollapsed}
-              paths={["/accounts", "/channels", "/messages", "/bots", "/broadcasts"]}>
+              paths={["/accounts", "/channels", "/messages", "/bots", "/attach-menu", "/broadcasts"]}>
               {canReadAccounts && (
                 <NavLink icon={<Person />} href="/accounts" route={route} navigate={navigate}>{"Accounts"}</NavLink>
               )}
@@ -338,6 +339,9 @@ export function Shell({
               )}
               {canReadBots && (
                 <NavLink icon={<FaceRobot />} href="/bots" route={route} navigate={navigate}>{"Bots"}</NavLink>
+              )}
+              {canReadBots && (
+                <NavLink icon={<Paperclip />} href="/attach-menu" route={route} navigate={navigate}>{"Attach menu"}</NavLink>
               )}
               {canReadBroadcasts && (
                 <NavLink icon={<Megaphone />} href="/broadcasts" route={route} navigate={navigate}>{"Broadcasts"}</NavLink>
