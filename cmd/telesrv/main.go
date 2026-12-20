@@ -2495,7 +2495,7 @@ func run(logger *zap.Logger) error {
 	checkoutHandler := cryptocheckout.NewHandler(cryptocheckout.Config{
 		Service:        cryptoPayService,
 		AppName:        cfg.PublicAppName,
-		FrameAncestors: miniapps.FrameAncestors(append([]string{cfg.PublicWebBaseURL, cfg.CryptoPayCheckoutBaseURL}, cfg.WebSocketAllowedOrigins...)...),
+		FrameAncestors: miniapps.FrameAncestors(append([]string{cfg.PublicWebBaseURL, cfg.CryptoPayCheckoutBaseURL, miniapps.DesktopWebViewOrigin}, cfg.WebSocketAllowedOrigins...)...),
 		Logger:         logger.Named("cryptopay-checkout"),
 	})
 	miniAppsHandler, err := miniapps.NewHandler(miniapps.Config{
@@ -2504,7 +2504,7 @@ func run(logger *zap.Logger) error {
 		Premium:        botsService,
 		Users:          botsService,
 		Tokens:         botsService,
-		FrameAncestors: miniapps.FrameAncestors(append([]string{cfg.PublicWebBaseURL}, cfg.WebSocketAllowedOrigins...)...),
+		FrameAncestors: miniapps.FrameAncestors(append([]string{cfg.PublicWebBaseURL, miniapps.DesktopWebViewOrigin}, cfg.WebSocketAllowedOrigins...)...),
 		BotAPIURL:      cfg.BotAPIPublicURL,
 		PublicBaseURL:  cfg.PublicBaseURL,
 		Logger:         logger.Named("miniapps"),

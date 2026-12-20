@@ -70,6 +70,12 @@ func PremiumURL(base string) string {
 	return base + PremiumPath
 }
 
+// DesktopWebViewOrigin is the origin tdesktop's embedded webview shell runs
+// under: on Linux/Wayland (and other platforms that host the page in the
+// shell's iframe) it frames the mini app from https://web.telegram.org, so the
+// CSP must allow it or the panel stays blank.
+const DesktopWebViewOrigin = "https://web.telegram.org"
+
 // FrameAncestors turns configured URLs (the web client base URL, the
 // WebSocket allowed origins) into CSP frame-ancestors sources: scheme://host
 // only, http(s) only, deduplicated; "*" and anything unparsable is dropped.
