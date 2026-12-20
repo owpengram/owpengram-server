@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"reflect"
-	"strings"
 	"testing"
 
 	privacyapp "telesrv/internal/app/privacy"
@@ -675,28 +674,11 @@ func TestAcceptContactRequiresExistingContactRequest(t *testing.T) {
 	}
 }
 
-// marksbotSearchStore wraps memory.UserStore to fold domain.VerifierBotUser()
-// into a matching Search result, since memory.UserStore.Create always assigns
-// an id from its own auto-increment sequence and can never produce the fixed
-// domain.VerifierBotUserID a real deployment seeds it under.
-type marksbotSearchStore struct {
-	*memory.UserStore
-}
-
-func (s *marksbotSearchStore) Search(ctx context.Context, currentUserID int64, query, phoneQuery string, limit int) (domain.UserSearchResult, error) {
-	res, err := s.UserStore.Search(ctx, currentUserID, query, phoneQuery, limit)
-	if err != nil {
-		return res, err
-	}
-	if strings.Contains(strings.ToLower(query), "marks") {
-		res.Results = append(res.Results, domain.VerifierBotUser())
-	}
-	return res, nil
-}
-
 func TestSearchHidesMarksbotWhenThirdPartyVerificationHidden(t *testing.T) {
 	ctx := context.Background()
-	users := &marksbotSearchStore{UserStore: memory.NewUserStore()}
+	// memory.NewUserStore seeds every built-in account (domain.SystemUserIDs),
+	// @marksbot included, exactly like a real deployment.
+	users := memory.NewUserStore()
 	viewer, err := users.Create(ctx, domain.User{Phone: "15550000201", FirstName: "Viewer"})
 	if err != nil {
 		t.Fatalf("create viewer: %v", err)
