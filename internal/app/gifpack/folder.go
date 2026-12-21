@@ -1,6 +1,7 @@
 package gifpack
 
 import (
+	"archive/zip"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
@@ -198,6 +199,9 @@ func (f *Folder) Stage(ctx context.Context, fileName string, archive io.Reader) 
 // inspect opens, verifies and dry-runs one archive.
 func (f *Folder) inspect(ctx context.Context, path, name string) (Upload, error) {
 	p, err := OpenPack(path)
+	if errors.Is(err, zip.ErrFormat) {
+		return Upload{}, fmt.Errorf("%s is not a valid .zip archive", name)
+	}
 	if err != nil {
 		// Name the operator's file, not the staging file's random name.
 		return Upload{}, errors.New(strings.ReplaceAll(err.Error(), filepath.Base(path), name))

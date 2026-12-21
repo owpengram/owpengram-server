@@ -209,7 +209,7 @@ func TestFolderStageRejectsBadArchives(t *testing.T) {
 		archive []byte
 		want    string
 	}{
-		{"not a zip", []byte("this is not a zip file"), "zip"},
+		{"not a zip", []byte("this is not a zip file"), "x.zip is not a valid .zip archive"},
 		{"empty", nil, "empty"},
 		{"no pack.json", zipWithout(t, files), "pack.json"},
 		{"bad manifest", zipBytes(t, []byte(`{"format":1}`), files), "pack_id"},
