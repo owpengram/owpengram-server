@@ -383,12 +383,16 @@ func (s *Service) importStickerSetDir(ctx context.Context, setDir, systemKey str
 	// （缩略图内联缓存修复路径）。这让 seedStickerSets 可在非空 store 上每次启动安全重扫,
 	// 仅导入新增/变更集；但系统集分类由导出元数据决定，旧库中 hash 相同但 system_key/kind
 	// 错误的记录必须重写，避免 constructor 方式取不到同一个资源集。
-	if !force {
-		if existing, found, err := s.media.GetStickerSetByID(ctx, sj.ID); err != nil {
-			return err
-		} else if found && existing.Hash == sj.Hash && existing.SystemKey == systemKey && existing.Kind == kind {
-			return nil
-		}
+	if existing, found, err := s.media.GetStickerSetByID(ctx, sj.ID); err != nil {
+		return err
+	} else if found && existing.PackID != "" {
+		// A sticker pack (internal/app/stickerpack) owns this set now: its
+		// title, stickers, order and hash come from the pack. The old seed
+		// copy is left alone, even on a forced repair, so the two never
+		// fight over the set.
+		return nil
+	} else if !force && found && existing.Hash == sj.Hash && existing.SystemKey == systemKey && existing.Kind == kind {
+		return nil
 	}
 	// Short names are unique (case-insensitive) across every set, users' sets
 	// included. A user who already took a seed set's name keeps it: the seed set

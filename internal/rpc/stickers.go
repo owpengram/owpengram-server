@@ -444,7 +444,7 @@ func (r *Router) featuredStickersForKind(ctx context.Context, hash int64, kind d
 		// Trending only promotes the server's own sets: packs users or bots made
 		// (stickers.createStickerSet / Bot API) stay installable by link and
 		// searchable, but never get advertised to everyone.
-		if !featuredServerSet(s) {
+		if !featuredServerSet(s) || s.FeaturedHidden {
 			continue
 		}
 		visible = append(visible, s)

@@ -354,6 +354,7 @@ var knownEnvKeys = map[string]struct{}{
 	"TELESRV_STARS_STARTING_GRANT":                      {},
 	"TELESRV_STICKERS_FAVED_LIMIT_DEFAULT":              {},
 	"TELESRV_STICKERS_FAVED_LIMIT_PREMIUM":              {},
+	"TELESRV_STICKER_PACKS_DIR":                         {},
 	"TELESRV_STICKER_SEED_DIR":                          {},
 	"TELESRV_STICKER_SEED_MAX_SETS":                     {},
 	"TELESRV_STORAGE_ENCRYPTED_CONTAINER_POLICY":        {},

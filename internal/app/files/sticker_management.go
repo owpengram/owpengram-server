@@ -51,8 +51,10 @@ func (s *Service) DeleteStickerSet(ctx context.Context, actorUserID int64, ref d
 }
 
 // AdminSetStickerSetArchived toggles a set's archived flag with no ownership
-// check, so admins can hide/show any pack — including seed-imported system
-// and regular packs, which have no creator_user_id to match against.
+// check, so admins can hide/show any pack — including seed-imported and
+// sticker-pack sets, which have no creator_user_id to match against. System
+// sets are refused: archived, animated emoji / dice / status emoji would
+// silently drop out of the emoji index and the clients' set lists.
 func (s *Service) AdminSetStickerSetArchived(ctx context.Context, setID int64, archived bool) (bool, error) {
 	set, found, err := s.media.GetStickerSetByID(ctx, setID)
 	if err != nil {
@@ -60,6 +62,9 @@ func (s *Service) AdminSetStickerSetArchived(ctx context.Context, setID int64, a
 	}
 	if !found || set.Deleted {
 		return false, domain.ErrStickerSetInvalid
+	}
+	if set.Kind == domain.StickerSetKindSystem && !set.Archived {
+		return false, domain.ErrStickerSetSystem
 	}
 	if set.Archived == archived {
 		return false, nil
@@ -81,6 +86,9 @@ func (s *Service) AdminSetStickerSetSortOrder(ctx context.Context, setID int64, 
 	}
 	if !found || set.Deleted {
 		return false, domain.ErrStickerSetInvalid
+	}
+	if err := adminStickerSetLocked(set); err != nil {
+		return false, err
 	}
 	if set.SortOrder == order {
 		return false, nil
@@ -107,6 +115,9 @@ func (s *Service) AdminRenameStickerSet(ctx context.Context, setID int64, title 
 	if !found || set.Deleted {
 		return domain.StickerSet{}, domain.ErrStickerSetInvalid
 	}
+	if err := adminStickerSetLocked(set); err != nil {
+		return domain.StickerSet{}, err
+	}
 	set.Title = title
 	set.Hash = stickerSetHash(set)
 	if err := s.media.UpdateStickerSet(ctx, set, nil); err != nil {
@@ -121,7 +132,8 @@ func (s *Service) AdminRenameStickerSet(ctx context.Context, setID int64, title 
 // ownership for: sticker_sets has no incoming foreign keys, so there's no
 // cascade to worry about. Seed-imported sets will reappear on next restart
 // if their source files are still under data/sticker-seed — this only
-// removes the DB row.
+// removes the DB row. Sets owned by a sticker pack and system sets are
+// refused (adminStickerSetLocked): remove the pack instead.
 func (s *Service) AdminDeleteStickerSet(ctx context.Context, setID int64) (domain.StickerSetKind, error) {
 	set, found, err := s.media.GetStickerSetByID(ctx, setID)
 	if err != nil {
@@ -130,11 +142,29 @@ func (s *Service) AdminDeleteStickerSet(ctx context.Context, setID int64) (domai
 	if !found || set.Deleted {
 		return "", domain.ErrStickerSetInvalid
 	}
+	if err := adminStickerSetLocked(set); err != nil {
+		return "", err
+	}
 	if err := s.media.AdminDeleteStickerSet(ctx, setID); err != nil {
 		return "", err
 	}
 	s.deleteCachedStickerSet(set)
 	return set.Kind, nil
+}
+
+// adminStickerSetLocked refuses an admin edit of a set's title, stickers,
+// order or existence when a sticker pack owns the set (the next import would
+// undo the edit) or when it is a system set (animated emoji, dice, status
+// pack, ...: clients address them by system key and expect their exact
+// content). Archive/unarchive is not locked.
+func adminStickerSetLocked(set domain.StickerSet) error {
+	if set.PackID != "" {
+		return domain.ErrStickerSetFromPack
+	}
+	if set.Kind == domain.StickerSetKindSystem {
+		return domain.ErrStickerSetSystem
+	}
+	return nil
 }
 
 func (s *Service) resolveOwnedStickerSet(ctx context.Context, actorUserID int64, ref domain.StickerSetRef) (domain.StickerSet, []domain.Document, error) {

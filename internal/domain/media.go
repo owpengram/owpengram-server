@@ -977,6 +977,13 @@ type StickerSet struct {
 	// stickers.setStickerSetThumb, downloaded as inputStickerSetThumb.
 	CreatorBotID        int64 `json:"creator_bot_id,omitempty"`
 	ThumbFileDocumentID int64 `json:"thumb_file_document_id,omitempty"`
+	// PackID is the sticker pack (internal/app/stickerpack) that owns the
+	// set, empty for sets made by users, bots, the admin panel or the old
+	// seed. Only the pack importer writes it.
+	PackID string `json:"pack_id,omitempty"`
+	// FeaturedHidden keeps a pack set out of Trending (the pack's
+	// "featured": false). Only the pack importer writes it.
+	FeaturedHidden bool `json:"featured_hidden,omitempty"`
 }
 
 const (

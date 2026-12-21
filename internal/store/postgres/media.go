@@ -1130,7 +1130,7 @@ SELECT
   thumb_document_id, thumbs::text AS thumbs_json, thumb_dc_id, thumb_version,
   document_ids::text AS document_ids_json, packs::text AS packs_json, sort_order, system_key,
   creator_user_id, text_color, deleted, software, keywords::text AS keywords_json,
-  creator_bot_id, thumb_file_document_id
+  creator_bot_id, thumb_file_document_id, pack_id, featured_hidden
 FROM sticker_sets
 `
 
@@ -1182,6 +1182,8 @@ func scanStickerSet(row stickerSetScanner) (domain.StickerSet, error) {
 		keywordsJSON    string
 		creatorBotID    int64
 		thumbFileDocID  int64
+		packID          string
+		featuredHidden  bool
 	)
 	if err := row.Scan(
 		&id, &accessHash, &shortName, &title, &count, &hash, &kind,
@@ -1189,7 +1191,7 @@ func scanStickerSet(row stickerSetScanner) (domain.StickerSet, error) {
 		&thumbDocumentID, &thumbsJSON, &thumbDCID, &thumbVersion,
 		&docIDsJSON, &packsJSON, &sortOrder, &systemKey,
 		&creatorUserID, &textColor, &deleted, &software, &keywordsJSON,
-		&creatorBotID, &thumbFileDocID,
+		&creatorBotID, &thumbFileDocID, &packID, &featuredHidden,
 	); err != nil {
 		return domain.StickerSet{}, err
 	}
@@ -1241,6 +1243,8 @@ func scanStickerSet(row stickerSetScanner) (domain.StickerSet, error) {
 
 		CreatorBotID:        creatorBotID,
 		ThumbFileDocumentID: thumbFileDocID,
+		PackID:              packID,
+		FeaturedHidden:      featuredHidden,
 	}, nil
 }
 

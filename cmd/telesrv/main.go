@@ -45,6 +45,7 @@ import (
 	ephemeralapp "telesrv/internal/app/ephemeral"
 	filesapp "telesrv/internal/app/files"
 	"telesrv/internal/app/gifpack"
+	"telesrv/internal/app/stickerpack"
 	"telesrv/internal/app/giftpack"
 	groupcallsapp "telesrv/internal/app/groupcalls"
 	"telesrv/internal/app/help"
@@ -1248,7 +1249,29 @@ func run(logger *zap.Logger) error {
 	if cfg.WebPagePreviewEnable {
 		logger.Info("link preview fetching enabled", zap.Int64("max_bytes", cfg.WebPagePreviewMaxBytes), zap.Int("rate_per_min", cfg.WebPagePreviewRatePerMin))
 	}
-	if stats, err := filesService.SeedMedia(ctx, cfg.StickerSeedDir, cfg.StickerSeedMaxSets); err != nil {
+	// Sticker and custom emoji packs, the system pack (animated emoji, dice,
+	// reactions, effects) included. An unchanged pack costs a pack.json read
+	// and a few queries; a broken one is logged and skipped, never fatal.
+	stickerPackImporter := stickerpack.NewImporter(postgres.NewStickerPackStore(pool), filesService, logger.Named("stickerpack"))
+	if results, err := stickerPackImporter.ImportDir(ctx, cfg.StickerPacksDir, false); err != nil {
+		return fmt.Errorf("import sticker packs: %w", err)
+	} else {
+		for _, r := range results {
+			if r.Error == "" && r.Status != stickerpack.StatusUpToDate {
+				logger.Info("sticker pack import complete", zap.String("dir", cfg.StickerPacksDir),
+					zap.String("pack", r.PackID), zap.Int("version", r.Version), zap.String("status", string(r.Status)))
+			}
+		}
+	}
+	// With a system pack installed the old sticker seed is not read at all:
+	// the pack owns the system sets, reactions and effects.
+	systemPackInstalled, err := stickerPackImporter.LoadSystemEffects(ctx)
+	if err != nil {
+		return fmt.Errorf("load system pack effects: %w", err)
+	}
+	if systemPackInstalled {
+		logger.Info("sticker system pack installed; old sticker seed not read", zap.String("seed_dir", cfg.StickerSeedDir))
+	} else if stats, err := filesService.SeedMedia(ctx, cfg.StickerSeedDir, cfg.StickerSeedMaxSets); err != nil {
 		return fmt.Errorf("seed media: %w", err)
 	} else if !stats.Skipped {
 		logger.Info("media seed import complete",
@@ -2349,6 +2372,7 @@ func run(logger *zap.Logger) error {
 		StickerSets:            filesService,
 		GifCatalog:             filesService,
 		GifPacks:               gifpack.NewFolder(gifPackImporter, cfg.GifPacksDir),
+		StickerPacks:           stickerpack.NewFolder(stickerPackImporter, cfg.StickerPacksDir),
 		Wallpapers:             wallpaperGallery,
 		WallpaperFiles:         filesService,
 		Storage:                filesService,

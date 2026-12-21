@@ -565,6 +565,10 @@ type Config struct {
 	// pack.json, see internal/app/gifpack) imported into the GIF catalog at
 	// start. Missing directory = no packs, not an error.
 	GifPacksDir string
+	// StickerPacksDir holds the sticker / custom emoji / system packs
+	// (*.zip files or folders with a pack.json, see internal/app/stickerpack)
+	// imported at start. Missing directory = no packs, not an error.
+	StickerPacksDir string
 	// CloudFilesSeedDir holds posts.json and the files of the cloud files
 	// channel (@tdhbcfiles), Telegram Desktop's source of optional emoji sets
 	// and spellchecker dictionaries (files.Service.SeedCloudFiles). A missing
@@ -1521,6 +1525,7 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		PremiumPromoSeedDir:               envOr("TELESRV_PREMIUM_PROMO_SEED_DIR", "data/premium-promo"),
 		PremiumPromoHide:                  envListOr("TELESRV_PREMIUM_PROMO_HIDE", premiumtext.DefaultPromoHide),
 		GifPacksDir:                       envOr("TELESRV_GIF_PACKS_DIR", "data/gif-packs"),
+		StickerPacksDir:                   envOr("TELESRV_STICKER_PACKS_DIR", "data/sticker-packs"),
 		CloudFilesSeedDir:                 envOr("TELESRV_CLOUD_FILES_SEED_DIR", "data/cloud-files"),
 		IdentityDir:                       envOr("TELESRV_IDENTITY_DIR", "data/identity"),
 		MapboxToken:                       envOr("TELESRV_MAPBOX_TOKEN", ""),

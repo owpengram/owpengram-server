@@ -89,6 +89,9 @@ type Service struct {
 	// effects 是消息发送特效目录(messages.getAvailableEffects)。全局静态,启动 seedEffects
 	// 一次写入后只读,故无锁——与各 read-model 缓存一样在服务就绪前完成填充。
 	// effectsHash 在 seed 时算一次,handler 直接比对返回 NotModified,无需每次 RPC 重算。
+	// A sticker system pack (SetAvailableEffects) may replace it at runtime,
+	// hence effectsMu.
+	effectsMu   sync.RWMutex
 	effects     []domain.AvailableEffect
 	effectsHash int
 

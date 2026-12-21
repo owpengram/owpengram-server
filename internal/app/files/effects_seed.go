@@ -49,8 +49,10 @@ func (s *Service) seedEffects(ctx context.Context, root string, stats *SeedStats
 		return err
 	}
 	effects, requiredDocs := seedEffectsCatalog(parsed)
+	s.effectsMu.Lock()
 	s.effects = effects
 	s.effectsHash = effectsCatalogHash(effects)
+	s.effectsMu.Unlock()
 	stats.Effects = len(effects)
 
 	stateHash, err := s.seedEffectsStateHash(raw, docsDir)
@@ -136,6 +138,8 @@ func (s *Service) seedEffectsStateHash(raw []byte, docsDir string) (string, erro
 // AvailableEffects 返回 seed 进内存的消息特效目录与其内容 hash（全局静态;hash 在 seed 时
 // 算一次,handler 直接比对返回 NotModified,无需每次 RPC 重算）。
 func (s *Service) AvailableEffects(ctx context.Context) ([]domain.AvailableEffect, int, error) {
+	s.effectsMu.RLock()
+	defer s.effectsMu.RUnlock()
 	return s.effects, s.effectsHash, nil
 }
 

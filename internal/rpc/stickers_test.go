@@ -392,6 +392,8 @@ func TestMessagesGetFeaturedStickersSurfacesSeededSets(t *testing.T) {
 				{ID: 12, AccessHash: 120, ShortName: "arch", Title: "Arch", Hash: 789, Archived: true, DocumentIDs: []int64{301}},
 				{ID: 13, AccessHash: 130, ShortName: "mine", Title: "Mine", Count: 1, Hash: 790, CreatorUserID: 777, DocumentIDs: []int64{301}},
 				{ID: 14, AccessHash: 140, ShortName: "botset_by_x_bot", Title: "Bot set", Count: 1, Hash: 791, CreatorUserID: 778, CreatorBotID: 99, DocumentIDs: []int64{301}},
+				// A sticker pack can keep its set out of Trending (featured: false).
+				{ID: 15, AccessHash: 150, ShortName: "packhidden", Title: "Pack hidden", Count: 1, Hash: 792, PackID: "p", FeaturedHidden: true, DocumentIDs: []int64{301}},
 			},
 			domain.StickerSetKindEmoji: {
 				{ID: 20, AccessHash: 200, ShortName: "emo", Title: "Emo", Count: 1, Hash: 999, Emojis: true, DocumentIDs: []int64{201}},
@@ -410,7 +412,7 @@ func TestMessagesGetFeaturedStickersSurfacesSeededSets(t *testing.T) {
 		t.Fatalf("first getFeaturedStickers = %T, want *tg.MessagesFeaturedStickers", first)
 	}
 	if full.Count != 2 || len(full.Sets) != 2 {
-		t.Fatalf("featured = count %d / %d sets, want 2/2 (archived and user/bot-made sets excluded)", full.Count, len(full.Sets))
+		t.Fatalf("featured = count %d / %d sets, want 2/2 (archived, user/bot-made and pack-hidden sets excluded)", full.Count, len(full.Sets))
 	}
 	covered, ok := full.Sets[0].(*tg.StickerSetMultiCovered)
 	if !ok {

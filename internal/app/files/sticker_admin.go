@@ -101,8 +101,11 @@ func (s *Service) ValidateAdminAddStickerToSet(ctx context.Context, setID int64,
 	if err != nil {
 		return err
 	}
-	if !found || set.ID == 0 || set.Deleted || set.Kind == domain.StickerSetKindSystem {
+	if !found || set.ID == 0 || set.Deleted {
 		return domain.ErrStickerSetInvalid
+	}
+	if err := adminStickerSetLocked(set); err != nil {
+		return err
 	}
 	if len(set.DocumentIDs) >= domain.MaxStickerSetItems {
 		return domain.ErrStickerSetTooMuch
@@ -145,6 +148,9 @@ func (s *Service) AdminAddStickerToSet(ctx context.Context, setID int64, item do
 	}
 	if !found || set.ID == 0 || set.Deleted {
 		return domain.StickerSet{}, nil, domain.ErrStickerSetInvalid
+	}
+	if err := adminStickerSetLocked(set); err != nil {
+		return domain.StickerSet{}, nil, err
 	}
 	if len(set.DocumentIDs) >= domain.MaxStickerSetItems {
 		return domain.StickerSet{}, nil, domain.ErrStickerSetTooMuch
@@ -189,6 +195,9 @@ func (s *Service) AdminRemoveStickerFromSet(ctx context.Context, setID int64, do
 	}
 	if !found || set.ID == 0 || set.Deleted {
 		return domain.StickerSet{}, nil, domain.ErrStickerSetInvalid
+	}
+	if err := adminStickerSetLocked(set); err != nil {
+		return domain.StickerSet{}, nil, err
 	}
 	if len(set.DocumentIDs) <= 1 {
 		return domain.StickerSet{}, nil, domain.ErrStickerSetEmpty
