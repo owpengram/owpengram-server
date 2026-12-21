@@ -8364,7 +8364,7 @@
 "lng_settings_export_data" = "Экспорт данных из ⟦name⟧";
 "lng_settings_faq" = "Вопросы о ⟦name⟧";
 "lng_settings_faq_button" = "Перейти к FAQ";
-"lng_settings_faq_link" = "⟦site⟧/faq#general-questions";
+"lng_settings_faq_link" = "⟦site⟧/#faq";
 "lng_settings_faq_subtitle" = "FAQ";
 "lng_settings_features" = "Возможности ⟦name⟧";
 "lng_settings_file_confirmations" = "Открытие файлов";
@@ -8564,7 +8564,7 @@
 "lng_settings_suggestion_password_title" = "Ваш пароль";
 "lng_settings_suggestion_password_yes" = "Помню, спасибо";
 "lng_settings_suggestion_phone_number_about" = "Чтобы Вы всегда могли зайти в ⟦name⟧, важно указать актуальный номер телефона. {link}";
-"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/#faq";
 "lng_settings_suggestion_phone_number_change" = "Как можно скорее измените номер телефона в официальном мобильном приложении ⟦name⟧. {emoji}";
 "lng_settings_suggestion_phone_number_title" = "{phone} всё ещё Ваш номер?";
 "lng_settings_system_integration" = "Интеграция в систему";

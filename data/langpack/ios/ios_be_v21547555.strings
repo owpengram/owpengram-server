@@ -4793,7 +4793,7 @@
 "DeleteAccount.ConfirmationAlertText" = "Выдаленне ўліковага запісу назаўсёды выдаліць вашы даныя!\n\nГэта дзеянне немагчыма адрабіць!";
 "DeleteAccount.ConfirmationAlertTitle" = "Выдаліць свой уліковы запіс?";
 "DeleteAccount.Continue" = "Працягнуць";
-"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/faq#q-can-i-delete-my-messages";
+"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/#faq";
 "DeleteAccount.DeleteMyAccount" = "Выдаліць мой уліковы запіс";
 "DeleteAccount.DeleteMyAccountTitle" = "Выдаліць мой уліковы запіс";
 "DeleteAccount.EnterPassword" = "Увядзіце пароль";
@@ -6752,7 +6752,7 @@
 "InviteText.ContactsCountText#many" = "Вітаю, я выкарыстоўваю ⟦name⟧ для сувязі — і таксама %@ нашых іншых кантактаў. Далучайся! Спампуй па спасылцы: {url}";
 "InviteText.ContactsCountText#other" = "Вітаю, я выкарыстоўваю ⟦name⟧ для сувязі — і таксама %@ нашых іншых кантактаў. Далучайся! Спампуй па спасылцы: {url}";
 "InviteText.SingleContact" = "Вітаю, я выкарыстоўваю ⟦name⟧ для сувязі. Далучайся! Спампуй па спасылцы: %@";
-"InviteText.URL" = "⟦site⟧/dl";
+"InviteText.URL" = "⟦site⟧/#download";
 "Items.NOfM" = "%1$@ з %2$@";
 "Join.ChannelsTooMuch" = "Вы з'яўляецеся ўдзельнікам максімальнай колькасці суполак і каналаў. Выйдзіце з некаторых, каб далучацца да новых.";
 "KeyCommand.ChatInfo" = "Звесткі аб чаце";
@@ -10959,7 +10959,7 @@
 "Settings.FAQ" = "Частыя пытанні";
 "Settings.FAQ_Button" = "Да пытанняў";
 "Settings.FAQ_Intro" = "Звярніце ўвагу, што падтрымка ⟦name⟧ ажыццяўляецца добраахвотнікамі. Мы пастараемся адказаць як мага хутчэй, але гэта можа заняць нейкі час.\n\nПраглядзіце частыя пытанні: там ёсць адказы на большасць пытанняў і важныя парады па выпраўленні непаладак.";
-"Settings.FAQ_URL" = "⟦site⟧/faq#general";
+"Settings.FAQ_URL" = "⟦site⟧/#faq";
 "Settings.FrequentlyAskedQuestions" = "Частыя пытанні";
 "Settings.KeepPassword" = "Так, безумоўна";
 "Settings.KeepPhoneNumber" = "Захаваць %@";
@@ -12827,7 +12827,7 @@
 "Tour.Text4" = "**⟦name⟧** засцерагае вашы паведамленні ад хакерскіх атак.";
 "Tour.Text5" = "Вы можаце карыстацца **⟦name⟧** з некалькіх прылад адначасова.";
 "Tour.Text6" = "**⟦name⟧** дае бясплатнае і неабмежаванае\nвоблачнае сховішча для чатаў і медыя.";
-"Tour.Title1" = "⟦name⟧";
+"Tour.Title1" = "OwpenGram";
 "Tour.Title2" = "Хуткі";
 "Tour.Title3" = "Магутны";
 "Tour.Title4" = "Бяспечны";

@@ -362,6 +362,11 @@ func processSeed(rawDir, seedDir string) error {
 		sort.Strings(keys)
 		fmt.Printf("kept as Telegram %-10s %s\n", pack, strings.Join(keys, " "))
 	}
+	for _, pack := range packs {
+		if report.Copied[pack] > 0 {
+			fmt.Printf("product copy %-10s %d values\n", pack, report.Copied[pack])
+		}
+	}
 	reasons := make([]string, 0, len(report.Review))
 	for reason := range report.Review {
 		reasons = append(reasons, reason)

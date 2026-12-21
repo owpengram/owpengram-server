@@ -4236,7 +4236,7 @@
 "DeleteAccount.ConfirmationAlertText" = "계정을 삭제하면 데이터가 영구적으로 삭제됩니다!\n\n이 동작을 되돌리는 것은 불가능합니다!";
 "DeleteAccount.ConfirmationAlertTitle" = "계정 삭제를 계속하겠습니까?";
 "DeleteAccount.Continue" = "계속";
-"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/faq/ko#298956420";
+"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/#faq";
 "DeleteAccount.DeleteMyAccount" = "계정 삭제";
 "DeleteAccount.DeleteMyAccountTitle" = "나의 계정 삭제";
 "DeleteAccount.EnterPassword" = "비밀번호를 입력해주세요";
@@ -5827,7 +5827,7 @@
 "InviteText.ContactsCount#other" = "안녕하세요, %@명의 친구와 ⟦name⟧이라는 메신저를 사용하고 있어요. 함께 사용해요! 여기서 다운로드하세요: %@";
 "InviteText.ContactsCountText#other" = "안녕하세요, 친구 %@명이랑 ⟦name⟧ 메신저를 쓰고 있는데 추천드려요! 여기서 다운로드할 수 있어요: {url}";
 "InviteText.SingleContact" = "안녕하세요, 전 ⟦name⟧이라는 메신저를 사용하고 있어요. 함께 사용해요! 여기서 다운로드하실 수 있어요. %@";
-"InviteText.URL" = "⟦site⟧/dl";
+"InviteText.URL" = "⟦site⟧/#download";
 "Items.NOfM" = "%2$@ 중 %1$@";
 "Join.ChannelsTooMuch" = "죄송합니다. 너무 많은 그룹과 채널에 들어가 계십니다. 한 곳에서 나온 뒤 들어가 주세요.";
 "KeyCommand.ChatInfo" = "대화방 정보";
@@ -9348,7 +9348,7 @@
 "Settings.FAQ" = "자주 묻는 질문";
 "Settings.FAQ_Button" = "자주 묻는 질문";
 "Settings.FAQ_Intro" = "⟦name⟧ 지원은 자원봉사자들이 처리합니다. 신속하게 응답해 드리고자 노력하지만, 다소 시간이 걸릴 수 있습니다.\n\n자주 묻는 질문을 확인해 보세요. 문제 해결을 위한 중요한 조언과 주요 질문에 대한 답변이 있습니다.";
-"Settings.FAQ_URL" = "⟦site⟧/faq/ko";
+"Settings.FAQ_URL" = "⟦site⟧/#faq";
 "Settings.FrequentlyAskedQuestions" = "자주 묻는 질문";
 "Settings.KeepPassword" = "네, 확실합니다";
 "Settings.KeepPhoneNumber" = "%@ 유지";
@@ -10814,7 +10814,7 @@
 "Tour.Text4" = "**⟦name⟧**은 회원님의 메시지를\n해커의 공격으로부터 안전하게 지켜냅니다.";
 "Tour.Text5" = "**⟦name⟧**은 몇 대의 기기에서든\n자유롭게 이용하실 수 있습니다.";
 "Tour.Text6" = "**⟦name⟧**은 영원히 무료입니다. \n광고도, 구독료도 없습니다.";
-"Tour.Title1" = "⟦name⟧";
+"Tour.Title1" = "OwpenGram";
 "Tour.Title2" = "눈부신 속도";
 "Tour.Title3" = "강력함";
 "Tour.Title4" = "철통 보안";

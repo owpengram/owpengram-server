@@ -6762,7 +6762,7 @@
 "lng_settings_export_data" = "匯出 ⟦name⟧ 資料";
 "lng_settings_faq" = "常見問題";
 "lng_settings_faq_button" = "前往 FAQ";
-"lng_settings_faq_link" = "⟦site⟧/faq#general-questions";
+"lng_settings_faq_link" = "⟦site⟧/#faq";
 "lng_settings_faq_subtitle" = "常見問題";
 "lng_settings_features" = "功能提示";
 "lng_settings_file_confirmations" = "檔案開啟確認";
@@ -6957,7 +6957,7 @@
 "lng_settings_suggestion_password_title" = "您的密碼";
 "lng_settings_suggestion_password_yes" = "當然";
 "lng_settings_suggestion_phone_number_about" = "保持您的號碼是最新的，以確保您可以隨時登入 ⟦name⟧。{link}";
-"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/#faq";
 "lng_settings_suggestion_phone_number_change" = "請盡快在手機上的官方 ⟦name⟧ 應用程式中變更您的電話號碼。 {emoji}";
 "lng_settings_suggestion_phone_number_title" = "您的電話號碼仍是 {phone} 嗎？";
 "lng_settings_system_integration" = "系統整合";

@@ -217,7 +217,7 @@
 "lng_about_random_send" = "Надіслати";
 "lng_about_random_stake" = "Ставка: {amount}";
 "lng_about_random_stake_change" = "змінити";
-"lng_about_text1" = "Офіційний безплатний застосунок для швидкого й захищеного обміну повідомленнями, що створений на базі {api_link}.";
+"lng_about_text1" = "Безплатний месенджер з відкритим кодом на базі {api_link}\nдля власного сервера, публічного чи Telegram.";
 "lng_about_text1_api" = "Telegram API";
 "lng_about_text2" = "Ця програма ліцензована за {gpl_link} версії 3.\nВихідний код доступний на {github_link}.";
 "lng_about_text3" = "Докладніше на сторінці {faq_link}.";
@@ -5240,7 +5240,7 @@
 "lng_inline_bot_via" = "через {inline_bot}";
 "lng_inline_switch_cant" = "Неможливо сюди написати :(";
 "lng_inline_switch_choose" = "Виберіть розмову...";
-"lng_intro_about" = "Вітаємо в офіційному застосунку ⟦name⟧ для компʼютерів.\nВін швидкий та захищений.";
+"lng_intro_about" = "Ваш месенджер. Ваш сервер. Ваші правила.\nВідкритий, безплатний і сумісний з Telegram.";
 "lng_intro_email_confirm_subtitle" = "Перевірте свою ел. пошту {email} і введіть код, який ми вам щойно надіслали. Не забудьте перевірити теку зі спамом.";
 "lng_intro_email_setup_title" = "Вкажіть ел. пошту для входу";
 "lng_intro_finish" = "Зареєструватися";
@@ -8142,7 +8142,7 @@
 "lng_settings_archive_title" = "Налаштування архіву";
 "lng_settings_ask_ok" = "Запитати";
 "lng_settings_ask_question" = "Поставити запитання";
-"lng_settings_ask_sure" = "Підтримкою ⟦name⟧ займаються волонтери. Ми стараємося відповідати якомога швидше, однак іноді доведеться трохи зачекати.\n\nОзнайомтеся з «Частими питаннями про ⟦name⟧»: там є важливі поради щодо усунення несправностей та відповіді на поширені запитання.";
+"lng_settings_ask_sure" = "Ваше питання отримає команда підтримки цього сервера. Ми намагаємося відповідати швидко, але це може зайняти трохи часу.\n\nСпершу перегляньте часті питання: можливо, відповідь уже там.";
 "lng_settings_audios_cached#one" = "{count} голосове повідомлення, {size}";
 "lng_settings_audios_cached#few" = "\n{count} голосових повідомлення, {size}";
 "lng_settings_audios_cached#many" = "\n{count} голосових повідомлень, {size}";
@@ -8354,7 +8354,7 @@
 "lng_settings_export_data" = "Експортувати дані ⟦name⟧";
 "lng_settings_faq" = "Часті питання про ⟦name⟧";
 "lng_settings_faq_button" = "Ознайомитися";
-"lng_settings_faq_link" = "⟦site⟧/faq/uk#zagalni-zapitannya";
+"lng_settings_faq_link" = "⟦site⟧/#faq";
 "lng_settings_faq_subtitle" = "ЧаПи";
 "lng_settings_features" = "Можливості ⟦name⟧";
 "lng_settings_file_confirmations" = "Підтвердження відкриття файлів";
@@ -8555,7 +8555,7 @@
 "lng_settings_suggestion_password_title" = "Ваш пароль";
 "lng_settings_suggestion_password_yes" = "Так, памʼятаю";
 "lng_settings_suggestion_phone_number_about" = "Щоб не втратити можливості увійти до акаунта, підтримуйте актуальність привʼязаного номера телефону. {link}";
-"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/faq/uk#scho-robiti-yakscho-ya-zminiv-nomer-telefonu";
+"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/#faq";
 "lng_settings_suggestion_phone_number_change" = "Якнайшвидше змініть свій номер телефону в офіційному застосунку ⟦name⟧ на вашому телефоні. {emoji}";
 "lng_settings_suggestion_phone_number_title" = "{phone}\u00a0— ваш номер?";
 "lng_settings_system_integration" = "Інтеграція в систему";

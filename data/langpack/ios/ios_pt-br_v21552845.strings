@@ -4433,7 +4433,7 @@
 "DeleteAccount.ConfirmationAlertText" = "Apagar sua conta apagará permanentemente seus dados!\n\nÉ impossível reverter esta ação!";
 "DeleteAccount.ConfirmationAlertTitle" = "Continuar a Exclusão da Sua Conta?";
 "DeleteAccount.Continue" = "Continuar";
-"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/faq#q-can-i-delete-my-messages";
+"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/#faq";
 "DeleteAccount.DeleteMyAccount" = "Apagar Minha Conta";
 "DeleteAccount.DeleteMyAccountTitle" = "Apagar Minha Conta";
 "DeleteAccount.EnterPassword" = "Digite a Sua Senha";
@@ -6150,7 +6150,7 @@
 "InviteText.ContactsCountText#one" = "Eu uso o ⟦name⟧ para conversar. Baixa também: {url}";
 "InviteText.ContactsCountText#other" = "Eu e mais %@ dos nossos contatos estamos usando o ⟦name⟧ para conversar. Baixa também: {url}";
 "InviteText.SingleContact" = "Eu uso o ⟦name⟧ para conversar. Baixa também: %@";
-"InviteText.URL" = "⟦site⟧/dl";
+"InviteText.URL" = "⟦site⟧/#download";
 "Items.NOfM" = "%1$@ de %2$@";
 "Join.ChannelsTooMuch" = "Desculpe, você faz parte de muitos grupos e canais. Por favor, saia de um antes de entrar em outro.";
 "KeyCommand.ChatInfo" = "Info do Chat";
@@ -9903,7 +9903,7 @@
 "Settings.FAQ" = "Perguntas Frequentes";
 "Settings.FAQ_Button" = "Perguntas frequentes";
 "Settings.FAQ_Intro" = "Por favor, note que o Suporte do ⟦name⟧ é feito por voluntários. Tentaremos responder o mais rápido possível, mas pode levar um tempo.\n\nDê uma olhada na página de perguntas frequentes do ⟦name⟧: há dicas e respostas para a maioria das perguntas.";
-"Settings.FAQ_URL" = "⟦site⟧/faq/pt-br#questoes-gerais";
+"Settings.FAQ_URL" = "⟦site⟧/#faq";
 "Settings.FrequentlyAskedQuestions" = "Perguntas Frequentes";
 "Settings.KeepPassword" = "Sim, com certeza";
 "Settings.KeepPhoneNumber" = "Manter %@";
@@ -11505,7 +11505,7 @@
 "Tour.Text4" = "O **⟦name⟧** mantém suas mensagens\nseguras contra ataques de hackers.";
 "Tour.Text5" = "O **⟦name⟧** permite que você\nacesse suas mensagens\nem vários dispositivos.";
 "Tour.Text6" = "O **⟦name⟧** oferece espaço em\nnuvem ilimitado e gratuito para\nchats e mídias.";
-"Tour.Title1" = "⟦name⟧";
+"Tour.Title1" = "OwpenGram";
 "Tour.Title2" = "Rápido";
 "Tour.Title3" = "Poderoso";
 "Tour.Title4" = "Seguro";

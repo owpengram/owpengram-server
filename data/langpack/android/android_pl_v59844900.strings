@@ -1097,7 +1097,7 @@
 "AudiosSavedHint#other" = "%1$d pliku zapisano do muzyki.";
 "August" = "Sierpień";
 "AuthAnotherClient" = "Zeskanuj kod QR";
-"AuthAnotherClientDownloadClientUrl" = "⟦site:desktop⟧/?setln=pl";
+"AuthAnotherClientDownloadClientUrl" = "⟦site⟧/#download";
 "AuthAnotherClientInfo1" = "Pobierz ⟦name⟧ na swój komputer z *⟦sitehost:desktop⟧*.";
 "AuthAnotherClientInfo2" = "Uruchom ⟦name⟧ Desktop, aby uzyskać kod QR.";
 "AuthAnotherClientInfo3" = "Zeskanuj kod QR, aby połączyć swoje konto.";
@@ -3131,7 +3131,7 @@
 "CheckPasswordWrong" = "To hasło jest nieprawidłowe.";
 "CheckPhoneNumber" = "Czy %1$s to nadal twój numer?";
 "CheckPhoneNumberInfo" = "Aktualizuj swój numer, aby zawsze móc zalogować się do ⟦name⟧a. **Czytaj więcej**";
-"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/faq/pl#p-mam-nowy-numer-telefonu-co-mam-zrobic";
+"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/#faq";
 "CheckPhoneNumberNo" = "Nie";
 "CheckPhoneNumberYes" = "Tak";
 "CheckPhoneNumberYes2" = "👍 Tak";
@@ -4088,7 +4088,7 @@
 "EncryptedPlaceholderTitleOutgoing" = "Zaproszono %s do sekretnego czatu.";
 "EncryptionKey" = "Klucz szyfrujący";
 "EncryptionKeyDescription" = "Obrazek i tekst pochodzą z klucza szyfrującego dla tego sekretnego czatu z użytkownikiem **%1$s**.\n\nJeśli wyglądają tak samo na urządzeniu użytkownika **%2$s**, szyfrowanie jest zapewnione.\n\nDowiedz się więcej na stronie ⟦sitehost⟧";
-"EncryptionKeyLink" = "⟦site⟧/faq/pl#sekretne-czaty";
+"EncryptionKeyLink" = "⟦site⟧/#faq";
 "EncryptionProcessing" = "Wymiana kluczy szyfrujących…";
 "EncryptionRejected" = "Anulowano sekretny czat";
 "English" = "Angielski";
@@ -7790,7 +7790,7 @@
 "P2PNobody" = "Nikim";
 "P2PNobodyPlus" = "Nikim (+%1$d)";
 "Page1Message" = "**Najszybszy** na świecie komunikator.\nJest **darmowy** i **bezpieczny**.";
-"Page1Title" = "⟦name⟧";
+"Page1Title" = "OwpenGram";
 "Page2Message" = "**⟦name⟧** dostarcza wiadomości\nszybciej niż jakakolwiek inna aplikacja.";
 "Page2Title" = "Szybki";
 "Page3Message" = "**⟦name⟧** zapewnia bezpłatne, nieograniczone\nmiejsce w chmurze na czaty i multimedia.";
@@ -11627,7 +11627,7 @@
 "TelegramContacts#other" = "%1$d kontaktów w ⟦name⟧ie";
 "TelegramFAQ" = "⟦name⟧ FAQ";
 "TelegramFaq" = "⟦name⟧ FAQ";
-"TelegramFaqUrl" = "⟦site⟧/faq/pl";
+"TelegramFaqUrl" = "⟦site⟧/#faq";
 "TelegramFeatures" = "Funkcje ⟦name⟧a";
 "TelegramFeaturesUrl" = "⟦url⟧/⟦username⟧TipsPL";
 "TelegramPassport" = "Paszport ⟦name⟧a";

@@ -4330,7 +4330,7 @@
 "DeleteAccount.ConfirmationAlertText" = "Å slette kontoen din vil slette dine data permanent!\n\nDet er umulig å reversere denne handlingen!";
 "DeleteAccount.ConfirmationAlertTitle" = "Fortsett med sletting av kontoen din?";
 "DeleteAccount.Continue" = "Fortsett";
-"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/faq#q-can-i-delete-my-messages";
+"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/#faq";
 "DeleteAccount.DeleteMyAccount" = "Slett kontoen min";
 "DeleteAccount.DeleteMyAccountTitle" = "Slett min konto";
 "DeleteAccount.EnterPassword" = "Oppgi passordet ditt";
@@ -6047,7 +6047,7 @@
 "InviteText.ContactsCountText#one" = "Hei! Jeg bruker ⟦name⟧ til å sende meldinger. Bli med! Last ned her: {url}";
 "InviteText.ContactsCountText#other" = "Hei! Jeg bruker ⟦name⟧ til å sende meldinger - og det gjør også %@ av våre felles kontakter. Bli med! Last ned her: {url}";
 "InviteText.SingleContact" = "Hei! Jeg bruker ⟦name⟧ for å sende hurtigmeldinger. Bli med du også! Last ned her: %@";
-"InviteText.URL" = "⟦site⟧/dl";
+"InviteText.URL" = "⟦site⟧/#download";
 "Items.NOfM" = "%1$@ av %2$@";
 "Join.ChannelsTooMuch" = "Beklager, du er medlem i for mange grupper og kanaler. Vennligst forlat en før du blir med i en annen.";
 "KeyCommand.ChatInfo" = "Samtaleinfo";
@@ -9742,7 +9742,7 @@
 "Settings.FAQ" = "Ofte stilte spørsmål";
 "Settings.FAQ_Button" = "FAQ";
 "Settings.FAQ_Intro" = "Husk at støtte for ⟦name⟧ utføres av frivillige. Vi prøver å svare så raskt som mulig, men det kan ta en stund.\n\nVennligst ta en titt på ⟦name⟧s Ofte Stilte Spørsmål (FAQ). Der finner du svarene på de fleste spørsmål og viktige tips til feilsøking.";
-"Settings.FAQ_URL" = "⟦site⟧/faq#general-questions";
+"Settings.FAQ_URL" = "⟦site⟧/#faq";
 "Settings.FrequentlyAskedQuestions" = "Ofte stilte spørsmål";
 "Settings.KeepPassword" = "Ja, såklart";
 "Settings.KeepPhoneNumber" = "Behold %@";
@@ -11339,7 +11339,7 @@
 "Tour.Text4" = "**⟦name⟧** beskytter meldingene\ndine mot hackerangrep.";
 "Tour.Text5" = "**⟦name⟧** gir deg tilgang til meldingene dine fra flere enheter samtidig.";
 "Tour.Text6" = "**⟦name⟧** tilbyr gratis ubegrenset\nlagring i skyen for samtaler og filer.";
-"Tour.Title1" = "⟦name⟧";
+"Tour.Title1" = "OwpenGram";
 "Tour.Title2" = "Lynrask";
 "Tour.Title3" = "Grenseløs";
 "Tour.Title4" = "Sikker";

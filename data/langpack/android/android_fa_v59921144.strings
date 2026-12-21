@@ -973,7 +973,7 @@
 "AudiosSavedHint#other" = "\u2068%1$d\u2069 فایل در موزیک\u200cها ذخیره شد.";
 "August" = "آگوست";
 "AuthAnotherClient" = "اسکن کد QR";
-"AuthAnotherClientDownloadClientUrl" = "⟦site:desktop⟧/";
+"AuthAnotherClientDownloadClientUrl" = "⟦site⟧/#download";
 "AuthAnotherClientInfo1" = "⟦name⟧ را از *⟦sitehost:desktop⟧* برای کامپیوتر خود دانلود کنید.";
 "AuthAnotherClientInfo2" = "برای دریافت کد QR ⟦name⟧ دسکتاپ را اجرا کنید.";
 "AuthAnotherClientInfo3" = "برای اتصال حساب کاربری خود کد QR را اسکن کنید.";
@@ -2677,7 +2677,7 @@
 "CheckPasswordWrong" = "شما گذرواژه نادرستی را وارد کردید.";
 "CheckPhoneNumber" = "آیا شماره شما همچنان \u2068%1$s\u2069 است؟";
 "CheckPhoneNumberInfo" = "جهت اطمینان از این که همیشه بتوانید وارد حساب کاربری ⟦name⟧ خود شوید، شماره تلفن خود را به\u200cروز نگه دارید. **بیشتر بدانید**";
-"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/#faq";
 "CheckPhoneNumberNo" = "خیر";
 "CheckPhoneNumberYes" = "بله";
 "CheckPhoneNumberYes2" = "👍 بله";
@@ -3563,7 +3563,7 @@
 "EncryptedPlaceholderTitleOutgoing" = "شما \u2068%s\u2069 را به یک گفتگوی محرمانه دعوت کردید.";
 "EncryptionKey" = "کلید رمزگذاری";
 "EncryptionKeyDescription" = "این تصویر و متن از کلید رمزگذاری این گفتگوی محرمانه با **\u2068%1$s\u2069** گرفته شده است.\n\n اگر تصویر و متن در دستگاه **\u2068%2$s\u2069** با این تصویر و متن یکسان باشد، رمزگذاری سرتاسر تضمین شده است. \n\n برای اطلاعات بیشتر به ⟦sitehost⟧ مراجعه کنید";
-"EncryptionKeyLink" = "⟦site⟧/faq/fa#g";
+"EncryptionKeyLink" = "⟦site⟧/#faq";
 "EncryptionProcessing" = "در حال تبادل کلید\u200cهای رمزگذاری...";
 "EncryptionRejected" = "گفتگوی محرمانه لغو شد";
 "English" = "انگلیسی";
@@ -6792,7 +6792,7 @@
 "P2PNobody" = "هیچ\u200cکس";
 "P2PNobodyPlus" = "هیچ\u200cکس (+\u2068%1$d\u2069)";
 "Page1Message" = "**سریع\u200cترین** برنامه پیام\u200cرسان دنیا.\n**رایگان** و **امن**.";
-"Page1Title" = "⟦name⟧";
+"Page1Title" = "OwpenGram";
 "Page2Message" = "**⟦name⟧** پیام\u200cها را سریع\u200cتر از\nهر برنامه دیگری ارسال می\u200cکند.";
 "Page2Title" = "سریع";
 "Page3Message" = "**⟦name⟧** فضای ذخیره\u200cسازی ابری رایگان\nو نامحدود برای گفتگوها و رسانه\u200cها فراهم می\u200cکند.";
@@ -10214,7 +10214,7 @@
 "TelegramContacts#other" = "\u2068%1$d\u2069 مخاطب در ⟦name⟧";
 "TelegramFAQ" = "پرسش\u200cهای متداول ⟦name⟧";
 "TelegramFaq" = "پرسش\u200cهای متداول ⟦name⟧";
-"TelegramFaqUrl" = "⟦site⟧/faq/fa";
+"TelegramFaqUrl" = "⟦site⟧/#faq";
 "TelegramFeatures" = "قابلیت\u200cهای ⟦name⟧";
 "TelegramFeaturesUrl" = "⟦url⟧/⟦username⟧TipsFA";
 "TelegramPassport" = "پاسپورت ⟦name⟧";

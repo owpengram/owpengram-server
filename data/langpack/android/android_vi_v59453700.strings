@@ -935,7 +935,7 @@
 "AudiosSavedHint#other" = "Đã lưu %1$d vào nhạc.";
 "August" = "Tháng 8";
 "AuthAnotherClient" = "Quét mã QR";
-"AuthAnotherClientDownloadClientUrl" = "⟦site:desktop⟧/";
+"AuthAnotherClientDownloadClientUrl" = "⟦site⟧/#download";
 "AuthAnotherClientInfo1" = "Tải ⟦name⟧ trên máy tính từ *⟦sitehost:desktop⟧*.";
 "AuthAnotherClientInfo2" = "Chạy ⟦name⟧ Desktop để nhận mã QR.";
 "AuthAnotherClientInfo3" = "Scan the QR code to connect your account.";
@@ -2495,7 +2495,7 @@
 "CheckPasswordWrong" = "Bạn đã nhập sai mật khẩu.";
 "CheckPhoneNumber" = "%1$s vẫn là số của bạn?";
 "CheckPhoneNumberInfo" = "Chú ý kiểm tra số điện thoại để bạn luôn có thể đăng nhập ⟦name⟧. **Tìm hiểu thêm**";
-"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/#faq";
 "CheckPhoneNumberNo" = "Không";
 "CheckPhoneNumberYes" = "Có";
 "CheckPhoneNumberYes2" = "👍 Đúng";
@@ -3344,7 +3344,7 @@
 "EncryptedPlaceholderTitleOutgoing" = "Bạn đã mời %s tham gia chat bí mật.";
 "EncryptionKey" = "Mã số mã hóa";
 "EncryptionKeyDescription" = "Ảnh và chữ này được dịch ra từ mã số mã hóa chat bí mật với **%1$s**.\n\nNếu những ký tự trên thiết bị của **%2$s** giống như thế này, mã hóa đầu cuối được đảm bảo an toàn.\n\nTìm hiểu thêm tại ⟦sitehost⟧";
-"EncryptionKeyLink" = "⟦site⟧/faq#secret-chats";
+"EncryptionKeyLink" = "⟦site⟧/#faq";
 "EncryptionProcessing" = "Đang trao đổi mã số mã hóa...";
 "EncryptionRejected" = "Chat bí mật đã hủy";
 "English" = "Tiếng Anh";
@@ -6346,7 +6346,7 @@
 "P2PNobody" = "Không ai cả";
 "P2PNobodyPlus" = "Không ai cả (+%1$d)";
 "Page1Message" = "Ứng dụng nhắn tin **nhanh nhất** thế giới.\n**Miễn phí** và **bảo mật**.";
-"Page1Title" = "⟦name⟧";
+"Page1Title" = "OwpenGram";
 "Page2Message" = "**⟦name⟧** gửi tin nhắn\nnhanh hơn bất kỳ ứng dụng nào.";
 "Page2Title" = "Nhanh";
 "Page3Message" = "**⟦name⟧** cho lưu chat và media\nkhông giới hạn và miễn phí.";
@@ -9588,7 +9588,7 @@
 "TelegramContacts#other" = "%1$d bạn trên ⟦name⟧";
 "TelegramFAQ" = "⟦name⟧ FAQ";
 "TelegramFaq" = "⟦name⟧ Hỏi & Đáp";
-"TelegramFaqUrl" = "⟦site⟧/faq";
+"TelegramFaqUrl" = "⟦site⟧/#faq";
 "TelegramFeatures" = "Tính năng ⟦name⟧";
 "TelegramFeaturesUrl" = "⟦url⟧/⟦username⟧Tips";
 "TelegramPassport" = "Hộ chiếu ⟦name⟧";

@@ -4291,7 +4291,7 @@
 "DeleteAccount.ConfirmationAlertText" = "با حذف حساب کاربری شما، داده\u200cهایتان برای همیشه حذف خواهند شد!\n\nبازگردانی این کار غیرممکن است!";
 "DeleteAccount.ConfirmationAlertTitle" = "به حذف حساب کاربری خود ادامه می\u200cدهید؟";
 "DeleteAccount.Continue" = "ادامه";
-"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/faq#q-can-i-delete-my-messages";
+"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/#faq";
 "DeleteAccount.DeleteMyAccount" = "حذف حساب کاربری من";
 "DeleteAccount.DeleteMyAccountTitle" = "حذف حساب کاربری من";
 "DeleteAccount.EnterPassword" = "گذرواژه خود را وارد کنید";
@@ -6000,7 +6000,7 @@
 "InviteText.ContactsCountText#one" = "سلام، من از ⟦name⟧ برای گفتگو استفاده می\u200cکنم. به من بپیوند! ⟦name⟧ را از اینجا دانلود کن: \u2068{url}\u2069";
 "InviteText.ContactsCountText#other" = "سلام، من و همچنین \u2068%@\u2069 نفر دیگر از مخاطبین ما از ⟦name⟧ برای گفتگو استفاده می\u200cکنیم. به ما بپیوند! ⟦name⟧ را از اینجا دانلود کن: \u2068{url}\u2069";
 "InviteText.SingleContact" = "سلام، من از ⟦name⟧ برای گفتگو استفاده می\u200cکنم. به من بپیوند! ⟦name⟧ را از اینجا دانلود کن: \u2068%@\u2069";
-"InviteText.URL" = "⟦site⟧/dl";
+"InviteText.URL" = "⟦site⟧/#download";
 "Items.NOfM" = "\u2068%1$@\u2069 از \u2068%2$@\u2069";
 "Join.ChannelsTooMuch" = "متأسفانه شما عضو گروه\u200cها و کانال\u200cهای زیادی هستید. لطفاً پیش از پیوستن به گروه یا کانال جدید، یکی از آن\u200cها را ترک کنید.";
 "KeyCommand.ChatInfo" = "اطلاعات گفتگو";
@@ -9660,7 +9660,7 @@
 "Settings.FAQ" = "پرسش\u200cهای متداول ⟦name⟧";
 "Settings.FAQ_Button" = "پرسش\u200cهای متداول";
 "Settings.FAQ_Intro" = "لطفاً توجه داشته باشید که پشتیبانی ⟦name⟧ توسط داوطلبان انجام می\u200cشود. ما سعی می\u200cکنیم هر چه سریع\u200cتر پاسخگو باشیم، اما ممکن است مدتی طول بکشد.\n\nلطفاً به صفحه پرسش\u200cهای متداول ⟦name⟧ سری بزنید: این بخش حاوی توصیه\u200cهای مهمی برای عیب\u200cیابی و پاسخ به اکثر پرسش\u200cها است.";
-"Settings.FAQ_URL" = "⟦site⟧/faq/fa#a";
+"Settings.FAQ_URL" = "⟦site⟧/#faq";
 "Settings.FrequentlyAskedQuestions" = "پرسش\u200cهای متداول";
 "Settings.KeepPassword" = "بله، قطعاً";
 "Settings.KeepPhoneNumber" = "همین شماره بماند \u2068%@\u2069";
@@ -11241,7 +11241,7 @@
 "Tour.Text4" = "**⟦name⟧** از پیام\u200cهای شما در برابر\nحملات هکرها محافظت می\u200cکند.";
 "Tour.Text5" = "**⟦name⟧** به شما اجازه می\u200cدهد از چند دستگاه\nبه پیام\u200cهای خود دسترسی داشته باشید.";
 "Tour.Text6" = "**⟦name⟧** فضای ذخیره\u200cسازی ابری رایگان\nو نامحدود برای گفتگوها و رسانه\u200cها فراهم می\u200cکند.";
-"Tour.Title1" = "⟦name⟧";
+"Tour.Title1" = "OwpenGram";
 "Tour.Title2" = "سریع";
 "Tour.Title3" = "قدرتمند";
 "Tour.Title4" = "امن";

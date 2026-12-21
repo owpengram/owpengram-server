@@ -1076,7 +1076,7 @@
 "AudiosSavedHint#other" = "S'han desat %1$d fitxers a la música.";
 "August" = "Agost";
 "AuthAnotherClient" = "Escanegeu el QR";
-"AuthAnotherClientDownloadClientUrl" = "⟦site:desktop⟧/";
+"AuthAnotherClientDownloadClientUrl" = "⟦site⟧/#download";
 "AuthAnotherClientInfo1" = "Baixeu el ⟦name⟧ a l'ordinador des de *⟦sitehost:desktop⟧*.";
 "AuthAnotherClientInfo2" = "Obteniu el codi QR iniciant el ⟦name⟧ Desktop.";
 "AuthAnotherClientInfo3" = "Escanegeu el codi QR per a connectar el compte.";
@@ -2793,7 +2793,7 @@
 "CheckPasswordWrong" = "La contrasenya no és correcta.";
 "CheckPhoneNumber" = "Encara és vostre el %1$s?";
 "CheckPhoneNumberInfo" = "Manteniu el número actualitzat perquè sempre pugueu iniciar sessió. **Més informació**";
-"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/#faq";
 "CheckPhoneNumberNo" = "No";
 "CheckPhoneNumberYes" = "Sí";
 "CheckPhoneNumberYes2" = "👍 Sí";
@@ -3834,7 +3834,7 @@
 "EncryptedPlaceholderTitleOutgoing" = "Heu convidat %s a un xat secret.";
 "EncryptionKey" = "Clau de xifratge";
 "EncryptionKeyDescription" = "La imatge i el text anteriors es deriven de la clau de xifratge d\\'aquest xat secret amb **%1$s**.\n\nSi es mostren igual al dispositiu de **%2$s**, el xifratge d'extrem a extrem està garantit.\n\nMés informació a ⟦sitehost⟧";
-"EncryptionKeyLink" = "⟦site⟧/faq#secret-chats";
+"EncryptionKeyLink" = "⟦site⟧/#faq";
 "EncryptionProcessing" = "Intercanviant les claus de xifratge...";
 "EncryptionRejected" = "S'ha cancel·lat el xat secret";
 "English" = "Anglès";
@@ -7089,7 +7089,7 @@
 "P2PNobody" = "Ningú";
 "P2PNobodyPlus" = "Ningú (+%1$d)";
 "Page1Message" = "L'aplicació de missatgeria més **ràpida** del món.\nÉs **gratuïta** i **segura**.";
-"Page1Title" = "⟦name⟧";
+"Page1Title" = "OwpenGram";
 "Page2Message" = "El **⟦name⟧** és més ràpid lliurant missatges que qualsevol altra aplicació.";
 "Page2Title" = "Ràpid";
 "Page3Message" = "El **⟦name⟧** ofereix emmagatzematge\nal núvol gratuït i il·limitat per a xats i fitxers.";
@@ -10542,7 +10542,7 @@
 "TelegramContacts#other" = "%1$d contactes al ⟦name⟧";
 "TelegramFAQ" = "PMF del ⟦name⟧";
 "TelegramFaq" = "PMF del ⟦name⟧";
-"TelegramFaqUrl" = "⟦site⟧/faq";
+"TelegramFaqUrl" = "⟦site⟧/#faq";
 "TelegramFeatures" = "Funcions del ⟦name⟧";
 "TelegramFeaturesUrl" = "⟦url⟧/⟦username⟧Tips";
 "TelegramPassport" = "⟦name⟧ Passport";

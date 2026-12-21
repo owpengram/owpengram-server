@@ -461,6 +461,18 @@ func termsPublicBaseURL(cfg config.Config) string {
 	})
 }
 
+// langPackWebClientURL is the web client the language packs send users to
+// instead of web.telegram.org: TELESRV_PUBLIC_WEB_BASE_URL, unless it is the
+// code default (the project's hosted web client, which may not serve this
+// server).
+func langPackWebClientURL(cfg config.Config) string {
+	value := strings.TrimRight(strings.TrimSpace(cfg.PublicWebBaseURL), "/")
+	if value == strings.TrimRight(links.DefaultWebBaseURL, "/") {
+		return ""
+	}
+	return value
+}
+
 // termsPublicURLs are the terms page URLs under termsPublicBaseURL (none
 // when it is "").
 func termsPublicURLs(cfg config.Config) terms.URLs {
@@ -1529,6 +1541,7 @@ func run(logger *zap.Logger) error {
 		langpack.WithPublicBaseURL(cfg.PublicBaseURL),
 		langpack.WithPublicSiteURL(cfg.PublicSiteURL),
 		langpack.WithTermsBaseURL(termsPublicBaseURL(cfg)),
+		langpack.WithPublicWebClientURL(langPackWebClientURL(cfg)),
 		langpack.WithPremiumLimits(premiumtext.Current()),
 	)
 	privacyService := privacyapp.NewService(privacyStore, contactStore)
@@ -2178,6 +2191,8 @@ func run(logger *zap.Logger) error {
 		StarRefDisabled:          !cfg.StarRefEnabled,          // wave4-misc
 		PremiumTermsURL:          termsPublicURLs(cfg).Premium,
 		UpdatePublicURL:          cfg.UpdatePublicURL,
+		PublicSiteURL:            cfg.PublicSiteURL,
+		PublicDownloadURL:        cfg.PublicDownloadURL,
 		PublicAppScheme:          cfg.PublicAppScheme,
 		PublicAppLinkBase:        cfg.PublicAppLinkBase,
 		// PFS temp→perm 解析缓存：显式撤销会清缓存并断开连接，re-bind 即时失效；

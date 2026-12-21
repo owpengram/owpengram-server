@@ -7301,7 +7301,7 @@
 "lng_settings_export_data" = "Esporta dati ⟦name⟧";
 "lng_settings_faq" = "FAQ ⟦name⟧";
 "lng_settings_faq_button" = "Vai alle FAQ";
-"lng_settings_faq_link" = "⟦site⟧/faq/it#domande-generali";
+"lng_settings_faq_link" = "⟦site⟧/#faq";
 "lng_settings_faq_subtitle" = "Lasciare il canale?";
 "lng_settings_features" = "Funzioni di ⟦name⟧";
 "lng_settings_file_confirmations" = "Conferme apertura file";
@@ -7498,7 +7498,7 @@
 "lng_settings_suggestion_password_title" = "La tua password";
 "lng_settings_suggestion_password_yes" = "Sì, certamente";
 "lng_settings_suggestion_phone_number_about" = "Tieni aggiornato il tuo numero per poter sempre accedere a ⟦name⟧. {link}";
-"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/faq/it#d-ho-un-nuovo-numero-di-telefono-cosa-faccio";
+"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/#faq";
 "lng_settings_suggestion_phone_number_change" = "Per favore cambia il tuo numero nell'app ufficiale di ⟦name⟧ sul tuo telefono il prima possibile. {emoji}";
 "lng_settings_suggestion_phone_number_title" = "{phone} è ancora il tuo numero?";
 "lng_settings_system_integration" = "Integrazione sistema";

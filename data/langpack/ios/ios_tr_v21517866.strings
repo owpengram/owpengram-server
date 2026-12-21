@@ -4427,7 +4427,7 @@
 "DeleteAccount.ConfirmationAlertText" = "Hesabınızı silmek, verilerinizi kalıcı olarak siler!\n\nBu eylemi geri almak imkansızdır!";
 "DeleteAccount.ConfirmationAlertTitle" = "Hesabınızı Silmek için Devam Edilsin mi?";
 "DeleteAccount.Continue" = "Devam Et";
-"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/faq?setln=tr#s-mesajlarimi-silebilir-miyim";
+"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/#faq";
 "DeleteAccount.DeleteMyAccount" = "Hesabımı Sil";
 "DeleteAccount.DeleteMyAccountTitle" = "Hesabımı Sil";
 "DeleteAccount.EnterPassword" = "Parolanızı Girin";
@@ -6144,7 +6144,7 @@
 "InviteText.ContactsCountText#one" = "Merhaba, ben sohbet için ⟦name⟧'ı kullanıyorum. Bana katıl! Buradan indirebilirsin: {url}";
 "InviteText.ContactsCountText#other" = "Merhaba, ben ve diğer %@ kişi sohbet için ⟦name⟧'ı kullanıyoruz. Bize katıl! Buradan indir: {url}";
 "InviteText.SingleContact" = "Merhaba, ben sohbet etmek için ⟦name⟧'ı kullanıyorum. Bana katıl! Buradan indir: %@";
-"InviteText.URL" = "⟦site⟧/dl";
+"InviteText.URL" = "⟦site⟧/#download";
 "Items.NOfM" = "%1$@ - %2$@";
 "Join.ChannelsTooMuch" = "Üzgünüz, çok fazla grup ve kanalın üyesisiniz. Lütfen bir başkasına katılmadan önce birinden ayrılın.";
 "KeyCommand.ChatInfo" = "Sohbet Bilgisi";
@@ -9895,7 +9895,7 @@
 "Settings.FAQ" = "⟦name⟧ SSS";
 "Settings.FAQ_Button" = "Sık Sorulan Sorular";
 "Settings.FAQ_Intro" = "⟦name⟧ Destek hizmetinin gönüllüler tarafından verildiğini lütfen unutmayın. Mümkün olduğunca hızlı yanıt vermeye çalışıyoruz, ancak bu biraz zaman alabiliyor.\n\nLütfen ⟦name⟧ SSS'e bir göz atın: Önemli sorun giderme ipuçları ve birçok sorunun cevabı burada mevcuttur.";
-"Settings.FAQ_URL" = "⟦site⟧/faq/tr#genel-sorular";
+"Settings.FAQ_URL" = "⟦site⟧/#faq";
 "Settings.FrequentlyAskedQuestions" = "Sık Sorulan Sorular";
 "Settings.KeepPassword" = "Evet, kesinlikle";
 "Settings.KeepPhoneNumber" = "%@ koru";
@@ -11497,7 +11497,7 @@
 "Tour.Text4" = "**⟦name⟧**, mesajlarınızı saldırganlara karşı korur.";
 "Tour.Text5" = "**⟦name⟧**, mesajlarınıza birden fazla cihazdan erişmenizi sağlar.";
 "Tour.Text6" = "**⟦name⟧**, sohbetler ve medya için ücretsiz sınırsız bulut depolama alanı sağlar.";
-"Tour.Title1" = "⟦name⟧";
+"Tour.Title1" = "OwpenGram";
 "Tour.Title2" = "Hızlı";
 "Tour.Title3" = "Güçlü";
 "Tour.Title4" = "Güvenli";

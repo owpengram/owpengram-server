@@ -1123,7 +1123,7 @@
 "AudiosSavedHint#other" = "%1$d datoteka je spremljeno u glazbu.";
 "August" = "Kolovoz";
 "AuthAnotherClient" = "Skenirajte QR kod";
-"AuthAnotherClientDownloadClientUrl" = "⟦site:desktop⟧/";
+"AuthAnotherClientDownloadClientUrl" = "⟦site⟧/#download";
 "AuthAnotherClientInfo1" = "Preuzmite ⟦name⟧ na računalo sa stranice *⟦sitehost:desktop⟧*.";
 "AuthAnotherClientInfo2" = "Pokrenite ⟦name⟧ na računalu kako biste dobili QR kod.";
 "AuthAnotherClientInfo3" = "Skenirajte QR kod i povežite svoj račun.";
@@ -3005,7 +3005,7 @@
 "CheckPasswordWrong" = "Unijeli ste pogrešnu lozinku.";
 "CheckPhoneNumber" = "Je li broj %1$s još uvijek vaš?";
 "CheckPhoneNumberInfo" = "Koristite ažuriran broj telefona kako biste se uvijek mogli prijaviti na ⟦name⟧. **Saznajte više**";
-"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/#faq";
 "CheckPhoneNumberNo" = "Ne";
 "CheckPhoneNumberYes" = "Da";
 "CheckPhoneNumberYes2" = "👍 Da";
@@ -4088,7 +4088,7 @@
 "EncryptedPlaceholderTitleOutgoing" = "Pozvali ste %s u tajni razgovor.";
 "EncryptionKey" = "Enkripcijski ključ";
 "EncryptionKeyDescription" = "Ova slika i tekst dobiveni su iz ključa za šifriranje tajnog razgovora s korisnikom **%1$s**.\n\nAko izgleda isto kao i na uređaju korisnika **%2$s**, end-to-end enkripcija je zajamčena.\n\nSaznajte više na ⟦sitehost⟧";
-"EncryptionKeyLink" = "⟦site⟧/faq#secret-chats";
+"EncryptionKeyLink" = "⟦site⟧/#faq";
 "EncryptionProcessing" = "Razmjena enkripcijskih ključeva...";
 "EncryptionRejected" = "Tajni razgovor je otkazan";
 "English" = "Engleski";
@@ -7574,7 +7574,7 @@
 "P2PNobody" = "Nitko";
 "P2PNobodyPlus" = "Nitko (+%1$d)";
 "Page1Message" = " **Najbrža** aplikacija za dopisivanje.\n **Besplatna** i **sigurna**.";
-"Page1Title" = "⟦name⟧";
+"Page1Title" = "OwpenGram";
 "Page2Message" = "**⟦name⟧** šalje poruke brže\nod bilo koje druge aplikacije.";
 "Page2Title" = "Brz";
 "Page3Message" = "**⟦name⟧** pruža besplatnu i neograničenu\npohranu u oblaku za razgovore i medije.";
@@ -11226,7 +11226,7 @@
 "TelegramContacts#other" = "ima %1$d kontakata na ⟦name⟧u";
 "TelegramFAQ" = "Česta pitanja o ⟦name⟧u";
 "TelegramFaq" = "Česta pitanja o ⟦name⟧u";
-"TelegramFaqUrl" = "⟦site⟧/faq";
+"TelegramFaqUrl" = "⟦site⟧/#faq";
 "TelegramFeatures" = "Značajke ⟦name⟧a";
 "TelegramFeaturesUrl" = "⟦url⟧/⟦username⟧Tips";
 "TelegramPassport" = "⟦name⟧ putovnica";

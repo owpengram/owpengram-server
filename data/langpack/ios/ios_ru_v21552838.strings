@@ -4827,7 +4827,7 @@
 "DeleteAccount.ConfirmationAlertText" = "При удалении аккаунта все данные будут утеряны!\n\nВосстановить их невозможно!";
 "DeleteAccount.ConfirmationAlertTitle" = "Вы точно хотите удалить аккаунт?";
 "DeleteAccount.Continue" = "Продолжить";
-"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/faq#q-can-i-delete-my-messages";
+"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/#faq";
 "DeleteAccount.DeleteMyAccount" = "Удалить мой аккаунт";
 "DeleteAccount.DeleteMyAccountTitle" = "Удаление аккаунта";
 "DeleteAccount.EnterPassword" = "Введите пароль";
@@ -6796,7 +6796,7 @@
 "InviteText.ContactsCountText#many" = "Привет, я использую ⟦name⟧ для переписки — как и ещё %@ наших контактов. Присоединяйся! Скачать можно здесь: {url}";
 "InviteText.ContactsCountText#other" = "Привет, я использую ⟦name⟧ для переписки — как и ещё %@ наших контактов. Присоединяйся! Скачать можно здесь: {url}";
 "InviteText.SingleContact" = "Привет, я использую ⟦name⟧ для переписки. Присоединяйся! Скачать его можно здесь: %@";
-"InviteText.URL" = "⟦site⟧/dl";
+"InviteText.URL" = "⟦site⟧/#download";
 "Items.NOfM" = "%1$@ из %2$@";
 "Join.ChannelsTooMuch" = "У Вас максимальное число групп и каналов. Пожалуйста, сперва покиньте какую-нибудь группу или канал.";
 "KeyCommand.ChatInfo" = "Информация чата";
@@ -11006,7 +11006,7 @@
 "Settings.FAQ" = "Вопросы о ⟦name⟧";
 "Settings.FAQ_Button" = "Ответы";
 "Settings.FAQ_Intro" = "Пожалуйста, обратите внимание, что в поддержке ⟦name⟧ отвечают волонтеры. Мы постараемся помочь как можно быстрее, но ожидание может занять время.\n\nПожалуйста, ознакомьтесь с часто задаваемыми вопросами о ⟦name⟧: там Вы найдёте ответы на большинство вопросов и важные советы по устранению неполадок.";
-"Settings.FAQ_URL" = "⟦site⟧/faq#general-questions";
+"Settings.FAQ_URL" = "⟦site⟧/#faq";
 "Settings.FrequentlyAskedQuestions" = "Часто задаваемые вопросы";
 "Settings.KeepPassword" = "Помню, спасибо";
 "Settings.KeepPhoneNumber" = "Оставить %@";
@@ -12880,7 +12880,7 @@
 "Tour.Text4" = "**⟦name⟧** защищает Вашу\nпереписку от злоумышленников.";
 "Tour.Text5" = "В  **⟦name⟧** можно переписываться с любого количества устройств.";
 "Tour.Text6" = "**⟦name⟧** предоставляет бесплатное безлимитное облачное хранилище для чатов и медиа.";
-"Tour.Title1" = "⟦name⟧";
+"Tour.Title1" = "OwpenGram";
 "Tour.Title2" = "Быстрый";
 "Tour.Title3" = "Мощный";
 "Tour.Title4" = "Безопасный";

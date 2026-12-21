@@ -624,7 +624,7 @@
 "ContactPhone" = "رقم الهاتف";
 "ContactShare" = "مشاركة جهة الاتصال";
 "Contacts" = "جهات الاتصال";
-"ContactsPhoneNumberNotRegistred" = "صاحب هذا الرقم لم يسجل في تلجرام بعد.";
+"ContactsPhoneNumberNotRegistred" = "صاحب هذا الرقم لم يسجل في ⟦name⟧ بعد.";
 "ContextCancelDownload" = "إيقاف التنزيل";
 "ContextCopyImage" = "نسخ الصورة";
 "ContextCopyMessageLink" = "نسخ رابط الرسالة";

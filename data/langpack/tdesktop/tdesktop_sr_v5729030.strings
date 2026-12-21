@@ -7832,7 +7832,7 @@
 "lng_settings_export_data" = "Извези податке из ⟦name⟧-а";
 "lng_settings_faq" = "Често постављана питања";
 "lng_settings_faq_button" = "Иди на ЧПП";
-"lng_settings_faq_link" = "⟦site⟧/faq#general-questions";
+"lng_settings_faq_link" = "⟦site⟧/#faq";
 "lng_settings_faq_subtitle" = "ЧПП";
 "lng_settings_features" = "⟦name⟧ функције";
 "lng_settings_file_confirmations" = "Потврда отварања датотека";
@@ -8031,7 +8031,7 @@
 "lng_settings_suggestion_password_title" = "Ваша лозинка";
 "lng_settings_suggestion_password_yes" = "Да, сигурно";
 "lng_settings_suggestion_phone_number_about" = "Ажурирајте свој број да бисте увек могли да се пријавите на ⟦name⟧. {link}";
-"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/#faq";
 "lng_settings_suggestion_phone_number_change" = "Молимо вас да што пре промените свој број телефона у званичној апликацији ⟦name⟧ на свом телефону. {emoji}";
 "lng_settings_suggestion_phone_number_title" = "Да ли је {phone} и даље ваш број?";
 "lng_settings_system_integration" = "Интеграција са системом";

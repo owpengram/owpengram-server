@@ -4629,7 +4629,7 @@
 "DeleteAccount.ConfirmationAlertText" = "Ștergerea contului va șterge permanent toate datele tale!\n\nAceastă acțiune este ireversibilă!";
 "DeleteAccount.ConfirmationAlertTitle" = "Continui cu ștergerea contului?";
 "DeleteAccount.Continue" = "Continuă";
-"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/faq#q-can-i-delete-my-messages";
+"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/#faq";
 "DeleteAccount.DeleteMyAccount" = "Șterge-mi contul";
 "DeleteAccount.DeleteMyAccountTitle" = "Șterge-mi contul";
 "DeleteAccount.EnterPassword" = "Introdu-ți parola";
@@ -6472,7 +6472,7 @@
 "InviteText.ContactsCountText#few" = "Bună, folosesc ⟦name⟧ pentru a conversa – la fel ca alte %@ contacte ale noastre. Alătură-te nouă! Descarcă de aici: {url}";
 "InviteText.ContactsCountText#other" = "Bună, folosesc ⟦name⟧ pentru a conversa – la fel ca alte %@ de contacte ale noastre. Alătură-te nouă! Descarcă de aici: {url}";
 "InviteText.SingleContact" = "Bună, folosesc ⟦name⟧ pentru a conversa. Alătură-te mie! Descarcă-l de aici: %@";
-"InviteText.URL" = "⟦site⟧/dl";
+"InviteText.URL" = "⟦site⟧/#download";
 "Items.NOfM" = "%1$@ din %2$@";
 "Join.ChannelsTooMuch" = "Ne pare rău, ești membru a prea multe grupuri și canale. Părăsește unul înainte de a intra în altul.";
 "KeyCommand.ChatInfo" = "Info. conversație";
@@ -10457,7 +10457,7 @@
 "Settings.FAQ" = "Întrebări frecvente";
 "Settings.FAQ_Button" = "Întrebări frecvente";
 "Settings.FAQ_Intro" = "Reține că asistența ⟦name⟧ este realizată de voluntari. Încercăm să răspundem în cel mai scurt timp posibil, dar ar putea să dureze.\n\nAruncă o privire peste Întrebările frecvente: găsești ponturi pentru depanare și răspunsuri la majoritatea întrebărilor.";
-"Settings.FAQ_URL" = "⟦site⟧/faq#general-questions";
+"Settings.FAQ_URL" = "⟦site⟧/#faq";
 "Settings.FrequentlyAskedQuestions" = "Întrebări frecvente";
 "Settings.KeepPassword" = "Da, bineînțeles";
 "Settings.KeepPhoneNumber" = "Păstrează %@";
@@ -12193,7 +12193,7 @@
 "Tour.Text4" = "**⟦name⟧** protejează mesajele tale\nîn fața atacurilor.";
 "Tour.Text5" = "**⟦name⟧** îți permite să îți accesezi\nmesajele de pe mai multe dispozitive.";
 "Tour.Text6" = "**⟦name⟧** oferă spațiu nelimitat\nîn cloud pentru mesaje și conținut media.";
-"Tour.Title1" = "⟦name⟧";
+"Tour.Title1" = "OwpenGram";
 "Tour.Title2" = "Rapid";
 "Tour.Title3" = "Puternic";
 "Tour.Title4" = "Sigur";

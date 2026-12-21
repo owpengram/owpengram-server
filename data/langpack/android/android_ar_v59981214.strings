@@ -1229,7 +1229,7 @@
 "AudiosSavedHint#other" = "تم حفظ \u2068%1$d\u2069 ملف صوتي.";
 "August" = "أغسطس";
 "AuthAnotherClient" = "مسح رمز QR";
-"AuthAnotherClientDownloadClientUrl" = "⟦site:desktop⟧";
+"AuthAnotherClientDownloadClientUrl" = "⟦site⟧/#download";
 "AuthAnotherClientInfo1" = "قم بتنزيل ⟦name⟧ على حاسوبك من *⟦sitehost:desktop⟧*.";
 "AuthAnotherClientInfo2" = "يرجى فتح ⟦name⟧ على سطح المكتب للحصول على رمز QR.";
 "AuthAnotherClientInfo3" = "امسح رمز الـ QR لربط حسابك.";
@@ -3343,7 +3343,7 @@
 "ChatListSwipeGestureInfo" = "اختيار الإجراء المُراد تنفيذه عند تمريرك إلى اليسار في قائمة المحادثات.";
 "ChatLocation" = " موقع";
 "ChatMessageSuggestions" = "مراسلة القناة";
-"ChatMultipleReactionsPromo" = "يمكنك إرسال تفاعلات متعددة مع تلجرام الممُميّز";
+"ChatMultipleReactionsPromo" = "يمكنك إرسال تفاعلات متعددة مع ⟦name⟧ الممُميّز";
 "ChatNoTheme" = "بلا نمط";
 "ChatPerFolderLimitSubtitle" = "إضافة ما يصل إلى \u2068%d\u2069 محادثة في كل مجلد";
 "ChatPerFolderLimitTitle" = "المحادثات لكل مجلد";
@@ -3426,7 +3426,7 @@
 "CheckPasswordWrong" = "أدخلت كلمة مرور غير صحيحة.";
 "CheckPhoneNumber" = "هل لا يزال \u2068%1$s\u2069 رقمك؟";
 "CheckPhoneNumberInfo" = "يرجى إبقاء رقم هاتفك محدّثًا؛ لضمان قدرتك على تسجيل الدخول إلى ⟦name⟧. **معرفة المزيد**";
-"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/faq/ar#g2";
+"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/#faq";
 "CheckPhoneNumberNo" = "لا";
 "CheckPhoneNumberYes" = "نعم";
 "CheckPhoneNumberYes2" = "👍 نعم";
@@ -4583,7 +4583,7 @@
 "EncryptedPlaceholderTitleOutgoing" = "أنت دعوت \u2068%s\u2069 للانضمام إلى محادثة سرية.";
 "EncryptionKey" = "مفتاح التشفير";
 "EncryptionKeyDescription" = "تم اشتقاق الصورة والنص من مفتاح تشفير هذه المحادثة السرية مع **\u2068%1$s\u2069**.\n\nإن كانت مطابقة لما يظهر على جهاز **\u2068%2$s\u2069**، فالتشفير من الطرف للطرف مضمون.\n\nللاستزادة، اطلع على ⟦sitehost⟧";
-"EncryptionKeyLink" = "⟦site⟧/faq/ar#f";
+"EncryptionKeyLink" = "⟦site⟧/#faq";
 "EncryptionProcessing" = "تتم مبادلة مفاتيح التشفير...";
 "EncryptionRejected" = "تم إلغاء المحادثة السرية";
 "English" = "الإنجليزية";
@@ -8639,7 +8639,7 @@
 "P2PNobody" = "لا أحد";
 "P2PNobodyPlus" = "لا أحد (+\u2068%1$d\u2069)";
 "Page1Message" = "تطبيق المراسلة **الأسرعُ** عالميًّا.\nإنه **مجانيٌّ** و**آمنٌ** كذلك.";
-"Page1Title" = "⟦name⟧";
+"Page1Title" = "OwpenGram";
 "Page2Message" = "**⟦name⟧** يوصل الرسائل\nأسرع من أي تطبيق آخر.";
 "Page2Title" = "سريع";
 "Page3Message" = "**⟦name⟧** يقدم تخزينًا سحابيًا مجانيًا\nغير محدود للمحادثات والوسائط.";
@@ -12725,7 +12725,7 @@
 "TelegramContacts#other" = "\u2068%1$d\u2069 جهة اتصال على ⟦name⟧";
 "TelegramFAQ" = "الأسئلة الشائعة";
 "TelegramFaq" = "الأسئلة الشائعة";
-"TelegramFaqUrl" = "⟦site⟧/faq/ar";
+"TelegramFaqUrl" = "⟦site⟧/#faq";
 "TelegramFeatures" = "ميزات ⟦name⟧";
 "TelegramFeaturesUrl" = "⟦url⟧/⟦username⟧TipsAR/128";
 "TelegramPassport" = "جواز ⟦name⟧";
@@ -13043,7 +13043,7 @@
 "TranscriptionTrialEnd#few" = "لقد استخدمت \u2068%1$d\u2069 تحويلات صوتية مجانية هذا الأسبوع.";
 "TranscriptionTrialEnd#many" = "لقد استخدمت \u2068%1$d\u2069 تحويلاً صوتياً مجانياً هذا الأسبوع.";
 "TranscriptionTrialEnd#other" = "لقد استخدمت \u2068%1$d\u2069 تحويل صوتي مجاني هذا الأسبوع.";
-"TranscriptionTrialEndBuy" = "يرجى الاشتراك في **تلجرام المُميّز** لفتح التحويل الصوتي غير المحدود.";
+"TranscriptionTrialEndBuy" = "يرجى الاشتراك في **⟦name⟧ المُميّز** لفتح التحويل الصوتي غير المحدود.";
 "TranscriptionTrialEndWaitOrBuy" = "يرجى الانتظار حتى \u2068%1$s\u2069 أو الاشتراك الآن في **⟦name⟧ المُميّز**.";
 "TranscriptionTrialLeft#one" = "تبقى لديك تحويل صوتي واحد مجاني.";
 "TranscriptionTrialLeft#two" = "تبقى لديك \u2068%1$d\u2069 تحويلات صوتية مجانية.";

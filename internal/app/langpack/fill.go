@@ -34,6 +34,10 @@ import (
 //	                        (the original subdomain, "ads") is kept:
 //	                        https://ads.telegram.org
 //	⟦sitehost⟧, ⟦sitehost:<sub>⟧  the host of that URL, the same way
+//	                        Exception: ⟦site:web⟧ / ⟦sitehost:web⟧ (Telegram's
+//	                        web client, web.telegram.org) are this server's
+//	                        web client (FillValues.WebClientURL) whenever
+//	                        one is configured
 //	                        Exception: the terms links ⟦site⟧/tos,
 //	                        ⟦site⟧/tos/stars and ⟦site⟧/tos/premium (and
 //	                        their ⟦sitehost⟧ forms) go to this server's own
@@ -99,6 +103,10 @@ type FillValues struct {
 	// TermsBaseURL is the base this server's own terms pages hang off
 	// (terms.PublicBaseURL); empty leaves the terms links on ⟦site⟧.
 	TermsBaseURL string
+	// WebClientURL is this server's web client (TELESRV_PUBLIC_WEB_BASE_URL):
+	// it fills ⟦site:web⟧ / ⟦sitehost:web⟧ ("Go to web.telegram.org to get
+	// a QR code"). Empty leaves them on the website.
+	WebClientURL string
 	Limits       premiumtext.Limits
 }
 
@@ -143,6 +151,10 @@ func (v FillValues) normalized() FillValues {
 	if parsed, err := url.Parse(v.TermsBaseURL); err != nil || parsed.Scheme == "" || parsed.Host == "" {
 		v.TermsBaseURL = ""
 	}
+	v.WebClientURL = strings.TrimRight(strings.TrimSpace(v.WebClientURL), "/")
+	if parsed, err := url.Parse(v.WebClientURL); err != nil || parsed.Scheme == "" || parsed.Host == "" {
+		v.WebClientURL = ""
+	}
 	v.Limits = v.Limits.Normalized()
 	return v
 }
@@ -182,9 +194,16 @@ func (v FillValues) publicHost() string {
 	return parsed.Host
 }
 
+// webClientSubdomain is Telegram's web client host, web.telegram.org.
+const webClientSubdomain = "web"
+
 // siteURL fills ⟦site⟧ / ⟦site:<sub>⟧. A subdomain survives only on
 // Telegram's own site: the server's website has no "ads." counterpart.
+// Telegram's web client becomes this server's, when it has one.
 func (v FillValues) siteURL(sub string) string {
+	if sub == webClientSubdomain && v.WebClientURL != "" {
+		return v.WebClientURL
+	}
 	if sub == "" || !strings.EqualFold(v.PublicSiteURL, DefaultPublicSiteURL) {
 		return v.PublicSiteURL
 	}
@@ -206,7 +225,8 @@ func (v FillValues) Fingerprint() string {
 	encoded, _ := json.Marshal(struct {
 		Revision, Name, Premium, Stars, Username, URL, Site, Limits string
 		Terms                                                       string `json:",omitempty"`
-	}{fillRevision, v.ServerName, v.PremiumName, v.StarsName, v.Username, v.PublicBaseURL, v.PublicSiteURL, v.Limits.Fingerprint(), v.TermsBaseURL})
+		Web                                                         string `json:",omitempty"`
+	}{fillRevision, v.ServerName, v.PremiumName, v.StarsName, v.Username, v.PublicBaseURL, v.PublicSiteURL, v.Limits.Fingerprint(), v.TermsBaseURL, v.WebClientURL})
 	sum := sha256.Sum256(encoded)
 	return hex.EncodeToString(sum[:16])
 }

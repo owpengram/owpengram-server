@@ -1035,7 +1035,7 @@
 "AudiosSavedHint#other" = "음악에 %1$d개 파일이 저장됐습니다";
 "August" = "8월";
 "AuthAnotherClient" = "QR 코드 스캔";
-"AuthAnotherClientDownloadClientUrl" = "⟦site:desktop⟧/";
+"AuthAnotherClientDownloadClientUrl" = "⟦site⟧/#download";
 "AuthAnotherClientInfo1" = "컴퓨터에 ⟦name⟧을 다운로드하세요 *⟦sitehost:desktop⟧*.";
 "AuthAnotherClientInfo2" = "QR 코드를 받으려면 ⟦name⟧ 데스크탑을 실행하세요.";
 "AuthAnotherClientInfo3" = "회원님의 계정을 연결하려면 QR 코드를 스캔하세요.";
@@ -2611,7 +2611,7 @@
 "CheckPasswordWrong" = "이 비밀번호는 올바르지 않습니다.";
 "CheckPhoneNumber" = "지금도 %1$s 번호를 사용하시나요?";
 "CheckPhoneNumberInfo" = "언제든지 ⟦name⟧에 로그인할 수 있도록 전화번호를 최신으로 유지하세요. **더 알아보기**";
-"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/faq/ko#868251438";
+"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/#faq";
 "CheckPhoneNumberNo" = "아니요";
 "CheckPhoneNumberYes" = "네";
 "CheckPhoneNumberYes2" = "👍 예";
@@ -3614,7 +3614,7 @@
 "EncryptedPlaceholderTitleOutgoing" = "내가 %s님과의 비밀 대화를 하기 위해 초대하였습니다.";
 "EncryptionKey" = "암호화 키";
 "EncryptionKeyDescription" = "이 이미지와 텍스트는 **%1$s** 님과의 비밀 대화에 대한 암호화 키에서 생성되었습니다.\n\n**%2$s** 님의 기기에서도 똑같이 보인다면 종단간 암호화가 보장됩니다.\n\n⟦sitehost⟧에서 자세히 알아보세요.";
-"EncryptionKeyLink" = "⟦site⟧/faq/ko#1498786448";
+"EncryptionKeyLink" = "⟦site⟧/#faq";
 "EncryptionProcessing" = "암호화 키 교환 중...";
 "EncryptionRejected" = "비밀 대화가 취소되었습니다";
 "English" = "영어";
@@ -6661,7 +6661,7 @@
 "P2PNobody" = "없음";
 "P2PNobodyPlus" = "없음 (+%1$d)";
 "Page1Message" = "세상에서 가장 **빠른** 메신저입니다.\n **무료**이며 **안전합니다**.";
-"Page1Title" = "⟦name⟧";
+"Page1Title" = "OwpenGram";
 "Page2Message" = "**⟦name⟧**은 어느 메신저보다도\n빠르게 메시지를 전달합니다.";
 "Page2Title" = "눈부신 속도";
 "Page3Message" = "**⟦name⟧**은 영원히 무료입니다. \n광고도, 구독료도 없습니다.";
@@ -9927,7 +9927,7 @@
 "TelegramContacts#other" = "⟦name⟧에 %1$d개의 연락처가 있음";
 "TelegramFAQ" = "자주 묻는 질문";
 "TelegramFaq" = "자주 묻는 질문";
-"TelegramFaqUrl" = "⟦site⟧/faq/ko";
+"TelegramFaqUrl" = "⟦site⟧/#faq";
 "TelegramFeatures" = "⟦name⟧ 기능 소개";
 "TelegramFeaturesUrl" = "⟦url⟧/⟦username⟧Tips";
 "TelegramPassport" = "⟦name⟧ 패스포트";

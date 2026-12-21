@@ -1079,7 +1079,7 @@
 "AudiosSavedHint#other" = "%1$d archivos guardados en música.";
 "August" = "Agosto";
 "AuthAnotherClient" = "Escanea el código QR";
-"AuthAnotherClientDownloadClientUrl" = "⟦site:desktop⟧/";
+"AuthAnotherClientDownloadClientUrl" = "⟦site⟧/#download";
 "AuthAnotherClientInfo1" = "Descarga ⟦name⟧ en tu computadora desde *⟦sitehost:desktop⟧*.";
 "AuthAnotherClientInfo2" = "Inicia ⟦name⟧ Desktop para obtener el código QR.";
 "AuthAnotherClientInfo3" = "Escanea el código QR para conectar tu cuenta.";
@@ -2791,7 +2791,7 @@
 "CheckPasswordWrong" = "Esta contraseña es incorrecta.";
 "CheckPhoneNumber" = "¿El %1$s aún es tu número?";
 "CheckPhoneNumberInfo" = "Ten siempre actualizado tu número para que puedas iniciar sesión en ⟦name⟧. **Saber más**";
-"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/faq/es#p-tengo-un-nuevo-numero-que-hago";
+"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/#faq";
 "CheckPhoneNumberNo" = "No";
 "CheckPhoneNumberYes" = "Sí";
 "CheckPhoneNumberYes2" = "👍 Sí";
@@ -3832,7 +3832,7 @@
 "EncryptedPlaceholderTitleOutgoing" = "Invitaste a %s a un chat secreto.";
 "EncryptionKey" = "Clave de cifrado";
 "EncryptionKeyDescription" = "Este texto e imagen derivan de la clave de cifrado para este chat secreto con **%1$s**.\n\nSi se ven igual en el dispositivo de **%2$s**, el cifrado end-to-end está garantizado.\n\nConoce más en ⟦sitehost⟧";
-"EncryptionKeyLink" = "⟦site⟧/faq/es#chats-secretos";
+"EncryptionKeyLink" = "⟦site⟧/#faq";
 "EncryptionProcessing" = "Intercambiando claves de cifrado...";
 "EncryptionRejected" = "Chat secreto cancelado";
 "English" = "Inglés";
@@ -7100,7 +7100,7 @@
 "P2PNobody" = "Nadie";
 "P2PNobodyPlus" = "Nadie (+%1$d)";
 "Page1Message" = "La app de mensajería **más rápida**\ndel mundo. Es **gratis** y **segura**.";
-"Page1Title" = "⟦name⟧";
+"Page1Title" = "OwpenGram";
 "Page2Message" = "**⟦name⟧** entrega mensajes más\nrápido que cualquier otra aplicación.";
 "Page2Title" = "Rápido";
 "Page3Message" = "**⟦name⟧** da almacenamiento gratuito e\nilimitado en la nube para chats y multimedia.";
@@ -10545,7 +10545,7 @@
 "TelegramContacts#other" = "%1$d contactos en ⟦name⟧";
 "TelegramFAQ" = "Preguntas frecuentes";
 "TelegramFaq" = "Preguntas frecuentes";
-"TelegramFaqUrl" = "⟦site⟧/faq/es";
+"TelegramFaqUrl" = "⟦site⟧/#faq";
 "TelegramFeatures" = "Aprende sobre ⟦name⟧";
 "TelegramFeaturesUrl" = "⟦url⟧/⟦username⟧TipsES";
 "TelegramPassport" = "⟦name⟧ Passport";

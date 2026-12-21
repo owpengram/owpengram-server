@@ -4433,7 +4433,7 @@
 "DeleteAccount.ConfirmationAlertText" = "Тіркелгіңізді жойсаңыз, барлық дерегіңіз де бірге жойыдады!\n\nБұл әрекет қайтарымсыз!";
 "DeleteAccount.ConfirmationAlertTitle" = "Тіркелгіңізді жоясыз ба?";
 "DeleteAccount.Continue" = "Жалғастыру";
-"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/faq/kk#hattarimdi-zhoya-alamin-ba";
+"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/#faq";
 "DeleteAccount.DeleteMyAccount" = "Тіркелгім жойылсын";
 "DeleteAccount.DeleteMyAccountTitle" = "Тіркелгім жойылсын";
 "DeleteAccount.EnterPassword" = "Құпиясөзді енгізіңіз";
@@ -6150,7 +6150,7 @@
 "InviteText.ContactsCountText#one" = "Сәлем, мен және тағы %@ контактіміз хат алмасу үшін ⟦name⟧ қолданамыз. Бізге қосыл! Сілтемесі міне: {url}";
 "InviteText.ContactsCountText#other" = "Сәлем, мен және тағы %@ контактіміз хат алмасу үшін ⟦name⟧ қолданамыз. Бізге қосыл! Сілтемесі міне: {url}";
 "InviteText.SingleContact" = "Сәлем, мен хат алмасу үшін ⟦name⟧ қолданамын. Тартыл! Сілтемесі міне: %@";
-"InviteText.URL" = "⟦site⟧/dl";
+"InviteText.URL" = "⟦site⟧/#download";
 "Items.NOfM" = "%1$@ / %2$@";
 "Join.ChannelsTooMuch" = "Сіз өте көп арна мен топқа қосылғансыз. Жаңасына қосылу үшін кейбіреуінен шығыңыз.";
 "KeyCommand.ChatInfo" = "Чат ақпары";
@@ -9903,7 +9903,7 @@
 "Settings.FAQ" = "⟦name⟧ ЖҚС";
 "Settings.FAQ_Button" = "ЖҚС";
 "Settings.FAQ_Intro" = "⟦name⟧ қолдау орталығын еріктілер жүргізетінін ескеріңіз. Барынша тез жауап беруге тырысамыз, бірақ ол біраз уақыт алуы мүмкін.\n\n⟦name⟧ ЖҚС шолу жасаңыз: онда мәселені шешуге кеңестер мен көп сұраққа жауап бар.";
-"Settings.FAQ_URL" = "⟦site⟧/faq/kk#zhalpi-suraqtar";
+"Settings.FAQ_URL" = "⟦site⟧/#faq";
 "Settings.FrequentlyAskedQuestions" = "Жиі қоятын сұрақтар";
 "Settings.KeepPassword" = "Иә, әрине";
 "Settings.KeepPhoneNumber" = "%@ қалдыру";
@@ -11505,7 +11505,7 @@
 "Tour.Text4" = "**⟦name⟧** дерегіңізді хакерлерден қорғайды.";
 "Tour.Text5" = "**⟦name⟧** арқылы әртүрлі\nқұрылғыдан байланысқа шығуға болады.";
 "Tour.Text6" = "**⟦name⟧** чат пен медиаға тегін\nәрі шексіз қойма ұсынады.";
-"Tour.Title1" = "⟦name⟧";
+"Tour.Title1" = "OwpenGram";
 "Tour.Title2" = "Жылдам";
 "Tour.Title3" = "Сыйымды";
 "Tour.Title4" = "Қауіпсіз";

@@ -2607,8 +2607,8 @@
 "Message.Context.Selection.SendNow" = "Надіслати вибране зараз";
 "Message.Context.Unpin" = "Відкріпити";
 "Message.ReplyActionButtonShowReceipt" = "Показати чек";
-"Message.Unsupported.Desktop" = "__Наразі це повідомлення не підтримується в ⟦name⟧ Web. Спробуйте [⟦sitehost:getdesktop⟧](⟦site:getdesktop⟧/)__";
-"Message.Unsupported.Mobile" = "__Наразі це повідомлення не підтримується в ⟦name⟧ Web. Спробуйте [⟦sitehost⟧/dl](⟦site⟧/dl/)__";
+"Message.Unsupported.Desktop" = "__Це повідомлення поки не підтримується у вебверсії. Відкрийте його в застосунку OwpenGram: [⟦sitehost⟧](⟦site⟧/#download)__";
+"Message.Unsupported.Mobile" = "__Це повідомлення поки не підтримується у вебверсії. Відкрийте його в застосунку OwpenGram: [⟦sitehost⟧](⟦site⟧/#download)__";
 "MessageContainsEmojiPack" = "Це повідомлення містить емоджі з набору %s.";
 "MessageContainsEmojiPacks#one" = "Це повідомлення містить емоджі з **%d набору**.";
 "MessageContainsEmojiPacks#few" = "Це повідомлення містить емоджі з **%d наборів**.";

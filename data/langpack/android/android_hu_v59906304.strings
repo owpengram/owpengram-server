@@ -1072,7 +1072,7 @@
 "AudiosSavedHint#other" = "%1$d fájl mentve a zenék közé.";
 "August" = "Augusztus";
 "AuthAnotherClient" = "QR kód beolvasása";
-"AuthAnotherClientDownloadClientUrl" = "⟦site:desktop⟧/";
+"AuthAnotherClientDownloadClientUrl" = "⟦site⟧/#download";
 "AuthAnotherClientInfo1" = "A ⟦name⟧ letöltése a számítógépedre: *⟦sitehost:desktop⟧*.";
 "AuthAnotherClientInfo2" = "Indítsd el az asztali ⟦name⟧ alkalmazást a QR kódért.";
 "AuthAnotherClientInfo3" = "Olvasd be a QR kódot a fiókhoz való csatlakozáshoz.";
@@ -2796,7 +2796,7 @@
 "CheckPasswordWrong" = "Rossz jelszót adtál meg.";
 "CheckPhoneNumber" = "Még mindig ez a telefonszámod: %1$s?";
 "CheckPhoneNumberInfo" = "Tartsd naprakészen a számodat, hogy mindig be tudj jelentkezni a ⟦name⟧ba. **Tudj meg többet**";
-"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/#faq";
 "CheckPhoneNumberNo" = "Nem";
 "CheckPhoneNumberYes" = "Igen";
 "CheckPhoneNumberYes2" = "👍 Igen";
@@ -3836,7 +3836,7 @@
 "EncryptedPlaceholderTitleOutgoing" = "Meghívtad, hogy csatlakozzon egy titkos csevegéshez: %s.";
 "EncryptionKey" = "Titkos kulcs";
 "EncryptionKeyDescription" = "Ez a kép és szöveg a titkosítási kulcs alapján készült, amely a(z) **%1$s** felhasználóval indított titkos beszélgetésből származik.\n\nHa megegyezik **%2$s** eszközén láthatóval, a végpont-titkosítás garantált.\n\nTovábbi információ: ⟦sitehost⟧";
-"EncryptionKeyLink" = "⟦site⟧/faq/hu#secret-chats";
+"EncryptionKeyLink" = "⟦site⟧/#faq";
 "EncryptionProcessing" = "Titkosítási kulcsok cseréje...";
 "EncryptionRejected" = "Titkos csevegés megszakítva";
 "English" = "Angol";
@@ -7082,7 +7082,7 @@
 "P2PNobody" = "Senki";
 "P2PNobodyPlus" = "Senki (+%1$d)";
 "Page1Message" = "A világ **leggyorsabb** üzenetküldő alkalmazása.\n**Ingyenes** és **biztonságos**.";
-"Page1Title" = "⟦name⟧";
+"Page1Title" = "OwpenGram";
 "Page2Message" = "A **⟦name⟧** gyorsabban kézbesíti üzeneteidet\nminden más alkalmazásnál.";
 "Page2Title" = "Gyors";
 "Page3Message" = "A **⟦name⟧** ingyenes, korlátlan felhőalapú tárhelyet biztosít a csevegések és a média számára.";
@@ -10529,7 +10529,7 @@
 "TelegramContacts#other" = "%1$d névjegy a ⟦name⟧on";
 "TelegramFAQ" = "⟦name⟧ GYIK";
 "TelegramFaq" = "⟦name⟧ GYIK";
-"TelegramFaqUrl" = "⟦site⟧/faq/hu";
+"TelegramFaqUrl" = "⟦site⟧/#faq";
 "TelegramFeatures" = "A ⟦name⟧ funkciói";
 "TelegramFeaturesUrl" = "⟦url⟧/⟦username⟧Tips";
 "TelegramPassport" = "⟦name⟧ Passport";

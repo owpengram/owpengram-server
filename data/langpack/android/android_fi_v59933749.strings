@@ -1076,7 +1076,7 @@
 "AudiosSavedHint#other" = "%1$d tiedostoa tallennettiin musiikkeihin.";
 "August" = "elokuu";
 "AuthAnotherClient" = "Skannaa QR-koodi";
-"AuthAnotherClientDownloadClientUrl" = "⟦site:desktop⟧/";
+"AuthAnotherClientDownloadClientUrl" = "⟦site⟧/#download";
 "AuthAnotherClientInfo1" = "Lataa ⟦name⟧ tietokoneellesi osoitteesta *⟦sitehost:desktop⟧*.";
 "AuthAnotherClientInfo2" = "Avaa ⟦name⟧in työpöytäversio saadaksesi QR-koodin.";
 "AuthAnotherClientInfo3" = "Skannaa QR-koodi yhdistääksesi tilisi.";
@@ -2788,7 +2788,7 @@
 "CheckPasswordWrong" = "Syötit väärän salasanan.";
 "CheckPhoneNumber" = "Onko %1$s yhä numerosi?";
 "CheckPhoneNumberInfo" = "Pidä numerosi ajan tasalla, jotta voisit aina kirjautua ⟦name⟧iin. **Lue lisää**";
-"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/#faq";
 "CheckPhoneNumberNo" = "Ei";
 "CheckPhoneNumberYes" = "Kyllä";
 "CheckPhoneNumberYes2" = "👍 Kyllä";
@@ -3831,7 +3831,7 @@
 "EncryptedPlaceholderTitleOutgoing" = "Kutsuit käyttäjän %s salaiseen keskusteluun.";
 "EncryptionKey" = "Salausavain";
 "EncryptionKeyDescription" = "Tämä kuva ja teksti on muodostettu sinun ja käyttäjän **%1$s** välisen salatun keskustelun salausavaimesta.\n\nJos ne näyttävät samoilta kuin käyttäjän **%2$s** laitteella, keskusteluyhteys on salattu päästä päähän.\n\nLue lisää: ⟦sitehost⟧";
-"EncryptionKeyLink" = "⟦site⟧/faq#secret-chats";
+"EncryptionKeyLink" = "⟦site⟧/#faq";
 "EncryptionProcessing" = "Salausavaimia vaihdetaan...";
 "EncryptionRejected" = "Salainen keskustelu peruttiin";
 "English" = "Englanti";
@@ -7080,7 +7080,7 @@
 "P2PNobody" = "Ei kukaan";
 "P2PNobodyPlus" = "Ei kukaan (+%1$d)";
 "Page1Message" = "Maailman **nopein** pikaviestisovellus.\nSe on **ilmainen** ja **turvallinen**.";
-"Page1Title" = "⟦name⟧";
+"Page1Title" = "OwpenGram";
 "Page2Message" = "**⟦name⟧** toimittaa viestit perille\nnopeammin kuin mikään muu sovellus.";
 "Page2Title" = "Nopea";
 "Page3Message" = "**⟦name⟧** tarjoaa ilmaisen rajattoman\npilvitallennustilan keskusteluille ja medialle.";
@@ -10526,7 +10526,7 @@
 "TelegramContacts#other" = "%1$d yhteystietoa ⟦name⟧issa";
 "TelegramFAQ" = "Usein kysyttyä";
 "TelegramFaq" = "Usein kysyttyä";
-"TelegramFaqUrl" = "⟦site⟧/faq";
+"TelegramFaqUrl" = "⟦site⟧/#faq";
 "TelegramFeatures" = "⟦name⟧-vinkkejä";
 "TelegramFeaturesUrl" = "⟦url⟧/⟦username⟧Tips";
 "TelegramPassport" = "⟦name⟧-passi";

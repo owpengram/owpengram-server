@@ -4433,7 +4433,7 @@
 "DeleteAccount.ConfirmationAlertText" = "Wenn du dein Konto löschst, werden deine Daten dauerhaft gelöscht!\n\nEs ist unmöglich, die Löschung rückgängig zu machen!";
 "DeleteAccount.ConfirmationAlertTitle" = "Mit Kontolöschung fortfahren?";
 "DeleteAccount.Continue" = "Weiter";
-"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/faq/de?setln=de#f-kann-ich-meine-nachrichten-loschen";
+"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/#faq";
 "DeleteAccount.DeleteMyAccount" = "Mein Konto löschen";
 "DeleteAccount.DeleteMyAccountTitle" = "Mein Konto löschen";
 "DeleteAccount.EnterPassword" = "Dein Passwort eingeben";
@@ -6150,7 +6150,7 @@
 "InviteText.ContactsCountText#one" = "Hi, ich benutze ⟦name⟧ zum Chatten. Hier kannst du es herunterladen: {url}";
 "InviteText.ContactsCountText#other" = "Hi, ich benutze ⟦name⟧ zum Chatten – genau wie %@ unserer Kontakte. Hier kannst du es herunterladen: {url}";
 "InviteText.SingleContact" = "Hi, ich benutze ⟦name⟧ zum Chatten. Hier kannst du es herunterladen: %@";
-"InviteText.URL" = "⟦site⟧/dl";
+"InviteText.URL" = "⟦site⟧/#download";
 "Items.NOfM" = "%1$@ von %2$@";
 "Join.ChannelsTooMuch" = "Du bist bereits in zu vielen Gruppen und Kanälen. Bitte erst einige verlassen.";
 "KeyCommand.ChatInfo" = "Info";
@@ -9902,7 +9902,7 @@
 "Settings.FAQ" = "⟦name⟧ FAQ";
 "Settings.FAQ_Button" = "⟦name⟧ FAQ";
 "Settings.FAQ_Intro" = "Der Support wird von Freiwilligen durchgeführt.\n\nObwohl es kein Live-Chat ist, versuchen alle so schnell wie möglich zu antworten.\n\nDie meisten Antworten findest du bereits im Bereich \"⟦name⟧ FAQ\".";
-"Settings.FAQ_URL" = "⟦site⟧/faq/de#allgemeine-fragen";
+"Settings.FAQ_URL" = "⟦site⟧/#faq";
 "Settings.FrequentlyAskedQuestions" = "Häufig gestellte Fragen";
 "Settings.KeepPassword" = "Ja, ich kenne es noch";
 "Settings.KeepPhoneNumber" = "%@ behalten";
@@ -11504,7 +11504,7 @@
 "Tour.Text4" = "**⟦name⟧** schützt deine\nNachrichten vor Hackerangriffen.";
 "Tour.Text5" = "**⟦name⟧** kannst du vom Handy,\nTablet oder auch Computer\nsynchronisiert benutzen.";
 "Tour.Text6" = "**⟦name⟧** bietet unbegrenzt viel\nCloud-Speicher für Chats und Medien.";
-"Tour.Title1" = "⟦name⟧";
+"Tour.Title1" = "OwpenGram";
 "Tour.Title2" = "Schnell";
 "Tour.Title3" = "Leistungsstark";
 "Tour.Title4" = "Sicher";

@@ -3933,7 +3933,7 @@
 "DeleteAccount.ConfirmationAlertText" = "Hisobingizni oʻchirsangiz, maʼlumotlaringiz butunlay oʻchirib tashlanadi!\n\nKeyin bu amalni bekor qilish imkonsiz!";
 "DeleteAccount.ConfirmationAlertTitle" = "Hisobingizni oʻchirishda davom etasizmi?";
 "DeleteAccount.Continue" = "Davom etish";
-"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/faq#q-can-i-delete-my-messages";
+"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/#faq";
 "DeleteAccount.DeleteMyAccount" = "Hisobimni oʻchirish";
 "DeleteAccount.DeleteMyAccountTitle" = "Hisobimni oʻchirish";
 "DeleteAccount.EnterPassword" = "Parolingizni kiriting";
@@ -5357,7 +5357,7 @@
 "InviteText.ContactsCountText#one" = "Salom, men ⟦name⟧dan muloqot qilish uchun foydalanmoqdaman. Menga qoʻshiling! Uni bu yerdan yuklab oling: {url}";
 "InviteText.ContactsCountText#other" = "Salom, men ⟦name⟧dan muloqot qilish uchun foydalanmoqdaman – %@ ta kontaktlarimiz kabi. Menga qoʻshiling! Uni bu yerdan yuklab oling: {url}";
 "InviteText.SingleContact" = "Salom, men ⟦name⟧dan foydalanyapman. Menga qoʻshiling! Uni bu yerdan yuklab oling: %@";
-"InviteText.URL" = "⟦site⟧/dl";
+"InviteText.URL" = "⟦site⟧/#download";
 "Items.NOfM" = "%2$@ dan %1$@";
 "Join.ChannelsTooMuch" = "Kechirasiz, siz juda koʻp guruh va kanallarga aʼzosiz. Yangisiga qoʻshilishdan oldin birortasini tark eting.";
 "KeyCommand.ChatInfo" = "Chat haqida";
@@ -8764,7 +8764,7 @@
 "Settings.FAQ" = "⟦name⟧ haqida savollar";
 "Settings.FAQ_Button" = "Javoblar";
 "Settings.FAQ_Intro" = "Iltimos, unutmang ⟦name⟧ qoʻllab-quvvatlash xizmati faqat ko'ngillilar tomonidan amalga oshiriladi. Biz imkon qadar tezroq javob berishga harakat qilamiz, lekin bu biroz vaqt olishi mumkin.\n\nIltimos, ⟦name⟧ KBS bilan tanishib chiqing. U yerda tez-tez beriladigan savollarga javob topishingiz mumkin.";
-"Settings.FAQ_URL" = "⟦site⟧/faq#general-questions";
+"Settings.FAQ_URL" = "⟦site⟧/#faq";
 "Settings.FrequentlyAskedQuestions" = "Savol-javoblar";
 "Settings.KeepPassword" = "Ha, albatta";
 "Settings.KeepPhoneNumber" = "%@ ni qoldirish";
@@ -10230,7 +10230,7 @@
 "Tour.Text4" = "**⟦name⟧** xabarlaringizni\nxakerlar hujumidan saqlaydi.";
 "Tour.Text5" = "**⟦name⟧** xabarlaringizga bir nechta qurilmalardan kirish imkoniyatini beradi.";
 "Tour.Text6" = "**⟦name⟧** chatlar va media uchun bepul\ncheklanmagan bulut xotirasini taqdim etadi.";
-"Tour.Title1" = "⟦name⟧";
+"Tour.Title1" = "OwpenGram";
 "Tour.Title2" = "Tezkor";
 "Tour.Title3" = "Kuchli";
 "Tour.Title4" = "Xavfsiz";

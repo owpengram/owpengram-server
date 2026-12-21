@@ -43,7 +43,7 @@
 "AddContact.NotePlaceholder" = "إضافة ملاحظات مرئية لك فقط";
 "AddContact.PhoneNumber.IsContact" = "رقم الهاتف هذا موجود بالفعل في جهات الاتصال الخاصة بك. [عرض >]()";
 "AddContact.PhoneNumber.NotRegistered" = "رقم الهاتف هذا غير موجود على ⟦name⟧. [دعوة >]()";
-"AddContact.PhoneNumber.Registered" = "رقم الهاتف هذا موجود على التليجرام.";
+"AddContact.PhoneNumber.Registered" = "رقم الهاتف هذا موجود على ال⟦name⟧.";
 "AddContact.SharedContactException" = "مشاركة رقم هاتفي";
 "AddContact.SharedContactExceptionInfo" = "يمكنك جعل رقم هاتفك ظاهرًا لـ \u2068%@\u2069.";
 "AddContact.StatusSuccess" = "\u2068%@\u2069 الآن في جهات اتصالك.";
@@ -5007,7 +5007,7 @@
 "DeleteAccount.ConfirmationAlertText" = "حذف حسابك سيحذف بياناتك نهائيا!\n\nمن المستحيل التراجع عن هذا الإجراء!";
 "DeleteAccount.ConfirmationAlertTitle" = "تأكيد حذف حسابك";
 "DeleteAccount.Continue" = "الاستمرار";
-"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/faq/ar#b9";
+"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/#faq";
 "DeleteAccount.DeleteMyAccount" = "حذف حسابي";
 "DeleteAccount.DeleteMyAccountTitle" = "حذف حسابي";
 "DeleteAccount.EnterPassword" = "يرجى إدخال كلمة مرورك";
@@ -7147,7 +7147,7 @@
 "InviteText.ContactsCountText#many" = "مرحبا، أنا أستخدم ⟦name⟧ للمحادثة وكذلك \u2068%@\u2069 من جهات اتصالي، انضم إلينا! قم بتنزيله من هنا: \u2068{url}\u2069";
 "InviteText.ContactsCountText#other" = "مرحبا، أنا أستخدم ⟦name⟧ للمحادثة وكذلك \u2068%@\u2069 من جهات اتصالي، انضم إلينا! قم بتنزيله من هنا: \u2068{url}\u2069";
 "InviteText.SingleContact" = "مرحبا، أنا أستخدم ⟦name⟧ للمحادثة، انضم إلي! قم بتنزيله من هنا: \u2068%@\u2069";
-"InviteText.URL" = "⟦site⟧/dl";
+"InviteText.URL" = "⟦site⟧/#download";
 "Items.NOfM" = "\u2068%1$@\u2069 من \u2068%2$@\u2069";
 "Join.ChannelsTooMuch" = "عذرًا، أنت عضو في الكثير من المجموعات والقنوات. الرجاء مغادرة إحداها قبل الانضمام لأخرى.";
 "KeyCommand.ChatInfo" = "معلومات المحادثة";
@@ -10506,7 +10506,7 @@
 "Premium.FasterSpeedStandaloneInfo" = "يمكنك تنزيل الوسائط والملفات بأقصى سرعة ممكنة عبر اشتراكك في ⟦name⟧ المميز.";
 "Premium.FileTooLarge" = "الملف كبير جدًا";
 "Premium.FolderTags" = "وسوم المجلد";
-"Premium.FolderTags.Proceed" = "حول تلجرام المميز";
+"Premium.FolderTags.Proceed" = "حول ⟦name⟧ المميز";
 "Premium.FolderTagsInfo" = "مع ⟦name⟧ المميز يمكنك إضافة تسميات ملونة للمحادثات للوصول إليها أسرع.";
 "Premium.FolderTagsStandaloneInfo" = "مع ⟦name⟧ المميز يمكنك إضافة تسميات ملونة للمحادثات للوصول إليها أسرع.";
 "Premium.Free" = "المجاني";
@@ -11675,7 +11675,7 @@
 "Settings.FAQ" = "الأسئلة الشائعة";
 "Settings.FAQ_Button" = "الأسئلة الشائعة";
 "Settings.FAQ_Intro" = "الدعم الفني في ⟦name⟧ يقوم به متطوعون يحاولون الرد سريعًا قدر الإمكان، لكن ذلك قد يستغرق بعض الوقت.\n\nيرجى الاطلاع على الأسئلة الشائعة عن ⟦name⟧؛ فهي تحوي حلولًا للمشاكل وإجاباتٍ لمعظم الأسئلة.";
-"Settings.FAQ_URL" = "⟦site⟧/faq/ar#a";
+"Settings.FAQ_URL" = "⟦site⟧/#faq";
 "Settings.FrequentlyAskedQuestions" = "الأسئلة الشائعة ";
 "Settings.KeepPassword" = "نعم، بالتأكيد";
 "Settings.KeepPhoneNumber" = "إبقاء \u2068%@\u2069";
@@ -13717,7 +13717,7 @@
 "Tour.Text4" = "يحمي **⟦name⟧** رسائلك\nمن هجمات المخترقين.";
 "Tour.Text5" = "**⟦name⟧** يتيح لك الوصول\nلرسائلك من أجهزة متعددة.";
 "Tour.Text6" = "**⟦name⟧** يقدم تخزينًا سحابيًا مجانيًا\nغير محدود للمحادثات والوسائط.";
-"Tour.Title1" = "⟦name⟧";
+"Tour.Title1" = "OwpenGram";
 "Tour.Title2" = "سريع";
 "Tour.Title3" = "قوي";
 "Tour.Title4" = "آمن";

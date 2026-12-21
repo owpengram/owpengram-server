@@ -4236,7 +4236,7 @@
 "DeleteAccount.ConfirmationAlertText" = "Menghapus akaun anda akan hapus data anda untuk selama-lamanya!\n\nIanya mustahil untuk tukar semula aksi ini!";
 "DeleteAccount.ConfirmationAlertTitle" = "Teruskan untuk Hapus Akaun Anda?";
 "DeleteAccount.Continue" = "Teruskan";
-"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/faq#q-can-i-delete-my-messages";
+"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/#faq";
 "DeleteAccount.DeleteMyAccount" = "Hapus Akaun Saya";
 "DeleteAccount.DeleteMyAccountTitle" = "Hapus Akaun Saya";
 "DeleteAccount.EnterPassword" = "Masukkan Kata Laluan Anda";
@@ -5827,7 +5827,7 @@
 "InviteText.ContactsCount#other" = "Helo, saya mengguna ⟦name⟧ untuk bual – dan juga %@ dari kenalan kami yang lain  Ayuh ikut kami! Muat turun di sini: %@";
 "InviteText.ContactsCountText#other" = "Helo, saya guna ⟦name⟧ untuk bual -  dan juga %@  dari kenalan kami. Sertai kami! Muat turun ⟦name⟧ di sini: {url}";
 "InviteText.SingleContact" = "Helo, saya mengguna ⟦name⟧ untuk bual. Ayuh ikut saya! Muat turun di sini: %@";
-"InviteText.URL" = "⟦site⟧/dl";
+"InviteText.URL" = "⟦site⟧/#download";
 "Items.NOfM" = "%1$@ dari %2$@";
 "Join.ChannelsTooMuch" = "Maaf, anda adalah ahli kepada terlalu banyak grup dan saluran. Sila keluar dari beberapa grup atau saluran dahulu sebelum sertai yang lain.";
 "KeyCommand.ChatInfo" = "Info Bual";
@@ -9348,7 +9348,7 @@
 "Settings.FAQ" = "Soalan Lazim ⟦name⟧ ";
 "Settings.FAQ_Button" = "SOALAN LAZIM";
 "Settings.FAQ_Intro" = "Bantuan ⟦name⟧ adalah secara sukarelawan. Kami cuba jawab dengan segera, tapi mungkin ambil masa.\n\nSila lihat Soalan Lazim ⟦name⟧: ia ada jawapan untuk kebanyakan soalan dan tip penting untuk penyelesaian.";
-"Settings.FAQ_URL" = "⟦site⟧/faq/ms#soalan-umum";
+"Settings.FAQ_URL" = "⟦site⟧/#faq";
 "Settings.FrequentlyAskedQuestions" = "Soalan Lazim";
 "Settings.KeepPassword" = "Ya, pasti";
 "Settings.KeepPhoneNumber" = "Simpan %@";
@@ -10814,7 +10814,7 @@
 "Tour.Text4" = "**⟦name⟧** pastikan mesej anda\nselamat dari penggodam.";
 "Tour.Text5" = "**⟦name⟧** membolehkan anda \nakses mesej anda dari pelbagai peranti.";
 "Tour.Text6" = "**⟦name⟧** sediakan storan awan tanpa \nhad secara percuma untuk bual dan media.";
-"Tour.Title1" = "⟦name⟧";
+"Tour.Title1" = "OwpenGram";
 "Tour.Title2" = "Pantas";
 "Tour.Title3" = "Berkuasa";
 "Tour.Title4" = "Selamat";

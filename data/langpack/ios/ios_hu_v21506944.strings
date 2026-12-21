@@ -4420,7 +4420,7 @@
 "DeleteAccount.ConfirmationAlertText" = "A fiókod törlése véglegesen törli az adataidat!\n\nEzt a műveletet nem lehet visszafordítani!";
 "DeleteAccount.ConfirmationAlertTitle" = "Továbbhaladsz a fiókod törléséhez?";
 "DeleteAccount.Continue" = "Folytatás";
-"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/faq#q-can-i-delete-my-messages";
+"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/#faq";
 "DeleteAccount.DeleteMyAccount" = "Fiókom törlése";
 "DeleteAccount.DeleteMyAccountTitle" = "A fiókom törlése";
 "DeleteAccount.EnterPassword" = "Add meg a jelszavad";
@@ -6128,7 +6128,7 @@
 "InviteText.ContactsCountText#one" = "A kedvenc kommunikációs appom a ⟦name⟧. Innen letölthető: {url}";
 "InviteText.ContactsCountText#other" = "A kedvenc kommunikációs appom a ⟦name⟧.  %@  közös ismerősünk is ezt használja. Innen letölthető:{url}";
 "InviteText.SingleContact" = "A kedvenc kommunikációs appom a ⟦name⟧. Innen letölthető: %@";
-"InviteText.URL" = "⟦site⟧/dl";
+"InviteText.URL" = "⟦site⟧/#download";
 "Items.NOfM" = "%1$@/%2$@";
 "Join.ChannelsTooMuch" = "Sajnáljuk, túl sok csoport vagy csatorna tagja vagy. Kérjük, lépj ki egyből, mielőtt csatlakozol egy újhoz.";
 "KeyCommand.ChatInfo" = "Csevegés adatai";
@@ -9856,7 +9856,7 @@
 "Settings.FAQ" = "⟦name⟧ GYIK";
 "Settings.FAQ_Button" = "GYIK";
 "Settings.FAQ_Intro" = "Kérjük, vedd figyelembe, hogy a ⟦name⟧ technikai támogatását önkéntesek végzik. Bár olyan gyorsan próbálunk válaszolni, amilyen gyorsan lehetséges, néhány esetben eltarthat egy darabig.\n\nKeresd fel a ⟦name⟧ GyIK-et, ahol választ találhatsz a leggyakrabban feltett kérdésekre, valamint ötleteket kaphatsz hibaelhárításhoz is.";
-"Settings.FAQ_URL" = "⟦site⟧/faq/hu#general";
+"Settings.FAQ_URL" = "⟦site⟧/#faq";
 "Settings.FrequentlyAskedQuestions" = "Gyakran ismételt kérdések";
 "Settings.KeepPassword" = "Igen, határozottan";
 "Settings.KeepPhoneNumber" = "%@ megtartása";
@@ -11456,7 +11456,7 @@
 "Tour.Text4" = "A **⟦name⟧** biztonságban tartja az üzeneteidet \na hacker támadásokkal szemben.";
 "Tour.Text5" = "A **⟦name⟧** lehetővé teszi, hogy több eszközön is elérd az üzeneteidet.";
 "Tour.Text6" = "A **⟦name⟧** ingyenes, korlátlan felhőalapú tárhelyet biztosít a csevegések és a média számára.";
-"Tour.Title1" = "⟦name⟧";
+"Tour.Title1" = "OwpenGram";
 "Tour.Title2" = "Gyors";
 "Tour.Title3" = "Hatékony";
 "Tour.Title4" = "Biztonságos";

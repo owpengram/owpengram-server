@@ -8042,7 +8042,7 @@
 "lng_settings_export_data" = "Exportovat data ⟦name⟧u";
 "lng_settings_faq" = "Časté otázky";
 "lng_settings_faq_button" = "Zobrazit FAQ";
-"lng_settings_faq_link" = "⟦site⟧/faq#general-questions";
+"lng_settings_faq_link" = "⟦site⟧/#faq";
 "lng_settings_faq_subtitle" = "FAQ";
 "lng_settings_features" = "Funkce ⟦name⟧u";
 "lng_settings_file_confirmations" = "Potvrzení o otevření souboru";
@@ -8242,7 +8242,7 @@
 "lng_settings_suggestion_password_title" = "Vaše heslo";
 "lng_settings_suggestion_password_yes" = "Ano, opravdu";
 "lng_settings_suggestion_phone_number_about" = "Udržujte číslo aktuální pro zachování možnosti přihlášení do ⟦name⟧u. {link}";
-"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/#faq";
 "lng_settings_suggestion_phone_number_change" = "Co nejdříve změňte své telefonní číslo v oficiální aplikaci ⟦name⟧ ve svém telefonu. {emoji}";
 "lng_settings_suggestion_phone_number_title" = "Je {phone} stále vaše číslo?";
 "lng_settings_system_integration" = "Integrace do systému";

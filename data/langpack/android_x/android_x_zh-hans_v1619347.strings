@@ -85,7 +85,7 @@
 "AdminRights" = "管理权限";
 "Administrator" = "管理员";
 "Advanced" = "高级";
-"AgeVerification#other" = "您至少有 %1$s 岁才可以使用电报";
+"AgeVerification#other" = "您至少有 %1$s 岁才可以使用⟦name⟧";
 "AggressiveAntiSpam" = "积极的反垃圾信息策略";
 "AggressiveAntiSpamBot" = "您可以在「管理群众」页面中管理垃圾过滤的设置。";
 "AggressiveAntiSpamDesc" = "⟦name⟧ 会过滤更多的垃圾信息，但偶尔可能会影响普通消息。您可以在最近的操作中报告误报。";
@@ -3254,7 +3254,7 @@
 "ShareTextProfile" = "%1$s 的头像";
 "ShareTextProfileLink" = "在 ⟦name⟧ 上联系 %1$s：%2$s";
 "ShareTextProfileLink2" = "联系 %1$s：%2$s";
-"ShareTextProxyLink" = "⟦name⟧ 代理：%1$s。如果您所在的地区没有连接，该链接可能有助于访问电报。";
+"ShareTextProxyLink" = "⟦name⟧ 代理：%1$s。如果您所在的地区没有连接，该链接可能有助于访问⟦name⟧。";
 "ShareTextProxyLink2" = "%1$s\n\n该链接可能有助于受审查区域的用户访问 ⟦name⟧。";
 "ShareTextSharedMedia" = "与 %1$s 聊天";
 "ShareTextStickerLink" = "查看为 ⟦name⟧ 设置的«%1$s»表情包：%2$s";
@@ -4007,12 +4007,12 @@
 "direct_messages_enabled" = "此频道已启用私信。";
 "edit" = "编辑";
 "email_BannedNumber_subject" = "被封禁的手机号： %1$s";
-"email_BannedNumber_text" = "我正在尝试使用我的手机号： %1$s\n但是电报说它无效。请求帮助。";
+"email_BannedNumber_text" = "我正在尝试使用我的手机号： %1$s\n但是⟦name⟧说它无效。请求帮助。";
 "email_InvalidNumber_subject" = "无效的手机号： %1$s";
-"email_InvalidNumber_text" = "我的手机号操作员：（请输入名字）\n我正在尝试使用我的手机号： %1$s\n但是电报说它无效。请求帮助。";
+"email_InvalidNumber_text" = "我的手机号操作员：（请输入名字）\n我正在尝试使用我的手机号： %1$s\n但是⟦name⟧说它无效。请求帮助。";
 "email_LoginDeadEnd_subject" = "⟦name⟧ X 短信未发送：%1$s";
 "email_LoginError_subject" = "⟦name⟧ X 报错: %1$s";
-"email_LoginError_text" = "我正在尝试使用我的手机号： %1$s\n但是电报显示一个错误。请求帮助。\n错误： %2$s";
+"email_LoginError_text" = "我正在尝试使用我的手机号： %1$s\n但是⟦name⟧显示一个错误。请求帮助。\n错误： %2$s";
 "email_LoginHelp" = "recover@⟦sitehost⟧";
 "email_LoginTooLong_subject" = "⟦name⟧ X 连接问题";
 "email_LoginTooLong_text" = "My Internet service provider is: （请在此处输入您的 ISP 名称，建议使用英文填写）\n\nI've just installed the application and tried to start messaging, but ⟦name⟧ X is unable to connect to the server. Please help.\n\nApp version: %1$s\nLanguage: %2$s\nAwait time: %3$s\nSystem Language: %4$s\nSystem Version: %5$s";

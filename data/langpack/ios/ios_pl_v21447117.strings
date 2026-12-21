@@ -4707,7 +4707,7 @@
 "DeleteAccount.ConfirmationAlertText" = "Usunięcie konta spowoduje trwałe usunięcie twoich danych!\n\nNie ma możliwości cofnięcia tej operacji!";
 "DeleteAccount.ConfirmationAlertTitle" = "Kontynuować usuwanie konta?";
 "DeleteAccount.Continue" = "Kontynuuj";
-"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/faq/pl#p-czy-moge-usunac-swoje-wiadomosci";
+"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/#faq";
 "DeleteAccount.DeleteMyAccount" = "Usuń moje konto";
 "DeleteAccount.DeleteMyAccountTitle" = "Usuń moje konto";
 "DeleteAccount.EnterPassword" = "Wprowadź hasło";
@@ -6673,7 +6673,7 @@
 "InviteText.ContactsCountText#many" = "Hej, do rozmów używam ⟦name⟧a, podobnie jak %@ innych kontaktów, które mają cię w swojej książce telefonicznej. Dołącz do nas! Pobierz go z: {url}";
 "InviteText.ContactsCountText#other" = "Hej, do rozmów używam ⟦name⟧a, podobnie jak %@ innych kontaktów, które mają cię w swojej książce telefonicznej. Dołącz do nas! Pobierz go z: {url}";
 "InviteText.SingleContact" = "Hej, do rozmów używam ⟦name⟧a. Dołącz do mnie! Pobierz go z: %@";
-"InviteText.URL" = "⟦site⟧/dl";
+"InviteText.URL" = "⟦site⟧/#download";
 "Items.NOfM" = "%1$@ z %2$@";
 "Join.ChannelsTooMuch" = "Jesteś członkiem zbyt wielu grup i kanałów. Przed dołączeniem do tego opuść inne.";
 "KeyCommand.ChatInfo" = "Info o czacie";
@@ -10825,7 +10825,7 @@
 "Settings.FAQ" = "⟦name⟧ FAQ";
 "Settings.FAQ_Button" = "FAQ";
 "Settings.FAQ_Intro" = "Wsparcie dla ⟦name⟧a jest udzielane przez wolontariuszy. Postaramy się jak najszybciej odpowiedzieć, ale może to trochę potrwać.\n\nPrzejdź do często zadawanych pytań (FAQ), aby sprawdzić, czy nie ma odpowiedzi na większość pytań i ważnych wskazówek dotyczących rozwiązywania problemów.";
-"Settings.FAQ_URL" = "⟦site⟧/faq/pl#pytania-ogolne";
+"Settings.FAQ_URL" = "⟦site⟧/#faq";
 "Settings.FrequentlyAskedQuestions" = "Często zadawane pytania";
 "Settings.KeepPassword" = "Tak, zdecydowanie";
 "Settings.KeepPhoneNumber" = "Pozostaw %@";
@@ -12693,7 +12693,7 @@
 "Tour.Text4" = "**⟦name⟧** chroni twoje wiadomości\nprzed atakami hakerów.";
 "Tour.Text5" = "**⟦name⟧** umożliwia dostęp do\nwiadomości z wielu urządzeń.";
 "Tour.Text6" = "**⟦name⟧** zapewnia bezpłatne, nieograniczone\nmiejsce w chmurze na czaty i multimedia.";
-"Tour.Title1" = "⟦name⟧";
+"Tour.Title1" = "OwpenGram";
 "Tour.Title2" = "Szybki";
 "Tour.Title3" = "Potężny";
 "Tour.Title4" = "Bezpieczny";

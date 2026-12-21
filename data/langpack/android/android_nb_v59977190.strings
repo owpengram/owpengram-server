@@ -1078,7 +1078,7 @@
 "AudiosSavedHint#other" = "%1$d filer lagret i musikk.";
 "August" = "August";
 "AuthAnotherClient" = "Skann QR-kode";
-"AuthAnotherClientDownloadClientUrl" = "⟦site:desktop⟧/";
+"AuthAnotherClientDownloadClientUrl" = "⟦site⟧/#download";
 "AuthAnotherClientInfo1" = "Last ned ⟦name⟧ på datamaskinen din fra *⟦sitehost:desktop⟧*.";
 "AuthAnotherClientInfo2" = "Kjør ⟦name⟧ Desktop for å få QR-koden.";
 "AuthAnotherClientInfo3" = "Skann QR-koden for å koble til kontoen din.";
@@ -2791,7 +2791,7 @@
 "CheckPasswordWrong" = "Passordet er feil.";
 "CheckPhoneNumber" = "Er nummeret ditt fortsatt %1$s?";
 "CheckPhoneNumberInfo" = "Hold nummeret ditt oppdatert for å sikre at du alltid kan logge inn i ⟦name⟧. **Lær mer**";
-"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/#faq";
 "CheckPhoneNumberNo" = "Nei";
 "CheckPhoneNumberYes" = "Ja";
 "CheckPhoneNumberYes2" = "👍 Ja";
@@ -3832,7 +3832,7 @@
 "EncryptedPlaceholderTitleOutgoing" = "Du inviterte %s til en hemmelig samtale.";
 "EncryptionKey" = "Krypteringsnøkkel";
 "EncryptionKeyDescription" = "Dette bildet og teksten ble generert av krypteringsnøkkelen for denne hemmelige samtalen med **%1$s**.\n\nHvis de ser like ut på **%2$s sin ** enhet, er ende-til-ende kryptering garantert.\n\nLes mer på ⟦sitehost⟧";
-"EncryptionKeyLink" = "⟦site⟧/faq#secret-chats";
+"EncryptionKeyLink" = "⟦site⟧/#faq";
 "EncryptionProcessing" = "Utveksler krypteringsnøkler…";
 "EncryptionRejected" = "Hemmelig samtale avsluttet";
 "English" = "Engelsk";
@@ -7083,7 +7083,7 @@
 "P2PNobody" = "Ingen";
 "P2PNobodyPlus" = "Ingen (+%1$d)";
 "Page1Message" = "Verdens **raskeste** meldingstjeneste.\nDen er **gratis** og **sikker**.";
-"Page1Title" = "⟦name⟧";
+"Page1Title" = "OwpenGram";
 "Page2Message" = "**⟦name⟧** leverer meldinger\nraskere enn noen annen app.";
 "Page2Title" = "Lynrask";
 "Page3Message" = "**⟦name⟧** tilbyr gratis ubegrenset\nlagring i skyen for samtaler og filer.";
@@ -10532,7 +10532,7 @@
 "TelegramContacts#other" = "%1$d kontakter på ⟦name⟧";
 "TelegramFAQ" = "Ofte stilte spørsmål";
 "TelegramFaq" = "Ofte stilte spørsmål";
-"TelegramFaqUrl" = "⟦site⟧/faq";
+"TelegramFaqUrl" = "⟦site⟧/#faq";
 "TelegramFeatures" = "Funksjoner i ⟦name⟧";
 "TelegramFeaturesUrl" = "⟦url⟧/⟦username⟧Tips";
 "TelegramPassport" = "⟦name⟧ Passport";

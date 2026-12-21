@@ -1173,7 +1173,7 @@
 "AudiosSavedHint#other" = "%1$d файла сохранено в музыку.";
 "August" = "Август";
 "AuthAnotherClient" = "Сканировать QR-код";
-"AuthAnotherClientDownloadClientUrl" = "⟦site:desktop⟧/";
+"AuthAnotherClientDownloadClientUrl" = "⟦site⟧/#download";
 "AuthAnotherClientInfo1" = "Установите ⟦name⟧ для компьютера по ссылке\u00a0*⟦sitehost:desktop⟧*.";
 "AuthAnotherClientInfo2" = "Запустите ⟦name⟧ Desktop, чтобы получить QR-код.";
 "AuthAnotherClientInfo3" = "Сканируйте этот QR-код для входа в аккаунт.";
@@ -3209,7 +3209,7 @@
 "CheckPasswordWrong" = "Вы ввели неверный пароль.";
 "CheckPhoneNumber" = "%1$s всё ещё Ваш номер?";
 "CheckPhoneNumberInfo" = "Чтобы Вы всегда могли зайти в ⟦name⟧, важно указать актуальный номер телефона. **Подробнее**";
-"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/#faq";
 "CheckPhoneNumberNo" = "Нет";
 "CheckPhoneNumberYes" = "Да";
 "CheckPhoneNumberYes2" = "👍 Да";
@@ -4332,7 +4332,7 @@
 "EncryptedPlaceholderTitleOutgoing" = "Вы пригласили %s в секретный чат.";
 "EncryptionKey" = "Ключ шифрования";
 "EncryptionKeyDescription" = "Это изображение и текст были созданы на основе ключа шифрования для этого секретного чата с **%1$s**.\n\nЕсли они выглядят так же, как на устройстве **%2$s**, оконечное шифрование надежно.\n\nУзнать больше на ⟦sitehost⟧";
-"EncryptionKeyLink" = "⟦site⟧/faq#secret-chats";
+"EncryptionKeyLink" = "⟦site⟧/#faq";
 "EncryptionProcessing" = "Обмен ключами шифрования...";
 "EncryptionRejected" = "Секретный чат отменён";
 "English" = "Английский";
@@ -8065,7 +8065,7 @@
 "P2PNobody" = "Не использовать";
 "P2PNobodyPlus" = "Не использовать (+%1$d)";
 "Page1Message" = "Самый **быстрый** мессенджер в мире.\n**Бесплатный** и **безопасный**.";
-"Page1Title" = "⟦name⟧";
+"Page1Title" = "OwpenGram";
 "Page2Message" = "**⟦name⟧** доставляет сообщения быстрее\nлюбого другого приложения.";
 "Page2Title" = "Быстрый";
 "Page3Message" = "**⟦name⟧** предоставляет бесплатное безлимитное облачное хранилище для чатов и медиа.\n";
@@ -11910,7 +11910,7 @@
 "TelegramContacts#other" = "%1$d контактов в ⟦name⟧";
 "TelegramFAQ" = "Вопросы о ⟦name⟧";
 "TelegramFaq" = "Вопросы о ⟦name⟧";
-"TelegramFaqUrl" = "⟦site⟧/faq";
+"TelegramFaqUrl" = "⟦site⟧/#faq";
 "TelegramFeatures" = "Возможности ⟦name⟧";
 "TelegramFeaturesUrl" = "⟦url⟧/⟦username⟧Tips";
 "TelegramPassport" = "⟦name⟧ Passport";

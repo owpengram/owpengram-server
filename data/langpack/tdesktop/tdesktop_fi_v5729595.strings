@@ -7299,7 +7299,7 @@
 "lng_settings_export_data" = "Vie ⟦name⟧-tiedot";
 "lng_settings_faq" = "Usein kysyttyä";
 "lng_settings_faq_button" = "Usein kysyttyä";
-"lng_settings_faq_link" = "⟦site⟧/faq#general-questions";
+"lng_settings_faq_link" = "⟦site⟧/#faq";
 "lng_settings_faq_subtitle" = "UKK";
 "lng_settings_features" = "⟦name⟧in toiminnallisuudet";
 "lng_settings_file_confirmations" = "Vahvista tiedostojen avaaminen";
@@ -7496,7 +7496,7 @@
 "lng_settings_suggestion_password_title" = "Salasanasi";
 "lng_settings_suggestion_password_yes" = "Ilman muuta";
 "lng_settings_suggestion_phone_number_about" = "Pidä numerosi ajan tasalla, jotta voisit aina kirjautua ⟦name⟧iin. {link}";
-"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/#faq";
 "lng_settings_suggestion_phone_number_change" = "Vaihda puhelinnumerosi ⟦name⟧in virallisella mobiilisovelluksella heti kun mahdollista. {emoji}";
 "lng_settings_suggestion_phone_number_title" = "Onko {phone} yhä numerosi?";
 "lng_settings_system_integration" = "Käyttöjärjestelmä";

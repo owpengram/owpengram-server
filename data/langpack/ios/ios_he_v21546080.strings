@@ -4823,7 +4823,7 @@
 "DeleteAccount.ConfirmationAlertText" = "מחיקת החשבון שלך תמחק לצמיתות את כל המידע שלך!\n\nלא ניתן לבטל פעולה זו!";
 "DeleteAccount.ConfirmationAlertTitle" = "להמשיך למחיקת החשבון שלך?";
 "DeleteAccount.Continue" = "המשך";
-"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/faq#q-can-i-delete-my-messages";
+"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/#faq";
 "DeleteAccount.DeleteMyAccount" = "מחק את החשבון שלי";
 "DeleteAccount.DeleteMyAccountTitle" = "מחק את החשבון שלי";
 "DeleteAccount.EnterPassword" = "הכנס את הסיסמה שלך";
@@ -6792,7 +6792,7 @@
 "InviteText.ContactsCountText#many" = "היי, אני משתמש ב⟦name⟧ כדי להתכתב – וכך גם \u2068%@\u2069 מאנשי הקשר שלנו. הצטרף אלינו! הורד אותו כאן: \u2068{url}\u2069";
 "InviteText.ContactsCountText#other" = "היי, אני משתמש ב⟦name⟧ כדי להתכתב – וכך גם \u2068%@\u2069 מאנשי הקשר שלנו. הצטרף אלינו! הורד אותו כאן: \u2068{url}\u2069";
 "InviteText.SingleContact" = "היי, אני משתמש ב⟦name⟧ כדי להתכתב. הצטרף אלי! ניתן להוריד מכאן: \u2068%@\u2069";
-"InviteText.URL" = "⟦site⟧/dl";
+"InviteText.URL" = "⟦site⟧/#download";
 "Items.NOfM" = "\u2068%1$@\u2069 מתוך \u2068%2$@\u2069";
 "Join.ChannelsTooMuch" = "מצטערים, הינך נמצא ביותר מדי קבוצות וערוצים. נא לעזוב כמה מהם לפני הצטרפות לאחד חדש.";
 "KeyCommand.ChatInfo" = "פרטי הצ'אט";
@@ -10999,7 +10999,7 @@
 "Settings.FAQ" = "שאלות נפוצות על ⟦name⟧";
 "Settings.FAQ_Button" = "שו\"ת";
 "Settings.FAQ_Intro" = "נא לשים לב כי התמיכה של ⟦name⟧ נעשית על ידי מתנדבים. אנו מנסים להגיב במהירות האפשרית, אך ייתכן שיחלוף זמן מה. \n\nנא לעיין בשאלות הנפוצות של ⟦name⟧: יש שם טיפים חשובים לפתרון בעיות ותשובות לרוב השאלות.";
-"Settings.FAQ_URL" = "⟦site⟧/faq#general-questions";
+"Settings.FAQ_URL" = "⟦site⟧/#faq";
 "Settings.FrequentlyAskedQuestions" = "שאלות נפוצות";
 "Settings.KeepPassword" = "כן, בוודאות";
 "Settings.KeepPhoneNumber" = "השאר את \u2068%@\u2069";
@@ -12873,7 +12873,7 @@
 "Tour.Text4" = "**⟦name⟧** מגן על ההודעות שלך\nמפני מתקפות האקרים.";
 "Tour.Text5" = "**⟦name⟧** מאפשר לך לגשת להודעות שלך\nממכשירים רבים בו זמנית.";
 "Tour.Text6" = "**⟦name⟧** מספק אחסון בענן\nללא הגבלה ובחינם לצ'אטים ולמדיה.";
-"Tour.Title1" = "⟦name⟧";
+"Tour.Title1" = "OwpenGram";
 "Tour.Title2" = "מהיר";
 "Tour.Title3" = "עוצמתי";
 "Tour.Title4" = "מאובטח";

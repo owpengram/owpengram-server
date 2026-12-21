@@ -7299,7 +7299,7 @@
 "lng_settings_export_data" = "⟦name⟧ дерегін экспорттау";
 "lng_settings_faq" = "⟦name⟧ ЖҚС";
 "lng_settings_faq_button" = "ЖҚС-ға өту";
-"lng_settings_faq_link" = "⟦site⟧/faq/kk#zhalpi-suraqtar";
+"lng_settings_faq_link" = "⟦site⟧/#faq";
 "lng_settings_faq_subtitle" = "ЖҚС";
 "lng_settings_features" = "⟦name⟧ кеңесшісі";
 "lng_settings_file_confirmations" = "Файлды ашу";
@@ -7496,7 +7496,7 @@
 "lng_settings_suggestion_password_title" = "Құпиясөзіңіз";
 "lng_settings_suggestion_password_yes" = "Иә, әрине";
 "lng_settings_suggestion_phone_number_about" = "⟦name⟧-ға әрдайым кіру үшін, жарамды телефон нөмірін көрсету керек. {link}";
-"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/faq/kk#zhana-telefon-nomirim-bar-ne-isteimin";
+"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/#faq";
 "lng_settings_suggestion_phone_number_change" = "Ресми ⟦name⟧ қолданбасындағы телефон нөміріңізді мүмкіндігінше тезірек өзгертіңіз. {emoji}";
 "lng_settings_suggestion_phone_number_title" = "{phone} нөмірі әлі де сіздікі ме?";
 "lng_settings_system_integration" = "Жүйелік интеграция";

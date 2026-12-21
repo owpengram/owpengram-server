@@ -6766,7 +6766,7 @@
 "lng_settings_export_data" = "Eksport data ⟦name⟧";
 "lng_settings_faq" = "Soalan Lazim ⟦name⟧";
 "lng_settings_faq_button" = "Pergi ke FAQ";
-"lng_settings_faq_link" = "⟦site⟧/faq#general-questions";
+"lng_settings_faq_link" = "⟦site⟧/#faq";
 "lng_settings_faq_subtitle" = "Soalan Lazim";
 "lng_settings_features" = "Ciri ⟦name⟧";
 "lng_settings_file_confirmations" = "Kepastian fail buka";
@@ -6961,7 +6961,7 @@
 "lng_settings_suggestion_password_title" = "Kata laluan anda";
 "lng_settings_suggestion_password_yes" = "Ya, semestinya";
 "lng_settings_suggestion_phone_number_about" = "Tentukan nombor fon anda adalah terkini untuk pastikan anda sentiasa boleh log masuk ke ⟦name⟧. {link}";
-"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/faq/ms#s-saya-mempunyai-nombor-telefon-baru,-apa-yang-harus-saya-lakukan";
+"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/#faq";
 "lng_settings_suggestion_phone_number_change" = "Sila tukar nombor fon anda, dalam apl ⟦name⟧ rasmi di fon anda dengan segera. {emoji}";
 "lng_settings_suggestion_phone_number_title" = "Adakah {phone} masih nombor anda?";
 "lng_settings_system_integration" = "Integrasi sistem";

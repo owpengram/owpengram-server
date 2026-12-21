@@ -7014,7 +7014,7 @@
 "lng_settings_export_data" = "⟦name⟧ verisini dışarı aktar";
 "lng_settings_faq" = "⟦name⟧ SSS";
 "lng_settings_faq_button" = "SSS GİT";
-"lng_settings_faq_link" = "⟦site⟧/faq?setln=tr";
+"lng_settings_faq_link" = "⟦site⟧/#faq";
 "lng_settings_faq_subtitle" = "SSS";
 "lng_settings_features" = "⟦name⟧ Özellikleri";
 "lng_settings_file_confirmations" = "Dosya açma onayları";
@@ -7210,7 +7210,7 @@
 "lng_settings_suggestion_password_title" = "Parolanız";
 "lng_settings_suggestion_password_yes" = "Evet, kesinlikle";
 "lng_settings_suggestion_phone_number_about" = "⟦name⟧'da oturum açabilmek için numaranızı\u00a0her zaman güncel tutun. {link}";
-"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/faq?setln=tr#s-yeni-bir-telefon-numaram-var-ne-yapmaliyim";
+"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/#faq";
 "lng_settings_suggestion_phone_number_change" = "Lütfen telefonunuzdaki resmi ⟦name⟧ uygulamasındaki telefon numaranızı en kısa sürede değiştirin. {emoji}";
 "lng_settings_suggestion_phone_number_title" = "{phone} hâlâ sizin numaranız mı?";
 "lng_settings_system_integration" = "Sistem bütünleşmesi";

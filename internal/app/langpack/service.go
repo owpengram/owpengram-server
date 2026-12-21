@@ -60,6 +60,15 @@ func WithTermsBaseURL(value string) Option {
 	}
 }
 
+// WithPublicWebClientURL sets this server's web client, which replaces
+// Telegram's (web.telegram.org: ⟦site:web⟧, ⟦sitehost:web⟧). Empty leaves
+// those links with the other website links.
+func WithPublicWebClientURL(value string) Option {
+	return func(s *Service) {
+		s.fill.WebClientURL = strings.TrimSpace(value)
+	}
+}
+
 // WithPremiumLimits sets the limits filled into the Premium limit copy.
 func WithPremiumLimits(limits premiumtext.Limits) Option {
 	return func(s *Service) {

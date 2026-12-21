@@ -657,7 +657,7 @@
 "AllWebSessionsTerminated" = "已断开链接所有网页。";
 "Allow" = "允许";
 "AllowBackgroundActivity" = "允许背景活动";
-"AllowBackgroundActivityInfo" = "这将会提高收到的通知和电报呼叫的可靠性";
+"AllowBackgroundActivityInfo" = "这将会提高收到的通知和⟦name⟧呼叫的可靠性";
 "AllowBackgroundActivityInfoOneUIAboveS" = "这将提升接收新消息通知和 ⟦name⟧ 通话的可靠性。请在 设置 > 电池 中选择 ** 优化 ** 或 ** 不受限制 **。";
 "AllowBackgroundActivityInfoOneUIBelowS" = "这将提升接收通知和 ⟦name⟧ 通话的可靠性。请在您的设备上打开“设置” > “电池”，然后开启**允许后台活动**。";
 "AllowCustomQuickReply" = "允许自定义";
@@ -973,7 +973,7 @@
 "AudiosSavedHint#other" = "已将 %1$d 个文件保存至音乐。";
 "August" = "八月";
 "AuthAnotherClient" = "通过二维码登录";
-"AuthAnotherClientDownloadClientUrl" = "⟦site:desktop⟧/";
+"AuthAnotherClientDownloadClientUrl" = "⟦site⟧/#download";
 "AuthAnotherClientInfo1" = "从 *⟦sitehost:desktop⟧* 下载电脑版 ⟦name⟧ 。";
 "AuthAnotherClientInfo2" = "运行 ⟦name⟧ 桌面版获取二维码。";
 "AuthAnotherClientInfo3" = "扫描二维码链接您的账号。";
@@ -2549,7 +2549,7 @@
 "CheckPasswordWrong" = "您输入的密码无效.";
 "CheckPhoneNumber" = "您还在继续使用%1$s这个号码吗？";
 "CheckPhoneNumberInfo" = "保持您的号码是最新的，以确保您始终可以登录 ⟦name⟧。 **了解更多**";
-"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/#faq";
 "CheckPhoneNumberNo" = "否";
 "CheckPhoneNumberYes" = "确认";
 "CheckPhoneNumberYes2" = "👍 是的";
@@ -3426,7 +3426,7 @@
 "EncryptedPlaceholderTitleOutgoing" = "您已邀请 %s 加入私密聊天。";
 "EncryptionKey" = "加密密钥";
 "EncryptionKeyDescription" = "这是您与“**%1$s**”私密对话加密密钥的可视化图片。\n\n如果这张图片看起来和“**%2$s**”设备上的图片完全一致，端到端加密则是安全的。\n\n了解更多请前往 ⟦sitehost⟧";
-"EncryptionKeyLink" = "⟦site⟧/faq#secret-chats";
+"EncryptionKeyLink" = "⟦site⟧/#faq";
 "EncryptionProcessing" = "交换加密密钥中…";
 "EncryptionRejected" = "私密聊天已取消";
 "English" = "英语";
@@ -6447,7 +6447,7 @@
 "P2PNobody" = "不允许任何人";
 "P2PNobodyPlus" = "不允许任何人 (+%1$d)";
 "Page1Message" = "世界上**最快的**聊天工具\n**免费**又**安全**。";
-"Page1Title" = "⟦name⟧";
+"Page1Title" = "OwpenGram";
 "Page2Message" = "**⟦name⟧** 收发信息\n比任何应用都快。";
 "Page2Title" = "快速";
 "Page3Message" = "**⟦name⟧** 提供免费无限量的聊天与媒体云端存储。";
@@ -9709,7 +9709,7 @@
 "TelegramContacts#other" = "%1$d 位 ⟦name⟧ 用户有此联系人信息";
 "TelegramFAQ" = "⟦name⟧ 常见问题";
 "TelegramFaq" = "⟦name⟧ 常见问题";
-"TelegramFaqUrl" = "⟦site⟧/faq";
+"TelegramFaqUrl" = "⟦site⟧/#faq";
 "TelegramFeatures" = "⟦name⟧ 功能";
 "TelegramFeaturesUrl" = "⟦url⟧/⟦username⟧Tips";
 "TelegramPassport" = "⟦name⟧ 通行证";

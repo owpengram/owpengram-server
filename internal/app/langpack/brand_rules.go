@@ -122,8 +122,10 @@ var (
 	// officialHostRE matches an official link or bare host; group 1 is the
 	// optional scheme, group 2 the host, group 3 the character after it.
 	officialHostRE = regexp.MustCompile(`(?i)(https?://)?((?:[a-z0-9-]+\.)*telegram\.(?:org|me|com|dog)|\bt\.me)([^a-z0-9]|$)`)
-	// brandWordRE is the product name in every script the packs use.
-	brandWordRE = regexp.MustCompile(`(?i)telegram|телеграм[\p{L}]*|تيليجرام|تلگرام|텔레그램|טלגרם`)
+	// brandWordRE is the product name in every script the packs use,
+	// with the spellings the translators chose (Arabic has three,
+	// Malayalam is android_x's).
+	brandWordRE = regexp.MustCompile(`(?i)telegram|телеграм[\p{L}]*|тэлеграм[\p{L}]*|تيليجرام|تليجرام|تلجرام|تلغرام|تلگرام|텔레그램|טלגרם|ടെലിഗ്രാം|டெலிகிராம்`)
 	// technicalIDRE: dotted or underscored runtime identifiers carried as
 	// values ("org.telegram.messenger"); changing them breaks clients.
 	technicalIDRE = regexp.MustCompile(`^[A-Za-z0-9-]+(?:[._][A-Za-z0-9-]+)+$`)

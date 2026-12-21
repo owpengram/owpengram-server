@@ -1074,7 +1074,7 @@
 "AudiosSavedHint#other" = "%1$d fichiers enregistrés dans musique.";
 "August" = "Août";
 "AuthAnotherClient" = "Scanner le code QR";
-"AuthAnotherClientDownloadClientUrl" = "⟦site:desktop⟧/";
+"AuthAnotherClientDownloadClientUrl" = "⟦site⟧/#download";
 "AuthAnotherClientInfo1" = "Téléchargez ⟦name⟧ sur votre ordinateur depuis *⟦sitehost:desktop⟧*.";
 "AuthAnotherClientInfo2" = "Lancez ⟦name⟧ Desktop pour obtenir le code QR.";
 "AuthAnotherClientInfo3" = "Scannez le code QR pour vous connecter à votre compte.";
@@ -2787,7 +2787,7 @@
 "CheckPasswordWrong" = "Le mot de passe saisi est incorrect.";
 "CheckPhoneNumber" = "%1$s est toujours votre numéro ?";
 "CheckPhoneNumberInfo" = "Gardez votre numéro à jour pour vous assurer de toujours pouvoir vous connecter à ⟦name⟧. **En savoir plus**";
-"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/faq/fr#q-j-39ai-un-nouveau-numero-de-telephone-que-dois-je-faire";
+"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/#faq";
 "CheckPhoneNumberNo" = "Non";
 "CheckPhoneNumberYes" = "Oui";
 "CheckPhoneNumberYes2" = "👍 Oui";
@@ -3828,7 +3828,7 @@
 "EncryptedPlaceholderTitleOutgoing" = "Vous avez invité %s à rejoindre un échange secret.";
 "EncryptionKey" = "Clé de chiffrement";
 "EncryptionKeyDescription" = "Cette image et ce texte sont issus de la clé de chiffrement de cet échange secret avec **%1$s**.\n\nS'ils sont identiques pour **%2$s**, le chiffrement de bout en bout est garanti.\n\nPlus d'informations sur ⟦sitehost⟧";
-"EncryptionKeyLink" = "⟦site⟧/faq/fr#echanges-secrets";
+"EncryptionKeyLink" = "⟦site⟧/#faq";
 "EncryptionProcessing" = "Échange des clés de chiffrement…";
 "EncryptionRejected" = "Échange secret annulé";
 "English" = "Anglais";
@@ -7077,7 +7077,7 @@
 "P2PNobody" = "Personne";
 "P2PNobodyPlus" = "Personne (+%1$d)";
 "Page1Message" = "L'application de messagerie la plus **rapide** au monde.\n**Gratuite** et **sécurisée**.";
-"Page1Title" = "⟦name⟧";
+"Page1Title" = "OwpenGram";
 "Page2Message" = "**⟦name⟧** distribue les messages\nplus vite que n'importe quelle autre application.";
 "Page2Title" = "Rapide";
 "Page3Message" = "**⟦name⟧** offre un stockage gratuit\net illimité pour les échanges et les médias.";
@@ -10523,7 +10523,7 @@
 "TelegramContacts#other" = "%1$d contacts sur ⟦name⟧";
 "TelegramFAQ" = "FAQ ⟦name⟧";
 "TelegramFaq" = "FAQ ⟦name⟧";
-"TelegramFaqUrl" = "⟦site⟧/faq/fr";
+"TelegramFaqUrl" = "⟦site⟧/#faq";
 "TelegramFeatures" = "Fonctionnalités de ⟦name⟧";
 "TelegramFeaturesUrl" = "⟦url⟧/⟦username⟧TipsFR";
 "TelegramPassport" = "⟦name⟧ Passport";

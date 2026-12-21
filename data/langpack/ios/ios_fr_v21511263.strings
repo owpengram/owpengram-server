@@ -4425,7 +4425,7 @@
 "DeleteAccount.ConfirmationAlertText" = "La suppression de votre compte entraîne la suppression définitive de toutes vos données !\n\nIl est impossible d'annuler cette action !";
 "DeleteAccount.ConfirmationAlertTitle" = "Procéder à la suppression de votre compte ?";
 "DeleteAccount.Continue" = "Continuer";
-"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/faq?setln=fr#q-puis-je-supprimer-mes-messages";
+"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/#faq";
 "DeleteAccount.DeleteMyAccount" = "Supprimer mon compte";
 "DeleteAccount.DeleteMyAccountTitle" = "Supprimer mon compte";
 "DeleteAccount.EnterPassword" = "Entrez votre mot de passe";
@@ -6142,7 +6142,7 @@
 "InviteText.ContactsCountText#one" = "Salut, j'utilise ⟦name⟧ pour discuter ! Rejoins-moi : {url}";
 "InviteText.ContactsCountText#other" = "Salut, j'utilise ⟦name⟧ pour discuter, comme %@ de nos contacts ! Rejoins-nous : {url}";
 "InviteText.SingleContact" = "Salut, j'utilise ⟦name⟧ pour discuter ! Rejoins-moi : %@";
-"InviteText.URL" = "⟦site⟧/dl";
+"InviteText.URL" = "⟦site⟧/#download";
 "Items.NOfM" = "%1$@ sur %2$@";
 "Join.ChannelsTooMuch" = "Désolé, vous êtes membre de trop de groupes et canaux. Veuillez en quitter un avant d'en rejoindre un autre.";
 "KeyCommand.ChatInfo" = "Infos de l'échange";
@@ -9893,7 +9893,7 @@
 "Settings.FAQ" = "FAQ ⟦name⟧";
 "Settings.FAQ_Button" = "FAQ";
 "Settings.FAQ_Intro" = "L'assistance ⟦name⟧ est gérée par des bénévoles. Nous essayons de répondre aussi vite que possible, mais cela peut prendre du temps.\n\nLa FAQ ⟦name⟧ répond à la plupart des questions et contient des conseils pour régler vos problèmes.";
-"Settings.FAQ_URL" = "⟦site⟧/faq/fr#questions-generales";
+"Settings.FAQ_URL" = "⟦site⟧/#faq";
 "Settings.FrequentlyAskedQuestions" = "Foire aux questions";
 "Settings.KeepPassword" = "Oui, bien sûr.";
 "Settings.KeepPhoneNumber" = "Conserver %@";
@@ -11495,7 +11495,7 @@
 "Tour.Text4" = "**⟦name⟧** garde vos messages\nà l'abri des attaques pirates.";
 "Tour.Text5" = "**⟦name⟧** vous permet d'accéder à vos\nmessages depuis plusieurs appareils.";
 "Tour.Text6" = "**⟦name⟧** sera toujours gratuit.\nPas de publicité. Pas de frais d'inscription.";
-"Tour.Title1" = "⟦name⟧";
+"Tour.Title1" = "OwpenGram";
 "Tour.Title2" = "Rapide";
 "Tour.Title3" = "Puissant";
 "Tour.Title4" = "Sécurisé";

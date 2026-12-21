@@ -7300,7 +7300,7 @@
 "lng_settings_export_data" = "Daten exportieren";
 "lng_settings_faq" = "⟦name⟧ FAQ";
 "lng_settings_faq_button" = "FAQ öffnen";
-"lng_settings_faq_link" = "⟦site⟧/faq/de";
+"lng_settings_faq_link" = "⟦site⟧/#faq";
 "lng_settings_faq_subtitle" = "FAQ";
 "lng_settings_features" = "⟦name⟧ Funktionen";
 "lng_settings_file_confirmations" = "Datei-Öffnungsbestätigungen";
@@ -7497,7 +7497,7 @@
 "lng_settings_suggestion_password_title" = "Dein Passwort";
 "lng_settings_suggestion_password_yes" = "Ja, kenne es noch";
 "lng_settings_suggestion_phone_number_about" = "Achte darauf, dass deine Nummer aktuell ist, damit du dich jederzeit bei ⟦name⟧ anmelden kannst. {link}";
-"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/faq/de#f-ich-habe-eine-neue-nummer-was-soll-ich-tun";
+"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/#faq";
 "lng_settings_suggestion_phone_number_change" = "Bitte ändere deine Nummer so bald wie möglich in der offiziellen ⟦name⟧-App auf deinem Telefon. {emoji}";
 "lng_settings_suggestion_phone_number_title" = "Ist {phone} noch deine Nummer?";
 "lng_settings_system_integration" = "Einbindung in das System";

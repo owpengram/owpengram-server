@@ -2309,8 +2309,8 @@
 "Message.Context.Selection.SendNow" = "Send selected now";
 "Message.Context.Unpin" = "Unpin";
 "Message.ReplyActionButtonShowReceipt" = "Show Receipt";
-"Message.Unsupported.Desktop" = "__This message is currently not supported on ⟦name⟧ Web. Try [⟦sitehost:getdesktop⟧](⟦site:getdesktop⟧/)__";
-"Message.Unsupported.Mobile" = "__This message is currently not supported on ⟦name⟧ Web. Try [⟦sitehost⟧/dl](⟦site⟧/dl/)__";
+"Message.Unsupported.Desktop" = "__This message is not supported in the web app yet. Open it in the OwpenGram app: [⟦sitehost⟧](⟦site⟧/#download)__";
+"Message.Unsupported.Mobile" = "__This message is not supported in the web app yet. Open it in the OwpenGram app: [⟦sitehost⟧](⟦site⟧/#download)__";
 "MessageContainsEmojiPack" = "This message contains emoji from %s pack.";
 "MessageContainsEmojiPacks#other" = "This message contains emoji from **%d Packs**.";
 "MessageContainsReactionPack" = "This reaction is an emoji from %s pack.";

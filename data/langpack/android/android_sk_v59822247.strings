@@ -923,7 +923,7 @@
 "AudiosSavedHint#other" = "%1$d súborov uložených do hudby.";
 "August" = "August";
 "AuthAnotherClient" = "Skenovať QR kód";
-"AuthAnotherClientDownloadClientUrl" = "⟦site:desktop⟧/";
+"AuthAnotherClientDownloadClientUrl" = "⟦site⟧/#download";
 "AuthAnotherClientInfo1" = "Stiahnuť ⟦name⟧ do vášho počítača z *⟦sitehost:desktop⟧*.";
 "AuthAnotherClientInfo2" = "Spustite ⟦name⟧ Desktop pre získanie QR kód.";
 "AuthAnotherClientInfo3" = "Naskenujte QR kód pre pripojenie svojho účtu.";
@@ -2498,7 +2498,7 @@
 "CheckPasswordWrong" = "Zadali ste nesprané heslo.";
 "CheckPhoneNumber" = "Je %1$s stále vaše číslo?";
 "CheckPhoneNumberInfo" = "Udržujte vaše telefónne číslo aktuálne, aby ste sa vždy mohli prihlásiť do ⟦name⟧u. **Dozvedieť sa viac**";
-"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/#faq";
 "CheckPhoneNumberNo" = "Nie";
 "CheckPhoneNumberYes" = "Áno";
 "CheckPhoneNumberYes2" = "👍 Áno";
@@ -3361,7 +3361,7 @@
 "EncryptedPlaceholderTitleOutgoing" = "Pozvali ste %s, aby sa pripojil k tajnej konverzácii.";
 "EncryptionKey" = "Šifrovací kľúč";
 "EncryptionKeyDescription" = "Tento obrázok a text boli odvodené od šifrovacieho kľúča pre túto tajnú konverzáciu s používateľom **%1$s**.\n\nPokiaľ vyzerajú rovnako aj v zariadení používateľa **%2$s**, šifrovanie end-to-end je zaručené.\n\nViac informácií na ⟦sitehost⟧";
-"EncryptionKeyLink" = "⟦site⟧/faq#secret-chats";
+"EncryptionKeyLink" = "⟦site⟧/#faq";
 "EncryptionProcessing" = "Výmena šifrovacích kľúčov…";
 "EncryptionRejected" = "Tajná konverzácia bola zrušená";
 "English" = "Angličtina";
@@ -6404,7 +6404,7 @@
 "P2PNobody" = "Nikým";
 "P2PNobodyPlus" = "Nikto (+%1$d)";
 "Page1Message" = "**Najrýchlejšia** komunikačná aplikácia na svete.\nJe **zadarmo** a  je **bezpečná**.";
-"Page1Title" = "⟦name⟧";
+"Page1Title" = "OwpenGram";
 "Page2Message" = "**⟦name⟧** doručuje správy rýchlejšie ako\nktorákoľvek iná aplikácia.";
 "Page2Title" = "Rýchly";
 "Page3Message" = "**⟦name⟧** poskytuje bezplatné neobmedzené cloudové úložisko pre konverzácie a médiá.";
@@ -9680,7 +9680,7 @@
 "TelegramContacts#other" = "%1$d kontaktov na ⟦name⟧e";
 "TelegramFAQ" = "Najčastejšie otázky";
 "TelegramFaq" = "Najčastejšie otázky o ⟦name⟧e";
-"TelegramFaqUrl" = "⟦site⟧/faq";
+"TelegramFaqUrl" = "⟦site⟧/#faq";
 "TelegramFeatures" = "Funkcie ⟦name⟧u";
 "TelegramFeaturesUrl" = "⟦url⟧/⟦username⟧Tips";
 "TelegramPassport" = "⟦name⟧ pas";

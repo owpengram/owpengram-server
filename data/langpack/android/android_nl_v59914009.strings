@@ -1080,7 +1080,7 @@
 "AudiosSavedHint#other" = "%1$d bestanden opgeslagen in muziek.";
 "August" = "Augustus";
 "AuthAnotherClient" = "Scan QR-code";
-"AuthAnotherClientDownloadClientUrl" = "⟦site:desktop⟧/";
+"AuthAnotherClientDownloadClientUrl" = "⟦site⟧/#download";
 "AuthAnotherClientInfo1" = "Download ⟦name⟧ op je computer via *⟦sitehost:desktop⟧*";
 "AuthAnotherClientInfo2" = "Gebruik ⟦name⟧ Desktop om de QR-code te krijgen.";
 "AuthAnotherClientInfo3" = "Scan de QR-Code om met je account te verbinden.";
@@ -2792,7 +2792,7 @@
 "CheckPasswordWrong" = "Verkeerd wachtwoord ingevoerd.";
 "CheckPhoneNumber" = "Is %1$s nog steeds je nummer?";
 "CheckPhoneNumberInfo" = "Houd je nummer actueel zodat je altijd op ⟦name⟧ kunt inloggen. **Lees meer**";
-"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/faq?setln=nl#q-ik-heb-een-nieuw-nummer-wat-moet-ik-doen";
+"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/#faq";
 "CheckPhoneNumberNo" = "Nee";
 "CheckPhoneNumberYes" = "Ja";
 "CheckPhoneNumberYes2" = "👍 Ja";
@@ -3833,7 +3833,7 @@
 "EncryptedPlaceholderTitleOutgoing" = "Je hebt %s uitgenodigd voor een geheime chat.";
 "EncryptionKey" = "Encryptiesleutel";
 "EncryptionKeyDescription" = "Deze afbeelding en tekst zijn afgeleid van de encryptiesleutel voor deze geheime chat met **%1$s**.\n\nAls dit er hetzelfde uitziet op het apparaat van **%2$s**, dan is end-to-end-encryptie gegarandeerd.\n\nLees meer op ⟦sitehost⟧";
-"EncryptionKeyLink" = "⟦site⟧/faq#secret-chats";
+"EncryptionKeyLink" = "⟦site⟧/#faq";
 "EncryptionProcessing" = "Encryptiesleutels uitwisselen";
 "EncryptionRejected" = "Geheime chat geannuleerd";
 "English" = "Engels";
@@ -7102,7 +7102,7 @@
 "P2PNobody" = "Niemand";
 "P2PNobodyPlus" = "Niemand (+%1$d)";
 "Page1Message" = "'s Werelds **snelste** berichtendienst.\nHet is **gratis** en **veilig**.";
-"Page1Title" = "⟦name⟧";
+"Page1Title" = "OwpenGram";
 "Page2Message" = "**⟦name⟧** bezorgt berichten\nsneller dan elke andere applicatie.";
 "Page2Title" = "Snel";
 "Page3Message" = "**⟦name⟧** biedt gratis onbeperkte\ncloudopslag voor chats en media.";
@@ -10547,7 +10547,7 @@
 "TelegramContacts#other" = "%1$d contacten op ⟦name⟧";
 "TelegramFAQ" = "Veelgestelde vragen";
 "TelegramFaq" = "Veelgestelde vragen";
-"TelegramFaqUrl" = "⟦site⟧/faq";
+"TelegramFaqUrl" = "⟦site⟧/#faq";
 "TelegramFeatures" = "⟦name⟧-functies";
 "TelegramFeaturesUrl" = "⟦url⟧/⟦username⟧Tips";
 "TelegramPassport" = "⟦name⟧ Passport";

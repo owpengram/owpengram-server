@@ -4625,7 +4625,7 @@
 "DeleteAccount.ConfirmationAlertText" = "Brisanjem računa trajno ćete izbrisati svoje podatke!\n\nOva radnja se ne može poništiti!";
 "DeleteAccount.ConfirmationAlertTitle" = "Želite li nastaviti s brisanjem svog računa?";
 "DeleteAccount.Continue" = "Nastavi";
-"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/faq#q-can-i-delete-my-messages";
+"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/#faq";
 "DeleteAccount.DeleteMyAccount" = "Izbriši moj račun";
 "DeleteAccount.DeleteMyAccountTitle" = "Brisanje računa";
 "DeleteAccount.EnterPassword" = "Unesite svoju lozinku";
@@ -6468,7 +6468,7 @@
 "InviteText.ContactsCountText#few" = "Hej, ja koristim ⟦name⟧ za dopisivanje kao i naša %@ zajednička kontakta. Pridruži nam se! Preuzmi ga ovdje: {url}";
 "InviteText.ContactsCountText#other" = "Hej, ja koristim ⟦name⟧ za dopisivanje kao i naših %@ zajedničkih kontakata. Pridruži nam se! Preuzmi ga ovdje: {url}";
 "InviteText.SingleContact" = "Hej, ja koristim ⟦name⟧ za dopisivanje. Pridruži mi se! Preuzmi ga ovdje: %@";
-"InviteText.URL" = "⟦site⟧/dl";
+"InviteText.URL" = "⟦site⟧/#download";
 "Items.NOfM" = "%1$@ od %2$@";
 "Join.ChannelsTooMuch" = "Nažalost, član ste previše grupa i kanala. Napustite neki razgovor kako biste se mogli pridružiti.";
 "KeyCommand.ChatInfo" = "Info o razgovoru";
@@ -10451,7 +10451,7 @@
 "Settings.FAQ" = "Česta pitanja o ⟦name⟧u";
 "Settings.FAQ_Button" = "ČPP";
 "Settings.FAQ_Intro" = "Imajte na umu da podršku za ⟦name⟧ rade volonteri. Nastojimo odgovoriti što je brže moguće, ali to može ponekad potrajati.\n\nNajprije pogledajte Česta pitanja o ⟦name⟧u. Tamo možete pronaći neke odgovore i korisne savjete za rješavanje problema.";
-"Settings.FAQ_URL" = "⟦site⟧/faq#general-questions";
+"Settings.FAQ_URL" = "⟦site⟧/#faq";
 "Settings.FrequentlyAskedQuestions" = "Česta pitanja";
 "Settings.KeepPassword" = "Da, naravno";
 "Settings.KeepPhoneNumber" = "Zadrži %@";
@@ -12188,7 +12188,7 @@
 "Tour.Text4" = "**⟦name⟧** čuva vaše poruke\nod hakerskih napada.";
 "Tour.Text5" = "**⟦name⟧** vam omogućuje pristup\nporukama s više uređaja.";
 "Tour.Text6" = "**⟦name⟧** pruža besplatnu i neograničenu\npohranu u oblaku za razgovore i medije.";
-"Tour.Title1" = "⟦name⟧";
+"Tour.Title1" = "OwpenGram";
 "Tour.Title2" = "Brz";
 "Tour.Title3" = "Moćan";
 "Tour.Title4" = "Siguran";

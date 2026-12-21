@@ -1162,7 +1162,7 @@
 "AudiosSavedHint#other" = "\n%1$d файла захавана ў музыку.";
 "August" = "Жнівень";
 "AuthAnotherClient" = "Сканаваць QR-код";
-"AuthAnotherClientDownloadClientUrl" = "⟦site:desktop⟧/";
+"AuthAnotherClientDownloadClientUrl" = "⟦site⟧/#download";
 "AuthAnotherClientInfo1" = "Спампуйце ⟦name⟧ на ваш камп'ютар з *⟦sitehost:desktop⟧*.";
 "AuthAnotherClientInfo2" = "Запусціце ⟦name⟧ Desktop каб атрымаць QR-код.";
 "AuthAnotherClientInfo3" = "Адскануйце QR-код, каб злучыцца з вашым уліковым запісам.";
@@ -3189,7 +3189,7 @@
 "CheckPasswordWrong" = "Вы ўвялі няправільны пароль.";
 "CheckPhoneNumber" = "%1$s усё яшчэ ваш нумар?";
 "CheckPhoneNumberInfo" = "Трымайце ваш нумар у актуальным стане, каб быць упэўненым, што вы заўсёды можаце ўвайсці ў ⟦name⟧. **Даведацца больш**";
-"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/#faq";
 "CheckPhoneNumberNo" = "Не";
 "CheckPhoneNumberYes" = "Так";
 "CheckPhoneNumberYes2" = "👍 Так";
@@ -4306,7 +4306,7 @@
 "EncryptedPlaceholderTitleOutgoing" = "Вы запрасілі %s далучыцца да сакрэтнага чата.";
 "EncryptionKey" = "Ключ шыфравання";
 "EncryptionKeyDescription" = "Гэты відарыс і тэкст сфарміраваны з ключа шыфравання для сакрэтнага чата з **%1$s**.\n\nКалі яны выглядаюць гэтак жа на прыладзе ў **%2$s**, то мы гарантуем вам скразное шыфраванне.\n\nДаведайцеся больш на ⟦sitehost⟧";
-"EncryptionKeyLink" = "⟦site⟧/faq#secret-chats";
+"EncryptionKeyLink" = "⟦site⟧/#faq";
 "EncryptionProcessing" = "Абмен ключамі шыфравання...";
 "EncryptionRejected" = "Сакрэтны чат скасаваны";
 "English" = "Англійская";
@@ -8003,7 +8003,7 @@
 "P2PNobody" = "Ніхто";
 "P2PNobodyPlus" = "Ніхто (+%1$d)";
 "Page1Message" = "**Найхутчэйшы** месенджар у свеце.\n**Бясплатны** і **бяспечны**.";
-"Page1Title" = "⟦name⟧";
+"Page1Title" = "OwpenGram";
 "Page2Message" = "**⟦name⟧** дастаўляе паведамленні хутчэй за любую іншую праграму.";
 "Page2Title" = "Хуткі";
 "Page3Message" = "**⟦name⟧** дае бясплатнае і неабмежаванае\nвоблачнае сховішча для чатаў і медыя.";
@@ -11812,7 +11812,7 @@
 "TelegramContacts#other" = "%1$d кантактаў у ⟦name⟧";
 "TelegramFAQ" = "Частыя пытанні";
 "TelegramFaq" = "Частыя пытанні";
-"TelegramFaqUrl" = "⟦site⟧/faq";
+"TelegramFaqUrl" = "⟦site⟧/#faq";
 "TelegramFeatures" = "Магчымасці ⟦name⟧";
 "TelegramFeaturesUrl" = "⟦url⟧/⟦username⟧Tips";
 "TelegramPassport" = "⟦name⟧ Passport";

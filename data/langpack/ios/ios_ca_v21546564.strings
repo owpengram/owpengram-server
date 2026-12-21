@@ -4433,7 +4433,7 @@
 "DeleteAccount.ConfirmationAlertText" = "En eliminar el compte, s'eliminaran les vostres dades de manera permanent.\n\nÉs impossible revertir-ho!";
 "DeleteAccount.ConfirmationAlertTitle" = "Segur que voleu eliminar el compte?";
 "DeleteAccount.Continue" = "Continua";
-"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/faq#q-can-i-delete-my-messages";
+"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/#faq";
 "DeleteAccount.DeleteMyAccount" = "Elimina el compte";
 "DeleteAccount.DeleteMyAccountTitle" = "Eliminació del compte";
 "DeleteAccount.EnterPassword" = "Introduïu la contrasenya";
@@ -6150,7 +6150,7 @@
 "InviteText.ContactsCountText#one" = "Ep! Utilitze el ⟦name⟧ per a xatejar. Suma-t'hi! Pots baixar-lo aquí: {url}";
 "InviteText.ContactsCountText#other" = "Ep! Utilitze el ⟦name⟧ per a xatejar, i també ho fan %@ contactes en comú més. Suma-t'hi! Pots baixar-lo aquí: {url}";
 "InviteText.SingleContact" = "Ep! Jo utilitzo el ⟦name⟧ per a comunicar-me! Baixa'l i uneix-te a la conversa: %@";
-"InviteText.URL" = "⟦site⟧/dl";
+"InviteText.URL" = "⟦site⟧/#download";
 "Items.NOfM" = "%1$@ de %2$@";
 "Join.ChannelsTooMuch" = "Sou membre de massa grups i canals. Abandoneu-ne algun abans d'unir-vos a un altre.";
 "KeyCommand.ChatInfo" = "Informació";
@@ -9903,7 +9903,7 @@
 "Settings.FAQ" = "PMF del ⟦name⟧";
 "Settings.FAQ_Button" = "PMF";
 "Settings.FAQ_Intro" = "Tingueu present que l'assistència del ⟦name⟧ es basa en voluntariat. Intentem respondre al més aviat possible, però podem trigar una mica.\n\nVegeu les PMF del ⟦name⟧: hi trobareu consells importants i respostes a la majoria de preguntes per a solucionar problemes.";
-"Settings.FAQ_URL" = "⟦site⟧/faq#general-questions";
+"Settings.FAQ_URL" = "⟦site⟧/#faq";
 "Settings.FrequentlyAskedQuestions" = "Preguntes més freqüents";
 "Settings.KeepPassword" = "Sí, per descomptat";
 "Settings.KeepPhoneNumber" = "Mantén el %@";
@@ -11505,7 +11505,7 @@
 "Tour.Text4" = "El **⟦name⟧** manté els missatges\nprotegits d'atacs informàtics.";
 "Tour.Text5" = "El **⟦name⟧** us permet accedir als\nmissatges des de diversos dispositius.";
 "Tour.Text6" = "El **⟦name⟧** ofereix emmagatzematge\nal núvol gratuït i il·limitat per a xats i fitxers.";
-"Tour.Title1" = "⟦name⟧";
+"Tour.Title1" = "OwpenGram";
 "Tour.Title2" = "Ràpid";
 "Tour.Title3" = "Potent";
 "Tour.Title4" = "Segur";

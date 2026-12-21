@@ -7011,7 +7011,7 @@
 "lng_settings_export_data" = "Eksporter ⟦name⟧ data";
 "lng_settings_faq" = "Ofte stilte spørsmål";
 "lng_settings_faq_button" = "Gå til FAQ";
-"lng_settings_faq_link" = "⟦site⟧/faq#general-questions";
+"lng_settings_faq_link" = "⟦site⟧/#faq";
 "lng_settings_faq_subtitle" = "FAQ";
 "lng_settings_features" = "Funksjoner i ⟦name⟧";
 "lng_settings_file_confirmations" = "Bekreftelse ved åpning av filer";
@@ -7207,7 +7207,7 @@
 "lng_settings_suggestion_password_title" = "Ditt passord";
 "lng_settings_suggestion_password_yes" = "Ja, såklart";
 "lng_settings_suggestion_phone_number_about" = "Hold nummeret ditt oppdatert for å sikre at du alltid kan logge inn i ⟦name⟧. {link}";
-"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/#faq";
 "lng_settings_suggestion_phone_number_change" = "Vennligst endre telefonnummeret ditt i den offisielle ⟦name⟧ appen på telefonen din så snart som mulig. {emoji}";
 "lng_settings_suggestion_phone_number_title" = "Er nummeret ditt fortsatt {phone}?";
 "lng_settings_system_integration" = "Systemintegrasjon";

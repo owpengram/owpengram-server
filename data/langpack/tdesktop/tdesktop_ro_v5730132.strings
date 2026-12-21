@@ -7506,7 +7506,7 @@
 "lng_settings_export_data" = "Exportă datele ⟦name⟧";
 "lng_settings_faq" = "Întrebări Frecvente";
 "lng_settings_faq_button" = "Mergi la FAQ";
-"lng_settings_faq_link" = "⟦site⟧/faq#general-questions";
+"lng_settings_faq_link" = "⟦site⟧/#faq";
 "lng_settings_faq_subtitle" = "Întrebări Frecvente";
 "lng_settings_features" = "Funcționalități ⟦name⟧";
 "lng_settings_file_confirmations" = "Confirmări deschidere fișier";
@@ -7703,7 +7703,7 @@
 "lng_settings_suggestion_password_title" = "Parola ta";
 "lng_settings_suggestion_password_yes" = "Da, bineînțeles";
 "lng_settings_suggestion_phone_number_about" = "Păstrează-ți numărul actualizat pentru a te asigura că poți mereu să te conectezi la ⟦name⟧. {link}";
-"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/#faq";
 "lng_settings_suggestion_phone_number_change" = "Te rugăm schimbă-ți numărul de telefon în aplicația oficială ⟦name⟧ pe telefonul tău cât mai curând posibil. {emoji}";
 "lng_settings_suggestion_phone_number_title" = "{phone} e încă numărul tău?";
 "lng_settings_system_integration" = "Integrare de sistem";

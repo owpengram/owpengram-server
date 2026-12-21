@@ -4137,7 +4137,7 @@
 "DeleteAccount.ConfirmationAlertText" = "删除账号将永久抹除您的数据！\n\n此动作将不可逆！";
 "DeleteAccount.ConfirmationAlertTitle" = "确定删除你的账户吗？";
 "DeleteAccount.Continue" = "继续";
-"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/faq#q-can-i-delete-my-messages";
+"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/#faq";
 "DeleteAccount.DeleteMyAccount" = "删除我的账户";
 "DeleteAccount.DeleteMyAccountTitle" = "删除我的账户";
 "DeleteAccount.EnterPassword" = "请输入你的密码";
@@ -5728,7 +5728,7 @@
 "InviteText.ContactsCount#other" = "嗨，我在和另外 %@ 位联系人使用 ⟦name⟧ 聊天。加入我们吧！从这里下载：%@";
 "InviteText.ContactsCountText#other" = "嗨，我在和另外 %@ 位联系人使用 ⟦name⟧ 聊天。加入我们吧！从这里下载：{url}";
 "InviteText.SingleContact" = "嗨，我在使用 ⟦name⟧ 聊天。加入我们吧！从这里下载：%@";
-"InviteText.URL" = "⟦site⟧/dl";
+"InviteText.URL" = "⟦site⟧/#download";
 "Items.NOfM" = "%2$@ 的 %1$@";
 "Join.ChannelsTooMuch" = "抱歉，您已经加入了过多的群组和频道，请在加入新的之前退出一些。";
 "KeyCommand.ChatInfo" = "聊天信息";
@@ -7193,7 +7193,7 @@
 "Notifications.UploadError.TooLong.Text" = "持续时间必须短于 %@。";
 "Notifications.UploadError.TooLong.Title" = "音频过长";
 "Notifications.UploadSound" = "上传音频";
-"Notifications.UploadSuccess.Text" = "声音 **%@** 已添加到你的电报铃声中。";
+"Notifications.UploadSuccess.Text" = "声音 **%@** 已添加到你的⟦name⟧铃声中。";
 "Notifications.UploadSuccess.Title" = "音频已添加";
 "NotificationsSound.Alert" = "提醒";
 "NotificationsSound.Antic" = "怪诞";
@@ -9192,7 +9192,7 @@
 "Settings.FAQ" = "⟦name⟧ 常见问题";
 "Settings.FAQ_Button" = "常见问题";
 "Settings.FAQ_Intro" = "请注意：⟦name⟧ 的技术支持由志愿者提供。我们会尽快回复，但仍可能需要等待一段时间。\n\n请前往“常见问题”看看：那里有各种常见问题和故障排除指南。";
-"Settings.FAQ_URL" = "⟦site⟧/faq#general-questions";
+"Settings.FAQ_URL" = "⟦site⟧/#faq";
 "Settings.FrequentlyAskedQuestions" = "常见问题";
 "Settings.KeepPassword" = "是的，我确定";
 "Settings.KeepPhoneNumber" = "继续使用 %@";
@@ -10652,7 +10652,7 @@
 "Tour.Text4" = "**⟦name⟧** 保障您的消息安全\n免受黑客攻击";
 "Tour.Text5" = "**⟦name⟧** 让您能从\n多个设备收发消息。";
 "Tour.Text6" = "**⟦name⟧** 提供免费无限量的聊天与媒体的云端存储。";
-"Tour.Title1" = "⟦name⟧";
+"Tour.Title1" = "OwpenGram";
 "Tour.Title2" = "快速";
 "Tour.Title3" = "强大";
 "Tour.Title4" = "安全";

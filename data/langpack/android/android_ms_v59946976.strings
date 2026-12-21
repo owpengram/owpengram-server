@@ -1034,7 +1034,7 @@
 "AudiosSavedHint#other" = "%1$d fail disimpan ke muzik.";
 "August" = "Ogos";
 "AuthAnotherClient" = "Imbas Kod QR";
-"AuthAnotherClientDownloadClientUrl" = "⟦site:desktop⟧/";
+"AuthAnotherClientDownloadClientUrl" = "⟦site⟧/#download";
 "AuthAnotherClientInfo1" = "Muat Turrun ⟦name⟧ ke komputer anda dari *⟦sitehost:desktop⟧*.";
 "AuthAnotherClientInfo2" = "Dayakan ⟦name⟧ Desktop untuk dapat kod QR.";
 "AuthAnotherClientInfo3" = "Imbas kod QR untuk sambung ke akaun anda.";
@@ -2610,7 +2610,7 @@
 "CheckPasswordWrong" = "Anda masukkan kata laluan silap.";
 "CheckPhoneNumber" = "Adakah %1$s masih nombor anda?";
 "CheckPhoneNumberInfo" = "Tentukan nombor fon anda adalah terkini untuk pastikan anda sentiasa boleh log masuk ke ⟦name⟧. **Pelajari lagi**";
-"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/faq/ms#s-saya-mempunyai-nombor-telefon-baru,-apa-yang-harus-saya-lakukan";
+"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/#faq";
 "CheckPhoneNumberNo" = "Tidak";
 "CheckPhoneNumberYes" = "Ya";
 "CheckPhoneNumberYes2" = "👍 Ya";
@@ -3613,7 +3613,7 @@
 "EncryptedPlaceholderTitleOutgoing" = "Anda jemput %s sertai bual rahsia.";
 "EncryptionKey" = "Kunci Penyulitan";
 "EncryptionKeyDescription" = "Gambar dan teks ini datangnya dari kunci penyulitan untuk bual rahsia ini dengan **%1$s**.\n\nJika mereka kelihatan sama atas **%2$s's** peranti, penyulitan awal-ke-akhir adalah dijamin.\n\nSila dapat maklumat lebih di ⟦sitehost⟧";
-"EncryptionKeyLink" = "⟦site⟧/faq/ms#secret-chat";
+"EncryptionKeyLink" = "⟦site⟧/#faq";
 "EncryptionProcessing" = "Menukar kunci penyulitan...";
 "EncryptionRejected" = "Bual rahsia dibatal";
 "English" = "Inggeris";
@@ -6641,7 +6641,7 @@
 "P2PNobody" = "Tiada orang";
 "P2PNobodyPlus" = "Tiada orang (+%1$d)";
 "Page1Message" = "Aplikasi mesej **terpantas** di dunia.\nIanya  **percuma** dan **selamat**.";
-"Page1Title" = "⟦name⟧";
+"Page1Title" = "OwpenGram";
 "Page2Message" = "**⟦name⟧** hantar mesej lebih \npantas dari mana-mana aplikasi lain.";
 "Page2Title" = "Pantas";
 "Page3Message" = "**⟦name⟧** sediakan storan awan tanpa \nhad secara percuma untuk bual dan media.";
@@ -9907,7 +9907,7 @@
 "TelegramContacts#other" = "%1$d kenalan di ⟦name⟧";
 "TelegramFAQ" = "Soalan Lazim";
 "TelegramFaq" = "Soalan Lazim ⟦name⟧ ";
-"TelegramFaqUrl" = "⟦site⟧/faq/ms";
+"TelegramFaqUrl" = "⟦site⟧/#faq";
 "TelegramFeatures" = "Ciri ⟦name⟧";
 "TelegramFeaturesUrl" = "⟦url⟧/⟦username⟧TipsMS";
 "TelegramPassport" = "⟦name⟧ Passport";

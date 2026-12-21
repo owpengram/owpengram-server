@@ -4819,7 +4819,7 @@
 "DeleteAccount.ConfirmationAlertText" = "Smazáním účtu dojde k trvalému vymazání vašich dat!\n\nTento krok nelze zvrátit!";
 "DeleteAccount.ConfirmationAlertTitle" = "Pokračovat ke smazání účtu?";
 "DeleteAccount.Continue" = "Pokračovat";
-"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/faq#q-can-i-delete-my-messages";
+"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/#faq";
 "DeleteAccount.DeleteMyAccount" = "Smazat můj účet";
 "DeleteAccount.DeleteMyAccountTitle" = "Smazat můj účet";
 "DeleteAccount.EnterPassword" = "Zadejte heslo";
@@ -6788,7 +6788,7 @@
 "InviteText.ContactsCountText#many" = "Ahoj, na komunikaci používám ⟦name⟧ – stejně tak jako %@ z našich přátel. Přidáš se? Ke stáhnutí tady: {url}";
 "InviteText.ContactsCountText#other" = "Ahoj, na komunikaci používám ⟦name⟧ – stejně tak jako %@ z našich přátel. Přidáš se? Ke stáhnutí tady: {url}";
 "InviteText.SingleContact" = "Ahoj, pro komunikaci používám ⟦name⟧. Přidej se! Ke stažení zde: %@";
-"InviteText.URL" = "⟦site⟧/dl";
+"InviteText.URL" = "⟦site⟧/#download";
 "Items.NOfM" = "%1$@ z %2$@";
 "Join.ChannelsTooMuch" = "Litujeme, jste členem příliš mnoha skupin a kanálů. Nejprve prosím nějaké opusťte.";
 "KeyCommand.ChatInfo" = "Informace o konverzaci";
@@ -11004,7 +11004,7 @@
 "Settings.FAQ" = "Časté otázky";
 "Settings.FAQ_Button" = "FAQ";
 "Settings.FAQ_Intro" = "Upozorňujeme, že podporu ⟦name⟧u provádí dobrovolníci. Snažíme se odpovědět co nejrychleji, ale to může chvíli trvat.\n\nPodívejte se na Časté otázky (FAQ): najdete tam odpovědi na většinu otázek a důležité tipy.";
-"Settings.FAQ_URL" = "⟦site⟧/faq#general-questions";
+"Settings.FAQ_URL" = "⟦site⟧/#faq";
 "Settings.FrequentlyAskedQuestions" = "Často kladené otázky";
 "Settings.KeepPassword" = "Ano, opravdu";
 "Settings.KeepPhoneNumber" = "Ponechat %@";
@@ -12878,7 +12878,7 @@
 "Tour.Text4" = "**⟦name⟧** chrání vaše zprávy \npřed útoky hackerů.";
 "Tour.Text5" = "**⟦name⟧** vám umožní přistupovat ke \nzprávám z více zařízení současně.";
 "Tour.Text6" = "**⟦name⟧** poskytuje zdarma neomezené cloudové úložiště pro konverzace a média.";
-"Tour.Title1" = "⟦name⟧";
+"Tour.Title1" = "OwpenGram";
 "Tour.Title2" = "Rychlý";
 "Tour.Title3" = "Výkonný";
 "Tour.Title4" = "Bezpečný";

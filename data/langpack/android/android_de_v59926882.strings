@@ -1077,7 +1077,7 @@
 "AudiosSavedHint#other" = "%1$d Dateien in Musik gespeichert.";
 "August" = "August";
 "AuthAnotherClient" = "QR-Code scannen";
-"AuthAnotherClientDownloadClientUrl" = "⟦site:desktop⟧/";
+"AuthAnotherClientDownloadClientUrl" = "⟦site⟧/#download";
 "AuthAnotherClientInfo1" = "Installiere ⟦name⟧ Desktop auf deinem Computer von *⟦sitehost:desktop⟧*.";
 "AuthAnotherClientInfo2" = "Starte das Programm auf dem Computer, um deinen QR-Code zu erhalten.";
 "AuthAnotherClientInfo3" = "Scanne den QR-Code mit deinem Handy, um dich mit deinem Konto zu verbinden.";
@@ -2791,7 +2791,7 @@
 "CheckPasswordWrong" = "Dieses Passwort ist falsch.";
 "CheckPhoneNumber" = "Ist %1$s noch deine Nummer?";
 "CheckPhoneNumberInfo" = "Halte deine Nummer stets auf dem aktuellsten Stand, damit du dich immer bei ⟦name⟧ anmelden kannst. **Mehr dazu hier**";
-"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/faq/de#f-ich-habe-eine-neue-nummer-was-soll-ich-tun";
+"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/#faq";
 "CheckPhoneNumberNo" = "Nein";
 "CheckPhoneNumberYes" = "Ja";
 "CheckPhoneNumberYes2" = "👍 Ja";
@@ -3832,7 +3832,7 @@
 "EncryptedPlaceholderTitleOutgoing" = "Du hast %s zu einem\nEnde-zu-Ende verschlüsselten\nGeheimen Chat eingeladen.";
 "EncryptionKey" = "Geheimer Schlüssel";
 "EncryptionKeyDescription" = "Bild und Text zeigen den Schlüssel dieses geheimen Chats mit **%1$s**.\n\nSehen sie auf dem Gerät von **%2$s** genau so aus, ist Ende-zu-Ende Verschlüsselung garantiert.\n\nErfahre mehr unter ⟦sitehost⟧";
-"EncryptionKeyLink" = "⟦site⟧/faq/de#geheime-chats";
+"EncryptionKeyLink" = "⟦site⟧/#faq";
 "EncryptionProcessing" = "Tausche Schlüssel aus...";
 "EncryptionRejected" = "Geheimer Chat abgebrochen";
 "English" = "Englisch";
@@ -7100,7 +7100,7 @@
 "P2PNobody" = "Niemand";
 "P2PNobodyPlus" = "Niemand (+%1$d)";
 "Page1Message" = "Die **schnellste** Messaging App der Welt.\n**Kostenlos** und **sicher**.";
-"Page1Title" = "⟦name⟧";
+"Page1Title" = "OwpenGram";
 "Page2Message" = "**⟦name⟧** übermittelt Nachrichten\nschneller als jede andere Anwendung.";
 "Page2Title" = "Schnell";
 "Page3Message" = "**⟦name⟧** bietet unbegrenzt viel\nCloud-Speicher für Chats und Medien.";
@@ -10545,7 +10545,7 @@
 "TelegramContacts#other" = "%1$d Kontakte bei ⟦name⟧";
 "TelegramFAQ" = "⟦name⟧ FAQ";
 "TelegramFaq" = "⟦name⟧ FAQ";
-"TelegramFaqUrl" = "⟦site⟧/faq/de";
+"TelegramFaqUrl" = "⟦site⟧/#faq";
 "TelegramFeatures" = "⟦name⟧ Funktionen";
 "TelegramFeaturesUrl" = "⟦url⟧/⟦username⟧TipsDE";
 "TelegramPassport" = "⟦name⟧ Passport";

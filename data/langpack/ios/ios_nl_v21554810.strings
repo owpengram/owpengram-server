@@ -4433,7 +4433,7 @@
 "DeleteAccount.ConfirmationAlertText" = "Als je jouw account verwijdert, gaan je gegevens permanent verloren!\n\nHet is niet mogelijk om dit ongedaan te maken!";
 "DeleteAccount.ConfirmationAlertTitle" = "Verdergaan met de verwijdering van je account?";
 "DeleteAccount.Continue" = "Verdergaan";
-"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/faq#q-can-i-delete-my-messages";
+"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/#faq";
 "DeleteAccount.DeleteMyAccount" = "Mijn account verwijderen";
 "DeleteAccount.DeleteMyAccountTitle" = "Verwijder mijn account";
 "DeleteAccount.EnterPassword" = "Voer je wachtwoord in";
@@ -6150,7 +6150,7 @@
 "InviteText.ContactsCountText#one" = "Ik gebruik ⟦name⟧ om te chatten, wil jij ook? Download de app hier: {url}";
 "InviteText.ContactsCountText#other" = "Ik gebruik ⟦name⟧ om te chatten – en %@ van onze andere contacten ook. Wil jij ook? Download de app hier: {url}";
 "InviteText.SingleContact" = "Ik gebruik ⟦name⟧ om te chatten, wil jij ook? Download de app hier: %@";
-"InviteText.URL" = "⟦site⟧/dl";
+"InviteText.URL" = "⟦site⟧/#download";
 "Items.NOfM" = "%1$@ van %2$@";
 "Join.ChannelsTooMuch" = "Sorry, je bent lid van te veel groepen en kanalen. Verlaat één voordat je lid wordt van een nieuwe.";
 "KeyCommand.ChatInfo" = "Chat-info";
@@ -9902,7 +9902,7 @@
 "Settings.FAQ" = "Veelgestelde vragen";
 "Settings.FAQ_Button" = "Veelgestelde vragen";
 "Settings.FAQ_Intro" = "Houd er rekening mee dat de ondersteuning van ⟦name⟧ door vrijwilligers wordt gedaan. We proberen zo snel mogelijk te reageren, maar soms kan het even duren.\n\nBekijk ook de veelgestelde vragen van ⟦name⟧: daar vind je belangrijke tips en antwoorden op de meestgestelde vragen.";
-"Settings.FAQ_URL" = "⟦site⟧/faq#general-questions";
+"Settings.FAQ_URL" = "⟦site⟧/#faq";
 "Settings.FrequentlyAskedQuestions" = "Veelgestelde vragen";
 "Settings.KeepPassword" = "Ja, zeker weten";
 "Settings.KeepPhoneNumber" = "Behoud %@";
@@ -11504,7 +11504,7 @@
 "Tour.Text4" = "**⟦name⟧** beveiligt je berichten\ntegen aanvallen van hackers.";
 "Tour.Text5" = "**⟦name⟧** biedt toegang tot je\nberichten vanaf meerdere apparaten.";
 "Tour.Text6" = "**⟦name⟧** biedt gratis onbeperkte\ncloudopslag voor chats en media.";
-"Tour.Title1" = "⟦name⟧";
+"Tour.Title1" = "OwpenGram";
 "Tour.Title2" = "Snel";
 "Tour.Title3" = "Krachtig";
 "Tour.Title4" = "Veilig";

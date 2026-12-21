@@ -4433,7 +4433,7 @@
 "DeleteAccount.ConfirmationAlertText" = "Tilisi poistaminen poistaa tietosi pysyvästi!\n\nTätä ei voi perua!";
 "DeleteAccount.ConfirmationAlertTitle" = "Haluatko poistaa tilisi?";
 "DeleteAccount.Continue" = "Jatka";
-"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/faq#q-can-i-delete-my-messages";
+"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/#faq";
 "DeleteAccount.DeleteMyAccount" = "Poista tilini";
 "DeleteAccount.DeleteMyAccountTitle" = "Poista tilini";
 "DeleteAccount.EnterPassword" = "Syötä salasana";
@@ -6150,7 +6150,7 @@
 "InviteText.ContactsCountText#one" = "Hei, käytän ⟦name⟧ia keskusteluun. Liity mukaan! Lataa se täältä: {url}";
 "InviteText.ContactsCountText#other" = "Hei, käytän ⟦name⟧ia keskusteluun – kuten %@ yhteystietoamme. Liity mukaan! Lataa se täältä: {url}";
 "InviteText.SingleContact" = "Hei, käytän ⟦name⟧ia keskusteluun. Tule mukaan! Lataa se täältä: %@";
-"InviteText.URL" = "⟦site⟧/dl";
+"InviteText.URL" = "⟦site⟧/#download";
 "Items.NOfM" = "%1$@ / %2$@";
 "Join.ChannelsTooMuch" = "Valitettavasti olet liian monen ryhmän tai kanavan jäsen. Sinun tulee poistua jostain niistä ennen kuin voit liittyä sellaiseen.";
 "KeyCommand.ChatInfo" = "Tiedot";
@@ -9903,7 +9903,7 @@
 "Settings.FAQ" = "Usein kysyttyä";
 "Settings.FAQ_Button" = "Usein kysyttyä";
 "Settings.FAQ_Intro" = "⟦name⟧in tuki toimii vapaaehtoisvoimin. Yritämme vastata niin ripeästi kuin mahdollista, mutta siinä voi kestää jonkin aikaa.\n\nTutustu usein kysyttyihin kysymyksiin: sieltä löytyy vastauksia moniin kysymyksiin ja vinkkejä vianetsintään.";
-"Settings.FAQ_URL" = "⟦site⟧/faq#general-questions";
+"Settings.FAQ_URL" = "⟦site⟧/#faq";
 "Settings.FrequentlyAskedQuestions" = "Usein kysytyt kysymykset";
 "Settings.KeepPassword" = "Ilman muuta";
 "Settings.KeepPhoneNumber" = "Pidä %@";
@@ -11505,7 +11505,7 @@
 "Tour.Text4" = "**⟦name⟧** pitää viestisi turvassa\nhakkereiden hyökkäyksiltä.";
 "Tour.Text5" = "**⟦name⟧illa** pääset\nviesteihisi usealta laitteelta.";
 "Tour.Text6" = "**⟦name⟧** tarjoaa ilmaisen rajattoman\npilvitallennustilan keskusteluille ja medialle.";
-"Tour.Title1" = "⟦name⟧";
+"Tour.Title1" = "OwpenGram";
 "Tour.Title2" = "Nopea";
 "Tour.Title3" = "Tehokas";
 "Tour.Title4" = "Turvallinen";

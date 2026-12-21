@@ -1025,7 +1025,7 @@
 "Contacts.Count#few" = "\u2068%d\u2069  جهات اتصال";
 "Contacts.Count#many" = "\u2068%d\u2069 جهة اتصال";
 "Contacts.Count#other" = "\u2068%d\u2069 جهة اتصال";
-"Contacts.PhoneNumber.NotRegistred" = "صاحب هذا الرقم لم يسجل في تلجرام بعد.";
+"Contacts.PhoneNumber.NotRegistred" = "صاحب هذا الرقم لم يسجل في ⟦name⟧ بعد.";
 "Contacts.PhoneNumber.Placeholder" = "رقم الهاتف";
 "Context.ViewStickerSet" = "عرض حزمة الملصق";
 "Continue" = "استمرار";

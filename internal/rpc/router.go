@@ -113,6 +113,11 @@ type Config struct {
 	// UpdatePublicURL is advertised as help.getConfig.autoupdate_url_prefix.
 	// Empty keeps the native desktop updater disabled.
 	UpdatePublicURL string
+	// PublicSiteURL (TELESRV_PUBLIC_SITE_URL) and PublicDownloadURL
+	// (TELESRV_PUBLIC_DOWNLOAD_URL) give help.getInviteText its download
+	// link (inviteDownloadURL).
+	PublicSiteURL     string
+	PublicDownloadURL string
 	// PublicAppScheme/PublicAppLinkBase 控制客户端 deep link；base 为空时
 	// 保持 <scheme>://<route>，非空时生成 <base>/<route>。
 	PublicAppScheme   string

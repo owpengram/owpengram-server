@@ -4539,7 +4539,7 @@
 "DeleteAccount.ConfirmationAlertText" = "Odstránením vášho účtu sa natrvalo vymažú vaše údaje!\n\nTúto akciu nie je možné vrátiť späť!";
 "DeleteAccount.ConfirmationAlertTitle" = "Chcete pokračovať v odstránení vášho účtu?";
 "DeleteAccount.Continue" = "Pokračovať";
-"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/faq#q-can-i-delete-my-messages";
+"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/#faq";
 "DeleteAccount.DeleteMyAccount" = "Vymazať môj účet";
 "DeleteAccount.DeleteMyAccountTitle" = "Odstránenie môjho účtu";
 "DeleteAccount.EnterPassword" = "Zadajte vaše heslo";
@@ -6298,7 +6298,7 @@
 "InviteText.ContactsCountText#one" = "Ahoj, používam na konverzáciu ⟦name⟧. Pridaj sa ku mne! Stiahni si ho tu: {url}";
 "InviteText.ContactsCountText#other" = "Ahoj, používam na konverzáciu ⟦name⟧ – a takže našich ďalších %@ kontaktov. Pripoj sa k nám! Stiahni si ho tu: {url}";
 "InviteText.SingleContact" = "Ahoj, na komunikáciu používam ⟦name⟧. Pridaj sa! Stiahneš ho tu: %@";
-"InviteText.URL" = "⟦site⟧/dl";
+"InviteText.URL" = "⟦site⟧/#download";
 "Items.NOfM" = "%1$@ z %2$@";
 "Join.ChannelsTooMuch" = "Ľutujeme, ste členom príliš veľkého počtu skupín a kanálov. Pred pripojením sa k inému jeden opustite.";
 "KeyCommand.ChatInfo" = "Informácie o konverzácii";
@@ -10145,7 +10145,7 @@
 "Settings.FAQ" = "Najčastejšie otázky";
 "Settings.FAQ_Button" = "ČASTO KLADENÉ OTÁZKY";
 "Settings.FAQ_Intro" = "Majte na pamäti, že podpora ⟦name⟧u je vykonávaná dobrovoľníkmi. Snažíme sa odpovedať čo najrýchlejšie, no môže to chvíľu trvať.\n\nProsím navštívte \"⟦name⟧ často kladené otázky\": obsahuje dôležité tipy na riešenie problémov a odpovede na väčšinu otázok.";
-"Settings.FAQ_URL" = "⟦site⟧/faq#general-questions";
+"Settings.FAQ_URL" = "⟦site⟧/#faq";
 "Settings.FrequentlyAskedQuestions" = "Často kladené otázky";
 "Settings.KeepPassword" = "Áno, určite";
 "Settings.KeepPhoneNumber" = "Ponechať %@";
@@ -11905,7 +11905,7 @@
 "Tour.Text4" = "**⟦name⟧** chráni vaše správy\npred útokmi hackerov.";
 "Tour.Text5" = "**⟦name⟧** vám umožňuje pristupovať\nk vašim správam z viacerých zariadení.";
 "Tour.Text6" = "**⟦name⟧** poskytuje bezplatné neobmedzené cloudové úložisko pre konverzácie a médiá.";
-"Tour.Title1" = "⟦name⟧";
+"Tour.Title1" = "OwpenGram";
 "Tour.Title2" = "Rýchly";
 "Tour.Title3" = "Výkonný";
 "Tour.Title4" = "Bezpečný";

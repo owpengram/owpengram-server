@@ -1126,7 +1126,7 @@
 "AudiosSavedHint#other" = "Сачувано %1$d датотека у музику.";
 "August" = "август";
 "AuthAnotherClient" = "Скенирај QR кôд";
-"AuthAnotherClientDownloadClientUrl" = "⟦site:desktop⟧/";
+"AuthAnotherClientDownloadClientUrl" = "⟦site⟧/#download";
 "AuthAnotherClientInfo1" = "Преузмите ⟦name⟧ на свој рачунар са *⟦sitehost:desktop⟧*.";
 "AuthAnotherClientInfo2" = "Покрените ⟦name⟧ Desktop да бисте добили QR кôд.";
 "AuthAnotherClientInfo3" = "Скенирајте QR кôд да бисте повезали налог.";
@@ -3008,7 +3008,7 @@
 "CheckPasswordWrong" = "Унели сте погрешну лозинку.";
 "CheckPhoneNumber" = "Да ли је %1$s и даље ваш број?";
 "CheckPhoneNumberInfo" = "Ажурирајте свој број да бисте увек могли да се пријавите на ⟦name⟧. **Сазнај више**";
-"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/#faq";
 "CheckPhoneNumberNo" = "Не";
 "CheckPhoneNumberYes" = "Да";
 "CheckPhoneNumberYes2" = "👍 Да";
@@ -4091,7 +4091,7 @@
 "EncryptedPlaceholderTitleOutgoing" = "Позвали сте %s да се придружи тајном ћаскању.";
 "EncryptionKey" = "Кључ за шифровање";
 "EncryptionKeyDescription" = "Ова слика и текст су добијени од кључа за шифровање за ово тајно ћаскање са **%1$s**.\n\nАко изгледају исто на уређају корисника **%2$s**, шифровање с краја на крај је загарантовано.\n\nСазнајте више на ⟦sitehost⟧";
-"EncryptionKeyLink" = "⟦site⟧/faq#secret-chats";
+"EncryptionKeyLink" = "⟦site⟧/#faq";
 "EncryptionProcessing" = "Размена кључева за шифровање...";
 "EncryptionRejected" = "Тајно ћаскање отказано";
 "English" = "Енглески";
@@ -7577,7 +7577,7 @@
 "P2PNobody" = "Нико";
 "P2PNobodyPlus" = "Нико (+%1$d)";
 "Page1Message" = "**Најбржа** апликација за ћаскање,\n**бесплатна** и **сигурна**.";
-"Page1Title" = "⟦name⟧";
+"Page1Title" = "OwpenGram";
 "Page2Message" = "**⟦name⟧** доставља поруке\nбрже од било које друге апликације.";
 "Page2Title" = "Брз";
 "Page3Message" = "**⟦name⟧** пружа бесплатно неограничено\nскладиште у облаку за ћаскања и медије.";
@@ -11229,7 +11229,7 @@
 "TelegramContacts#other" = "%1$d контаката на ⟦name⟧-у";
 "TelegramFAQ" = "Често постављана питања";
 "TelegramFaq" = "Често постављана питања";
-"TelegramFaqUrl" = "⟦site⟧/faq";
+"TelegramFaqUrl" = "⟦site⟧/#faq";
 "TelegramFeatures" = "⟦name⟧ функције";
 "TelegramFeaturesUrl" = "⟦url⟧/⟦username⟧Tips";
 "TelegramPassport" = "⟦name⟧ пасош";

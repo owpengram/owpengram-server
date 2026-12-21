@@ -1119,7 +1119,7 @@
 "AudiosSavedHint#other" = "%1$d de fișiere salvate la muzică.";
 "August" = "August";
 "AuthAnotherClient" = "Scanează Cod QR";
-"AuthAnotherClientDownloadClientUrl" = "⟦site:desktop⟧/";
+"AuthAnotherClientDownloadClientUrl" = "⟦site⟧/#download";
 "AuthAnotherClientInfo1" = "Descarcă ⟦name⟧ pe calculator de pe *⟦sitehost:desktop⟧*.";
 "AuthAnotherClientInfo2" = "Rulează ⟦name⟧ Desktop pentru a primi codul QR.";
 "AuthAnotherClientInfo3" = "Scanează codul QR pentru a-ți conecta contul.";
@@ -2977,7 +2977,7 @@
 "CheckPasswordWrong" = "Ai introdus parola greșită.";
 "CheckPhoneNumber" = "%1$s e încă numărul tău?";
 "CheckPhoneNumberInfo" = "Păstrează-ți numărul actualizat pentru a te asigura că poți mereu să te conectezi la ⟦name⟧. **Mai multe**";
-"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/#faq";
 "CheckPhoneNumberNo" = "Nu";
 "CheckPhoneNumberYes" = "Da";
 "CheckPhoneNumberYes2" = "👍 Da";
@@ -4060,7 +4060,7 @@
 "EncryptedPlaceholderTitleOutgoing" = "Ai invitat pe %s într-o conversație secretă.";
 "EncryptionKey" = "Cheie Criptare";
 "EncryptionKeyDescription" = "Imaginea și textul sunt derivate din cheia de criptare pentru conversația secretă cu **%1$s**.\n\nDacă arată la fel pe dispozitivul lui **%2$s**, criptarea end-to-end este garantată.\n\nMai multe pe ⟦sitehost⟧";
-"EncryptionKeyLink" = "⟦site⟧/faq#secret-chats";
+"EncryptionKeyLink" = "⟦site⟧/#faq";
 "EncryptionProcessing" = "Schimb de chei criptare...";
 "EncryptionRejected" = "Conversație secretă anulată";
 "English" = "Engleză";
@@ -7537,7 +7537,7 @@
 "P2PNobody" = "Nimeni";
 "P2PNobodyPlus" = "Nimeni (+%1$d)";
 "Page1Message" = "Cea mai **rapidă** aplicație de mesagerie.\nEste **gratuită** și **securizată**.";
-"Page1Title" = "⟦name⟧";
+"Page1Title" = "OwpenGram";
 "Page2Message" = "**⟦name⟧** livrează mesajele\nmai rapid decât orice altă aplicație.";
 "Page2Title" = "Rapid";
 "Page3Message" = "**⟦name⟧** oferă spațiu nelimitat\nîn cloud pentru mesaje și conținut media.";
@@ -11173,7 +11173,7 @@
 "TelegramContacts#other" = "%1$d de contacte pe ⟦name⟧";
 "TelegramFAQ" = "Întrebări Frecvente";
 "TelegramFaq" = "Întrebări Frecvente";
-"TelegramFaqUrl" = "⟦site⟧/faq";
+"TelegramFaqUrl" = "⟦site⟧/#faq";
 "TelegramFeatures" = "Funcționalități ⟦name⟧";
 "TelegramFeaturesUrl" = "⟦url⟧/⟦username⟧Tips";
 "TelegramPassport" = "Pașaport ⟦name⟧";

@@ -1076,7 +1076,7 @@
 "AudiosSavedHint#other" = "%1$d dosya müziğe kaydedildi.";
 "August" = "Ağustos";
 "AuthAnotherClient" = "QR Kodunu Tarayın";
-"AuthAnotherClientDownloadClientUrl" = "⟦site:desktop⟧/";
+"AuthAnotherClientDownloadClientUrl" = "⟦site⟧/#download";
 "AuthAnotherClientInfo1" = "Bilgisayarınıza *⟦sitehost:desktop⟧* adresinden ⟦name⟧'ı indirin.";
 "AuthAnotherClientInfo2" = "QR kodunu almak için ⟦name⟧ Desktop'ı çalıştırın.";
 "AuthAnotherClientInfo3" = "Hesabınızı bağlamak için QR kodunu tarayın.";
@@ -2789,7 +2789,7 @@
 "CheckPasswordWrong" = "Yanlış parola girdiniz.";
 "CheckPhoneNumber" = "%1$s hâlâ sizin numaranız mı?";
 "CheckPhoneNumberInfo" = "⟦name⟧'da oturum açabilmek için numaranızı\u00a0her zaman güncel tutun. **Daha fazlasını öğrenin**";
-"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/faq?setln=tr#s-yeni-bir-telefon-numaram-var-ne-yapmaliyim";
+"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/#faq";
 "CheckPhoneNumberNo" = "Hayır";
 "CheckPhoneNumberYes" = "Evet";
 "CheckPhoneNumberYes2" = "👍 Evet";
@@ -3830,7 +3830,7 @@
 "EncryptedPlaceholderTitleOutgoing" = "%s kişisini gizli bir sohbete katılmaya davet ettiniz.";
 "EncryptionKey" = "Şifreleme Anahtarı";
 "EncryptionKeyDescription" = "Bu görüntü ve metin, **%1$s** ile yapılan bu gizli sohbetin şifreleme anahtarından türetilmiştir.\n\nEğer **%2$s** kişisinin cihazında da aynı görünüyorsa, uçtan uca şifreleme garanti edilir.\n\n⟦sitehost⟧ adresinden daha fazla bilgi edinin";
-"EncryptionKeyLink" = "⟦site⟧/faq/tr#gizli-sohbetler";
+"EncryptionKeyLink" = "⟦site⟧/#faq";
 "EncryptionProcessing" = "Şifreleme anahtarları değiştiriliyor…";
 "EncryptionRejected" = "Gizli sohbet iptal edildi";
 "English" = "İngilizce";
@@ -7079,7 +7079,7 @@
 "P2PNobody" = "Hiç kimse";
 "P2PNobodyPlus" = "Hiç kimse (+%1$d)";
 "Page1Message" = "Dünyanın **en hızlı** mesajlaşma uygulaması.\n**Ücretsiz** ve **güvenli**.";
-"Page1Title" = "⟦name⟧";
+"Page1Title" = "OwpenGram";
 "Page2Message" = "**⟦name⟧**, mesajları diğer tüm uygulamalardan daha hızlı iletir.";
 "Page2Title" = "Hızlı";
 "Page3Message" = "**⟦name⟧**, sohbetler ve medya için ücretsiz sınırsız bulut depolama alanı sağlar.";
@@ -10524,7 +10524,7 @@
 "TelegramContacts#other" = "%1$d kişi ⟦name⟧'da";
 "TelegramFAQ" = "⟦name⟧ SSS";
 "TelegramFaq" = "⟦name⟧ SSS";
-"TelegramFaqUrl" = "⟦site⟧/faq/tr";
+"TelegramFaqUrl" = "⟦site⟧/#faq";
 "TelegramFeatures" = "⟦name⟧ Özellikleri";
 "TelegramFeaturesUrl" = "⟦url⟧/⟦username⟧TipsTR";
 "TelegramPassport" = "⟦name⟧ Pasaportu";

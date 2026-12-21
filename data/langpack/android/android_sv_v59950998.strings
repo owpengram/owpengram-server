@@ -1077,7 +1077,7 @@
 "AudiosSavedHint#other" = "%1$d filer sparade till Musik.";
 "August" = "Augusti";
 "AuthAnotherClient" = "Skanna QR-kod";
-"AuthAnotherClientDownloadClientUrl" = "⟦site:desktop⟧/";
+"AuthAnotherClientDownloadClientUrl" = "⟦site⟧/#download";
 "AuthAnotherClientInfo1" = "Hämta ⟦name⟧ till din dator från *⟦sitehost:desktop⟧*..";
 "AuthAnotherClientInfo2" = "Kör ⟦name⟧ Desktop för att få QR-koden.";
 "AuthAnotherClientInfo3" = "Skanna QR-koden för att ansluta till ditt konto.";
@@ -2789,7 +2789,7 @@
 "CheckPasswordWrong" = "Du angav ett felaktigt lösenord";
 "CheckPhoneNumber" = "Är %1$s fortfarande ditt nummer?";
 "CheckPhoneNumberInfo" = "Se till att ditt nummer är uppdaterat så att du alltid kan logga in på ⟦name⟧. **Läs mer**";
-"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/#faq";
 "CheckPhoneNumberNo" = "Nej";
 "CheckPhoneNumberYes" = "Ja";
 "CheckPhoneNumberYes2" = "👍 Ja";
@@ -3812,7 +3812,7 @@
 "EncryptedPlaceholderTitleOutgoing" = "Du bjöd in %s till en hemlig chatt..";
 "EncryptionKey" = "Krypteringsnyckel";
 "EncryptionKeyDescription" = "Bild och text hämtades från krypteringsnyckeln från den hemliga chatten med **%1$s**.\n\nOm de ser likadana ut på **%2$ss** enhet, är end-to-end-kryptering säkrad.\n\nMer info på ⟦sitehost⟧";
-"EncryptionKeyLink" = "⟦site⟧/faq#secret-chats";
+"EncryptionKeyLink" = "⟦site⟧/#faq";
 "EncryptionProcessing" = "Utbyter krypteringsnycklar...";
 "EncryptionRejected" = "Hemlig chatt avbruten";
 "English" = "Engelska";
@@ -7061,7 +7061,7 @@
 "P2PNobody" = "Inga";
 "P2PNobodyPlus" = "Inga (+%1$d)";
 "Page1Message" = "Världens **snabbaste** app för meddelanden.\nDen är **gratis** och **säker**.";
-"Page1Title" = "⟦name⟧";
+"Page1Title" = "OwpenGram";
 "Page2Message" = "**⟦name⟧** levererar meddelanden\nsnabbare än någon annan applikation.";
 "Page2Title" = "Snabb";
 "Page3Message" = "**⟦name⟧** erbjuder kostnadsfri och obegränsad molnlagring för chatt och media.";
@@ -10506,7 +10506,7 @@
 "TelegramContacts#other" = "%1$d kontakter på ⟦name⟧";
 "TelegramFAQ" = "⟦name⟧ FAQ";
 "TelegramFaq" = "Frågor och svar";
-"TelegramFaqUrl" = "⟦site⟧/faq";
+"TelegramFaqUrl" = "⟦site⟧/#faq";
 "TelegramFeatures" = "⟦name⟧-funktioner";
 "TelegramFeaturesUrl" = "⟦url⟧/⟦username⟧Tips";
 "TelegramPassport" = "⟦name⟧ Passport";

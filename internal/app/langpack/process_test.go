@@ -102,6 +102,8 @@ func TestProcessValueRules(t *testing.T) {
 		{"tdesktop", "pl", "lng_x", "w Telegramie", "w ⟦name⟧ie"},
 		{"tdesktop", "uk", "lng_x", "у Телеграмі та Телеграм", "у ⟦name⟧ та ⟦name⟧"},
 		{"tdesktop", "fa", "lng_x", "تلگرام", "⟦name⟧"},
+		{"android", "ar", "x", "مستخدمي تليجرام في تلجرام", "مستخدمي ⟦name⟧ في ⟦name⟧"},
+		{"android_x", "ml", "x", "ടെലിഗ്രാം X", "⟦name⟧ X"},
 		{"tdesktop", "en", "lng_x", "Subscribe to **Telegram Premium** for Telegram Stars.", "Subscribe to **⟦premium⟧** for ⟦stars⟧."},
 		{"tdesktop", "en", "lng_x", "https://t.me/TelegramTips", "⟦url⟧/⟦username⟧Tips"},
 		{"ios", "en", "Settings.TipsUsername", "TelegramTips", "⟦username⟧Tips"},
@@ -323,7 +325,7 @@ var (
 
 // TestProcessedSeedKeepsPlaceholdersAndMarkup: processing never adds,
 // drops or edits a placeholder, a markup token or a non-official link
-// target, in any string of any language.
+// target, in any string of any language (product copy aside).
 func TestProcessedSeedKeepsPlaceholdersAndMarkup(t *testing.T) {
 	var failures []string
 	changed := 0
@@ -345,6 +347,11 @@ func TestProcessedSeedKeepsPlaceholdersAndMarkup(t *testing.T) {
 					continue
 				}
 				changed++
+				if productCopy.has(pair.raw.LangPack, normalizeCode(pair.raw.LangCode), raw.Key) {
+					// Our own text: TestProductCopyMatchesUpstream checks
+					// its placeholders.
+					continue
+				}
 				if !samePlaceholders(a, b) {
 					failures = append(failures, fmt.Sprintf("%s %s: placeholders %v -> %v", pair.file, raw.Key, placeholders(a), placeholders(b)))
 				}
@@ -387,6 +394,11 @@ func TestProcessedSeedHasNoLeftoverTelegram(t *testing.T) {
 				}
 				if brandTexts.keepKey(pack, item.Key) {
 					kept[pack]++
+					continue
+				}
+				if productCopy.has(pack, normalizeCode(pair.processed.LangCode), item.Key) {
+					// Our own text: "Telegram" there is the network.
+					contexts["product copy"]++
 					continue
 				}
 				if technicalIDRE.MatchString(value) {
@@ -724,5 +736,32 @@ func TestFillTermsLinks(t *testing.T) {
 	bad.TermsBaseURL = "not a url"
 	if bad.normalized().TermsBaseURL != "" || bad.normalized().Fingerprint() != base.Fingerprint() {
 		t.Fatal("an invalid terms base must count as none")
+	}
+}
+
+// TestFillWebClientURL: Telegram's web client (web.telegram.org) becomes
+// this server's when one is configured, whatever the website is; without
+// one it stays a website link as before.
+func TestFillWebClientURL(t *testing.T) {
+	const links = "⟦site:web⟧/|⟦sitehost:web⟧|⟦sitehost:getdesktop⟧|⟦site⟧/#faq"
+	for _, tc := range []struct {
+		site, web, want string
+	}{
+		{"", "", "https://web.telegram.org/|web.telegram.org|getdesktop.telegram.org|https://telegram.org/#faq"},
+		{"https://owpengram.org", "", "https://owpengram.org/|owpengram.org|owpengram.org|https://owpengram.org/#faq"},
+		{"https://owpengram.org", "https://web.owpengram.org/", "https://web.owpengram.org/|web.owpengram.org|owpengram.org|https://owpengram.org/#faq"},
+		{"", "https://chat.example:8443", "https://chat.example:8443/|chat.example:8443|getdesktop.telegram.org|https://telegram.org/#faq"},
+		{"", "not a url", "https://web.telegram.org/|web.telegram.org|getdesktop.telegram.org|https://telegram.org/#faq"},
+	} {
+		v := FillValues{PublicSiteURL: tc.site, WebClientURL: tc.web}.normalized()
+		if got, err := v.fill(links); err != nil || got != tc.want {
+			t.Errorf("site %q web %q: fill = %q, %v; want %q", tc.site, tc.web, got, err, tc.want)
+		}
+	}
+	plain := FillValues{PublicSiteURL: "https://owpengram.org"}
+	withWeb := plain
+	withWeb.WebClientURL = "https://web.owpengram.org"
+	if plain.Fingerprint() == withWeb.Fingerprint() {
+		t.Fatal("fingerprint must cover the web client URL")
 	}
 }

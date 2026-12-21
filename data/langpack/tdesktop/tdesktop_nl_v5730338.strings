@@ -7054,7 +7054,7 @@
 "lng_settings_export_data" = "⟦name⟧-gegevens exporteren";
 "lng_settings_faq" = "Veelgestelde vragen";
 "lng_settings_faq_button" = "Veelgestelde vragen";
-"lng_settings_faq_link" = "⟦site⟧/faq?setln=nl#algemene-vragen";
+"lng_settings_faq_link" = "⟦site⟧/#faq";
 "lng_settings_faq_subtitle" = "Veelgestelde vragen";
 "lng_settings_features" = "⟦name⟧-functies";
 "lng_settings_file_confirmations" = "Bevestiging bij het openen van bestanden";
@@ -7250,7 +7250,7 @@
 "lng_settings_suggestion_password_title" = "Je wachtwoord";
 "lng_settings_suggestion_password_yes" = "Ja, zeker weten";
 "lng_settings_suggestion_phone_number_about" = "Houd je nummer actueel zodat je altijd op ⟦name⟧ kunt inloggen. {link}";
-"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/faq?setln=nl#q-ik-heb-een-nieuw-nummer-wat-moet-ik-doen";
+"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/#faq";
 "lng_settings_suggestion_phone_number_change" = "Verander zo snel mogelijk je telefoonnummer in de officiële ⟦name⟧-app op je telefoon. {emoji}";
 "lng_settings_suggestion_phone_number_title" = "Is {phone} nog steeds je nummer?";
 "lng_settings_system_integration" = "Systeemintegratie";

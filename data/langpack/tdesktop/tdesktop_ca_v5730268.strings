@@ -7298,7 +7298,7 @@
 "lng_settings_export_data" = "Exporta les dades del ⟦name⟧";
 "lng_settings_faq" = "PMF del ⟦name⟧";
 "lng_settings_faq_button" = "Obre les PMF";
-"lng_settings_faq_link" = "⟦site⟧/faq#general-questions";
+"lng_settings_faq_link" = "⟦site⟧/#faq";
 "lng_settings_faq_subtitle" = "PMF";
 "lng_settings_features" = "Funcions del ⟦name⟧";
 "lng_settings_file_confirmations" = "Confirmacions d'obertura de fitxers";
@@ -7495,7 +7495,7 @@
 "lng_settings_suggestion_password_title" = "La vostra contrasenya";
 "lng_settings_suggestion_password_yes" = "Sí, per descomptat";
 "lng_settings_suggestion_phone_number_about" = "Manteniu el número actualitzat perquè sempre pugueu iniciar sessió. {link}";
-"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/#faq";
 "lng_settings_suggestion_phone_number_change" = "Canvieu el vostre número de telèfon des de l'aplicació oficial de ⟦name⟧ al telèfon com més aviat millor. {emoji}";
 "lng_settings_suggestion_phone_number_title" = "Encara és vostre el {phone}?";
 "lng_settings_system_integration" = "Integració amb el sistema";

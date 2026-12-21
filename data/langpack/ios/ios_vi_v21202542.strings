@@ -4050,7 +4050,7 @@
 "DeleteAccount.ConfirmationAlertText" = "Xóa tài khoản sẽ xóa vĩnh viễn dữ liệu của bạn!\n\nThật sự không thể đảo ngược hành động này!";
 "DeleteAccount.ConfirmationAlertTitle" = "Vẫn tiếp tục xóa tài khoản?";
 "DeleteAccount.Continue" = "Tiếp tục";
-"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/faq#q-can-i-delete-my-messages";
+"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/#faq";
 "DeleteAccount.DeleteMyAccount" = "Xóa tài khoản của tôi";
 "DeleteAccount.DeleteMyAccountTitle" = "Xóa tài khoản của tôi";
 "DeleteAccount.EnterPassword" = "Nhập mật khẩu của bạn";
@@ -5623,7 +5623,7 @@
 "InviteText.ContactsCount#other" = "Chào. Tôi đang dùng ⟦name⟧ cùng %@ người bạn của chúng ta. Tham gia cùng chúng tôi! Tải về tại: %@";
 "InviteText.ContactsCountText#other" = "Hey, tôi đang sử dụngng ⟦name⟧ cùng %@ bạn bè khác. Tham gia cùng chúng tôi đi! Tải về tại: {url}";
 "InviteText.SingleContact" = "Hey, tôi đang sử dụng ⟦name⟧. Tham gia đi! Tải về tại: %@";
-"InviteText.URL" = "⟦site⟧/dl";
+"InviteText.URL" = "⟦site⟧/#download";
 "Items.NOfM" = "%1$@ / %2$@";
 "Join.ChannelsTooMuch" = "Rất tiếc, bạn là thành viên của quá nhiều nhóm và kênh. Vui lòng rời một số trước khi tham gia.";
 "KeyCommand.ChatInfo" = "Thông tin chat";
@@ -9035,7 +9035,7 @@
 "Settings.FAQ" = "⟦name⟧ Hỏi & Đáp";
 "Settings.FAQ_Button" = "FAQ";
 "Settings.FAQ_Intro" = "Lưu ý rằng ⟦name⟧ Hỗ trợ được tình nguyện viên thực hiện. Chúng tôi sẽ cố gắng phản hồi sớm nhất có thể, nhưng cũng mất một thời gian.\n\nHãy xem ⟦name⟧ Hỏi & Đáp: Tại đây có nhiều mẹo gỡ lỗi quan trọng và đã trả lời đa số câu hỏi.";
-"Settings.FAQ_URL" = "⟦site⟧/faq#general-questions";
+"Settings.FAQ_URL" = "⟦site⟧/#faq";
 "Settings.FrequentlyAskedQuestions" = "Câu hỏi thường gặp";
 "Settings.KeepPassword" = "Có, chắc chắn";
 "Settings.KeepPhoneNumber" = "Giữ số %@";
@@ -10473,7 +10473,7 @@
 "Tour.Text4" = "**⟦name⟧** bảo vệ tin nhắn của bạn\nkhỏi hacker.";
 "Tour.Text5" = "**⟦name⟧** cho phép truy cập\ntừ nhiều thiết bị.";
 "Tour.Text6" = "**⟦name⟧** cho lưu chat và media\nkhông giới hạn và miễn phí.";
-"Tour.Title1" = "⟦name⟧";
+"Tour.Title1" = "OwpenGram";
 "Tour.Title2" = "Nhanh";
 "Tour.Title3" = "Mạnh mẽ";
 "Tour.Title4" = "Bảo mật";

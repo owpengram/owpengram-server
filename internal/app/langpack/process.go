@@ -24,7 +24,10 @@ import (
 //     website) -> ⟦site⟧ / ⟦sitehost⟧, t.me and the other public-link
 //     hosts -> ⟦url⟧ / ⟦host⟧;
 //  4. unless the key is on the keep list: brand phrases (⟦premium⟧,
-//     ⟦stars⟧, ⟦username⟧) and every other "Telegram" -> ⟦name⟧.
+//     ⟦stars⟧, ⟦username⟧) and every other "Telegram" -> ⟦name⟧;
+//  5. last, the product copy (product_copy.json): OwpenGram's own text
+//     replaces Telegram's descriptive strings, so its literal "OwpenGram"
+//     and "Telegram" survive the brand rules.
 //
 // Only the value bytes of changed strings are rewritten; keys, order,
 // plural suffixes and line layout stay byte-identical, so the processed
@@ -44,6 +47,8 @@ type ProcessReport struct {
 	// Review lists English upstream strings, per review reason, that became
 	// the product but match a review pattern ("pack key").
 	Review map[string][]string
+	// Copied counts values per pack replaced by product copy.
+	Copied map[string]int
 }
 
 func newProcessReport() *ProcessReport {
@@ -51,6 +56,7 @@ func newProcessReport() *ProcessReport {
 		Tokens: map[string]map[string]int{},
 		Kept:   map[string]map[string]int{},
 		Review: map[string][]string{},
+		Copied: map[string]int{},
 	}
 }
 
@@ -102,13 +108,24 @@ func processSeedFile(pack, lang string, data []byte, report *ProcessReport) ([]b
 		if err != nil {
 			return nil, fmt.Errorf("unquote %s: %w", key, err)
 		}
-		base, _ := splitPluralKey(key)
+		base, plural := splitPluralKey(key)
 		processed, err := processValue(pack, lang, base, value)
 		if err != nil {
 			return nil, err
 		}
+		copied := productCopy.has(pack, lang, base)
+		if copied {
+			if processed, err = productCopy.apply(pack, lang, base, plural, processed); err != nil {
+				return nil, err
+			}
+		}
 		if report != nil {
 			report.countTokens(pack, processed)
+		}
+		if report != nil && copied {
+			report.Copied[pack]++
+		}
+		if report != nil && !copied {
 			if brandTexts.keepKey(pack, base) && brandWordRE.MatchString(processed) {
 				if report.Kept[pack] == nil {
 					report.Kept[pack] = map[string]int{}

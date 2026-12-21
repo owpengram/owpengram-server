@@ -215,7 +215,7 @@
 "lng_about_random_send" = "Send";
 "lng_about_random_stake" = "Stake: {amount}";
 "lng_about_random_stake_change" = "change";
-"lng_about_text1" = "Official free messaging app based on {api_link}\nfor speed and security.";
+"lng_about_text1" = "Free open-source messenger based on {api_link}\nfor your own server, a public one or Telegram.";
 "lng_about_text1_api" = "Telegram API";
 "lng_about_text2" = "This software is licensed under {gpl_link} version 3.\nSource code is available on {github_link}.";
 "lng_about_text3" = "Visit the {faq_link} for more info.";
@@ -4330,7 +4330,7 @@
 "lng_inline_bot_via" = "via {inline_bot}";
 "lng_inline_switch_cant" = "Sorry, no way to write here :(";
 "lng_inline_switch_choose" = "Choose conversation...";
-"lng_intro_about" = "Welcome to the official ⟦name⟧ Desktop app.\nIt's fast and secure.";
+"lng_intro_about" = "Your messenger. Your server. Your rules.\nOpen source, free and Telegram-compatible.";
 "lng_intro_email_confirm_subtitle" = "Please check your email {email} (don't forget the spam folder) and enter the code we just sent you.";
 "lng_intro_email_setup_title" = "Choose a login email";
 "lng_intro_finish" = "Sign Up";
@@ -6804,7 +6804,7 @@
 "lng_settings_archive_title" = "Archive Settings";
 "lng_settings_ask_ok" = "Ask a Volunteer";
 "lng_settings_ask_question" = "Ask a Question";
-"lng_settings_ask_sure" = "Please note that ⟦name⟧ Support is done by volunteers. We try to respond as quickly as possible, but it may take a while.\n\nPlease take a look at the ⟦name⟧ FAQ: it has important troubleshooting tips and answers to most questions.";
+"lng_settings_ask_sure" = "Your question will go to this server's support team. We try to answer quickly, but it may take a while.\n\nPlease check the FAQ first: the answer may already be there.";
 "lng_settings_audios_cached#one" = "{count} voice message, {size}";
 "lng_settings_audios_cached#other" = "{count} voice messages, {size}";
 "lng_settings_auto_archive" = "Archive and Mute";
@@ -7012,7 +7012,7 @@
 "lng_settings_export_data" = "Export ⟦name⟧ data";
 "lng_settings_faq" = "⟦name⟧ FAQ";
 "lng_settings_faq_button" = "Go to FAQ";
-"lng_settings_faq_link" = "⟦site⟧/faq#general-questions";
+"lng_settings_faq_link" = "⟦site⟧/#faq";
 "lng_settings_faq_subtitle" = "FAQ";
 "lng_settings_features" = "⟦name⟧ Features";
 "lng_settings_file_confirmations" = "File open confirmations";
@@ -7208,7 +7208,7 @@
 "lng_settings_suggestion_password_title" = "Your password";
 "lng_settings_suggestion_password_yes" = "Yes, definitely";
 "lng_settings_suggestion_phone_number_about" = "Keep your number up to date to ensure you can always log into ⟦name⟧. {link}";
-"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/#faq";
 "lng_settings_suggestion_phone_number_change" = "Please change your phone number in the official ⟦name⟧ app on your phone as soon as possible. {emoji}";
 "lng_settings_suggestion_phone_number_title" = "Is {phone} still your number?";
 "lng_settings_system_integration" = "System integration";

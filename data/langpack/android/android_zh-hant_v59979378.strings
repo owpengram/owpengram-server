@@ -1034,7 +1034,7 @@
 "AudiosSavedHint#other" = "%1$d 個檔案已儲存到「音樂」。";
 "August" = "八月";
 "AuthAnotherClient" = "掃描 QR Code";
-"AuthAnotherClientDownloadClientUrl" = "⟦site:desktop⟧/";
+"AuthAnotherClientDownloadClientUrl" = "⟦site⟧/#download";
 "AuthAnotherClientInfo1" = "從 *⟦sitehost:desktop⟧* 下載 ⟦name⟧ 到您的電腦上。";
 "AuthAnotherClientInfo2" = "執行 ⟦name⟧ Desktop 以獲取 QR Code。";
 "AuthAnotherClientInfo3" = "掃描 QR Code 以連結您的帳號。";
@@ -2610,7 +2610,7 @@
 "CheckPasswordWrong" = "此密碼不正確。";
 "CheckPhoneNumber" = "您的電話號碼仍是 %1$s 嗎？";
 "CheckPhoneNumberInfo" = "保持您的號碼是最新的，以確保您可以隨時登入 ⟦name⟧。**了解更多**";
-"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/#faq";
 "CheckPhoneNumberNo" = "否";
 "CheckPhoneNumberYes" = "是";
 "CheckPhoneNumberYes2" = "👍 是";
@@ -3613,7 +3613,7 @@
 "EncryptedPlaceholderTitleOutgoing" = "您邀請了 %s 加入秘密聊天。";
 "EncryptionKey" = "加密金鑰";
 "EncryptionKeyDescription" = "這張圖片和文字是產生自這個與 **%1$s** 的秘密聊天之加密金鑰。\n\n如果它們看起來和 **%2$s** 裝置的一樣，則端到端加密會得到保證。\n\n 了解更多於 ⟦sitehost⟧";
-"EncryptionKeyLink" = "⟦site⟧/faq#secret-chats";
+"EncryptionKeyLink" = "⟦site⟧/#faq";
 "EncryptionProcessing" = "正在交換加密金鑰…";
 "EncryptionRejected" = "秘密聊天已取消";
 "English" = "繁體中文";
@@ -6641,7 +6641,7 @@
 "P2PNobody" = "沒有人";
 "P2PNobodyPlus" = "沒有人 (+%1$d)";
 "Page1Message" = "世界上**最快的**即時通訊軟體。\n**免費**且**安全**。";
-"Page1Title" = "⟦name⟧";
+"Page1Title" = "OwpenGram";
 "Page2Message" = "**⟦name⟧** 傳送訊息比其他\n應用程式更快。";
 "Page2Title" = "快速";
 "Page3Message" = "**⟦name⟧** 為聊天室和媒體提供\n免費且無限制的雲端儲存。";
@@ -9907,7 +9907,7 @@
 "TelegramContacts#other" = "%1$d 位聯絡人在 ⟦name⟧ 上";
 "TelegramFAQ" = "常見問題";
 "TelegramFaq" = "常見問題";
-"TelegramFaqUrl" = "⟦site⟧/faq";
+"TelegramFaqUrl" = "⟦site⟧/#faq";
 "TelegramFeatures" = "功能提示";
 "TelegramFeaturesUrl" = "⟦url⟧/⟦username⟧Tips";
 "TelegramPassport" = "⟦name⟧ Passport";

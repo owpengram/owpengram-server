@@ -1171,7 +1171,7 @@
 "AudiosSavedHint#other" = "\n%1$d souborů uloženo do hudby.";
 "August" = "Srpen";
 "AuthAnotherClient" = "Naskenovat QR kód";
-"AuthAnotherClientDownloadClientUrl" = "⟦site:desktop⟧/";
+"AuthAnotherClientDownloadClientUrl" = "⟦site⟧/#download";
 "AuthAnotherClientInfo1" = "Stáhněte ⟦name⟧ na váš počítač z *⟦sitehost:desktop⟧*.";
 "AuthAnotherClientInfo2" = "Spusťte ⟦name⟧ Desktop pro získání kódu.";
 "AuthAnotherClientInfo3" = "Naskenujte QR kód pro připojení k účtu.";
@@ -3206,7 +3206,7 @@
 "CheckPasswordWrong" = "Zadáno špatné heslo.";
 "CheckPhoneNumber" = "Je %1$s stále vaše číslo?";
 "CheckPhoneNumberInfo" = "Udržujte číslo aktuální pro zachování možnosti přihlášení do ⟦name⟧u. **Další informace**";
-"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/#faq";
 "CheckPhoneNumberNo" = "Ne";
 "CheckPhoneNumberYes" = "Ano";
 "CheckPhoneNumberYes2" = "👍 Ano";
@@ -4323,7 +4323,7 @@
 "EncryptedPlaceholderTitleOutgoing" = "Uživatel %s byl pozván do důvěrné konverzace.";
 "EncryptionKey" = "Šifrovací klíč";
 "EncryptionKeyDescription" = "Tento obrázek a text bude doručen pomocí šifrovacího klíče pro tuto konverzaci s  **%1$s**.\n\nPokud vypadá stejně na zařízení uživatele **%2$s**, end-to-end šifrování je zaručeno.\n\nVíce na ⟦sitehost⟧";
-"EncryptionKeyLink" = "⟦site⟧/faq#secret-chats";
+"EncryptionKeyLink" = "⟦site⟧/#faq";
 "EncryptionProcessing" = "Vyměňuji šifrovací klíče...";
 "EncryptionRejected" = "Důvěrná konverzace zrušena";
 "English" = "Angličtina";
@@ -8033,7 +8033,7 @@
 "P2PNobody" = "Nikdo";
 "P2PNobodyPlus" = "Nikdo (+%1$d)";
 "Page1Message" = "**Nejrychlejší** aplikace pro zasílání zpráv na světě. Je **zdarma** a **bezpečná**.";
-"Page1Title" = "⟦name⟧";
+"Page1Title" = "OwpenGram";
 "Page2Message" = "**⟦name⟧** doručuje zprávy \nrychleji než jakákoli jiná aplikace.";
 "Page2Title" = "Rychlý";
 "Page3Message" = "**⟦name⟧** poskytuje zdarma neomezené cloudové úložiště pro konverzace a média.";
@@ -11876,7 +11876,7 @@
 "TelegramContacts#other" = "%1$d kontaktů na ⟦name⟧u";
 "TelegramFAQ" = "Časté otázky";
 "TelegramFaq" = "Časté otázky";
-"TelegramFaqUrl" = "⟦site⟧/faq";
+"TelegramFaqUrl" = "⟦site⟧/#faq";
 "TelegramFeatures" = "Funkce ⟦name⟧u";
 "TelegramFeaturesUrl" = "⟦url⟧/⟦username⟧Tips";
 "TelegramPassport" = "⟦name⟧ Passport";

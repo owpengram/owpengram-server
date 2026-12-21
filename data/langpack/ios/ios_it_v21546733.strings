@@ -4433,7 +4433,7 @@
 "DeleteAccount.ConfirmationAlertText" = "L'eliminazione del tuo account eliminerà definitivamente i tuoi dati!\n\nÈ impossibile invertire questa azione!";
 "DeleteAccount.ConfirmationAlertTitle" = "Procedere all’eliminazione dell’account?";
 "DeleteAccount.Continue" = "Continua";
-"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/faq/it#d-posso-eliminare-i-miei-messaggi";
+"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/#faq";
 "DeleteAccount.DeleteMyAccount" = "Elimina il mio account";
 "DeleteAccount.DeleteMyAccountTitle" = "Elimina il mio account";
 "DeleteAccount.EnterPassword" = "Inserisci la tua password";
@@ -6150,7 +6150,7 @@
 "InviteText.ContactsCountText#one" = "Ehi, sto usando ⟦name⟧ per chattare. Unisciti a me! Scaricalo qui: {url}";
 "InviteText.ContactsCountText#other" = "Ehi, sto usando ⟦name⟧ per chattare – così come altri %@ dei nostri contatti. Unisciti a noi! Scaricalo qui: {url}";
 "InviteText.SingleContact" = "Ehi, sto usando ⟦name⟧ per chattare. Unisciti a me! Scaricalo qui: %@";
-"InviteText.URL" = "⟦site⟧/dl";
+"InviteText.URL" = "⟦site⟧/#download";
 "Items.NOfM" = "%1$@ di %2$@";
 "Join.ChannelsTooMuch" = "Spiacenti, sei membro di troppi gruppi e canali. Lasciane uno prima di unirti a un altro.";
 "KeyCommand.ChatInfo" = "Info chat";
@@ -9902,7 +9902,7 @@
 "Settings.FAQ" = "FAQ ⟦name⟧";
 "Settings.FAQ_Button" = "FAQ";
 "Settings.FAQ_Intro" = "Per favore ricorda che il supporto di ⟦name⟧ è gestito da volontari. Proviamo a rispondere quanto prima, ma potrebbe volerci del tempo.\n\nDai un'occhiata alle FAQ di ⟦name⟧: contengono risposte a quasi tutte le domande e suggerimenti importanti per risolvere i problemi.";
-"Settings.FAQ_URL" = "⟦site⟧/faq/it#domande-generali";
+"Settings.FAQ_URL" = "⟦site⟧/#faq";
 "Settings.FrequentlyAskedQuestions" = "Domande frequenti";
 "Settings.KeepPassword" = "Sì, certamente";
 "Settings.KeepPhoneNumber" = "Mantieni %@";
@@ -11504,7 +11504,7 @@
 "Tour.Text4" = "**⟦name⟧** protegge i tuoi messaggi\ndagli attacchi degli hacker.";
 "Tour.Text5" = "**⟦name⟧** ti consente di accedere ai\ntuoi messaggi da più dispositivi.";
 "Tour.Text6" = "**⟦name⟧** offre uno spazio cloud\ngratuito e illimitato per chat e media.";
-"Tour.Title1" = "⟦name⟧";
+"Tour.Title1" = "OwpenGram";
 "Tour.Title2" = "Veloce";
 "Tour.Title3" = "Potente";
 "Tour.Title4" = "Sicuro";

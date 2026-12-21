@@ -6768,7 +6768,7 @@
 "lng_settings_export_data" = "⟦name⟧ 데이터 내보내기";
 "lng_settings_faq" = "자주 묻는 질문";
 "lng_settings_faq_button" = "자주 묻는 질문으로 가기";
-"lng_settings_faq_link" = "⟦site⟧/faq/ko";
+"lng_settings_faq_link" = "⟦site⟧/#faq";
 "lng_settings_faq_subtitle" = "자주 묻는 질문";
 "lng_settings_features" = "⟦name⟧ 기능 소개";
 "lng_settings_file_confirmations" = "파일 열기 확인";
@@ -6963,7 +6963,7 @@
 "lng_settings_suggestion_password_title" = "내 비밀번호";
 "lng_settings_suggestion_password_yes" = "네, 확실합니다";
 "lng_settings_suggestion_phone_number_about" = "언제든 ⟦name⟧에 로그인할 수 있도록 전화번호를 최신 상태로 유지하세요. {link}";
-"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/faq/ko#868251438";
+"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/#faq";
 "lng_settings_suggestion_phone_number_change" = "가능한 한 빨리 휴대폰의 공식 ⟦name⟧ 앱에서 전화번호를 변경하세요. {emoji}";
 "lng_settings_suggestion_phone_number_title" = "{phone} 번호를 계속 사용하시나요?";
 "lng_settings_system_integration" = "시스템 통합";

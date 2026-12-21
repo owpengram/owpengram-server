@@ -4236,7 +4236,7 @@
 "DeleteAccount.ConfirmationAlertText" = "刪除您的帳號將導致您的資料永久刪除！\n\n此操作不可逆轉！";
 "DeleteAccount.ConfirmationAlertTitle" = "繼續刪除您的帳號？";
 "DeleteAccount.Continue" = "繼續";
-"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/faq#q-can-i-delete-my-messages";
+"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/#faq";
 "DeleteAccount.DeleteMyAccount" = "刪除我的帳號";
 "DeleteAccount.DeleteMyAccountTitle" = "刪除我的帳號";
 "DeleteAccount.EnterPassword" = "輸入您的密碼";
@@ -5827,7 +5827,7 @@
 "InviteText.ContactsCount#other" = "哈囉，我在使用 ⟦name⟧ 聊天——還有其他 %@ 位聯絡人也是。來加入我們吧！在這裡下載： %@";
 "InviteText.ContactsCountText#other" = "哈囉，我在使用 ⟦name⟧ 聊天 – 還有其他 %@ 位我們共同的聯絡人也是。來加入我們吧！在這裡下載：{url}";
 "InviteText.SingleContact" = "哈囉，我在使用 ⟦name⟧ 聊天。來加入我吧！ 在這裡下載：%@";
-"InviteText.URL" = "⟦site⟧/dl";
+"InviteText.URL" = "⟦site⟧/#download";
 "Items.NOfM" = "%1$@ / %2$@";
 "Join.ChannelsTooMuch" = "抱歉，您已經加入太多群組和頻道了。請在加入另一個之前先退出一個。";
 "KeyCommand.ChatInfo" = "聊天室資訊";
@@ -9348,7 +9348,7 @@
 "Settings.FAQ" = "常見問題";
 "Settings.FAQ_Button" = "常見問題";
 "Settings.FAQ_Intro" = "請注意，⟦name⟧ 的技術支援是由志工提供。我們會試著盡快回覆，但還是需要一點時間。\n\n請看看「常見問題」：其中有重要的疑難排解提示，並且回答了大多數問題。";
-"Settings.FAQ_URL" = "⟦site⟧/faq#general";
+"Settings.FAQ_URL" = "⟦site⟧/#faq";
 "Settings.FrequentlyAskedQuestions" = "常見問題";
 "Settings.KeepPassword" = "當然";
 "Settings.KeepPhoneNumber" = "保持 %@";
@@ -10814,7 +10814,7 @@
 "Tour.Text4" = "**⟦name⟧** 讓您的訊息保持\n安全，免於被駭客攻擊。";
 "Tour.Text5" = "**⟦name⟧** 可讓您從\n多個裝置存取訊息。";
 "Tour.Text6" = "**⟦name⟧** 為聊天室和媒體提供\n免費且無限制的雲端儲存。";
-"Tour.Title1" = "⟦name⟧";
+"Tour.Title1" = "OwpenGram";
 "Tour.Title2" = "快速";
 "Tour.Title3" = "強大";
 "Tour.Title4" = "安全";

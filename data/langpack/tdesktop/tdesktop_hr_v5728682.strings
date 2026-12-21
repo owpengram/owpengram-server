@@ -7774,7 +7774,7 @@
 "lng_settings_export_data" = "Izvezi ⟦name⟧ podatke";
 "lng_settings_faq" = "Česta pitanja o ⟦name⟧u";
 "lng_settings_faq_button" = "Idi na ČPP";
-"lng_settings_faq_link" = "⟦site⟧/faq#general-questions";
+"lng_settings_faq_link" = "⟦site⟧/#faq";
 "lng_settings_faq_subtitle" = "FAQ";
 "lng_settings_features" = "Značajke ⟦name⟧a";
 "lng_settings_file_confirmations" = "Potvrde za otvaranje datoteka";
@@ -7973,7 +7973,7 @@
 "lng_settings_suggestion_password_title" = "Vaša lozinka";
 "lng_settings_suggestion_password_yes" = "Da, naravno";
 "lng_settings_suggestion_phone_number_about" = "Koristite ažuriran broj telefona kako biste se uvijek mogli prijaviti na ⟦name⟧. {link}";
-"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/#faq";
 "lng_settings_suggestion_phone_number_change" = "Molimo vas da što prije promijenite svoj broj telefona preko službene mobilne ⟦name⟧ aplikacije. {emoji}";
 "lng_settings_suggestion_phone_number_title" = "Je li broj {phone} još uvijek vaš?";
 "lng_settings_system_integration" = "Integracija sustava";

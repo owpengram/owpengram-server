@@ -4427,7 +4427,7 @@
 "DeleteAccount.ConfirmationAlertText" = "Radering av konto tar permanent bort din data! \n\nDet är omöjligt att ångra denna handling! ";
 "DeleteAccount.ConfirmationAlertTitle" = "Fortsätt för att radera ditt konto?";
 "DeleteAccount.Continue" = "Fortsätt";
-"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/faq#q-kan-jag-radera-mina-meddelanden";
+"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/#faq";
 "DeleteAccount.DeleteMyAccount" = "Radera mitt konto";
 "DeleteAccount.DeleteMyAccountTitle" = "Radera mitt konto";
 "DeleteAccount.EnterPassword" = "Ange ditt lösenord";
@@ -6144,7 +6144,7 @@
 "InviteText.ContactsCountText#one" = "Hej, jag använder ⟦name⟧ för att chatta. Gå med! Ladda ner här: {url}";
 "InviteText.ContactsCountText#other" = "Hej, jag använder ⟦name⟧ för att chatta – och så gör %@ av våra andra kontakter. Gå med! Ladda ner här: {url}";
 "InviteText.SingleContact" = "Hej, jag använder ⟦name⟧ för att chatta. Gå med du också! Hämta här här: %@";
-"InviteText.URL" = "⟦site⟧/dl";
+"InviteText.URL" = "⟦site⟧/#download";
 "Items.NOfM" = "%1$@ av %2$@";
 "Join.ChannelsTooMuch" = "Du är medlem i för många grupper och kanaler. Lämna några innan du går med i en ny.";
 "KeyCommand.ChatInfo" = "Chattinfo";
@@ -9895,7 +9895,7 @@
 "Settings.FAQ" = "⟦name⟧ FAQ";
 "Settings.FAQ_Button" = "FAQ";
 "Settings.FAQ_Intro" = "Observera att ⟦name⟧s support sköts av frivilliga. Vi försöker svara så snabbt som möjligt men det kan ta lite tid.\n\nTa en titt på FAQ om ⟦name⟧: den har viktiga felsökningstips och svar på de flesta frågorna.";
-"Settings.FAQ_URL" = "⟦site⟧/faq#general-questions";
+"Settings.FAQ_URL" = "⟦site⟧/#faq";
 "Settings.FrequentlyAskedQuestions" = "Vanliga frågor";
 "Settings.KeepPassword" = "Ja, absolut";
 "Settings.KeepPhoneNumber" = "Behåll %@";
@@ -11497,7 +11497,7 @@
 "Tour.Text4" = "**⟦name⟧** håller dina meddelanden säkra\nfrån hackerattacker.";
 "Tour.Text5" = "**⟦name⟧** ger dig åtkomst till dina meddelanden\nfrån flera enheter.";
 "Tour.Text6" = "**⟦name⟧**\u00a0erbjuder gratis obegränsad\nmolnlagring för meddelanden och media. ";
-"Tour.Title1" = "⟦name⟧";
+"Tour.Title1" = "OwpenGram";
 "Tour.Title2" = "Snabb";
 "Tour.Title3" = "Kraftfull";
 "Tour.Title4" = "Säker";

@@ -993,7 +993,7 @@
 "AudiosSavedHint#other" = "%1$d ta fayl musiqalarga saqlandi.";
 "August" = "Avgust";
 "AuthAnotherClient" = "QR kodni skanerlash";
-"AuthAnotherClientDownloadClientUrl" = "⟦site:desktop⟧/";
+"AuthAnotherClientDownloadClientUrl" = "⟦site⟧/#download";
 "AuthAnotherClientInfo1" = "⟦name⟧ni kompyuteringizda *⟦sitehost:desktop⟧* saytidan yuklab oling.";
 "AuthAnotherClientInfo2" = "QR kodni olish uchun ⟦name⟧ Desktopni ishga tushiring.";
 "AuthAnotherClientInfo3" = "Hisobingizni ulash uchun QR kodni skanerlang.";
@@ -2596,7 +2596,7 @@
 "CheckPasswordWrong" = "Parolni xato kiritdingiz.";
 "CheckPhoneNumber" = "%1$s hali ham sizning raqamingizmi?";
 "CheckPhoneNumberInfo" = "⟦name⟧ga har doim kira olishingizni taʼminlash uchun telefon raqamingizni dolzarb holda saqlang. **Batafsil**";
-"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/#faq";
 "CheckPhoneNumberNo" = "Yoʻq";
 "CheckPhoneNumberYes" = "Ha";
 "CheckPhoneNumberYes2" = "👍 Ha";
@@ -3472,7 +3472,7 @@
 "EncryptedPlaceholderTitleOutgoing" = "Siz %sni maxfiy chatga qoʻshilishga taklif qildingiz.";
 "EncryptionKey" = "Shifrlash kaliti";
 "EncryptionKeyDescription" = "Bu rasm va matn **%1$s** bilan maxfiy chat uchun shifrlash kalitidan olingan.\n\nAgar ular **%2$s**ning qurilmasidagi bilan bir xil koʻrinishga ega boʻlsa, ikki tomonlama shifrlash kafolatlanadi.\n\nTafsilotlar uchun ⟦sitehost⟧ manziliga kiring";
-"EncryptionKeyLink" = "https://tlgrm.ru/faq#secret-chats";
+"EncryptionKeyLink" = "⟦site⟧/#faq";
 "EncryptionProcessing" = "Shifrlash kalitlari almashilmoqda...";
 "EncryptionRejected" = "Maxfiy chat bekor qilindi";
 "English" = "Ingliz";
@@ -6368,7 +6368,7 @@
 "P2PNobody" = "Hech kim";
 "P2PNobodyPlus" = "Hech kim (+%1$d)";
 "Page1Message" = "Dunyoning **eng tezkor** muloqot ilovasi.\nBu **bepul** va **xavfsiz**.";
-"Page1Title" = "⟦name⟧";
+"Page1Title" = "OwpenGram";
 "Page2Message" = "**⟦name⟧** xabarlarni boshqa\nilovalarga qaraganda tezroq yetkazadi.";
 "Page2Title" = "Tezkor";
 "Page3Message" = "**⟦name⟧** chatlar va media uchun bepul\ncheklanmagan bulut xotirasini taqdim etadi.";
@@ -9591,7 +9591,7 @@
 "TelegramContacts#other" = "⟦name⟧da %1$d ta kontakt bor";
 "TelegramFAQ" = "⟦name⟧ haqida savollar";
 "TelegramFaq" = "⟦name⟧ haqida savollar";
-"TelegramFaqUrl" = "⟦site⟧/faq";
+"TelegramFaqUrl" = "⟦site⟧/#faq";
 "TelegramFeatures" = "⟦name⟧ funksiyalari";
 "TelegramFeaturesUrl" = "⟦url⟧/⟦username⟧Tips";
 "TelegramPassport" = "⟦name⟧ Passport";

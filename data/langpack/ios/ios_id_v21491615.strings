@@ -4087,7 +4087,7 @@
 "DeleteAccount.ConfirmationAlertText" = "Penghapusan akun akan menghapus data Anda secara permanen!\n\nTindakan ini tidak dapat dikembalikan!";
 "DeleteAccount.ConfirmationAlertTitle" = "Lanjutkan Penghapusan Akun Anda?";
 "DeleteAccount.Continue" = "Lanjut";
-"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/faq#q-can-i-delete-my-messages";
+"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/#faq";
 "DeleteAccount.DeleteMyAccount" = "Hapus Akun Saya";
 "DeleteAccount.DeleteMyAccountTitle" = "Hapus Akun Saya";
 "DeleteAccount.EnterPassword" = "Masukkan Kata Sandi Anda";
@@ -5678,7 +5678,7 @@
 "InviteText.ContactsCount#other" = "Halo, saya pakai ⟦name⟧ untuk mengobrol. Begitu juga %@ kontak kita yang lain. Ayo ikutan! Unduh di sini: %@";
 "InviteText.ContactsCountText#other" = "Hai! Saya menggunakan ⟦name⟧ untuk mengobrol. Begitu juga dengan %@ dan teman lainnya. Ayo bergabung! Unduh di {url}. ";
 "InviteText.SingleContact" = "Halo, Saya pakai ⟦name⟧ untuk chat. Ayo ikutan, unduh di sini: %@";
-"InviteText.URL" = "⟦site⟧/dl";
+"InviteText.URL" = "⟦site⟧/#download";
 "Items.NOfM" = "%1$@ dari %2$@";
 "Join.ChannelsTooMuch" = "Maaf, Anda anggota di terlalu banyak grup dan channel. Mohon keluar dahulu sebelum bergabung dengan yang lain.";
 "KeyCommand.ChatInfo" = "Informasi Chat";
@@ -9142,7 +9142,7 @@
 "Settings.FAQ" = "Pertanyaan Umum";
 "Settings.FAQ_Button" = "FAQ";
 "Settings.FAQ_Intro" = "Harap diingat bahwa layanan ⟦name⟧ Support dijalankan oleh sukarelawan. Kami berusaha untuk merespon Anda secepat mungkin meski butuh waktu.\n\nSilakan kunjungi ⟦name⟧ FAQ untuk mendapatkan solusi dan tips untuk berbagai permasalahan umum.";
-"Settings.FAQ_URL" = "⟦site⟧/faq#general";
+"Settings.FAQ_URL" = "⟦site⟧/#faq";
 "Settings.FrequentlyAskedQuestions" = "Pertanyaan Umum";
 "Settings.KeepPassword" = "Ya, tentu saja";
 "Settings.KeepPhoneNumber" = "Simpan %@";
@@ -10602,7 +10602,7 @@
 "Tour.Text4" = "**⟦name⟧** membuat pesan Anda \naman dari serangan peretas.";
 "Tour.Text5" = "**⟦name⟧** memungkinkan Anda mengakses\npesan Anda dari beberapa perangkat.";
 "Tour.Text6" = "**⟦name⟧** menyediakan penyimpanan awan gratis tanpa batas untuk obrolan dan media.";
-"Tour.Title1" = "⟦name⟧";
+"Tour.Title1" = "OwpenGram";
 "Tour.Title2" = "Cepat";
 "Tour.Title3" = "Tangguh";
 "Tour.Title4" = "Aman";

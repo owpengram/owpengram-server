@@ -8029,7 +8029,7 @@
 "lng_settings_export_data" = "Eksportuj dane ⟦name⟧a";
 "lng_settings_faq" = "⟦name⟧ FAQ";
 "lng_settings_faq_button" = "FAQ";
-"lng_settings_faq_link" = "⟦site⟧/faq/pl#pytania-ogolne";
+"lng_settings_faq_link" = "⟦site⟧/#faq";
 "lng_settings_faq_subtitle" = "FAQ";
 "lng_settings_features" = "Funkcje ⟦name⟧a";
 "lng_settings_file_confirmations" = "Potwierdzenia otwarcia pliku";
@@ -8229,7 +8229,7 @@
 "lng_settings_suggestion_password_title" = "Twoje hasło";
 "lng_settings_suggestion_password_yes" = "Tak, zdecydowanie";
 "lng_settings_suggestion_phone_number_about" = "Aktualizuj swój numer, aby zawsze móc zalogować się do ⟦name⟧a. {link}";
-"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/faq/pl#p-mam-nowy-numer-telefonu-co-mam-zrobic";
+"lng_settings_suggestion_phone_number_about_link" = "⟦site⟧/#faq";
 "lng_settings_suggestion_phone_number_change" = "Zmień swój numer telefonu w oficjalnej aplikacji ⟦name⟧ na swoim telefonie tak szybko, jak to możliwe. {emoji}";
 "lng_settings_suggestion_phone_number_title" = "Czy {phone} to nadal twój numer?";
 "lng_settings_system_integration" = "Integracja z systemem";

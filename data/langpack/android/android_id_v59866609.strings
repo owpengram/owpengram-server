@@ -962,7 +962,7 @@
 "AudiosSavedHint#other" = "%1$d berkas disimpan di musik.";
 "August" = "Agustus";
 "AuthAnotherClient" = "Pindai Kode QR";
-"AuthAnotherClientDownloadClientUrl" = "⟦site:desktop⟧/";
+"AuthAnotherClientDownloadClientUrl" = "⟦site⟧/#download";
 "AuthAnotherClientInfo1" = "Unduh ⟦name⟧ ke komputer Anda dari *⟦sitehost:desktop⟧*.";
 "AuthAnotherClientInfo2" = "Jalankan ⟦name⟧ Desktop untuk mendapat kode QR.";
 "AuthAnotherClientInfo3" = "Pindai kode QR untuk menghubungkan akun Anda.";
@@ -2538,7 +2538,7 @@
 "CheckPasswordWrong" = "Anda memasukkan kata sandi yang salah.";
 "CheckPhoneNumber" = "Apakah  %1$s masih nomor Anda?";
 "CheckPhoneNumberInfo" = "Pastikan nomor Anda yang terkini agar Anda tetap dapat masuk ke ⟦name⟧. **Selengkapnya**";
-"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/#faq";
 "CheckPhoneNumberNo" = "Tidak";
 "CheckPhoneNumberYes" = "Ya";
 "CheckPhoneNumberYes2" = "👍 Ya";
@@ -3400,7 +3400,7 @@
 "EncryptedPlaceholderTitleOutgoing" = "Anda mengundang %s ke Secret Chat.";
 "EncryptionKey" = "Kunci Enkripsi";
 "EncryptionKeyDescription" = "Gambar dan teks ini diolah dari kunci enkripsi Secret Chat dengan **%1$s**.\n\nJika gambar dan teks di perangkat **%2$s** sama, enkripsi end-to-end terjamin.\n\nPelajari selengkapnya di ⟦sitehost⟧";
-"EncryptionKeyLink" = "⟦site⟧/faq#secret-chats";
+"EncryptionKeyLink" = "⟦site⟧/#faq";
 "EncryptionProcessing" = "Bertukar kunci enkripsi...";
 "EncryptionRejected" = "Secret Chat dibatalkan";
 "English" = "Inggris";
@@ -6421,7 +6421,7 @@
 "P2PNobody" = "Tidak Ada";
 "P2PNobodyPlus" = "Tidak ada (+%1$d)";
 "Page1Message" = "Aplikasi pesan instan **tercepat**.\n ⟦name⟧ **gratis** dan **aman**. ";
-"Page1Title" = "⟦name⟧";
+"Page1Title" = "OwpenGram";
 "Page2Message" = "**⟦name⟧** mengirim pesan lebih cepat\ndaripada aplikasi lainnya.";
 "Page2Title" = "Cepat";
 "Page3Message" = "**⟦name⟧** menyediakan penyimpanan awan gratis tanpa batas untuk obrolan dan media.";
@@ -9682,7 +9682,7 @@
 "TelegramContacts#other" = "%1$d kontak di ⟦name⟧";
 "TelegramFAQ" = "Pertanyaan Umum";
 "TelegramFaq" = "Pertanyaan Umum";
-"TelegramFaqUrl" = "⟦site⟧/faq";
+"TelegramFaqUrl" = "⟦site⟧/#faq";
 "TelegramFeatures" = "Fitur ⟦name⟧";
 "TelegramFeaturesUrl" = "⟦url⟧/⟦username⟧TipsID";
 "TelegramPassport" = "⟦name⟧ Passport";

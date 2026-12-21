@@ -1,0 +1,191 @@
+{
+  "_doc": "OwpenGram's own text for Telegram's descriptive strings (welcome, intro slides, about box, invites, help, download/QR hints), product_copy.go. pack -> key -> language -> value; a value is a string (every plural form) or an object of plural forms covering every form upstream has; '*' is every language without its own entry. Applied LAST at fetch time (after the brand rules): literal 'OwpenGram' = the app, literal 'Telegram' = the network it works with, ⟦name⟧ = this server, ⟦site⟧/⟦sitehost⟧ = its website, ⟦site:web⟧/⟦sitehost:web⟧ = its web client. Client placeholders (%1$s, %@, {url}) must stay as upstream has them. Other languages keep Telegram's translation except where it still names Telegram while meaning the app (zh 电报). Edit, then run `langpackfetch process data/langpack-upstream data/langpack`.",
+  "tdesktop": {
+    "lng_intro_about": {
+      "en": "Your messenger. Your server. Your rules.\nOpen source, free and Telegram-compatible.",
+      "uk": "Ваш месенджер. Ваш сервер. Ваші правила.\nВідкритий, безплатний і сумісний з Telegram."
+    },
+    "lng_about_text1": {
+      "en": "Free open-source messenger based on {api_link}\nfor your own server, a public one or Telegram.",
+      "uk": "Безплатний месенджер з відкритим кодом на базі {api_link}\nдля власного сервера, публічного чи Telegram."
+    },
+    "lng_settings_ask_sure": {
+      "en": "Your question will go to this server's support team. We try to answer quickly, but it may take a while.\n\nPlease check the FAQ first: the answer may already be there.",
+      "uk": "Ваше питання отримає команда підтримки цього сервера. Ми намагаємося відповідати швидко, але це може зайняти трохи часу.\n\nСпершу перегляньте часті питання: можливо, відповідь уже там."
+    },
+    "lng_settings_faq_link": {"*": "⟦site⟧/#faq"},
+    "lng_settings_suggestion_phone_number_about_link": {"*": "⟦site⟧/#faq"}
+  },
+  "android": {
+    "Page1Title": {"*": "OwpenGram"},
+    "Page1Message": {
+      "en": "Your messenger. Your server.\n**Your rules.**",
+      "uk": "Ваш месенджер. Ваш сервер.\n**Ваші правила.**"
+    },
+    "Page2Title": {"en": "Fast", "uk": "Швидкий"},
+    "Page2Message": {
+      "en": "**OwpenGram** is quick and light,\nbuilt on a proven protocol.",
+      "uk": "**OwpenGram** швидкий і легкий,\nпобудований на перевіреному протоколі."
+    },
+    "Page3Title": {"en": "Open", "uk": "Відкритий"},
+    "Page3Message": {
+      "en": "**OwpenGram** is free and open:\napp and server code are on GitHub.",
+      "uk": "**OwpenGram** безплатний і відкритий:\nкод застосунків і сервера на GitHub."
+    },
+    "Page4Title": {"en": "Private", "uk": "Приватний"},
+    "Page4Message": {
+      "en": "Chats are stored on the server you choose:\nyour own or one you trust.",
+      "uk": "Чати зберігаються на обраному вами\nсервері: своєму чи тому, якому довіряєте."
+    },
+    "Page5Title": {"en": "Your Server", "uk": "Свій сервер"},
+    "Page5Message": {
+      "en": "Run your own server, join a public one\nor use your Telegram account.",
+      "uk": "Запустіть свій сервер, оберіть публічний\nабо користуйтеся акаунтом Telegram."
+    },
+    "Page6Title": {"en": "All in One", "uk": "Усе в одному"},
+    "Page6Message": {
+      "en": "Accounts on different servers,\nside by side in one app.",
+      "uk": "Акаунти з різних серверів\nпоруч в одному застосунку."
+    },
+    "InviteText2": {
+      "en": "Hi! Let's chat on ⟦name⟧: it's free and open source. Get it here: %1$s",
+      "uk": "Привіт! Давай спілкуватися в ⟦name⟧: він безплатний і відкритий. Завантажити: %1$s"
+    },
+    "InviteTextNum": {
+      "en": {
+        "one": "Hi! Let's chat on ⟦name⟧, %1$d of our contacts is already here. Get it here: %2$s",
+        "other": "Hi! Let's chat on ⟦name⟧, %1$d of our contacts are already here. Get it here: %2$s"
+      },
+      "uk": {
+        "one": "Привіт! Давай спілкуватися в ⟦name⟧, тут уже %1$d наш контакт. Завантажити: %2$s",
+        "few": "Привіт! Давай спілкуватися в ⟦name⟧, тут уже %1$d наші контакти. Завантажити: %2$s",
+        "many": "Привіт! Давай спілкуватися в ⟦name⟧, тут уже %1$d наших контактів. Завантажити: %2$s",
+        "other": "Привіт! Давай спілкуватися в ⟦name⟧, тут уже %1$d наших контактів. Завантажити: %2$s"
+      }
+    },
+    "AuthAnotherClientInfo1": {
+      "en": "Download OwpenGram for your computer from *⟦sitehost⟧*.",
+      "uk": "Завантажте OwpenGram на компʼютер з *⟦sitehost⟧*."
+    },
+    "AuthAnotherClientInfo5": {
+      "en": "Open OwpenGram on your computer or *⟦sitehost:web⟧* to get a QR code",
+      "uk": "Відкрийте OwpenGram на компʼютері або *⟦sitehost:web⟧*, щоб отримати QR-код"
+    },
+    "AuthAnotherClientDownloadClientUrl": {"*": "⟦site⟧/#download"},
+    "AskAQuestionInfo": {
+      "en": "Your question will go to this server's support team. We try to answer quickly, but it may take a while.\n\nPlease check the <![CDATA[<a href=\"⟦site⟧/#faq\">FAQ</a>]]> first: the answer may already be there.",
+      "uk": "Ваше питання отримає команда підтримки цього сервера. Ми намагаємося відповідати швидко, але це може зайняти трохи часу.\n\nСпершу перегляньте <![CDATA[<a href=\"⟦site⟧/#faq\">часті питання</a>]]>: можливо, відповідь уже там."
+    },
+    "TelegramFaqUrl": {"*": "⟦site⟧/#faq"},
+    "CheckPhoneNumberLearnMoreUrl": {"*": "⟦site⟧/#faq"},
+    "EncryptionKeyLink": {"*": "⟦site⟧/#faq"},
+    "AllowBackgroundActivityInfo": {
+      "zh-hans": "这将会提高收到的通知和⟦name⟧呼叫的可靠性"
+    }
+  },
+  "android_x": {
+    "AgeVerification": {
+      "zh-hans": {"other": "您至少有 %1$s 岁才可以使用⟦name⟧"}
+    },
+    "ShareTextProxyLink": {
+      "zh-hans": "⟦name⟧ 代理：%1$s。如果您所在的地区没有连接，该链接可能有助于访问⟦name⟧。"
+    },
+    "email_BannedNumber_text": {
+      "zh-hans": "我正在尝试使用我的手机号： %1$s\n但是⟦name⟧说它无效。请求帮助。"
+    },
+    "email_InvalidNumber_text": {
+      "zh-hans": "我的手机号操作员：（请输入名字）\n我正在尝试使用我的手机号： %1$s\n但是⟦name⟧说它无效。请求帮助。"
+    },
+    "email_LoginError_text": {
+      "zh-hans": "我正在尝试使用我的手机号： %1$s\n但是⟦name⟧显示一个错误。请求帮助。\n错误： %2$s"
+    }
+  },
+  "ios": {
+    "Tour.Title1": {"*": "OwpenGram"},
+    "Tour.Text1": {
+      "en": "Your messenger. Your server.\n**Your rules.**",
+      "uk": "Ваш месенджер. Ваш сервер.\n**Ваші правила.**"
+    },
+    "Tour.Title2": {"en": "Fast", "uk": "Швидкий"},
+    "Tour.Text2": {
+      "en": "**OwpenGram** is quick and light,\nbuilt on a proven protocol.",
+      "uk": "**OwpenGram** швидкий і легкий,\nпобудований на перевіреному протоколі."
+    },
+    "Tour.Title3": {"en": "Your Server", "uk": "Свій сервер"},
+    "Tour.Text3": {
+      "en": "Run your own server, join a public one\nor use your Telegram account.",
+      "uk": "Запустіть свій сервер, оберіть публічний\nабо користуйтеся акаунтом Telegram."
+    },
+    "Tour.Title4": {"en": "Private", "uk": "Приватний"},
+    "Tour.Text4": {
+      "en": "Chats are stored on the server you choose:\nyour own or one you trust.",
+      "uk": "Чати зберігаються на обраному вами\nсервері: своєму чи тому, якому довіряєте."
+    },
+    "Tour.Title5": {"en": "All in One", "uk": "Усе в одному"},
+    "Tour.Text5": {
+      "en": "Accounts on different servers,\nside by side in one app.",
+      "uk": "Акаунти з різних серверів\nпоруч в одному застосунку."
+    },
+    "Tour.Title6": {"en": "Open", "uk": "Відкритий"},
+    "Tour.Text6": {
+      "en": "**OwpenGram** is free and open:\napp and server code are on GitHub.",
+      "uk": "**OwpenGram** безплатний і відкритий:\nкод застосунків і сервера на GitHub."
+    },
+    "InviteText.URL": {"*": "⟦site⟧/#download"},
+    "InviteText.SingleContact": {
+      "en": "Hi! Let's chat on ⟦name⟧: it's free and open source. Get it here: %@",
+      "uk": "Привіт! Давай спілкуватися в ⟦name⟧: він безплатний і відкритий. Завантажити: %@"
+    },
+    "InviteText.ContactsCount": {
+      "en": {
+        "one": "Hi! Let's chat on ⟦name⟧: it's free and open source. Get it here: %@",
+        "other": "Hi! Let's chat on ⟦name⟧, %@ of our contacts are already here. Get it here: %@"
+      },
+      "uk": {
+        "one": "Привіт! Давай спілкуватися в ⟦name⟧: він безплатний і відкритий. Завантажити: %@",
+        "few": "Привіт! Давай спілкуватися в ⟦name⟧, тут уже %@ наші контакти. Завантажити: %@",
+        "many": "Привіт! Давай спілкуватися в ⟦name⟧, тут уже %@ наших контактів. Завантажити: %@",
+        "other": "Привіт! Давай спілкуватися в ⟦name⟧, тут уже %@ наших контактів. Завантажити: %@"
+      }
+    },
+    "InviteText.ContactsCountText": {
+      "en": {
+        "one": "Hi! Let's chat on ⟦name⟧: it's free and open source. Get it here: {url}",
+        "other": "Hi! Let's chat on ⟦name⟧, %@ of our contacts are already here. Get it here: {url}"
+      },
+      "uk": {
+        "one": "Привіт! Давай спілкуватися в ⟦name⟧: він безплатний і відкритий. Завантажити: {url}",
+        "few": "Привіт! Давай спілкуватися в ⟦name⟧, тут уже %@ наші контакти. Завантажити: {url}",
+        "many": "Привіт! Давай спілкуватися в ⟦name⟧, тут уже %@ наших контактів. Завантажити: {url}",
+        "other": "Привіт! Давай спілкуватися в ⟦name⟧, тут уже %@ наших контактів. Завантажити: {url}"
+      }
+    },
+    "AuthSessions.AddDeviceIntro.Text1": {
+      "en": "Download OwpenGram for your computer from [⟦sitehost⟧]()",
+      "uk": "Завантажте OwpenGram на компʼютер з [⟦sitehost⟧]()"
+    },
+    "AuthSessions.AddDevice.ScanInstallInfo": {
+      "en": "Open [OwpenGram](desktop) on your computer or [⟦sitehost:web⟧](web) to get the QR code",
+      "uk": "Щоб отримати QR-код, відкрийте\n[OwpenGram](desktop) на компʼютері або [⟦sitehost:web⟧](web)"
+    },
+    "Settings.FAQ_URL": {"*": "⟦site⟧/#faq"},
+    "Settings.FAQ_Intro": {
+      "en": "Your question will go to this server's support team. We try to answer quickly, but it may take a while.\n\nPlease check the FAQ first: the answer may already be there.",
+      "uk": "Ваше питання отримає команда підтримки цього сервера. Ми намагаємося відповідати швидко, але це може зайняти трохи часу.\n\nСпершу перегляньте часті питання: можливо, відповідь уже там."
+    },
+    "DeleteAccount.DeleteMessagesURL": {"*": "⟦site⟧/#faq"},
+    "Notifications.UploadSuccess.Text": {
+      "zh-hans": "声音 **%@** 已添加到你的⟦name⟧铃声中。"
+    }
+  },
+  "webk": {
+    "Message.Unsupported.Desktop": {
+      "en": "__This message is not supported in the web app yet. Open it in the OwpenGram app: [⟦sitehost⟧](⟦site⟧/#download)__",
+      "uk": "__Це повідомлення поки не підтримується у вебверсії. Відкрийте його в застосунку OwpenGram: [⟦sitehost⟧](⟦site⟧/#download)__"
+    },
+    "Message.Unsupported.Mobile": {
+      "en": "__This message is not supported in the web app yet. Open it in the OwpenGram app: [⟦sitehost⟧](⟦site⟧/#download)__",
+      "uk": "__Це повідомлення поки не підтримується у вебверсії. Відкрийте його в застосунку OwpenGram: [⟦sitehost⟧](⟦site⟧/#download)__"
+    }
+  }
+}

@@ -1076,7 +1076,7 @@
 "AudiosSavedHint#other" = "%1$d файл музыкаға сақталды";
 "August" = "Тамыз";
 "AuthAnotherClient" = "QR кодты скандау";
-"AuthAnotherClientDownloadClientUrl" = "⟦site:desktop⟧/";
+"AuthAnotherClientDownloadClientUrl" = "⟦site⟧/#download";
 "AuthAnotherClientInfo1" = "*⟦sitehost:desktop⟧* сайтынан қолданба жүктеп алыңыз.";
 "AuthAnotherClientInfo2" = "QR кодты алу үшін ⟦name⟧ Desktop ашыңыз.";
 "AuthAnotherClientInfo3" = "Тіркелгіге қосылу үшін QR кодты скандаңыз";
@@ -2789,7 +2789,7 @@
 "CheckPasswordWrong" = "Сіз қате құпиясөз енгіздіңіз.";
 "CheckPhoneNumber" = "%1$s нөмірі әлі де сіздікі ме?";
 "CheckPhoneNumberInfo" = "⟦name⟧-ға әрдайым кіру үшін, жарамды телефон нөмірін көрсету керек. **Толығырақ**";
-"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/faq/kk#zhana-telefon-nomirim-bar-ne-isteimin";
+"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/#faq";
 "CheckPhoneNumberNo" = "Жоқ";
 "CheckPhoneNumberYes" = "Иә";
 "CheckPhoneNumberYes2" = "👍 Иә";
@@ -3830,7 +3830,7 @@
 "EncryptedPlaceholderTitleOutgoing" = "%s құпия чатқа шақырдыңыз.";
 "EncryptionKey" = "Шифрлау кілті";
 "EncryptionKeyDescription" = "Бұл сурет пен мәтін **%1$s** екеуіңіздің чатыңыздың шифр кілтінен алынған.\n\n**%2$s** мен сіздегі бірдей болса, өтпелі шифрлау істеп тұр деген сөз.\n \nТолығырақ: ⟦sitehost⟧.";
-"EncryptionKeyLink" = "⟦site⟧/faq/kk#qupiya-chat";
+"EncryptionKeyLink" = "⟦site⟧/#faq";
 "EncryptionProcessing" = "Шифрлау кілтін алмасуда...";
 "EncryptionRejected" = "Құпия чат тоқтатылды";
 "English" = "Ағылшын тілі";
@@ -7082,7 +7082,7 @@
 "P2PNobody" = "Ешкім";
 "P2PNobodyPlus" = "Ешкім (+%1$d)";
 "Page1Message" = "Әлемдегі ең **жылдам** мессенджер.\n**Тегін** әрі **қауіпсіз**.";
-"Page1Title" = "⟦name⟧";
+"Page1Title" = "OwpenGram";
 "Page2Message" = "**⟦name⟧** хатты басқа\nқолданбадан гөрі жылдам жеткізеді.";
 "Page2Title" = "Жылдам";
 "Page3Message" = "**⟦name⟧** чат пен медиаға тегін\nәрі шексіз қойма ұсынады.";
@@ -10529,7 +10529,7 @@
 "TelegramContacts#other" = "%1$d контактісі ⟦name⟧-да";
 "TelegramFAQ" = "⟦name⟧ ЖҚС";
 "TelegramFaq" = "⟦name⟧ ЖҚС";
-"TelegramFaqUrl" = "⟦site⟧/faq/kk";
+"TelegramFaqUrl" = "⟦site⟧/#faq";
 "TelegramFeatures" = "⟦name⟧ кеңесшісі";
 "TelegramFeaturesUrl" = "⟦url⟧/⟦username⟧Tips";
 "TelegramPassport" = "⟦name⟧ төлқұжат";

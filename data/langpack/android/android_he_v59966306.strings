@@ -1167,7 +1167,7 @@
 "AudiosSavedHint#other" = "\u2068%1$d\u2069 קבצים נשמרו לתיקית המוזיקה.";
 "August" = "אוגוסט";
 "AuthAnotherClient" = "סרוק קוד QR";
-"AuthAnotherClientDownloadClientUrl" = "⟦site:desktop⟧/";
+"AuthAnotherClientDownloadClientUrl" = "⟦site⟧/#download";
 "AuthAnotherClientInfo1" = "הורד את ⟦name⟧ למחשב שלך מ *⟦sitehost:desktop⟧*.";
 "AuthAnotherClientInfo2" = "הפעל את ⟦name⟧ למחשב כדי לקבל קוד QR.";
 "AuthAnotherClientInfo3" = "יש לסרוק את קוד הQR כדי להתחבר לחשבון.";
@@ -3202,7 +3202,7 @@
 "CheckPasswordWrong" = "הכנסת סיסמה לא נכונה.";
 "CheckPhoneNumber" = "המספר שלך הוא עדיין \u2068%1$s\u2069?";
 "CheckPhoneNumberInfo" = "מומלץ לשמור את המספר שלך מעודכן כדי לוודא שתמיד תהיה לך גישה ל⟦name⟧. **מידע נוסף**";
-"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/faq#q-i-have-a-new-phone-number-what-do-i-do";
+"CheckPhoneNumberLearnMoreUrl" = "⟦site⟧/#faq";
 "CheckPhoneNumberNo" = "לא";
 "CheckPhoneNumberYes" = "כן";
 "CheckPhoneNumberYes2" = "👍 כן";
@@ -4325,7 +4325,7 @@
 "EncryptedPlaceholderTitleOutgoing" = "הזמנת את \u2068%s\u2069 להצטרף לצ'אט סודי.";
 "EncryptionKey" = "מפתח הצפנה";
 "EncryptionKeyDescription" = "התמונה והטקסט נגזרים ממפתח ההצפנה של הצ'אט הסודי שלך עם **\u2068%1$s\u2069**.\n\nאם הם זהים גם בהתקן של **\u2068%2$s\u2069**, מובטחת לכם הצפנה מקצה לקצה.\n\nלמידע נוסף ⟦sitehost⟧";
-"EncryptionKeyLink" = "⟦site⟧/faq#secret-chats";
+"EncryptionKeyLink" = "⟦site⟧/#faq";
 "EncryptionProcessing" = "מחליף מפתחות הצפנה...";
 "EncryptionRejected" = "הצ'אט הסודי בוטל";
 "English" = "אנגלית";
@@ -8037,7 +8037,7 @@
 "P2PNobody" = "אף אחד";
 "P2PNobodyPlus" = "אף אחד (+\u2068%1$d\u2069)";
 "Page1Message" = "יישום ההודעות **המהיר** בעולם.\nהוא **חינמי** ו**מאובטח**.";
-"Page1Title" = "⟦name⟧";
+"Page1Title" = "OwpenGram";
 "Page2Message" = "**⟦name⟧** מעביר \nהודעות מהר יותר מכל יישום אחר.";
 "Page2Title" = "מהיר";
 "Page3Message" = "**⟦name⟧** מספק אחסון בענן\nללא הגבלה ובחינם לצ'אטים ולמדיה.";
@@ -11881,7 +11881,7 @@
 "TelegramContacts#other" = "\u2068%1$d\u2069 אנשי קשר ב⟦name⟧";
 "TelegramFAQ" = "שו\"ת ⟦name⟧";
 "TelegramFaq" = "שו\"ת ⟦name⟧";
-"TelegramFaqUrl" = "⟦site⟧/faq";
+"TelegramFaqUrl" = "⟦site⟧/#faq";
 "TelegramFeatures" = "תכונות ⟦name⟧";
 "TelegramFeaturesUrl" = "⟦url⟧/⟦username⟧Tips";
 "TelegramPassport" = "דרכון ⟦name⟧";

@@ -4630,7 +4630,7 @@
 "DeleteAccount.ConfirmationAlertText" = "Брисањем налога трајно ћете избрисати све податке!\n\nОва радња се не може опозвати!";
 "DeleteAccount.ConfirmationAlertTitle" = "Наставити са брисањем налога?";
 "DeleteAccount.Continue" = "Настави";
-"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/faq#q-can-i-delete-my-messages";
+"DeleteAccount.DeleteMessagesURL" = "⟦site⟧/#faq";
 "DeleteAccount.DeleteMyAccount" = "Избриши мој налог";
 "DeleteAccount.DeleteMyAccountTitle" = "Брисање мог налога";
 "DeleteAccount.EnterPassword" = "Унесите своју лозинку";
@@ -6473,7 +6473,7 @@
 "InviteText.ContactsCountText#few" = "Поздрав! Користим ⟦name⟧ за ћаскање, као и %@ наша заједничка контакта. Придружи нам се! Апликацију можеш преузети овде: {url}";
 "InviteText.ContactsCountText#other" = "Поздрав! Користим ⟦name⟧ за ћаскање, као и %@ наших заједничких контаката. Придружи нам се! Апликацију можеш преузети овде: {url}";
 "InviteText.SingleContact" = "Здраво! За ћаскање користим ⟦name⟧, надам се да ћеш ми се придружити. Апликацију можеш преузети овде: %@";
-"InviteText.URL" = "⟦site⟧/dl";
+"InviteText.URL" = "⟦site⟧/#download";
 "Items.NOfM" = "%1$@ од %2$@";
 "Join.ChannelsTooMuch" = "Члан сте превише група и канала. Напустите неке пре придруживања новим.";
 "KeyCommand.ChatInfo" = "Подаци о ћаскању";
@@ -10458,7 +10458,7 @@
 "Settings.FAQ" = "Често постављана питања";
 "Settings.FAQ_Button" = "ЧПП";
 "Settings.FAQ_Intro" = "Имајте на уму да подршку за ⟦name⟧ раде волонтери. Трудимо се да одговоримо што је могуће брже, али понекад може потрајати.\n\nПрво погледајте Често постављана питања: ту се налазе важни савети за решавање проблема и одговори на већину питања.";
-"Settings.FAQ_URL" = "⟦site⟧/faq#general-questions";
+"Settings.FAQ_URL" = "⟦site⟧/#faq";
 "Settings.FrequentlyAskedQuestions" = "Често постављана питања";
 "Settings.KeepPassword" = "Да, сигурно";
 "Settings.KeepPhoneNumber" = "Задржи %@";
@@ -12196,7 +12196,7 @@
 "Tour.Text4" = "**⟦name⟧** штити ваше поруке од хакерских напада. ";
 "Tour.Text5" = "**⟦name⟧** вам омогућава приступ порукама с више уређаја.";
 "Tour.Text6" = "**⟦name⟧** пружа бесплатно неограничено\nскладиште у облаку за ћаскања и медије.";
-"Tour.Title1" = "⟦name⟧";
+"Tour.Title1" = "OwpenGram";
 "Tour.Title2" = "Брз";
 "Tour.Title3" = "Моћан";
 "Tour.Title4" = "Сигуран";
