@@ -63,21 +63,38 @@ func (r *Router) onMessagesSearchStickers(ctx context.Context, req *tg.MessagesS
 			return nil, err
 		}
 	}
-	if req.Hash != 0 {
+	// Category taps in the sticker, emoji-status and profile-photo pickers
+	// (TDesktop) land here: the stickers (or, with emojis, the custom emoji)
+	// of each emoji in emoticon and q. Plain words find nothing.
+	var ids []int64
+	if r.deps.Files != nil {
+		ids = r.emojiSearchDocIDs(ctx, req.Emojis, req.Emoticon, req.Q)
+	}
+	hash := int64(tdesktopCountHash(ids))
+	if req.Hash != 0 && req.Hash == hash {
 		return &tg.MessagesFoundStickersNotModified{}, nil
 	}
-	return &tg.MessagesFoundStickers{
-		Hash:     0,
-		Stickers: []tg.DocumentClass{},
-	}, nil
+	found := &tg.MessagesFoundStickers{Hash: hash, Stickers: []tg.DocumentClass{}}
+	if len(ids) == 0 {
+		return found, nil
+	}
+	docs, next, err := r.emojiSearchPage(ctx, ids, req.Offset, req.Limit)
+	if err != nil {
+		return nil, internalErr()
+	}
+	found.Stickers = tgDocuments(docs)
+	if next > 0 {
+		found.SetNextOffset(next)
+	}
+	return found, nil
 }
 
 func emoticonEmptyErr() error { return tgerr.New(400, "EMOTICON_EMPTY") }
 
-// onMessagesSearchCustomEmoji 目前没有按 emoticon 反查自定义 emoji 的索引,故与
-// onMessagesSearchStickers/onMessagesSearchStickerSets 同策略:返回合法的空结果而非
-// NOT_IMPLEMENTED——之前完全未注册此方法时,Android 的 emoji 分类/搜索会拿到
-// notImplementedErr(),表现为一直转圈(客户端没有为这个具体错误重置搜索 UI 状态)。
+// onMessagesSearchCustomEmoji returns the custom emoji of every emoji in
+// emoticon (an emoji category in the Android pickers sends the category's
+// emoji glued together), from the custom emoji sets' packs. Unknown emoji give
+// an empty, valid list -- never NOT_IMPLEMENTED: Android keeps spinning on it.
 func (r *Router) onMessagesSearchCustomEmoji(ctx context.Context, req *tg.MessagesSearchCustomEmojiRequest) (tg.EmojiListClass, error) {
 	if _, _, err := r.currentUserID(ctx); err != nil {
 		return nil, internalErr()
@@ -88,11 +105,26 @@ func (r *Router) onMessagesSearchCustomEmoji(ctx context.Context, req *tg.Messag
 	if utf8.RuneCountInString(req.Emoticon) > maxStickerSearchQLength {
 		return nil, limitInvalidErr()
 	}
-	if req.Hash != 0 {
+	var ids []int64
+	if r.deps.Files != nil {
+		ids = r.emojiSearchDocIDs(ctx, true, req.Emoticon)
+	}
+	if len(ids) > maxCustomEmojiSearchResults {
+		ids = ids[:maxCustomEmojiSearchResults]
+	}
+	hash := int64(tdesktopCountHash(ids))
+	if req.Hash != 0 && req.Hash == hash {
 		return &tg.EmojiListNotModified{}, nil
 	}
-	return &tg.EmojiList{Hash: 0, DocumentID: []int64{}}, nil
+	if ids == nil {
+		ids = []int64{}
+	}
+	return &tg.EmojiList{Hash: hash, DocumentID: ids}, nil
 }
+
+// maxCustomEmojiSearchResults bounds messages.searchCustomEmoji: the client
+// asks for every listed document in one getCustomEmojiDocuments call.
+const maxCustomEmojiSearchResults = 200
 
 func (r *Router) onMessagesGetSearchResultsCalendar(ctx context.Context, req *tg.MessagesGetSearchResultsCalendarRequest) (*tg.MessagesSearchResultsCalendar, error) {
 	if req.OffsetID < 0 || req.OffsetID > domain.MaxMessageBoxID || req.OffsetDate < 0 {
