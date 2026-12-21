@@ -4,7 +4,7 @@
     "id": "/k/",
     "start_url": "./",
     "scope": "./",
-    "description": "OwpenGram is a self-hosted messaging app.",
+    "description": "OwpenGram Web: open messenger for your own server or a public one.",
     "icons": [
         {
             "src": "assets/img/icon_square_192.png?v=owpg1",
