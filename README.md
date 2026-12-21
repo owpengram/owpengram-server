@@ -213,6 +213,12 @@ migrations, seeds bundled language packs, prepares optional media resources,
 starts MTProto on `0.0.0.0:2398`, and brings up the update/media/background
 workers in the same process.
 
+A fresh server has no sticker or custom emoji sets (only the built-in system
+ones: animated emoji, dice, reactions). Install the sets you want in the admin
+panel, *Stickers / Emoji → Upload pack*, from the `owpengram-stickerpacks` and
+`owpengram-emojipacks` repositories (or drop the `.zip` files into
+`data/sticker-packs`); see [docs/sticker-packs.md](docs/sticker-packs.md).
+
 > **Default local login code:** `12345` — change it before any real use!
 
 Without the web wizard you also have to fill in `.env` yourself; see
@@ -593,11 +599,12 @@ thank for the foundation.
 
 [Apache License 2.0](LICENSE)
 
-Bundled third-party assets keep their own licences. The server's Classic Emoji,
-Classic Stickers and Animals sets (`data/sticker-seed/owpengram_*_export`) are made from
+Bundled third-party assets keep their own licences. The server ships no
+sticker or emoji sets of its own: Classic Emoji, Classic Stickers, Animals and
+the other OwpenGram sets are optional packs in the `owpengram-stickerpacks` /
+`owpengram-emojipacks` repositories, made from
 [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji-animated)
-(MIT License, Copyright (c) Microsoft Corporation; full text in
-`data/sticker-seed/owpengram_*_export/LICENSE-fluent-emoji.txt`).
+(MIT License, Copyright (c) Microsoft Corporation; full text in each pack).
 
 ---
 

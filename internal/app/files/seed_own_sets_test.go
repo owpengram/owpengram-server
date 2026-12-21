@@ -265,91 +265,74 @@ func TestSeedStickerCatalogDirsOrder(t *testing.T) {
 	}
 }
 
-// TestSeedBundledOwnSets imports the real data/sticker-seed/owpengram_* sets
-// shipped in this repo and checks their shape.
-func TestSeedBundledOwnSets(t *testing.T) {
-	root := filepath.Join("..", "..", "..", "data", "sticker-seed")
-	want := []struct {
-		catalog, short, title string
-		kind                  domain.StickerSetKind
-		count, px             int
-		keywords              bool // every sticker carries search keywords
-	}{
-		{"owpengram_emoji_export", "BasicEmoji", "Classic Emoji", domain.StickerSetKindEmoji, 68, 100, false},
-		{"owpengram_stickers_export", "BasicStickers", "Classic Stickers", domain.StickerSetKindStickers, 30, 512, false},
-		{"owpengram_stickers_export", "BasicAnimals", "Animals", domain.StickerSetKindStickers, 30, 512, true},
-	}
+// TestSeedLeavesPackOwnedSetsAlone: once a sticker pack owns a set (it
+// adopted the seed's set id), the old seed never writes it again -- not on
+// a normal start, not on a forced repair -- so a pack upgrade is not undone
+// by the seed folder that still sits on disk.
+func TestSeedLeavesPackOwnedSetsAlone(t *testing.T) {
 	ctx := context.Background()
+	root := t.TempDir()
+	writeVideoSetSeedWithHash(t, root, "owpengram_stickers_export", "BasicAnimals", testOwnStickersSetID, testOwnStickerDocID, false, 11)
 	svc, media := newOwnSetsTestService(t)
-	for i, w := range want {
-		dirs, _ := filepath.Glob(filepath.Join(root, w.catalog, w.short+"_*"))
-		if len(dirs) != 1 {
-			t.Fatalf("%s: set dirs = %v, want one", w.short, dirs)
-		}
+	if _, err := svc.SeedMedia(ctx, root, 0); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+	set, ok, err := media.GetStickerSetByID(ctx, testOwnStickersSetID)
+	if err != nil || !ok {
+		t.Fatalf("seeded set ok=%v err=%v", ok, err)
+	}
+	set.PackID, set.Title, set.Hash = "owpengram-animals", "Animals (pack)", 99
+	if err := media.PutStickerSet(ctx, set); err != nil {
+		t.Fatal(err)
+	}
+	// The seed folder changes too (new hash): still left alone.
+	if err := os.RemoveAll(filepath.Join(root, "owpengram_stickers_export")); err != nil {
+		t.Fatal(err)
+	}
+	writeVideoSetSeedWithHash(t, root, "owpengram_stickers_export", "BasicAnimals", testOwnStickersSetID, testOwnStickerDocID, false, 12)
+	for _, force := range []bool{false, true} {
 		var stats SeedStats
-		if err := svc.importStickerSetDir(ctx, dirs[0], "", seedOwnStickerSetSortBase+i, false, &stats); err != nil {
-			t.Fatalf("%s: import: %v", w.short, err)
+		dirs, _ := filepath.Glob(filepath.Join(root, "owpengram_stickers_export", "BasicAnimals_*"))
+		if len(dirs) != 1 {
+			t.Fatalf("set dirs = %v", dirs)
 		}
-		set, ok, _ := media.GetStickerSetByShortName(ctx, w.short)
-		if !ok || set.Title != w.title || set.Kind != w.kind || !set.Videos || set.Animated || set.Installed || len(set.DocumentIDs) != w.count || set.Count != w.count {
-			t.Fatalf("%s: set = %+v found=%v", w.short, set, ok)
+		if err := svc.importStickerSetDir(ctx, dirs[0], "", seedOwnStickerSetSortBase, force, &stats); err != nil {
+			t.Fatalf("seed (force=%v): %v", force, err)
 		}
-		docs, err := media.GetDocuments(ctx, set.DocumentIDs)
-		if err != nil || len(docs) != w.count {
-			t.Fatalf("%s: docs = %d err=%v", w.short, len(docs), err)
+		got, _, _ := media.GetStickerSetByID(ctx, testOwnStickersSetID)
+		if got.PackID != "owpengram-animals" || got.Title != "Animals (pack)" || got.Hash != 99 || stats.StickerSets != 0 {
+			t.Fatalf("force=%v: pack-owned set rewritten by the seed: %+v stats %+v", force, got, stats)
 		}
-		for _, doc := range docs {
-			video, ok := attrOfKind(doc.Attributes, domain.DocAttrVideo)
-			last := doc.Attributes[len(doc.Attributes)-1]
-			wantLast := domain.DocAttrSticker
-			if w.kind == domain.StickerSetKindEmoji {
-				wantLast = domain.DocAttrCustomEmoji
-			}
-			if doc.MimeType != "video/webm" || !ok || video.W != w.px || video.H != w.px || video.Duration <= 0 || video.Duration > 3 ||
-				last.Kind != wantLast || last.StickerSetID != set.ID || (w.kind == domain.StickerSetKindEmoji && !last.Free) {
-				t.Fatalf("%s: doc %d mime=%q attrs=%+v", w.short, doc.ID, doc.MimeType, doc.Attributes)
-			}
-			limit := int64(256 * 1024)
-			if w.kind == domain.StickerSetKindEmoji {
-				limit = 64 * 1024
-			}
-			if doc.Size <= 0 || doc.Size > limit {
-				t.Fatalf("%s: doc %d size %d, want 1..%d", w.short, doc.ID, doc.Size, limit)
-			}
-			if _, ok := findCachedThumb(doc.Thumbs); !ok {
-				t.Fatalf("%s: doc %d has no preview thumb: %+v", w.short, doc.ID, doc.Thumbs)
-			}
-			if blob, ok, _ := media.GetFileBlob(ctx, blobKeyDoc(doc.ID)); !ok || blob.Size != doc.Size {
-				t.Fatalf("%s: doc %d main blob %+v found=%v, want %d bytes", w.short, doc.ID, blob, ok, doc.Size)
-			}
-		}
-		// Emoji suggestions and category search find a sticker through the packs:
-		// every document must be listed under its own emoji (its alt).
-		for _, doc := range docs {
-			alt := doc.Attributes[len(doc.Attributes)-1].Alt
-			listed := false
-			for _, p := range set.Packs {
-				if p.Emoticon == alt && containsInt64(p.DocumentIDs, doc.ID) {
-					listed = true
-				}
-			}
-			if alt == "" || !listed {
-				t.Fatalf("%s: doc %d alt %q is not in the packs %+v", w.short, doc.ID, alt, set.Packs)
-			}
-		}
-		if set.CreatorUserID != 0 || set.CreatorBotID != 0 || !containsInt64(set.DocumentIDs, set.ThumbDocumentID) {
-			t.Fatalf("%s: creator %d/%d cover %d, want a server set (trending) with a cover from the set", w.short, set.CreatorUserID, set.CreatorBotID, set.ThumbDocumentID)
-		}
-		if w.keywords {
-			if len(set.Keywords) != w.count {
-				t.Fatalf("%s: keywords for %d stickers, want all %d", w.short, len(set.Keywords), w.count)
-			}
-			for _, kw := range set.Keywords {
-				if !containsInt64(set.DocumentIDs, kw.DocumentID) || len(kw.Keywords) == 0 {
-					t.Fatalf("%s: keywords %+v", w.short, kw)
-				}
-			}
-		}
+	}
+}
+
+// TestSeedRemovedFolderDeletesNothing: the server repo no longer ships its
+// own sets (Classic Emoji / Classic Stickers / Animals moved to sticker
+// packs). A server that already imported them keeps them when the seed
+// folders disappear: the seed only ever adds.
+func TestSeedRemovedFolderDeletesNothing(t *testing.T) {
+	ctx := context.Background()
+	root := t.TempDir()
+	writeVideoSetSeed(t, root, "owpengram_stickers_export", "BasicStickers", testOwnStickersSetID, testOwnStickerDocID, false)
+	svc, media := newOwnSetsTestService(t)
+	if _, err := svc.SeedMedia(ctx, root, 0); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+	if err := os.RemoveAll(filepath.Join(root, "owpengram_stickers_export")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.SeedMedia(ctx, root, 0); err != nil {
+		t.Fatalf("seed without the folder: %v", err)
+	}
+	set, ok, err := media.GetStickerSetByID(ctx, testOwnStickersSetID)
+	if err != nil || !ok || set.Deleted || set.ShortName != "BasicStickers" {
+		t.Fatalf("set after the folder went away = %+v ok=%v err=%v", set, ok, err)
+	}
+	if _, ok, _ := media.GetDocument(ctx, testOwnStickerDocID); !ok {
+		t.Fatal("document deleted")
+	}
+	if _, ok, _ := media.GetFileBlob(ctx, blobKeyDoc(testOwnStickerDocID)); !ok {
+		t.Fatal("blob deleted")
 	}
 }
 
