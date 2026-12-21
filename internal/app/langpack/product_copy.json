@@ -13,39 +13,104 @@
       "en": "Your question will go to this server's support team. We try to answer quickly, but it may take a while.\n\nPlease check the FAQ first: the answer may already be there.",
       "uk": "Ваше питання отримає команда підтримки цього сервера. Ми намагаємося відповідати швидко, але це може зайняти трохи часу.\n\nСпершу перегляньте часті питання: можливо, відповідь уже там."
     },
-    "lng_settings_faq_link": {"*": "⟦site⟧/#faq"},
-    "lng_settings_suggestion_phone_number_about_link": {"*": "⟦site⟧/#faq"}
+    "lng_settings_faq_link": {
+      "*": "⟦site⟧/#faq"
+    },
+    "lng_settings_suggestion_phone_number_about_link": {
+      "*": "⟦site⟧/#faq"
+    }
   },
   "android": {
-    "Page1Title": {"*": "OwpenGram"},
+    "Page1Title": {
+      "*": "OwpenGram"
+    },
     "Page1Message": {
       "en": "Your messenger. Your server.\n**Your rules.**",
-      "uk": "Ваш месенджер. Ваш сервер.\n**Ваші правила.**"
+      "uk": "Ваш месенджер. Ваш сервер.\n**Ваші правила.**",
+      "ru": "Ваш мессенджер. Ваш сервер.\n**Ваши правила.**",
+      "es": "Tu mensajería. Tu servidor.\n**Tus reglas.**",
+      "pt-br": "Seu mensageiro. Seu servidor.\n**Suas regras.**",
+      "ar": "تطبيق مراسلتك. خادمك.\n**قواعدك.**"
     },
-    "Page2Title": {"en": "Fast", "uk": "Швидкий"},
+    "Page2Title": {
+      "en": "Fast",
+      "uk": "Швидкий",
+      "ru": "Быстрый",
+      "es": "Rápido",
+      "pt-br": "Rápido",
+      "ar": "سريع"
+    },
     "Page2Message": {
       "en": "**OwpenGram** is quick and light,\nbuilt on a proven protocol.",
-      "uk": "**OwpenGram** швидкий і легкий,\nпобудований на перевіреному протоколі."
+      "uk": "**OwpenGram** швидкий і легкий,\nпобудований на перевіреному протоколі.",
+      "ru": "**OwpenGram** быстрый и лёгкий,\nпостроен на проверенном протоколе.",
+      "es": "**OwpenGram** es rápido y ligero,\ncon un protocolo probado.",
+      "pt-br": "O **OwpenGram** é rápido e leve,\nbaseado em um protocolo testado.",
+      "ar": "**OwpenGram** سريع وخفيف،\nومبني على بروتوكول مُجرَّب."
     },
-    "Page3Title": {"en": "Open", "uk": "Відкритий"},
+    "Page3Title": {
+      "en": "Open",
+      "uk": "Відкритий",
+      "ru": "Открытый",
+      "es": "Abierto",
+      "pt-br": "Aberto",
+      "ar": "مفتوح"
+    },
     "Page3Message": {
       "en": "**OwpenGram** is free and open:\napp and server code are on GitHub.",
-      "uk": "**OwpenGram** безплатний і відкритий:\nкод застосунків і сервера на GitHub."
+      "uk": "**OwpenGram** безплатний і відкритий:\nкод застосунків і сервера на GitHub.",
+      "ru": "**OwpenGram** бесплатный и открытый:\nкод приложений и сервера на GitHub.",
+      "es": "**OwpenGram** es gratuito y abierto:\nel código de apps y servidor está en GitHub.",
+      "pt-br": "O **OwpenGram** é gratuito e aberto:\no código de apps e servidor está no GitHub.",
+      "ar": "**OwpenGram** مجاني ومفتوح المصدر:\nشيفرة التطبيقات والخادم على GitHub."
     },
-    "Page4Title": {"en": "Private", "uk": "Приватний"},
+    "Page4Title": {
+      "en": "Private",
+      "uk": "Приватний",
+      "ru": "Приватный",
+      "es": "Privado",
+      "pt-br": "Privado",
+      "ar": "خاص"
+    },
     "Page4Message": {
       "en": "Chats are stored on the server you choose:\nyour own or one you trust.",
-      "uk": "Чати зберігаються на обраному вами\nсервері: своєму чи тому, якому довіряєте."
+      "uk": "Чати зберігаються на обраному вами\nсервері: своєму чи тому, якому довіряєте.",
+      "ru": "Чаты хранятся на выбранном вами\nсервере: своём или том, которому доверяете.",
+      "es": "Tus chats se guardan en el servidor que elijas:\nel tuyo o uno de confianza.",
+      "pt-br": "Suas conversas ficam no servidor escolhido:\no seu ou um de confiança.",
+      "ar": "تُحفظ محادثاتك على الخادم الذي تختاره:\nخادمك أو خادم تثق به."
     },
-    "Page5Title": {"en": "Your Server", "uk": "Свій сервер"},
+    "Page5Title": {
+      "en": "Your Server",
+      "uk": "Свій сервер",
+      "ru": "Свой сервер",
+      "es": "Tu servidor",
+      "pt-br": "Seu servidor",
+      "ar": "خادمك الخاص"
+    },
     "Page5Message": {
       "en": "Run your own server, join a public one\nor use your Telegram account.",
-      "uk": "Запустіть свій сервер, оберіть публічний\nабо користуйтеся акаунтом Telegram."
+      "uk": "Запустіть свій сервер, оберіть публічний\nабо користуйтеся акаунтом Telegram.",
+      "ru": "Запустите свой сервер, выберите публичный\nили войдите с аккаунтом Telegram.",
+      "es": "Crea tu propio servidor, únete a uno público\no usa tu cuenta de Telegram.",
+      "pt-br": "Rode seu próprio servidor, entre em um público\nou use sua conta do Telegram.",
+      "ar": "شغّل خادمك الخاص، أو انضم إلى خادم عام\nأو استخدم حسابك في Telegram."
     },
-    "Page6Title": {"en": "All in One", "uk": "Усе в одному"},
+    "Page6Title": {
+      "en": "All in One",
+      "uk": "Усе в одному",
+      "ru": "Всё в одном",
+      "es": "Todo en uno",
+      "pt-br": "Tudo em um",
+      "ar": "الكل في واحد"
+    },
     "Page6Message": {
       "en": "Accounts on different servers,\nside by side in one app.",
-      "uk": "Акаунти з різних серверів\nпоруч в одному застосунку."
+      "uk": "Акаунти з різних серверів\nпоруч в одному застосунку.",
+      "ru": "Аккаунты с разных серверов\nрядом в одном приложении.",
+      "es": "Cuentas de distintos servidores,\njuntas en una sola app.",
+      "pt-br": "Contas de servidores diferentes,\nlado a lado em um só app.",
+      "ar": "حسابات من خوادم مختلفة\nجنبًا إلى جنب في تطبيق واحد."
     },
     "InviteText2": {
       "en": "Hi! Let's chat on ⟦name⟧: it's free and open source. Get it here: %1$s",
@@ -71,21 +136,31 @@
       "en": "Open *OwpenGram* on your computer or *⟦sitehost:web⟧* to get a QR code.",
       "uk": "Відкрийте *OwpenGram* на компʼютері або *⟦sitehost:web⟧*, щоб отримати QR-код."
     },
-    "AuthAnotherClientDownloadClientUrl": {"*": "⟦site⟧/#download"},
+    "AuthAnotherClientDownloadClientUrl": {
+      "*": "⟦site⟧/#download"
+    },
     "AskAQuestionInfo": {
       "en": "Your question will go to this server's support team. We try to answer quickly, but it may take a while.\n\nPlease check the <![CDATA[<a href=\"⟦site⟧/#faq\">FAQ</a>]]> first: the answer may already be there.",
       "uk": "Ваше питання отримає команда підтримки цього сервера. Ми намагаємося відповідати швидко, але це може зайняти трохи часу.\n\nСпершу перегляньте <![CDATA[<a href=\"⟦site⟧/#faq\">часті питання</a>]]>: можливо, відповідь уже там."
     },
-    "TelegramFaqUrl": {"*": "⟦site⟧/#faq"},
-    "CheckPhoneNumberLearnMoreUrl": {"*": "⟦site⟧/#faq"},
-    "EncryptionKeyLink": {"*": "⟦site⟧/#faq"},
+    "TelegramFaqUrl": {
+      "*": "⟦site⟧/#faq"
+    },
+    "CheckPhoneNumberLearnMoreUrl": {
+      "*": "⟦site⟧/#faq"
+    },
+    "EncryptionKeyLink": {
+      "*": "⟦site⟧/#faq"
+    },
     "AllowBackgroundActivityInfo": {
       "zh-hans": "这将会提高收到的通知和⟦name⟧呼叫的可靠性"
     }
   },
   "android_x": {
     "AgeVerification": {
-      "zh-hans": {"other": "您至少有 %1$s 岁才可以使用⟦name⟧"}
+      "zh-hans": {
+        "other": "您至少有 %1$s 岁才可以使用⟦name⟧"
+      }
     },
     "ShareTextProxyLink": {
       "zh-hans": "⟦name⟧ 代理：%1$s。如果您所在的地区没有连接，该链接可能有助于访问⟦name⟧。"
@@ -101,37 +176,100 @@
     }
   },
   "ios": {
-    "Tour.Title1": {"*": "OwpenGram"},
+    "Tour.Title1": {
+      "*": "OwpenGram"
+    },
     "Tour.Text1": {
       "en": "Your messenger. Your server.\n**Your rules.**",
-      "uk": "Ваш месенджер. Ваш сервер.\n**Ваші правила.**"
+      "uk": "Ваш месенджер. Ваш сервер.\n**Ваші правила.**",
+      "ru": "Ваш мессенджер. Ваш сервер.\n**Ваши правила.**",
+      "es": "Tu mensajería. Tu servidor.\n**Tus reglas.**",
+      "pt-br": "Seu mensageiro. Seu servidor.\n**Suas regras.**",
+      "ar": "تطبيق مراسلتك. خادمك.\n**قواعدك.**"
     },
-    "Tour.Title2": {"en": "Fast", "uk": "Швидкий"},
+    "Tour.Title2": {
+      "en": "Fast",
+      "uk": "Швидкий",
+      "ru": "Быстрый",
+      "es": "Rápido",
+      "pt-br": "Rápido",
+      "ar": "سريع"
+    },
     "Tour.Text2": {
       "en": "**OwpenGram** is quick and light,\nbuilt on a proven protocol.",
-      "uk": "**OwpenGram** швидкий і легкий,\nпобудований на перевіреному протоколі."
+      "uk": "**OwpenGram** швидкий і легкий,\nпобудований на перевіреному протоколі.",
+      "ru": "**OwpenGram** быстрый и лёгкий,\nпостроен на проверенном протоколе.",
+      "es": "**OwpenGram** es rápido y ligero,\ncon un protocolo probado.",
+      "pt-br": "O **OwpenGram** é rápido e leve,\nbaseado em um protocolo testado.",
+      "ar": "**OwpenGram** سريع وخفيف،\nومبني على بروتوكول مُجرَّب."
     },
-    "Tour.Title3": {"en": "Your Server", "uk": "Свій сервер"},
+    "Tour.Title3": {
+      "en": "Your Server",
+      "uk": "Свій сервер",
+      "ru": "Свой сервер",
+      "es": "Tu servidor",
+      "pt-br": "Seu servidor",
+      "ar": "خادمك الخاص"
+    },
     "Tour.Text3": {
       "en": "Run your own server, join a public one\nor use your Telegram account.",
-      "uk": "Запустіть свій сервер, оберіть публічний\nабо користуйтеся акаунтом Telegram."
+      "uk": "Запустіть свій сервер, оберіть публічний\nабо користуйтеся акаунтом Telegram.",
+      "ru": "Запустите свой сервер, выберите публичный\nили войдите с аккаунтом Telegram.",
+      "es": "Crea tu propio servidor, únete a uno público\no usa tu cuenta de Telegram.",
+      "pt-br": "Rode seu próprio servidor, entre em um público\nou use sua conta do Telegram.",
+      "ar": "شغّل خادمك الخاص، أو انضم إلى خادم عام\nأو استخدم حسابك في Telegram."
     },
-    "Tour.Title4": {"en": "Private", "uk": "Приватний"},
+    "Tour.Title4": {
+      "en": "Private",
+      "uk": "Приватний",
+      "ru": "Приватный",
+      "es": "Privado",
+      "pt-br": "Privado",
+      "ar": "خاص"
+    },
     "Tour.Text4": {
       "en": "Chats are stored on the server you choose:\nyour own or one you trust.",
-      "uk": "Чати зберігаються на обраному вами\nсервері: своєму чи тому, якому довіряєте."
+      "uk": "Чати зберігаються на обраному вами\nсервері: своєму чи тому, якому довіряєте.",
+      "ru": "Чаты хранятся на выбранном вами\nсервере: своём или том, которому доверяете.",
+      "es": "Tus chats se guardan en el servidor que elijas:\nel tuyo o uno de confianza.",
+      "pt-br": "Suas conversas ficam no servidor escolhido:\no seu ou um de confiança.",
+      "ar": "تُحفظ محادثاتك على الخادم الذي تختاره:\nخادمك أو خادم تثق به."
     },
-    "Tour.Title5": {"en": "All in One", "uk": "Усе в одному"},
+    "Tour.Title5": {
+      "en": "All in One",
+      "uk": "Усе в одному",
+      "ru": "Всё в одном",
+      "es": "Todo en uno",
+      "pt-br": "Tudo em um",
+      "ar": "الكل في واحد"
+    },
     "Tour.Text5": {
       "en": "Accounts on different servers,\nside by side in one app.",
-      "uk": "Акаунти з різних серверів\nпоруч в одному застосунку."
+      "uk": "Акаунти з різних серверів\nпоруч в одному застосунку.",
+      "ru": "Аккаунты с разных серверов\nрядом в одном приложении.",
+      "es": "Cuentas de distintos servidores,\njuntas en una sola app.",
+      "pt-br": "Contas de servidores diferentes,\nlado a lado em um só app.",
+      "ar": "حسابات من خوادم مختلفة\nجنبًا إلى جنب في تطبيق واحد."
     },
-    "Tour.Title6": {"en": "Open", "uk": "Відкритий"},
+    "Tour.Title6": {
+      "en": "Open",
+      "uk": "Відкритий",
+      "ru": "Открытый",
+      "es": "Abierto",
+      "pt-br": "Aberto",
+      "ar": "مفتوح"
+    },
     "Tour.Text6": {
       "en": "**OwpenGram** is free and open:\napp and server code are on GitHub.",
-      "uk": "**OwpenGram** безплатний і відкритий:\nкод застосунків і сервера на GitHub."
+      "uk": "**OwpenGram** безплатний і відкритий:\nкод застосунків і сервера на GitHub.",
+      "ru": "**OwpenGram** бесплатный и открытый:\nкод приложений и сервера на GitHub.",
+      "es": "**OwpenGram** es gratuito y abierto:\nel código de apps y servidor está en GitHub.",
+      "pt-br": "O **OwpenGram** é gratuito e aberto:\no código de apps e servidor está no GitHub.",
+      "ar": "**OwpenGram** مجاني ومفتوح المصدر:\nشيفرة التطبيقات والخادم على GitHub."
     },
-    "InviteText.URL": {"*": "⟦site⟧/#download"},
+    "InviteText.URL": {
+      "*": "⟦site⟧/#download"
+    },
     "InviteText.SingleContact": {
       "en": "Hi! Let's chat on ⟦name⟧: it's free and open source. Get it here: %@",
       "uk": "Привіт! Давай спілкуватися в ⟦name⟧: він безплатний і відкритий. Завантажити: %@"
@@ -168,12 +306,16 @@
       "en": "Open [OwpenGram](desktop) on your computer or [⟦sitehost:web⟧](web) to get the QR code",
       "uk": "Щоб отримати QR-код, відкрийте\n[OwpenGram](desktop) на компʼютері або [⟦sitehost:web⟧](web)"
     },
-    "Settings.FAQ_URL": {"*": "⟦site⟧/#faq"},
+    "Settings.FAQ_URL": {
+      "*": "⟦site⟧/#faq"
+    },
     "Settings.FAQ_Intro": {
       "en": "Your question will go to this server's support team. We try to answer quickly, but it may take a while.\n\nPlease check the FAQ first: the answer may already be there.",
       "uk": "Ваше питання отримає команда підтримки цього сервера. Ми намагаємося відповідати швидко, але це може зайняти трохи часу.\n\nСпершу перегляньте часті питання: можливо, відповідь уже там."
     },
-    "DeleteAccount.DeleteMessagesURL": {"*": "⟦site⟧/#faq"},
+    "DeleteAccount.DeleteMessagesURL": {
+      "*": "⟦site⟧/#faq"
+    },
     "Notifications.UploadSuccess.Text": {
       "zh-hans": "声音 **%@** 已添加到你的⟦name⟧铃声中。"
     }
@@ -186,6 +328,14 @@
     "Message.Unsupported.Mobile": {
       "en": "__This message is not supported in the web app yet. Open it in the OwpenGram app: [⟦sitehost⟧](⟦site⟧/#download)__",
       "uk": "__Це повідомлення поки не підтримується у вебверсії. Відкрийте його в застосунку OwpenGram: [⟦sitehost⟧](⟦site⟧/#download)__"
+    },
+    "Deactivated.Version.Title": {
+      "en": "OwpenGram Web has updated...",
+      "uk": "OwpenGram Web оновився..."
+    },
+    "Deactivated.Version.Subtitle": {
+      "en": "Another tab is running a newer version of OwpenGram Web.\nClick anywhere to reload this tab.",
+      "uk": "На іншій вкладці працює новіша версія OwpenGram Web.\nНатисніть будь-де, щоб перезавантажити цю вкладку."
     }
   }
 }

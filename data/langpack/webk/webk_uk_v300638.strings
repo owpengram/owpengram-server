@@ -1520,8 +1520,8 @@
 "Deactivated.OtherClient.Title" = "Застосунок неактивний...";
 "Deactivated.Subtitle" = "⟦name⟧ може працювати лише на одній вкладці браузера.\nПерезавантажте сторінку, щоб продовжити тут.";
 "Deactivated.Title" = "⟦name⟧ працює на іншій вкладці";
-"Deactivated.Version.Subtitle" = "На іншій вкладці працює новіша версія ⟦name⟧.\nНатисніть будь-де, щоб перезавантажити цю вкладку.";
-"Deactivated.Version.Title" = "WebK оновився...";
+"Deactivated.Version.Subtitle" = "На іншій вкладці працює новіша версія OwpenGram Web.\nНатисніть будь-де, щоб перезавантажити цю вкладку.";
+"Deactivated.Version.Title" = "OwpenGram Web оновився...";
 "Decline" = "Відхилити";
 "Delete" = "Видалити";
 "DeleteAdditionalActions" = "Додаткові дії";

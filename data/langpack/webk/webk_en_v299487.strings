@@ -1349,8 +1349,8 @@
 "Deactivated.OtherClient.Title" = "App is inactive...";
 "Deactivated.Subtitle" = "⟦name⟧ supports only one active tab with the app.\nClick anywhere to continue using this tab.";
 "Deactivated.Title" = "Too many tabs...";
-"Deactivated.Version.Subtitle" = "Another tab is running a newer version of ⟦name⟧.\nClick anywhere to reload this tab.";
-"Deactivated.Version.Title" = "WebK has updated...";
+"Deactivated.Version.Subtitle" = "Another tab is running a newer version of OwpenGram Web.\nClick anywhere to reload this tab.";
+"Deactivated.Version.Title" = "OwpenGram Web has updated...";
 "Decline" = "Decline";
 "Delete" = "Delete";
 "DeleteAdditionalActions" = "Additional actions";
