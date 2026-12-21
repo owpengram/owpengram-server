@@ -2,13 +2,16 @@ package rpc
 
 import (
 	"context"
+	"sort"
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	"github.com/owpengram/owpengram-td/tg"
 
 	"telesrv/internal/domain"
+	"telesrv/internal/seed/catalog"
 )
 
 // messages.getStickers(emoticon)：按 emoji 返回匹配的贴纸。emoji→贴纸映射来自各
@@ -107,9 +110,23 @@ func (r *Router) onMessagesGetStickers(ctx context.Context, req *tg.MessagesGetS
 		return &tg.MessagesStickers{Hash: 0, Stickers: []tg.DocumentClass{}}, nil
 	}
 	searchKey := normalizeStickerSearchEmoticon(req.Emoticon)
-	docIDs := r.emojiStickers.lookup(searchKey, func() map[string][]int64 {
+	build := func() map[string][]int64 {
 		return r.buildEmojiStickerIndex(ctx)
-	})
+	}
+	docIDs := r.emojiStickers.lookup(searchKey, build)
+	if len(docIDs) == 0 {
+		// A sticker-panel category tap asks for all the category's emoji at
+		// once: the stickers of each, in the category's order.
+		seen := make(map[int64]struct{})
+		for _, e := range stickerCategoryEmoticons(searchKey) {
+			for _, id := range r.emojiStickers.lookup(e, build) {
+				if _, ok := seen[id]; !ok {
+					seen[id] = struct{}{}
+					docIDs = append(docIDs, id)
+				}
+			}
+		}
+	}
 	limit := maxStickersPerEmoji
 	if searchKey == greetingStickerCategoryKey {
 		limit = maxGreetingStickers
@@ -140,6 +157,63 @@ func (r *Router) onMessagesGetStickers(ctx context.Context, req *tg.MessagesGetS
 		}
 	}
 	return &tg.MessagesStickers{Hash: catalogHash, Stickers: tgDocuments(ordered)}, nil
+}
+
+// stickerCategoryEmoticons recognises the messages.getStickers emoticon the
+// clients send for a sticker-panel category (messages.getEmojiStickerGroups):
+// the category's emoji glued together (TDesktop in its own order, without
+// the emoji it cannot draw; Android in the group's order). It returns the
+// category's emoticons, normalized, when key is made only of the emoticons
+// of one group (at least two of them), else nil -- a single emoji is an
+// ordinary search.
+func stickerCategoryEmoticons(key string) []string {
+	key = strings.Map(func(r rune) rune {
+		if unicode.IsSpace(r) {
+			return -1
+		}
+		return r
+	}, key)
+	if key == "" {
+		return nil
+	}
+	groups, _ := catalog.EmojiStickerGroups()
+	var best []string
+	bestTokens := 0
+	for _, g := range groups {
+		emoticons := make([]string, 0, len(g.Emoticons))
+		for _, e := range g.Emoticons {
+			if n := normalizeStickerEmoticon(e); n != "" {
+				emoticons = append(emoticons, n)
+			}
+		}
+		if tokens := countEmoticonTokens(key, emoticons); tokens >= 2 && tokens > bestTokens {
+			best, bestTokens = emoticons, tokens
+		}
+	}
+	return best
+}
+
+// countEmoticonTokens splits s into emoticons from the list, longest match
+// first, and returns how many it took; 0 when s holds anything else.
+func countEmoticonTokens(s string, emoticons []string) int {
+	byLength := append([]string(nil), emoticons...)
+	sort.SliceStable(byLength, func(i, j int) bool { return len(byLength[i]) > len(byLength[j]) })
+	tokens := 0
+	for s != "" {
+		matched := false
+		for _, e := range byLength {
+			if strings.HasPrefix(s, e) {
+				s = s[len(e):]
+				tokens++
+				matched = true
+				break
+			}
+		}
+		if !matched {
+			return 0
+		}
+	}
+	return tokens
 }
 
 // buildEmojiStickerIndex 从所有（未归档）常规贴纸集的 Packs 构建 emoji→去重有序 docIDs。

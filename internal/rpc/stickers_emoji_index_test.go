@@ -218,3 +218,39 @@ func mustStickers(t *testing.T, r *Router, ctx context.Context, emoticon string,
 	}
 	return res
 }
+
+// TestMessagesGetStickersByCategory: a sticker-panel category tap sends all
+// the category's emoji glued together (TDesktop in its own order and with
+// variation selectors, Android in the group's order); the answer is the
+// stickers of each of those emoji. A key that is not one category's emoji
+// stays an ordinary (empty) search.
+func TestMessagesGetStickersByCategory(t *testing.T) {
+	r := emojiStickerRouter(t)
+	ctx := WithUserID(context.Background(), 1000000001)
+
+	// Approval: 👍 👏 👌 💪 ... -- the fixture only has 👍 stickers.
+	for _, key := range []string{"👍👏👌💪", "💪👌👏👍️", "👍 👏 👌"} {
+		if ids := stickerDocIDs(t, mustStickers(t, r, ctx, key, 0)); len(ids) != 2 || ids[0] != 201 || ids[1] != 202 {
+			t.Fatalf("category key %q = %v, want [201 202]", key, ids)
+		}
+	}
+	// Love ("❤" first) + a fire from another group is not a category.
+	if ids := stickerDocIDs(t, mustStickers(t, r, ctx, "👍🔥", 0)); len(ids) != 0 {
+		t.Fatalf("mixed key = %v, want none", ids)
+	}
+	// One emoji keeps its exact match.
+	if ids := stickerDocIDs(t, mustStickers(t, r, ctx, "🔥", 0)); len(ids) != 1 || ids[0] != 301 {
+		t.Fatalf("🔥 = %v, want [301]", ids)
+	}
+}
+
+func TestStickerCategoryEmoticons(t *testing.T) {
+	if got := stickerCategoryEmoticons("❤😍"); len(got) == 0 || got[0] != "❤" {
+		t.Fatalf("love key = %q, want the Love group", got)
+	}
+	for _, key := range []string{"", "❤", "❤x", "abc"} {
+		if got := stickerCategoryEmoticons(key); got != nil {
+			t.Fatalf("stickerCategoryEmoticons(%q) = %q, want nil", key, got)
+		}
+	}
+}
