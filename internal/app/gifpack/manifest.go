@@ -31,6 +31,13 @@ const FormatVersion = 1
 // ManifestFile is the manifest's name at the root of a pack.
 const ManifestFile = "pack.json"
 
+// MaxFileSize is the largest GIF file (MP4) a pack may carry: 50 MB, the same
+// ceiling as an admin-panel GIF upload (domain.MaxGifCatalogUploadSize). The
+// pack repository's checker and gifpack-build enforce the same number
+// (owpengram-gifpacks internal/format.MaxFileSize); a pack breaking it is
+// refused as a whole, before anything is imported.
+const MaxFileSize = domain.MaxGifCatalogUploadSize
+
 // maxManifestBytes bounds pack.json itself.
 const maxManifestBytes = 8 << 20
 

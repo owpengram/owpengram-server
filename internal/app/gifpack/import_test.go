@@ -391,6 +391,68 @@ func TestImportRejectsFileNotMatchingDigest(t *testing.T) {
 	}
 }
 
+// oversizedAssets reports one file as bigger than it is, so the 50 MB limit
+// can be tested without allocating 50 MB.
+type oversizedAssets struct {
+	MapAssets
+	file string
+	size int64
+}
+
+func (a oversizedAssets) Size(p string) (int64, error) {
+	if p == a.file {
+		return a.size, nil
+	}
+	return a.MapAssets.Size(p)
+}
+
+// A pack carrying a GIF file over MaxFileSize is refused whole before
+// anything is written, with an error naming the file and the limit; a file
+// of exactly MaxFileSize is fine.
+func TestImportRejectsOversizedFile(t *testing.T) {
+	ctx := context.Background()
+	im, st, md := newTestImporter()
+	pack, _ := buildPack(t, 1, gifSpec{"hug", "Hug", "Love", "a"}, gifSpec{"rage", "Rage", "Anger", "b"})
+	files := pack.Assets.(MapAssets)
+	pack.Assets = oversizedAssets{MapAssets: files, file: "gifs/rage.mp4", size: MaxFileSize + 1}
+	_, err := im.Import(ctx, pack, false)
+	if !errors.Is(err, ErrFileTooLarge) || !strings.Contains(err.Error(), "gifs/rage.mp4") || !strings.Contains(err.Error(), "50 MB") {
+		t.Fatalf("err = %v, want ErrFileTooLarge naming gifs/rage.mp4 and the 50 MB limit", err)
+	}
+	if len(md.uploads) != 0 || len(st.entries) != 0 || len(st.packs) != 0 {
+		t.Fatal("an oversized pack must not be partly imported")
+	}
+	pack.Assets = oversizedAssets{MapAssets: files, file: "gifs/rage.mp4", size: MaxFileSize}
+	if _, err := im.Import(ctx, pack, false); err != nil {
+		t.Fatalf("a file of exactly the limit was refused: %v", err)
+	}
+}
+
+// The same limit holds for packs read from disk: the folder's file size is
+// checked without reading the file.
+func TestOpenPackReportsOversizedFolderFile(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, "gifs"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	big := filepath.Join(dir, "gifs", "big.mp4")
+	f, err := os.Create(big)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Truncate(MaxFileSize + 1); err != nil { // sparse: no 50 MB written
+		t.Fatal(err)
+	}
+	f.Close()
+	assets := fsAssets{fsys: os.DirFS(dir)}
+	if size, err := assets.Size("gifs/big.mp4"); err != nil || size != MaxFileSize+1 {
+		t.Fatalf("Size = %d, %v", size, err)
+	}
+	if _, err := assets.Open("gifs/big.mp4"); !errors.Is(err, ErrFileTooLarge) {
+		t.Fatalf("Open err = %v, want ErrFileTooLarge", err)
+	}
+}
+
 func TestParseManifestRejectsInvalidPacks(t *testing.T) {
 	good := func() map[string]any {
 		return map[string]any{

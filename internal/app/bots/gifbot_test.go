@@ -2,6 +2,8 @@ package bots
 
 import (
 	"context"
+	"fmt"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -112,4 +114,103 @@ func TestGifBotCategoryTapReturnsOnlyThatCategory(t *testing.T) {
 	if got := ids("upload"); len(got) != 4 || got[0] != "4" {
 		t.Fatalf("text search = %v, want the title match first and the rest after", got)
 	}
+}
+
+// A category bigger than one response is served in pages of
+// MaxGifCatalogEntries: next_offset walks through every entry exactly once,
+// in catalog order, and the last page carries no next_offset. Text search
+// pages the same way; malformed or past-the-end offsets give an empty page.
+func TestGifBotPagesBigCategoryWithNextOffset(t *testing.T) {
+	doc := domain.Document{ID: 9, MimeType: "video/mp4", Attributes: []domain.DocumentAttribute{{Kind: domain.DocAttrAnimated}, {Kind: domain.DocAttrVideo, W: 320, H: 240, Duration: 1}}}
+	const disapproval = 2*domain.MaxGifCatalogEntries + 7 // two full pages and a short one
+	var entries []domain.GifCatalogEntry
+	for i := 1; i <= disapproval+10; i++ {
+		category := "Disapproval"
+		if i%10 == 0 { // interleave another category: it must not leak into the pages
+			category = "Cheers"
+		}
+		entries = append(entries, domain.GifCatalogEntry{ID: int64(i), Title: "gif", DocumentID: 9, Category: category})
+	}
+	want := 0
+	for _, e := range entries {
+		if e.Category == "Disapproval" {
+			want++
+		}
+	}
+	svc := NewService(nil, nil, nil, WithGifCatalogSource(gifCatalogTestSource{entries: entries, docs: []domain.Document{doc}}))
+	groups, _ := catalog.EmojiGroups()
+	var query string
+	for _, g := range groups {
+		if g.Title == "Disapproval" {
+			query = strings.Join(g.Emoticons, " ")
+		}
+	}
+	if query == "" {
+		t.Fatal("no Disapproval emoji group")
+	}
+	page := func(q, offset string) domain.BotInlineResults {
+		t.Helper()
+		got, handled, err := svc.OnInlineQuery(context.Background(), domain.GifBotUserID, 42, q, offset, nil)
+		if err != nil || !handled {
+			t.Fatalf("query %q offset %q: handled=%v err=%v", q, offset, handled, err)
+		}
+		return got
+	}
+
+	seen := map[string]bool{}
+	var sizes []int
+	lastID := int64(0)
+	offset := ""
+	for pages := 0; ; pages++ {
+		if pages > 10 {
+			t.Fatal("next_offset never ended")
+		}
+		got := page(query, offset)
+		sizes = append(sizes, len(got.Results))
+		for _, r := range got.Results {
+			if seen[r.ID] {
+				t.Fatalf("result %s served twice", r.ID)
+			}
+			seen[r.ID] = true
+			id, _ := strconv.ParseInt(r.ID, 10, 64)
+			if id <= lastID || entries[id-1].Category != "Disapproval" {
+				t.Fatalf("result %s out of order or from another category", r.ID)
+			}
+			lastID = id
+		}
+		if got.NextOffset == "" {
+			break
+		}
+		offset = got.NextOffset
+	}
+	if len(seen) != want {
+		t.Fatalf("served %d Disapproval GIFs over pages %v, want all %d", len(seen), sizes, want)
+	}
+	if fmt.Sprint(sizes) != fmt.Sprint([]int{domain.MaxGifCatalogEntries, domain.MaxGifCatalogEntries, want - 2*domain.MaxGifCatalogEntries}) {
+		t.Fatalf("page sizes = %v", sizes)
+	}
+
+	// Typed search over the whole catalog pages too.
+	first := page("gif", "")
+	if len(first.Results) != domain.MaxGifCatalogEntries || first.NextOffset != strconv.Itoa(domain.MaxGifCatalogEntries) {
+		t.Fatalf("search first page: %d results, next_offset %q", len(first.Results), first.NextOffset)
+	}
+	for _, bad := range []string{"abc", "-1", strconv.Itoa(len(entries)), strconv.Itoa(domain.MaxGifCatalogSize + 1)} {
+		if got := page("gif", bad); len(got.Results) != 0 || got.NextOffset != "" {
+			t.Fatalf("offset %q = %d results, next_offset %q; want an empty last page", bad, len(got.Results), got.NextOffset)
+		}
+	}
+	// A category that fits one page has no next_offset.
+	if got := page(strings.Join(groupEmoticons(groups, "Cheers"), ""), ""); got.NextOffset != "" || len(got.Results) != len(entries)-want {
+		t.Fatalf("Cheers = %d results, next_offset %q", len(got.Results), got.NextOffset)
+	}
+}
+
+func groupEmoticons(groups []catalog.EmojiGroup, title string) []string {
+	for _, g := range groups {
+		if g.Title == title {
+			return g.Emoticons
+		}
+	}
+	return nil
 }

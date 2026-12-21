@@ -10,13 +10,13 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
-
-	"telesrv/internal/domain"
 )
 
 // Assets opens files of one pack by their manifest path.
 type Assets interface {
 	Open(path string) ([]byte, error)
+	// Size reports a file's size without reading it.
+	Size(path string) (int64, error)
 }
 
 // Pack is one pack read from disk (or built in memory by a test): its
@@ -41,6 +41,14 @@ func (p *Pack) Close() error {
 // MapAssets serves files from memory (tests, tools).
 type MapAssets map[string][]byte
 
+func (m MapAssets) Size(p string) (int64, error) {
+	data, ok := m[p]
+	if !ok {
+		return 0, fmt.Errorf("%q is not in the pack", p)
+	}
+	return int64(len(data)), nil
+}
+
 func (m MapAssets) Open(p string) ([]byte, error) {
 	data, ok := m[p]
 	if !ok {
@@ -49,11 +57,19 @@ func (m MapAssets) Open(p string) ([]byte, error) {
 	return data, nil
 }
 
-// maxAssetBytes bounds one GIF file read from a pack: the same ceiling an
-// admin-panel GIF upload has.
-const maxAssetBytes = domain.MaxGifCatalogUploadSize
-
 type fsAssets struct{ fsys fs.FS }
+
+func (a fsAssets) Size(p string) (int64, error) {
+	clean, err := cleanAssetPath(p)
+	if err != nil {
+		return 0, err
+	}
+	info, err := fs.Stat(a.fsys, clean)
+	if err != nil {
+		return 0, fmt.Errorf("open %q in pack: %w", clean, err)
+	}
+	return info.Size(), nil
+}
 
 func (a fsAssets) Open(p string) ([]byte, error) {
 	clean, err := cleanAssetPath(p)
@@ -65,12 +81,12 @@ func (a fsAssets) Open(p string) ([]byte, error) {
 		return nil, fmt.Errorf("open %q in pack: %w", clean, err)
 	}
 	defer f.Close()
-	data, err := io.ReadAll(io.LimitReader(f, maxAssetBytes+1))
+	data, err := io.ReadAll(io.LimitReader(f, MaxFileSize+1))
 	if err != nil {
 		return nil, fmt.Errorf("read %q in pack: %w", clean, err)
 	}
-	if len(data) > maxAssetBytes {
-		return nil, fmt.Errorf("%q in pack exceeds %d bytes", clean, maxAssetBytes)
+	if len(data) > MaxFileSize {
+		return nil, fileTooLarge(clean, int64(len(data)))
 	}
 	return data, nil
 }

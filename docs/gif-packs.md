@@ -118,12 +118,47 @@ ffmpeg -i in.gif -map 0:v:0 -an \
 ```
 
 (the same settings the server uses for GIFs uploaded in the admin panel).
-At most 50 MB per file.
+
+**At most 50 MB per file** (`gifpack.MaxFileSize`, the same limit as an
+admin-panel upload). The pack repository's checker and `gifpack-build add`
+refuse a bigger file, and the server refuses a pack carrying one as a whole
+-- nothing of it is imported -- with an error naming the file, e.g.
+`gif "x": gifs/x.mp4 is 61.2 MB, over the 50 MB limit for a pack GIF`.
+For a long or large source GIF lower the frame rate and size, e.g. add
+`fps=15,scale='min(480,iw)':-2` to the filter and raise `-crf` to 28.
 
 ## Category search
 
 A category tap in the GIF picker sends that emoji group's emoticons as the
 `@gif` query; the server maps them back to the group title and returns the
-enabled GIFs with that `category`, in pack order, up to 50 per response. A
-category with no GIFs shows an empty picker. Any other query is a title
-search over the whole catalog (matches first, then the rest).
+enabled GIFs with that `category`, in pack order. A category with no GIFs
+shows an empty picker. Any other query is a title search over the whole
+catalog (matches first, then the rest).
+
+Results come 50 per response. When there are more, the response carries
+`next_offset` (the position of the next page, e.g. `50`, `100`); the
+desktop, Android and web clients ask for the next page with it as the GIF
+panel is scrolled, so every GIF of a big category is reachable. The last page
+has no `next_offset`.
+
+## Moving a server from the old GIF seed folder
+
+Before GIF packs the catalog was filled from loose files in
+`TELESRV_GIF_SEED_DIR` (`data/gifs`). That setting is now ignored with a
+start-up warning. After the server runs a version with GIF packs and the
+pack import has been checked in the admin panel (GIFs -> GIF packs shows every
+pack GIF "In catalog"), remove the setting and archive the old folder. From
+the server folder (`~/owpengram-server` on the public server):
+
+```
+cp -p .env .env.bak-$(date +%Y%m%d)-gifseed
+sed -i '/^TELESRV_GIF_SEED_DIR=/d' .env
+grep -c '^TELESRV_GIF_SEED_DIR=' .env          # expect 0
+tar -czf ~/gifs-seed-$(date +%Y%m%d).tar.gz -C data gifs
+tar -tzf ~/gifs-seed-$(date +%Y%m%d).tar.gz | wc -l   # the file count of data/gifs
+rm -rf data/gifs
+./owpengram-ctl restart
+```
+
+Nothing reads `data/gifs` any more, so removing it changes nothing in the
+catalog; the archive is only a keepsake of the original GIF files.

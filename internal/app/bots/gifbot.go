@@ -31,7 +31,7 @@ func (s *Service) OnInlineQuery(ctx context.Context, botUserID, userID int64, qu
 	}
 	switch botUserID {
 	case domain.GifBotUserID:
-		return s.onGifInlineQuery(ctx, query)
+		return s.onGifInlineQuery(ctx, query, offset)
 	case domain.VenueBotUserID:
 		return s.onVenueInlineQuery(ctx, userID, query, offset, geo)
 	}
@@ -43,19 +43,21 @@ func (s *Service) OnInlineQuery(ctx context.Context, botUserID, userID int64, qu
 // rankGifCatalogEntries) or, for a category-icon tap, filtered to that
 // category (see gifCategoryFromQuery).
 //
-// offset/paging is not implemented: filtering/ranking runs over the whole
-// catalog (an operator's library can run into the thousands, see
-// files.Service.ListGifCatalog's doc comment for why that fetch is
-// deliberately unbounded), then the result is truncated to
-// MaxGifCatalogEntries -- the real per-response cap the client enforces --
-// so one response always carries as much of the *relevant* slice as fits,
-// not an arbitrary (sort_order, id) prefix of the whole catalog.
+// Filtering/ranking runs over the whole catalog (an operator's library can
+// run into the thousands, see files.Service.ListGifCatalog's doc comment for
+// why that fetch is deliberately unbounded); the result is then served in
+// pages of MaxGifCatalogEntries -- the real per-response cap the client
+// enforces. offset is the position of the page's first entry in that
+// filtered list (see gifPageOffset); next_offset names the next page and is
+// empty on the last one. TDesktop, Android and Web K all ask for the next
+// page with next_offset as the GIF panel scrolls, so every GIF of a big
+// category is reachable.
 //
 // Note TDesktop only ever calls this with a non-empty query: its GIF tab has
 // no trending panel, and GifsListWidget::searchForGifs returns early on an
 // empty string (chat_helpers/gifs_list_widget.cpp), showing saved GIFs alone.
 // An empty query is still handled here for clients that do ask for one.
-func (s *Service) onGifInlineQuery(ctx context.Context, query string) (domain.BotInlineResults, bool, error) {
+func (s *Service) onGifInlineQuery(ctx context.Context, query, offset string) (domain.BotInlineResults, bool, error) {
 	if s.gifCatalog == nil {
 		return domain.BotInlineResults{Gallery: true}, true, nil
 	}
@@ -81,8 +83,18 @@ func (s *Service) onGifInlineQuery(ctx context.Context, query string) (domain.Bo
 	if len(entries) == 0 {
 		return domain.BotInlineResults{Gallery: true}, true, nil
 	}
+	start, ok := gifPageOffset(offset)
+	if !ok || start >= len(entries) {
+		// A malformed offset, or one past the end (the catalog shrank between
+		// pages): an empty last page rather than an error, so the client just
+		// stops asking.
+		return domain.BotInlineResults{Gallery: true}, true, nil
+	}
+	nextOffset := ""
+	entries = entries[start:]
 	if len(entries) > domain.MaxGifCatalogEntries {
 		entries = entries[:domain.MaxGifCatalogEntries]
+		nextOffset = strconv.Itoa(start + domain.MaxGifCatalogEntries)
 	}
 	ids := make([]int64, len(entries))
 	for i, e := range entries {
@@ -112,7 +124,20 @@ func (s *Service) onGifInlineQuery(ctx context.Context, query string) (domain.Bo
 			Media: &domain.MessageMedia{Kind: domain.MessageMediaKindDocument, Document: &docCopy},
 		})
 	}
-	return domain.BotInlineResults{Gallery: true, Results: results}, true, nil
+	return domain.BotInlineResults{Gallery: true, Results: results, NextOffset: nextOffset}, true, nil
+}
+
+// gifPageOffset parses an @gif next_offset: "" is the first page, otherwise
+// a non-negative decimal position no larger than domain.MaxGifCatalogSize.
+func gifPageOffset(offset string) (int, bool) {
+	if offset == "" {
+		return 0, true
+	}
+	n, err := strconv.Atoi(offset)
+	if err != nil || n < 0 || n > domain.MaxGifCatalogSize {
+		return 0, false
+	}
+	return n, true
 }
 
 // rankGifCatalogEntries orders title matches first but never drops the rest.

@@ -58,6 +58,14 @@ const (
 // imported one while carrying the same version: an author forgot the bump.
 var ErrVersionContentChanged = errors.New("pack content changed without a version bump")
 
+// ErrFileTooLarge marks a pack GIF file over MaxFileSize.
+var ErrFileTooLarge = errors.New("pack GIF file is over the size limit")
+
+func fileTooLarge(file string, size int64) error {
+	return fmt.Errorf("%s is %.1f MB, over the %d MB limit for a pack GIF: %w",
+		file, float64(size)/(1<<20), MaxFileSize>>20, ErrFileTooLarge)
+}
+
 // Result reports one pack import. Counts describe what was (or, for a dry
 // run, would be) done.
 type Result struct {
@@ -161,6 +169,17 @@ func (d DirImporter) ImportGifPacks(ctx context.Context, dryRun bool) ([]Result,
 func (im *Importer) Import(ctx context.Context, p *Pack, dryRun bool) (Result, error) {
 	m := p.Manifest
 	res := Result{PackID: m.PackID, Name: m.Name, Version: m.Version, Source: p.Source, DryRun: dryRun}
+	// Every file is size-checked before anything else: a pack carrying an
+	// oversized GIF is refused whole, never half-imported.
+	for _, g := range m.Gifs {
+		size, err := p.Assets.Size(g.File)
+		if err != nil {
+			return res, fmt.Errorf("gif %q: %w", g.ID, err)
+		}
+		if size > MaxFileSize {
+			return res, fmt.Errorf("gif %q: %w", g.ID, fileTooLarge(g.File, size))
+		}
+	}
 	prev, havePrev, err := im.store.GifPack(ctx, m.PackID)
 	if err != nil {
 		return res, err

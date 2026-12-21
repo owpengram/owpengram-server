@@ -70,6 +70,68 @@ func TestBuiltinGifInlineQueryAcceptsGlobalEmptyPeerAndRegistersQuery(t *testing
 	}
 }
 
+type pagedGifCatalogRPCSource struct {
+	doc   domain.Document
+	count int
+}
+
+func (s pagedGifCatalogRPCSource) ListGifCatalog(context.Context, bool) ([]domain.GifCatalogEntry, error) {
+	out := make([]domain.GifCatalogEntry, s.count)
+	for i := range out {
+		out[i] = domain.GifCatalogEntry{ID: int64(1000 + i), Title: "Wave", DocumentID: s.doc.ID, Enabled: true}
+	}
+	return out, nil
+}
+func (s pagedGifCatalogRPCSource) GetDocuments(context.Context, []int64) ([]domain.Document, error) {
+	return []domain.Document{s.doc}, nil
+}
+
+// @gif pages over messages.getInlineBotResults: next_offset reaches the wire
+// on every page but the last, the client's offset selects the next page, and
+// a result from page 1 can still be sent after page 2 was fetched (each page
+// is its own query_id in the inline registry).
+func TestBuiltinGifInlineQueryPagesWithNextOffset(t *testing.T) {
+	ctx := context.Background()
+	users := memory.NewUserStore()
+	botStore := memory.NewBotStore(users)
+	owner, err := users.Create(ctx, domain.User{AccessHash: 7011, Phone: "15550007011", FirstName: "Owner"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc := domain.Document{ID: 911, AccessHash: 912, DCID: 2, MimeType: "video/mp4", Attributes: []domain.DocumentAttribute{{Kind: domain.DocAttrAnimated}, {Kind: domain.DocAttrVideo, W: 320, H: 240, Duration: 1}}}
+	total := domain.MaxGifCatalogEntries + 13
+	bots := botsapp.NewService(users, botStore, memory.NewMessageStore(memory.NewDialogStore()), botsapp.WithGifCatalogSource(pagedGifCatalogRPCSource{doc: doc, count: total}))
+	router := New(Config{DC: 2, IP: "127.0.0.1", Port: 2398}, Deps{Users: appusers.NewService(users), Bots: bots, ServiceBotInlineResults: bots}, zaptest.NewLogger(t), clock.System)
+	ask := func(offset string) *tg.MessagesBotResults {
+		t.Helper()
+		got, err := router.onMessagesGetInlineBotResults(WithUserID(ctx, owner.ID), &tg.MessagesGetInlineBotResultsRequest{Bot: inputUser(domain.GifBotUser()), Peer: &tg.InputPeerEmpty{}, Query: "wave", Offset: offset})
+		if err != nil {
+			t.Fatalf("offset %q: %v", offset, err)
+		}
+		return got
+	}
+	first := ask("")
+	next, ok := first.GetNextOffset()
+	if len(first.Results) != domain.MaxGifCatalogEntries || !ok || next == "" {
+		t.Fatalf("first page: %d results, next_offset %q (set=%v)", len(first.Results), next, ok)
+	}
+	second := ask(next)
+	if last, ok := second.GetNextOffset(); len(second.Results) != 13 || (ok && last != "") {
+		t.Fatalf("last page: %d results, next_offset %q", len(second.Results), last)
+	}
+	if second.QueryID == first.QueryID {
+		t.Fatal("pages share a query_id")
+	}
+	firstID := first.Results[0].(*tg.BotInlineMediaResult).ID
+	secondID := second.Results[0].(*tg.BotInlineMediaResult).ID
+	if firstID == secondID {
+		t.Fatalf("page 2 repeats page 1's first result %s", firstID)
+	}
+	if _, _, ok := router.inlines.resultForSendContext(ctx, time.Now(), owner.ID, first.QueryID, firstID); !ok {
+		t.Fatal("a page-1 result is no longer sendable after page 2 was fetched")
+	}
+}
+
 func newInlineBotRPCTestFixture(t *testing.T) inlineBotRPCTestFixture {
 	t.Helper()
 	ctx := context.Background()
