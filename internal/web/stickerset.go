@@ -340,7 +340,7 @@ var stickerSetTemplate = template.Must(template.New("sticker-set").Parse(`<!doct
   {{if .OGImage}}<meta property="og:image" content="{{.OGImage}}">{{end}}
   <meta name="robots" content="noindex">
   <style>` + publicPageStyleSheet + `
-    .kind{display:inline-block; color:var(--accent); background:color-mix(in srgb,var(--accent) 12%,transparent); font-size:12.5px; font-weight:700; letter-spacing:.3px; padding:4px 10px; border-radius:8px; margin-bottom:14px}
+    .kind{display:inline-block; color:var(--accent); background:color-mix(in srgb,var(--accent) 12%,transparent); font-size:12.5px; font-weight:700; letter-spacing:.3px; padding:4px 10px; border-radius:8px; margin:2px 0 10px}
     main{align-items:flex-start}
     .card.set{max-width:760px; margin-top:4vh}
     .set .head{max-width:430px; margin:0 auto}
@@ -380,8 +380,8 @@ var stickerSetTemplate = template.Must(template.New("sticker-set").Parse(`<!doct
   <main>
     <div class="card set">
       <div class="head">
-        <div class="kind">{{.KindLabel}}</div>
         <h2 style="font-size:24px">{{.Title}}</h2>
+        <div class="kind">{{.KindLabel}}</div>
         {{if .Subtitle}}<div class="sub">{{.Subtitle}}</div>{{end}}
         {{if .Description}}<div class="about">{{.Description}}</div>{{end}}
         <div class="actions"><a class="btn btn-primary" href="{{.AppURL}}">Open in {{.AppName}}</a></div>

@@ -270,7 +270,7 @@ func TestHandlerServesEmojiLandingPage(t *testing.T) {
 	}
 	body := rr.Body.String()
 	for _, want := range []string{
-		"custom emoji set",
+		"emoji set",
 		"https://example.test/base/addemoji/emoji_pack",
 		"owpg://example.test/addemoji/emoji_pack",
 	} {

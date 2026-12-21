@@ -1232,7 +1232,7 @@ func fallbackTitle(set domain.StickerSet) string {
 func kindLabel(set domain.StickerSet) string {
 	switch {
 	case set.Kind == domain.StickerSetKindEmoji || set.Emojis:
-		return "custom emoji set"
+		return "emoji set"
 	case set.Kind == domain.StickerSetKindMasks || set.Masks:
 		return "mask set"
 	default:
@@ -1243,9 +1243,9 @@ func kindLabel(set domain.StickerSet) string {
 func itemNoun(set domain.StickerSet, count int) string {
 	if set.Kind == domain.StickerSetKindEmoji || set.Emojis {
 		if count == 1 {
-			return "custom emoji"
+			return "emoji"
 		}
-		return "custom emoji"
+		return "emoji"
 	}
 	if count == 1 {
 		return "sticker"
