@@ -232,6 +232,19 @@ func (r *Router) buildEmojiStickerIndex(ctx context.Context, kind domain.Sticker
 	if sets == nil {
 		return nil // 目录读失败：保留旧索引（nil=不替换）
 	}
+	if kind == domain.StickerSetKindEmoji {
+		// Custom emoji search also covers the built-in custom emoji sets
+		// (default statuses, topic icons): the pickers show them too.
+		var system []domain.StickerSet
+		for _, s := range r.stickerCatalogSets(ctx, domain.StickerSetKindSystem) {
+			if s.Emojis {
+				system = append(system, s)
+			}
+		}
+		if len(system) > 0 {
+			sets = append(append([]domain.StickerSet(nil), sets...), system...)
+		}
+	}
 	byEmoji := make(map[string][]int64)
 	seen := make(map[string]map[int64]struct{})
 	for _, s := range sets {

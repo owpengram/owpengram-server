@@ -262,6 +262,15 @@ func emojiSearchRouter(t *testing.T) *Router {
 	for id := int64(601); id <= 604; id++ {
 		files.docs[id] = domain.Document{ID: id, AccessHash: id, MimeType: "application/x-tgsticker", Attributes: []domain.DocumentAttribute{{Kind: domain.DocAttrCustomEmoji}}}
 	}
+	files.docs[605] = domain.Document{ID: 605, AccessHash: 605, MimeType: "application/x-tgsticker", Attributes: []domain.DocumentAttribute{{Kind: domain.DocAttrCustomEmoji}}}
+	files.sets[domain.StickerSetKindSystem] = []domain.StickerSet{
+		{ID: 30, Hash: 4, Emojis: true, SystemKey: domain.StickerSetSystemKeyEmojiDefaultStatuses, Packs: []domain.StickerPack{
+			{Emoticon: "💼", DocumentIDs: []int64{605}},
+		}},
+		{ID: 31, Hash: 5, SystemKey: "animated_emoji", Packs: []domain.StickerPack{
+			{Emoticon: "💼", DocumentIDs: []int64{201}}, // not custom emoji: never in emoji search
+		}},
+	}
 	files.sets[domain.StickerSetKindEmoji] = []domain.StickerSet{
 		{ID: 20, Hash: 3, Packs: []domain.StickerPack{
 			{Emoticon: "💼", DocumentIDs: []int64{601}},
@@ -328,8 +337,8 @@ func TestMessagesSearchStickersByEmoji(t *testing.T) {
 	if err != nil {
 		t.Fatalf("searchStickers emojis: %v", err)
 	}
-	if ids, _ := foundStickerIDs(t, res); len(ids) != 3 || ids[0] != 604 || ids[1] != 601 || ids[2] != 602 {
-		t.Fatalf("custom emoji = %v, want [604 601 602]", ids)
+	if ids, _ := foundStickerIDs(t, res); len(ids) != 4 || ids[0] != 604 || ids[1] != 601 || ids[2] != 605 || ids[3] != 602 {
+		t.Fatalf("custom emoji = %v, want [604 601 605 602] (with the default-statuses set)", ids)
 	}
 
 	// Words alone find nothing.
@@ -347,8 +356,8 @@ func TestMessagesSearchCustomEmojiByEmoji(t *testing.T) {
 		t.Fatalf("searchCustomEmoji: %v", err)
 	}
 	list, ok := res.(*tg.EmojiList)
-	if !ok || len(list.DocumentID) != 3 || list.DocumentID[0] != 602 || list.DocumentID[1] != 603 || list.DocumentID[2] != 601 {
-		t.Fatalf("searchCustomEmoji = %#v, want [602 603 601]", res)
+	if !ok || len(list.DocumentID) != 4 || list.DocumentID[0] != 602 || list.DocumentID[1] != 603 || list.DocumentID[2] != 601 || list.DocumentID[3] != 605 {
+		t.Fatalf("searchCustomEmoji = %#v, want [602 603 601 605]", res)
 	}
 	if again, _ := r.onMessagesSearchCustomEmoji(ctx, &tg.MessagesSearchCustomEmojiRequest{Emoticon: "🍔👍💼", Hash: list.Hash}); again == nil {
 		t.Fatal("nil result")
