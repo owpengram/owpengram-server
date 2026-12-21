@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"telesrv/internal/app/gifpack"
 	"telesrv/internal/domain"
 )
 
@@ -41,12 +42,6 @@ func (*fakeGifCatalogService) AdminSetGifCatalogSortOrder(context.Context, int64
 func (*fakeGifCatalogService) AdminSetGifCatalogCategory(context.Context, int64, string) (bool, error) {
 	return true, nil
 }
-func (*fakeGifCatalogService) AdminAutoCategorizeGifCatalog(context.Context) (int, error) {
-	return 0, nil
-}
-func (*fakeGifCatalogService) AdminDeleteUncategorizedGifs(context.Context) (int, int, error) {
-	return 0, 0, nil
-}
 func (*fakeGifCatalogService) AdminDeleteGifCatalogEntry(context.Context, int64) (bool, error) {
 	return true, nil
 }
@@ -75,7 +70,7 @@ func TestCreateGifCatalogEntryReplayAndContentFingerprint(t *testing.T) {
 
 	// Even when the catalog has become full, the same completed command must be
 	// replayed before capacity preflight and must not upload another blob.
-	gifs.entries = make([]domain.GifCatalogEntry, domain.MaxGifCatalogEntries)
+	gifs.entries = make([]domain.GifCatalogEntry, domain.MaxGifCatalogSize)
 	replay, err := svc.CreateGifCatalogEntry(ctx, req)
 	if err != nil || !replay.AlreadyExecuted {
 		t.Fatalf("replay = %+v err=%v", replay, err)
@@ -91,5 +86,38 @@ func TestCreateGifCatalogEntryReplayAndContentFingerprint(t *testing.T) {
 	}
 	if gifs.listCalls != 1 || gifs.uploadCalls != 1 || gifs.createCalls != 1 {
 		t.Fatalf("conflict mutated list/upload/create=%d/%d/%d", gifs.listCalls, gifs.uploadCalls, gifs.createCalls)
+	}
+}
+
+type fakeGifPackImporter struct {
+	calls   int
+	dryRuns int
+}
+
+func (f *fakeGifPackImporter) ImportGifPacks(_ context.Context, dryRun bool) ([]gifpack.Result, error) {
+	f.calls++
+	if dryRun {
+		f.dryRuns++
+	}
+	return []gifpack.Result{
+		{PackID: "reactions", Version: 2, Status: gifpack.StatusUpgraded, DryRun: dryRun},
+		{PackID: "broken", Version: 1, Error: "bad sha256"},
+	}, nil
+}
+
+func TestImportGifPacksCommand(t *testing.T) {
+	ctx := context.Background()
+	packs := &fakeGifPackImporter{}
+	svc := NewService(Dependencies{Commands: newMemoryCommandRepo(), GifPacks: packs, Now: fixedNow})
+	dry, err := svc.ImportGifPacks(ctx, ImportGifPacksRequest{CommandMeta: CommandMeta{CommandID: "gp-dry", Actor: "ops", Reason: "check", DryRun: true}})
+	if err != nil || packs.dryRuns != 1 || !strings.Contains(dry.Message, "2 gif pack(s) checked, 1 failed") {
+		t.Fatalf("dry run = %+v err=%v dryRuns=%d", dry, err, packs.dryRuns)
+	}
+	done, err := svc.ImportGifPacks(ctx, ImportGifPacksRequest{CommandMeta: CommandMeta{CommandID: "gp-1", Actor: "ops", Reason: "import"}})
+	if err != nil || packs.calls != 2 || packs.dryRuns != 1 || !strings.Contains(done.Message, "imported") {
+		t.Fatalf("import = %+v err=%v calls=%d", done, err, packs.calls)
+	}
+	if _, err := NewService(Dependencies{Commands: newMemoryCommandRepo(), Now: fixedNow}).ImportGifPacks(ctx, ImportGifPacksRequest{}); err == nil {
+		t.Fatal("import without an importer must fail")
 	}
 }

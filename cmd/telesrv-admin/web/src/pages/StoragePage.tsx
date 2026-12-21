@@ -358,7 +358,7 @@ export function ManualPurgeStorageModal({ onClose }: { onClose: () => void }) {
             <div className="danger-zone-box-title">{"Danger zone"}</div>
             <div className="danger-zone-box-body">
               <p className="env-field-desc">
-                {"Avatar also purges system bot avatars (auto-restored on next restart). GIF also purges the bundled GIF catalog (@gif) -- permanently, unless its source file is still in TELESRV_GIF_SEED_DIR."}
+                {"Avatar also purges system bot avatars (auto-restored on next restart). GIF also purges the GIF catalog (@gif); GIFs from a GIF pack come back on the next restart or Import packs."}
               </p>
               {CATEGORY_AGE_FIELDS.filter((f) => DANGER_ZONE_CATEGORY_KEYS.has(f.key)).map((field) => (
                 <label key={field.key} className="checkline">

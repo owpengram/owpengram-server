@@ -158,6 +158,8 @@ Every mutating request carries in its body:
 | GET | `/api/stickers/documents/{id}/animation` | Sticker animation (file). |
 | GET | `/api/gif-catalog` | Response: proxied from Admin API (`/v1/gif-catalog`). |
 | GET | `/api/gif-catalog/documents/{id}/preview` | GIF preview (file). |
+| GET | `/api/gif-packs` | Response: `packs` -- imported GIF packs (`PackID`, `Name`, `Version`, `GifCount`, `InCatalog`, `Source`, `ImportedAt`). |
+| POST | `/api/actions/import-gif-packs` | Command (`command_id`, `reason`, `confirm`): import the GIF packs in `TELESRV_GIF_PACKS_DIR` now; dry run reports per pack what it would do. See [gif-packs.md](gif-packs.md). |
 
 ## API: message audit
 

@@ -6,26 +6,18 @@ import (
 	"telesrv/internal/domain"
 )
 
-// GifCatalogStore owns the admin-curated GIF catalog the built-in @gif inline
-// bot serves as results for the client's GIF picker.
+// GifCatalogStore owns the GIF catalog the built-in @gif inline bot serves as
+// results for the client's GIF picker: admin-panel uploads plus the GIFs of
+// every imported GIF pack (see internal/app/gifpack).
 type GifCatalogStore interface {
 	// CreateGifCatalogEntry inserts a new entry. entry.ID must already be set
 	// by the caller (same convention as documents/photos elsewhere in this
 	// codebase -- ids are app-generated, not database-serial).
 	CreateGifCatalogEntry(ctx context.Context, entry domain.GifCatalogEntry) (domain.GifCatalogEntry, error)
-	// HasGifCatalogSourceFilename reports whether a seed-imported entry for
-	// this filename already exists, so files.Service.SeedGifs can skip
-	// re-transcoding a file it already imported on a previous startup.
-	// Always false for an empty filename (that's the panel-upload sentinel,
-	// never a real seed match).
-	HasGifCatalogSourceFilename(ctx context.Context, filename string) (bool, error)
 	// ListGifCatalog returns entries ordered by (sort_order, id).
-	// onlyEnabled=true is what @gif serves. limit>0 caps the result (@gif's
-	// live-serving path passes domain.MaxGifCatalogEntries -- the real TL-level
-	// cap one inline response can carry); limit<=0 means unbounded, which is
-	// what the admin panel and bulk operations like auto-categorize need --
-	// capping those at the same 50 the client renders per response would
-	// silently only ever touch the first page of a real catalog.
+	// onlyEnabled=true is what @gif serves. limit>0 caps the result;
+	// limit<=0 means unbounded, which is what @gif's filtering, the admin
+	// panel and pack imports need.
 	ListGifCatalog(ctx context.Context, onlyEnabled bool, limit int) ([]domain.GifCatalogEntry, error)
 	// SetGifCatalogEnabled toggles whether an entry is served. changed=false
 	// if the id doesn't exist.
@@ -38,4 +30,19 @@ type GifCatalogStore interface {
 	// DeleteGifCatalogEntry removes an entry. The referenced document is left
 	// alone -- catalog membership, not the document itself, is what's deleted.
 	DeleteGifCatalogEntry(ctx context.Context, id int64) (bool, error)
+
+	// GifPack returns the imported version record of one GIF pack.
+	GifPack(ctx context.Context, packID string) (domain.GifPack, bool, error)
+	// GifPacks lists every imported GIF pack.
+	GifPacks(ctx context.Context) ([]domain.GifPack, error)
+	// SaveGifPack records (inserts or replaces) a pack's imported version.
+	SaveGifPack(ctx context.Context, pack domain.GifPack) error
+	// GifCatalogDocumentSHA256 maps each given document id to the hex sha256
+	// of its stored bytes. A document whose row or bytes are gone is absent.
+	GifCatalogDocumentSHA256(ctx context.Context, documentIDs []int64) (map[int64]string, error)
+	// PutGifCatalogPackEntry inserts entry, or -- when an entry with its id
+	// exists -- updates its title, document, category, sort order and pack
+	// fields (the enabled flag and creator stay as they are). Inserts are
+	// subject to the catalog size cap.
+	PutGifCatalogPackEntry(ctx context.Context, entry domain.GifCatalogEntry) (domain.GifCatalogEntry, error)
 }

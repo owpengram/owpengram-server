@@ -309,8 +309,8 @@ ORDER BY set_kind, sort_order, id`, kind)
 	return out, rows.Err()
 }
 
-// GifCatalogRow is one entry of the admin-curated GIF catalog @gif serves for
-// the client's GIF picker.
+// GifCatalogRow is one entry of the GIF catalog @gif serves for the client's
+// GIF picker. PackID is empty for an admin-panel upload.
 type GifCatalogRow struct {
 	ID         int64 `json:"ID,string"`
 	Title      string
@@ -320,11 +320,12 @@ type GifCatalogRow struct {
 	Category   string
 	CreatedBy  string
 	CreatedAt  time.Time
+	PackID     string
 }
 
 func (s *readStore) ListGifCatalog(ctx context.Context) ([]GifCatalogRow, error) {
 	rows, err := s.pool.Query(ctx, `
-SELECT id, title, document_id, enabled, sort_order, category, created_by, created_at
+SELECT id, title, document_id, enabled, sort_order, category, created_by, created_at, pack_id
 FROM gif_catalog
 ORDER BY sort_order, id`)
 	if err != nil {
@@ -334,7 +335,43 @@ ORDER BY sort_order, id`)
 	out := make([]GifCatalogRow, 0)
 	for rows.Next() {
 		var item GifCatalogRow
-		if err := rows.Scan(&item.ID, &item.Title, &item.DocumentID, &item.Enabled, &item.SortOrder, &item.Category, &item.CreatedBy, &item.CreatedAt); err != nil {
+		if err := rows.Scan(&item.ID, &item.Title, &item.DocumentID, &item.Enabled, &item.SortOrder, &item.Category, &item.CreatedBy, &item.CreatedAt, &item.PackID); err != nil {
+			return nil, err
+		}
+		out = append(out, item)
+	}
+	return out, rows.Err()
+}
+
+// GifPackRow is one imported GIF pack: which version is live and how many of
+// its GIFs the catalog holds right now.
+type GifPackRow struct {
+	PackID      string
+	Name        string
+	Author      string
+	Description string
+	Version     int
+	GifCount    int
+	InCatalog   int
+	Source      string
+	ImportedAt  time.Time
+}
+
+func (s *readStore) ListGifPacks(ctx context.Context) ([]GifPackRow, error) {
+	rows, err := s.pool.Query(ctx, `
+SELECT p.pack_id, p.name, p.author, p.description, p.version, p.gif_count,
+       (SELECT count(*) FROM gif_catalog g WHERE g.pack_id = p.pack_id), p.source, p.imported_at
+FROM gif_packs p
+ORDER BY p.pack_id`)
+	if err != nil {
+		return nil, fmt.Errorf("list gif packs: %w", err)
+	}
+	defer rows.Close()
+	out := make([]GifPackRow, 0)
+	for rows.Next() {
+		var item GifPackRow
+		if err := rows.Scan(&item.PackID, &item.Name, &item.Author, &item.Description, &item.Version, &item.GifCount,
+			&item.InCatalog, &item.Source, &item.ImportedAt); err != nil {
 			return nil, err
 		}
 		out = append(out, item)

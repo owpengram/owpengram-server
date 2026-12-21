@@ -4,8 +4,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"fmt"
-	"os"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -111,15 +109,9 @@ func detectGifCatalogUploadMime(data []byte) (string, bool) {
 }
 
 // AdminCreateGifCatalogEntry adds an already-materialized document (from
-// AdminUploadGifMaterial) to the catalog @gif serves.
+// AdminUploadGifMaterial) to the catalog @gif serves, uncategorized until an
+// operator picks a category.
 func (s *Service) AdminCreateGifCatalogEntry(ctx context.Context, title string, documentID int64) (domain.GifCatalogEntry, error) {
-	return s.createGifCatalogEntry(ctx, title, documentID, "")
-}
-
-// createGifCatalogEntry is the shared insert path for both the admin-panel
-// upload (AdminCreateGifCatalogEntry, sourceFilename="") and the filesystem
-// seed import (SeedGifs, sourceFilename=the imported file's name).
-func (s *Service) createGifCatalogEntry(ctx context.Context, title string, documentID int64, sourceFilename string) (domain.GifCatalogEntry, error) {
 	if s.gifCatalog == nil {
 		return domain.GifCatalogEntry{}, domain.ErrGifCatalogUnavailable
 	}
@@ -133,10 +125,10 @@ func (s *Service) createGifCatalogEntry(ctx context.Context, title string, docum
 		return domain.GifCatalogEntry{}, domain.ErrGifCatalogEntryInvalid
 	}
 	entry, err := s.gifCatalog.CreateGifCatalogEntry(ctx, domain.GifCatalogEntry{
-		ID:             randomID(),
-		Title:          title,
-		DocumentID:     documentID,
-		SourceFilename: sourceFilename,
+		ID:         randomID(),
+		Title:      title,
+		DocumentID: documentID,
+		Enabled:    true,
 	})
 	if err != nil {
 		return domain.GifCatalogEntry{}, err
@@ -216,93 +208,6 @@ func (s *Service) AdminSetGifCatalogCategory(ctx context.Context, id int64, cate
 	return true, nil
 }
 
-// AdminAutoCategorizeGifCatalog runs ClassifyGifCategory against every
-// currently-uncategorized entry's title and assigns whatever category it
-// guesses (category stays "" -- i.e. the entry is left for manual tagging --
-// when nothing matches). Already-categorized entries are left untouched, so
-// this is safe to re-run after every new batch of GIFs lands (seeded or
-// admin-uploaded) without clobbering an operator's manual corrections.
-// Returns how many entries got a category assigned.
-func (s *Service) AdminAutoCategorizeGifCatalog(ctx context.Context) (int, error) {
-	if s.gifCatalog == nil {
-		return 0, domain.ErrGifCatalogUnavailable
-	}
-	entries, err := s.gifCatalog.ListGifCatalog(ctx, false, 0)
-	if err != nil {
-		return 0, err
-	}
-	changed := 0
-	for _, e := range entries {
-		if e.Category != "" {
-			continue
-		}
-		category := ClassifyGifCategory(e.Title)
-		if category == "" {
-			continue
-		}
-		ok, err := s.gifCatalog.SetGifCatalogCategory(ctx, e.ID, category)
-		if err != nil {
-			return changed, err
-		}
-		if ok {
-			changed++
-		}
-	}
-	return changed, nil
-}
-
-// AdminDeleteUncategorizedGifs removes every gif_catalog entry with no
-// category (Category == "") -- both the catalog row and, when safe, the
-// underlying document/blob. "Safe" means deleteDocumentNowIfUnreferenced
-// found nothing else pointing at that document (see its doc comment): a
-// user who already saved or forwarded one of these GIFs before this ran
-// keeps their copy, only the catalog listing (and the document, if no
-// longer referenced anywhere) goes away. Returns how many catalog entries
-// and how many documents were actually deleted.
-func (s *Service) AdminDeleteUncategorizedGifs(ctx context.Context) (deletedEntries, deletedDocuments int, err error) {
-	if s.gifCatalog == nil {
-		return 0, 0, domain.ErrGifCatalogUnavailable
-	}
-	entries, err := s.gifCatalog.ListGifCatalog(ctx, false, 0)
-	if err != nil {
-		return 0, 0, err
-	}
-	for _, e := range entries {
-		if e.Category != "" {
-			continue
-		}
-		ok, err := s.gifCatalog.DeleteGifCatalogEntry(ctx, e.ID)
-		if err != nil {
-			return deletedEntries, deletedDocuments, err
-		}
-		if !ok {
-			continue
-		}
-		deletedEntries++
-		deleted, err := s.deleteDocumentNowIfUnreferenced(ctx, e.DocumentID)
-		if err != nil {
-			s.log.Warn("delete uncategorized gif document failed",
-				zap.Int64("catalog_entry_id", e.ID), zap.Int64("document_id", e.DocumentID), zap.Error(err))
-		} else if deleted {
-			deletedDocuments++
-		}
-		// SeedGifs re-imports any file under the seed dir that doesn't have a
-		// matching gif_catalog row (that's the whole point -- drop a new file
-		// in, it shows up on next restart), so a seed-imported entry's source
-		// file has to go too, or the next restart just re-imports the very
-		// gif this call deleted. Admin-panel uploads never set
-		// SourceFilename, so this is a no-op for those.
-		if e.SourceFilename != "" && s.gifSeedDir != "" {
-			path := filepath.Join(s.gifSeedDir, e.SourceFilename)
-			if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-				s.log.Warn("delete uncategorized gif seed file failed",
-					zap.Int64("catalog_entry_id", e.ID), zap.String("path", path), zap.Error(err))
-			}
-		}
-	}
-	return deletedEntries, deletedDocuments, nil
-}
-
 // AdminDeleteGifCatalogEntry removes an entry from the catalog. The
 // referenced document is left alone.
 func (s *Service) AdminDeleteGifCatalogEntry(ctx context.Context, id int64) (bool, error) {
@@ -317,4 +222,66 @@ func (s *Service) AdminDeleteGifCatalogEntry(ctx context.Context, id int64) (boo
 		return false, domain.ErrGifCatalogEntryNotFound
 	}
 	return true, nil
+}
+
+// ImportGifPackDocument stores one GIF of a GIF pack (internal/app/gifpack) as
+// a document. Pack files are already the canonical silent H.264 MP4 a client
+// plays as a GIF, so the bytes are stored exactly as shipped -- no
+// re-encoding, which keeps them lossless and keeps the stored sha256 equal to
+// the pack's, the digest a later import recognises the GIF by. The pack's
+// width/height/duration fill the video attribute; when ffprobe is available
+// the file is checked to really be H.264 of those dimensions first.
+func (s *Service) ImportGifPackDocument(ctx context.Context, fileName string, data []byte, width, height int, duration float64) (domain.Document, error) {
+	if len(data) == 0 || int64(len(data)) > domain.MaxGifCatalogUploadSize || width <= 0 || height <= 0 || duration <= 0 {
+		return domain.Document{}, domain.ErrGifCatalogFileInvalid
+	}
+	if mime, ok := detectGifCatalogUploadMime(data); !ok || mime != "video/mp4" {
+		return domain.Document{}, fmt.Errorf("%w: a pack GIF must be an MP4", domain.ErrGifCatalogFileInvalid)
+	}
+	if prober, ok := s.gifs.(gifVideoProber); ok && prober != nil {
+		probed, err := prober.ProbeGIFVideo(ctx, data)
+		if err != nil {
+			return domain.Document{}, fmt.Errorf("%w: %v", domain.ErrGifCatalogFileInvalid, err)
+		}
+		if probed.Width != width || probed.Height != height {
+			return domain.Document{}, fmt.Errorf("%w: file is %dx%d, pack says %dx%d",
+				domain.ErrGifCatalogFileInvalid, probed.Width, probed.Height, width, height)
+		}
+	}
+	objectKey, err := s.blobs.Put(ctx, data)
+	if err != nil {
+		return domain.Document{}, err
+	}
+	sum := sha256.Sum256(data)
+	docID := randomID()
+	if err := s.media.PutFileBlob(ctx, domain.FileBlob{
+		LocationKey: fmt.Sprintf("doc:%d", docID),
+		Backend:     domain.MediaBackend(s.blobs.Name()),
+		ObjectKey:   objectKey,
+		Size:        int64(len(data)),
+		SHA256:      append([]byte(nil), sum[:]...),
+		MimeType:    "video/mp4",
+	}); err != nil {
+		return domain.Document{}, err
+	}
+	name := strings.TrimSpace(fileName)
+	if name == "" {
+		name = "animation.mp4"
+	}
+	doc := domain.Document{
+		ID:            docID,
+		AccessHash:    randomID(),
+		FileReference: randomFileReference(),
+		Date:          int(time.Now().Unix()),
+		MimeType:      "video/mp4",
+		Size:          int64(len(data)),
+		DCID:          s.dc,
+		Attributes: canonicalGIFVideoAttributes(
+			[]domain.DocumentAttribute{{Kind: domain.DocAttrFilename, FileName: name}},
+			GIFVideo{Width: width, Height: height, Duration: duration}, false),
+	}
+	if err := s.media.PutDocument(ctx, doc); err != nil {
+		return domain.Document{}, err
+	}
+	return doc, nil
 }

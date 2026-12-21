@@ -38,9 +38,10 @@ func (s *Service) OnInlineQuery(ctx context.Context, botUserID, userID int64, qu
 	return domain.BotInlineResults{}, false, nil
 }
 
-// onGifInlineQuery serves @gif's admin-curated catalog as inline gif results,
-// ordered by title relevance to query (see rankGifCatalogEntries) or, for a
-// category-icon tap, filtered to that category (see gifCategoryFromQuery).
+// onGifInlineQuery serves @gif's catalog (GIF packs plus admin uploads) as
+// inline gif results, ordered by title relevance to query (see
+// rankGifCatalogEntries) or, for a category-icon tap, filtered to that
+// category (see gifCategoryFromQuery).
 //
 // offset/paging is not implemented: filtering/ranking runs over the whole
 // catalog (an operator's library can run into the thousands, see
@@ -168,19 +169,16 @@ func stripWhitespace(s string) string {
 	}, s)
 }
 
-// filterGifCatalogEntriesByCategory keeps only entries tagged with category,
-// falling back to the full (enabled) catalog if none are tagged yet -- an
-// operator who hasn't categorized anything should still see every GIF on a
-// category tap, not an empty picker.
+// filterGifCatalogEntriesByCategory keeps only entries tagged with category.
+// Categories are explicit data (a GIF pack's or an operator's choice): a
+// category nothing is tagged with shows an empty picker rather than the
+// whole catalog dressed up as that emotion.
 func filterGifCatalogEntriesByCategory(entries []domain.GifCatalogEntry, category string) []domain.GifCatalogEntry {
 	filtered := make([]domain.GifCatalogEntry, 0, len(entries))
 	for _, e := range entries {
 		if e.Category == category {
 			filtered = append(filtered, e)
 		}
-	}
-	if len(filtered) == 0 {
-		return entries
 	}
 	return filtered
 }

@@ -1476,6 +1476,20 @@ type GifCatalog struct {
 	UpdatedAt      pgtype.Timestamptz
 	SourceFilename string
 	Category       string
+	PackID         string
+	PackItemID     string
+}
+
+type GifPack struct {
+	PackID         string
+	Name           string
+	Author         string
+	Description    string
+	Version        int32
+	ManifestSha256 string
+	GifCount       int32
+	Source         string
+	ImportedAt     pgtype.Timestamptz
 }
 
 type GiftPack struct {

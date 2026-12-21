@@ -3,8 +3,8 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { api, errorMessage } from "../api";
 import { ActionButton } from "../components/ActionButton";
-import { Alert, Badge, EmptyRow, Metric, PageFrame, QueryPanel } from "../components/ui";
-import { GIF_CATALOG_CATEGORIES, type GifCatalogRow } from "../types";
+import { Alert, Badge, EmptyRow, Metric, PageFrame, QueryPanel, SectionHead } from "../components/ui";
+import { GIF_CATALOG_CATEGORIES, type GifCatalogRow, type GifPackRow } from "../types";
 
 type GifPageSize = 10 | 20 | 50 | 100 | "all";
 
@@ -39,6 +39,7 @@ function GifPreviewThumb({ documentID }: { documentID: string }) {
 // serves for the client's GIF picker trending/search panel.
 export function GifCatalogPage() {
   const [rows, setRows] = useState<GifCatalogRow[]>([]);
+  const [packs, setPacks] = useState<GifPackRow[]>([]);
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -52,7 +53,9 @@ export function GifCatalogPage() {
     setBusy(true);
     setError("");
     try {
-      setRows((await api.gifCatalog()).rows ?? []);
+      const [catalog, packList] = await Promise.all([api.gifCatalog(), api.gifPacks()]);
+      setRows(catalog.rows ?? []);
+      setPacks(packList.packs ?? []);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -66,7 +69,8 @@ export function GifCatalogPage() {
     const normalized = query.trim().toLowerCase();
     if (!normalized) return rows;
     return rows.filter((row) =>
-      row.ID.includes(normalized) || row.Title.toLowerCase().includes(normalized)
+      row.ID.includes(normalized) || row.Title.toLowerCase().includes(normalized) ||
+      row.Category.toLowerCase().includes(normalized) || row.PackID.toLowerCase().includes(normalized)
     );
   }, [rows, query]);
 
@@ -91,7 +95,7 @@ export function GifCatalogPage() {
   return (
     <PageFrame
       title={"GIFs"}
-      eyebrow={"Curated GIFs served by @gif in the client's GIF picker (trending + search)"}
+      eyebrow={"GIFs served by @gif in the client's GIF picker: GIF packs plus single uploads"}
       actions={
         <>
           <button className="btn" type="button" onClick={() => load()} disabled={busy}>
@@ -99,15 +103,8 @@ export function GifCatalogPage() {
           </button>
           <ActionButton
             tone="neutral"
-            label={"Auto-categorize"}
-            path="/api/actions/auto-categorize-gif-catalog"
-            payload={() => ({})}
-            onDone={() => void load()}
-          />
-          <ActionButton
-            tone="danger"
-            label={"Delete uncategorized"}
-            path="/api/actions/delete-uncategorized-gifs"
+            label={"Import packs"}
+            path="/api/actions/import-gif-packs"
             payload={() => ({})}
             onDone={() => void load()}
           />
@@ -123,11 +120,41 @@ export function GifCatalogPage() {
         <Metric label={"Enabled"} value={String(counts.enabled)} tone="good" />
         <Metric label={"Uncategorized"} value={String(counts.uncategorized)} tone={counts.uncategorized > 0 ? "warn" : undefined} />
       </div>
+      <SectionHead title={"GIF packs"} text={"Packs in the server's packs folder (TELESRV_GIF_PACKS_DIR) are imported at start and by Import packs. Category, title and order come from the pack."} />
+      <div className="table-wrap">
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th>{"Pack"}</th>
+              <th>{"ID"}</th>
+              <th>{"Version"}</th>
+              <th>{"GIFs"}</th>
+              <th>{"In catalog"}</th>
+              <th>{"Source"}</th>
+              <th>{"Imported"}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {packs.map((pack) => (
+              <tr key={pack.PackID}>
+                <td>{pack.Name}{pack.Author && <span className="muted-cell">{` by ${pack.Author}`}</span>}</td>
+                <td className="mono">{pack.PackID}</td>
+                <td>{pack.Version}</td>
+                <td>{pack.GifCount}</td>
+                <td>{pack.InCatalog < pack.GifCount ? <Badge tone="warn">{String(pack.InCatalog)}</Badge> : pack.InCatalog}</td>
+                <td className="mono">{pack.Source}</td>
+                <td>{new Date(pack.ImportedAt).toLocaleString()}</td>
+              </tr>
+            ))}
+            {packs.length === 0 && <EmptyRow colSpan={7} />}
+          </tbody>
+        </table>
+      </div>
       <QueryPanel>
         <div className="toolbar">
           <label className="searchbox">
             <Search size={15} />
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={"Search ID or title"} />
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={"Search ID, title, category or pack"} />
           </label>
           <label className="gift-page-size">
             <span>{"Per page"}</span>
@@ -153,7 +180,7 @@ export function GifCatalogPage() {
               <th>{"ID"}</th>
               <th>{"Title"}</th>
               <th>{"Document ID"}</th>
-              <th>{"Added by"}</th>
+              <th>{"Pack"}</th>
               <th>{"Status"}</th>
               <th>{"Category"}</th>
               <th>{"Sort order"}</th>
@@ -167,7 +194,7 @@ export function GifCatalogPage() {
                 <td className="mono">{row.ID}</td>
                 <td>{row.Title || <span className="muted-cell">{"Untitled"}</span>}</td>
                 <td className="mono">{row.DocumentID}</td>
-                <td>{row.CreatedBy || <span className="muted-cell">{"—"}</span>}</td>
+                <td className="mono">{row.PackID || <span className="muted-cell">{row.CreatedBy || "upload"}</span>}</td>
                 <td>{!row.Enabled && <Badge tone="danger">{"Disabled"}</Badge>}</td>
                 <td>
                   <div className="sort-order-editor">

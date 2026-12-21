@@ -959,9 +959,25 @@ export type GifCatalogRow = {
   Category: string;
   CreatedBy: string;
   CreatedAt: string;
+  // PackID names the GIF pack the entry came from; "" for a panel upload.
+  PackID: string;
 };
 
 export type GifCatalogListResponse = { rows: GifCatalogRow[] };
+
+// GifPackRow is one imported GIF pack (see docs/gif-packs.md): the live
+// version and how many of its GIFs the catalog holds now.
+export type GifPackRow = {
+  PackID: string;
+  Name: string;
+  Author: string;
+  Description: string;
+  Version: number;
+  GifCount: number;
+  InCatalog: number;
+  Source: string;
+  ImportedAt: string;
+};
 
 // WallpaperLook is how a gallery wallpaper is drawn: colours are 0xRRGGBB
 // (1 = solid, 2 = gradient, 3-4 = freeform gradient), intensity is the

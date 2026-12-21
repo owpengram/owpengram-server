@@ -31,6 +31,7 @@ func isDynamicEnvKey(key string) bool {
 var deprecatedEnvKeys = func() map[string]struct{} {
 	keys := map[string]struct{}{
 		DeprecatedUploadMaxFileBytesKey: {},
+		RemovedGifSeedDirKey:            {},
 	}
 	for _, key := range removedCryptoPayEnvKeys {
 		keys[key] = struct{}{}

@@ -184,7 +184,7 @@ var knownEnvKeys = map[string]struct{}{
 	"TELESRV_GEOIP_RATE_LIMIT_COOLDOWN":                 {},
 	"TELESRV_GEOIP_RATE_LIMIT_THRESHOLD":                {},
 	"TELESRV_GEOIP_TIMEOUT":                             {},
-	"TELESRV_GIF_SEED_DIR":                              {},
+	"TELESRV_GIF_PACKS_DIR":                             {},
 	"TELESRV_GROUPCALL_CHECK_TTL":                       {},
 	"TELESRV_GROUPCALL_MAX_PARTICIPANTS":                {},
 	"TELESRV_GROUPCALL_SWEEP_INTERVAL":                  {},

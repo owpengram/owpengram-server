@@ -571,11 +571,7 @@ func (fakeService) GiftPackAnimation(context.Context, string, string) ([]byte, b
 	return nil, false, nil
 }
 
-func (fakeService) AutoCategorizeGifCatalog(_ context.Context, req admin.AutoCategorizeGifCatalogRequest) (admin.CommandResult, error) {
-	return admin.CommandResult{CommandID: req.CommandID, Status: "completed", DryRun: req.DryRun}, nil
-}
-
-func (fakeService) DeleteUncategorizedGifs(_ context.Context, req admin.DeleteUncategorizedGifsRequest) (admin.CommandResult, error) {
+func (fakeService) ImportGifPacks(_ context.Context, req admin.ImportGifPacksRequest) (admin.CommandResult, error) {
 	return admin.CommandResult{CommandID: req.CommandID, Status: "completed", DryRun: req.DryRun}, nil
 }
 

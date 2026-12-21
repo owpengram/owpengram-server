@@ -119,8 +119,7 @@ type Service interface {
 	SetGifCatalogEnabled(ctx context.Context, req admin.SetGifCatalogEnabledRequest) (admin.CommandResult, error)
 	SetGifCatalogSortOrder(ctx context.Context, req admin.SetGifCatalogSortOrderRequest) (admin.CommandResult, error)
 	SetGifCatalogCategory(ctx context.Context, req admin.SetGifCatalogCategoryRequest) (admin.CommandResult, error)
-	AutoCategorizeGifCatalog(ctx context.Context, req admin.AutoCategorizeGifCatalogRequest) (admin.CommandResult, error)
-	DeleteUncategorizedGifs(ctx context.Context, req admin.DeleteUncategorizedGifsRequest) (admin.CommandResult, error)
+	ImportGifPacks(ctx context.Context, req admin.ImportGifPacksRequest) (admin.CommandResult, error)
 	DeleteGifCatalogEntry(ctx context.Context, req admin.DeleteGifCatalogEntryRequest) (admin.CommandResult, error)
 	WallpaperGallery(ctx context.Context) (admin.WallpaperGalleryView, error)
 	WallpaperGalleryThumb(ctx context.Context, id int64) ([]byte, string, bool, error)
@@ -294,8 +293,7 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("POST /v1/star-gift-catalog/set-enabled", s.authenticated(s.handleSetStarGiftCatalogEnabled))
 	mux.HandleFunc("POST /v1/star-gift-catalog/set-sort-order", s.authenticated(s.handleSetStarGiftCatalogSortOrder))
 	mux.HandleFunc("POST /v1/gif-catalog/set-category", s.authenticated(s.handleSetGifCatalogCategory))
-	mux.HandleFunc("POST /v1/gif-catalog/auto-categorize", s.authenticated(s.handleAutoCategorizeGifCatalog))
-	mux.HandleFunc("POST /v1/gif-catalog/delete-uncategorized", s.authenticated(s.handleDeleteUncategorizedGifs))
+	mux.HandleFunc("POST /v1/gif-packs/import", s.authenticated(s.handleImportGifPacks))
 	mux.HandleFunc("POST /v1/gif-catalog/delete", s.authenticated(s.handleDeleteGifCatalogEntry))
 	mux.HandleFunc("POST /v1/storage/manual-purge", s.authenticated(s.handleManualPurgeStorage))
 	mux.HandleFunc("GET /v1/storage/orphans", s.authenticated(s.handleStorageOrphans))
@@ -1047,21 +1045,12 @@ func (s *Server) handleSetGifCatalogCategory(w http.ResponseWriter, r *http.Requ
 	writeCommandResult(w, result, err)
 }
 
-func (s *Server) handleAutoCategorizeGifCatalog(w http.ResponseWriter, r *http.Request) {
-	var req admin.AutoCategorizeGifCatalogRequest
+func (s *Server) handleImportGifPacks(w http.ResponseWriter, r *http.Request) {
+	var req admin.ImportGifPacksRequest
 	if !decodeJSON(w, r, &req) {
 		return
 	}
-	result, err := s.svc.AutoCategorizeGifCatalog(r.Context(), req)
-	writeCommandResult(w, result, err)
-}
-
-func (s *Server) handleDeleteUncategorizedGifs(w http.ResponseWriter, r *http.Request) {
-	var req admin.DeleteUncategorizedGifsRequest
-	if !decodeJSON(w, r, &req) {
-		return
-	}
-	result, err := s.svc.DeleteUncategorizedGifs(r.Context(), req)
+	result, err := s.svc.ImportGifPacks(r.Context(), req)
 	writeCommandResult(w, result, err)
 }
 

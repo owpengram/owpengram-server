@@ -19,7 +19,7 @@ var (
 	// that doesn't exist.
 	ErrGifCatalogEntryNotFound = errors.New("gif catalog entry not found")
 	// ErrGifCatalogFull is returned when a create would push the catalog past
-	// MaxGifCatalogEntries.
+	// MaxGifCatalogSize.
 	ErrGifCatalogFull = errors.New("gif catalog is full")
 )
 
@@ -30,6 +30,11 @@ const (
 	// response -- mirrors MaxBotInlineResults, the TL-level cap the client
 	// itself enforces per messages.getInlineBotResults response.
 	MaxGifCatalogEntries = MaxBotInlineResults
+	// MaxGifCatalogSize caps the whole catalog (admin uploads plus every
+	// imported GIF pack). It is deliberately far above MaxGifCatalogEntries:
+	// @gif filters the whole catalog by category or title first and only then
+	// cuts one response down to MaxGifCatalogEntries.
+	MaxGifCatalogSize = 10000
 	// MaxGifCatalogUploadSize bounds one admin-uploaded or seed-imported
 	// catalog file (the raw GIF/MP4 before transcoding, not the smaller MP4
 	// files.Service.AdminUploadGifMaterial produces from it).
@@ -47,8 +52,10 @@ const (
 
 // GifCatalogCategories are the valid values for GifCatalogEntry.Category --
 // exactly the titles internal/seed/catalog/emoji_groups.json uses, so a
-// category tap in the client's GIF picker (see files.ClassifyGifCategory and
-// bots.rankGifCatalogEntries) maps onto them with no translation step.
+// category tap in the client's GIF picker (see bots.gifCategoryFromQuery)
+// maps onto them with no translation step. A GIF's category is explicit
+// data: it comes from its GIF pack or from an operator in the admin panel,
+// never from a guess.
 var GifCatalogCategories = []string{
 	"Love", "Approval", "Disapproval", "Cheers", "Laughter",
 	"Astonishment", "Sadness", "Anger", "Neutral", "Doubt", "Silly",
@@ -80,15 +87,34 @@ type GifCatalogEntry struct {
 	Enabled    bool
 	SortOrder  int
 	CreatedBy  string
-	// Category is one of GifCatalogCategories, or "" if uncategorized. Set
-	// manually via the admin panel or in bulk via files.ClassifyGifCategory.
+	// Category is one of GifCatalogCategories, or "" if uncategorized. Comes
+	// from the entry's GIF pack, or is set by an operator in the admin panel.
 	Category string
-	// SourceFilename is set only for entries files.Service.SeedGifs imported
-	// from the data/gifs/ drop directory -- empty for anything created through
-	// the admin panel. It exists purely so a restart can tell "this file was
-	// already imported" from "this is a new file" without re-transcoding
-	// every GIF on every startup; it carries no meaning once imported.
+	// SourceFilename is legacy: entries the old data/gifs folder import made
+	// carry the file name they came from. Nothing writes it any more.
 	SourceFilename string
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
+	// PackID and PackItemID name the GIF pack entry this catalog entry was
+	// imported from; both are empty for admin-panel uploads.
+	PackID     string
+	PackItemID string
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
+// GifPack is one GIF pack this server has imported (see internal/app/gifpack):
+// which version is live, so a restart skips an unchanged pack and a newer
+// version upgrades the catalog in place.
+type GifPack struct {
+	PackID      string
+	Name        string
+	Author      string
+	Description string
+	Version     int
+	// ManifestSHA256 is the hex sha256 of the imported pack.json; the same
+	// version with different bytes is refused instead of half-applied.
+	ManifestSHA256 string
+	GifCount       int
+	// Source is where the pack was read from (file or folder name).
+	Source     string
+	ImportedAt time.Time
 }

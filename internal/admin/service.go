@@ -20,61 +20,61 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"telesrv/internal/app/gifpack"
 	"telesrv/internal/app/giftpack"
 	"telesrv/internal/domain"
 )
 
 const (
-	ActionSetAccountFrozen         = "account.set_frozen"
-	ActionGrantPremium             = "account.grant_premium"
-	ActionGrantStars               = "account.grant_stars"
-	ActionGrantStarsAll            = "account.grant_stars_all"
-	ActionDebitStars               = "account.debit_stars"
-	ActionDeleteAccount            = "account.delete"
-	ActionAutoSubscribeBackfill    = "channel.auto_subscribe_backfill"
-	ActionUpsertPremiumPlan        = "premium.upsert_plan"
-	ActionRefundPremium            = "premium.refund"
-	ActionSetVerified              = "account.set_verified"
-	ActionSetUserFlags             = "account.set_flags"
-	ActionSetSupport               = "account.set_support"
-	ActionSetUsername              = "account.set_username"
-	ActionSetUserColor             = "account.set_color"
-	ActionSetUserEmojiStatus       = "account.set_emoji_status"
-	ActionSetProfile               = "account.set_profile"
-	ActionSetPhone                 = "account.set_phone"
-	ActionSetLoginEmail            = "account.set_login_email"
-	ActionSetAccountAvatar         = "account.set_avatar"
-	ActionSetAccountAvatarVideo    = "account.set_avatar_video"
-	ActionSetChannelAvatar         = "channel.set_avatar"
-	ActionSetChannelUsername       = "channel.set_username"
-	ActionSetChannelSettings       = "channel.set_settings"
-	ActionSetChannelColor          = "channel.set_color"
-	ActionSetChannelEmojiStatus    = "channel.set_emoji_status"
-	ActionSetChannelVerified       = "channel.set_verified"
-	ActionSetChannelFlags          = "channel.set_flags"
-	ActionSetChannelFeedExcluded   = "channel.set_feed_excluded"
-	ActionRevokeSessions           = "account.revoke_sessions"
-	ActionDeletePrivateMessages    = "messages.delete_private_messages"
-	ActionDeletePrivateHistory     = "messages.delete_private_history"
-	ActionCreateBot                = "bot.create"
-	ActionCreateBroadcast          = "broadcast.create"
-	ActionDeleteBot                = "bot.delete"
-	ActionSetBotInfo               = "bot.set_info"
-	ActionExportBotToken           = "bot.export_token"
-	ActionSetStickerSetArchived    = "stickers.set_archived"
-	ActionSetStickerSetSortOrder   = "stickers.set_sort_order"
-	ActionRenameStickerSet         = "stickers.rename"
-	ActionDeleteStickerSet         = "stickers.delete"
-	ActionCreateStickerSet         = "stickers.create"
-	ActionAddStickerToSet          = "stickers.add_sticker"
-	ActionRemoveStickerFromSet     = "stickers.remove_sticker"
-	ActionCreateGifCatalogEntry    = "gif_catalog.create"
-	ActionSetGifCatalogEnabled     = "gif_catalog.set_enabled"
-	ActionSetGifCatalogSortOrder   = "gif_catalog.set_sort_order"
-	ActionSetGifCatalogCategory    = "gif_catalog.set_category"
-	ActionAutoCategorizeGifCatalog = "gif_catalog.auto_categorize"
-	ActionDeleteUncategorizedGifs  = "gif_catalog.delete_uncategorized"
-	ActionDeleteGifCatalogEntry    = "gif_catalog.delete"
+	ActionSetAccountFrozen       = "account.set_frozen"
+	ActionGrantPremium           = "account.grant_premium"
+	ActionGrantStars             = "account.grant_stars"
+	ActionGrantStarsAll          = "account.grant_stars_all"
+	ActionDebitStars             = "account.debit_stars"
+	ActionDeleteAccount          = "account.delete"
+	ActionAutoSubscribeBackfill  = "channel.auto_subscribe_backfill"
+	ActionUpsertPremiumPlan      = "premium.upsert_plan"
+	ActionRefundPremium          = "premium.refund"
+	ActionSetVerified            = "account.set_verified"
+	ActionSetUserFlags           = "account.set_flags"
+	ActionSetSupport             = "account.set_support"
+	ActionSetUsername            = "account.set_username"
+	ActionSetUserColor           = "account.set_color"
+	ActionSetUserEmojiStatus     = "account.set_emoji_status"
+	ActionSetProfile             = "account.set_profile"
+	ActionSetPhone               = "account.set_phone"
+	ActionSetLoginEmail          = "account.set_login_email"
+	ActionSetAccountAvatar       = "account.set_avatar"
+	ActionSetAccountAvatarVideo  = "account.set_avatar_video"
+	ActionSetChannelAvatar       = "channel.set_avatar"
+	ActionSetChannelUsername     = "channel.set_username"
+	ActionSetChannelSettings     = "channel.set_settings"
+	ActionSetChannelColor        = "channel.set_color"
+	ActionSetChannelEmojiStatus  = "channel.set_emoji_status"
+	ActionSetChannelVerified     = "channel.set_verified"
+	ActionSetChannelFlags        = "channel.set_flags"
+	ActionSetChannelFeedExcluded = "channel.set_feed_excluded"
+	ActionRevokeSessions         = "account.revoke_sessions"
+	ActionDeletePrivateMessages  = "messages.delete_private_messages"
+	ActionDeletePrivateHistory   = "messages.delete_private_history"
+	ActionCreateBot              = "bot.create"
+	ActionCreateBroadcast        = "broadcast.create"
+	ActionDeleteBot              = "bot.delete"
+	ActionSetBotInfo             = "bot.set_info"
+	ActionExportBotToken         = "bot.export_token"
+	ActionSetStickerSetArchived  = "stickers.set_archived"
+	ActionSetStickerSetSortOrder = "stickers.set_sort_order"
+	ActionRenameStickerSet       = "stickers.rename"
+	ActionDeleteStickerSet       = "stickers.delete"
+	ActionCreateStickerSet       = "stickers.create"
+	ActionAddStickerToSet        = "stickers.add_sticker"
+	ActionRemoveStickerFromSet   = "stickers.remove_sticker"
+	ActionCreateGifCatalogEntry  = "gif_catalog.create"
+	ActionSetGifCatalogEnabled   = "gif_catalog.set_enabled"
+	ActionSetGifCatalogSortOrder = "gif_catalog.set_sort_order"
+	ActionSetGifCatalogCategory  = "gif_catalog.set_category"
+	ActionImportGifPacks         = "gif_packs.import"
+	ActionDeleteGifCatalogEntry  = "gif_catalog.delete"
 
 	ActionCreateStarGiftCatalogEntry  = "star_gift_catalog.create"
 	ActionSetStarGiftCatalogEnabled   = "star_gift_catalog.set_enabled"
@@ -427,15 +427,14 @@ type GifCatalogService interface {
 	AdminSetGifCatalogEnabled(ctx context.Context, id int64, enabled bool) (bool, error)
 	AdminSetGifCatalogSortOrder(ctx context.Context, id int64, order int) (bool, error)
 	AdminSetGifCatalogCategory(ctx context.Context, id int64, category string) (bool, error)
-	// AdminAutoCategorizeGifCatalog runs files.ClassifyGifCategory over every
-	// currently-uncategorized entry's title and returns how many got a
-	// category assigned.
-	AdminAutoCategorizeGifCatalog(ctx context.Context) (int, error)
-	// AdminDeleteUncategorizedGifs removes every catalog entry with no
-	// category, plus its document/blob when nothing else references it.
-	// Returns (catalog entries deleted, documents actually deleted).
-	AdminDeleteUncategorizedGifs(ctx context.Context) (int, int, error)
 	AdminDeleteGifCatalogEntry(ctx context.Context, id int64) (bool, error)
+}
+
+// GifPackImporter imports the GIF packs in the server's packs folder
+// (gifpack.Importer bound to TELESRV_GIF_PACKS_DIR); the same import runs at
+// every start.
+type GifPackImporter interface {
+	ImportGifPacks(ctx context.Context, dryRun bool) ([]gifpack.Result, error)
 }
 
 // StarGiftCatalogService is the operator-facing slice of the StarGift
@@ -603,6 +602,7 @@ type Dependencies struct {
 	Photos                 AvatarResolver
 	StickerSets            StickerSetsService
 	GifCatalog             GifCatalogService
+	GifPacks               GifPackImporter
 	Wallpapers             WallpaperGalleryService  // app/wallpapers.Gallery: the wallpaper gallery
 	WallpaperFiles         WallpaperDocumentService // files.Service: stores gallery uploads
 	Storage                StorageService
@@ -661,6 +661,7 @@ type Service struct {
 	photos                 AvatarResolver
 	stickerSets            StickerSetsService
 	gifCatalog             GifCatalogService
+	gifPacks               GifPackImporter
 	wallpapers             WallpaperGalleryService
 	wallpaperFiles         WallpaperDocumentService
 	storage                StorageService
@@ -742,6 +743,9 @@ func (s *Service) Configure(deps Dependencies) *Service {
 	}
 	if deps.GifCatalog != nil {
 		s.gifCatalog = deps.GifCatalog
+	}
+	if deps.GifPacks != nil {
+		s.gifPacks = deps.GifPacks
 	}
 	if deps.Wallpapers != nil {
 		s.wallpapers = deps.Wallpapers
@@ -1020,11 +1024,7 @@ type SetGifCatalogCategoryRequest struct {
 	Category string `json:"category"`
 }
 
-type AutoCategorizeGifCatalogRequest struct {
-	CommandMeta
-}
-
-type DeleteUncategorizedGifsRequest struct {
+type ImportGifPacksRequest struct {
 	CommandMeta
 }
 
@@ -3768,7 +3768,7 @@ func (s *Service) CreateGifCatalogEntry(ctx context.Context, req CreateGifCatalo
 		if err != nil {
 			return CommandResult{Details: details}, err
 		}
-		if len(entries) >= domain.MaxGifCatalogEntries {
+		if len(entries) >= domain.MaxGifCatalogSize {
 			return CommandResult{Details: details}, domain.ErrGifCatalogFull
 		}
 		if req.DryRun {
@@ -3836,48 +3836,33 @@ func (s *Service) SetGifCatalogCategory(ctx context.Context, req SetGifCatalogCa
 	})
 }
 
-func (s *Service) AutoCategorizeGifCatalog(ctx context.Context, req AutoCategorizeGifCatalogRequest) (CommandResult, error) {
-	if s == nil || s.gifCatalog == nil {
-		return CommandResult{}, fmt.Errorf("gif catalog service is not configured")
+// ImportGifPacks imports the GIF packs in the server's packs folder now,
+// without waiting for a restart. A dry run reports what each pack would do.
+func (s *Service) ImportGifPacks(ctx context.Context, req ImportGifPacksRequest) (CommandResult, error) {
+	if s == nil || s.gifPacks == nil {
+		return CommandResult{}, fmt.Errorf("gif pack import is not configured")
 	}
-	return s.runCommand(ctx, req.CommandMeta, ActionAutoCategorizeGifCatalog, 0, domain.Peer{}, req, func() (CommandResult, error) {
-		details := map[string]any{}
-		if req.DryRun {
-			return CommandResult{Message: "gif catalog auto-categorize validated", Details: details}, nil
+	return s.runCommand(ctx, req.CommandMeta, ActionImportGifPacks, 0, domain.Peer{}, req, func() (CommandResult, error) {
+		results, err := s.gifPacks.ImportGifPacks(ctx, req.DryRun)
+		details := map[string]any{"packs": results}
+		if err != nil {
+			return CommandResult{Details: details}, err
 		}
-		count, err := s.gifCatalog.AdminAutoCategorizeGifCatalog(ctx)
-		details["categorized"] = count
-		return CommandResult{Message: "gif catalog auto-categorized", Details: details}, err
-	})
-}
-
-func (s *Service) DeleteUncategorizedGifs(ctx context.Context, req DeleteUncategorizedGifsRequest) (CommandResult, error) {
-	if s == nil || s.gifCatalog == nil {
-		return CommandResult{}, fmt.Errorf("gif catalog service is not configured")
-	}
-	return s.runCommand(ctx, req.CommandMeta, ActionDeleteUncategorizedGifs, 0, domain.Peer{}, req, func() (CommandResult, error) {
-		details := map[string]any{}
-		if req.DryRun {
-			// A real count, not just "validated" -- this is a bulk delete, and
-			// an operator confirming it deserves to know how many entries
-			// they're about to lose before they do.
-			entries, err := s.gifCatalog.AdminListGifCatalog(ctx)
-			if err != nil {
-				return CommandResult{}, err
+		failed := 0
+		for _, r := range results {
+			if r.Error != "" {
+				failed++
 			}
-			uncategorized := 0
-			for _, e := range entries {
-				if e.Category == "" {
-					uncategorized++
-				}
-			}
-			details["would_delete"] = uncategorized
-			return CommandResult{Message: fmt.Sprintf("would delete %d uncategorized gif(s)", uncategorized), Details: details}, nil
 		}
-		deletedEntries, deletedDocuments, err := s.gifCatalog.AdminDeleteUncategorizedGifs(ctx)
-		details["deleted_entries"] = deletedEntries
-		details["deleted_documents"] = deletedDocuments
-		return CommandResult{Message: "uncategorized gifs deleted", Details: details}, err
+		verb := "imported"
+		if req.DryRun {
+			verb = "checked"
+		}
+		msg := fmt.Sprintf("%d gif pack(s) %s", len(results), verb)
+		if failed > 0 {
+			msg += fmt.Sprintf(", %d failed", failed)
+		}
+		return CommandResult{Message: msg, Details: details}, nil
 	})
 }
 

@@ -175,3 +175,44 @@ func commandError(op string, err error, output []byte) error {
 	}
 	return fmt.Errorf("%s: %w: %s", op, err, msg)
 }
+
+// gifVideoProber is implemented by transcoders that can inspect an MP4
+// without re-encoding it (ImportGifPackDocument checks pack files with it).
+type gifVideoProber interface {
+	ProbeGIFVideo(ctx context.Context, data []byte) (GIFVideo, error)
+}
+
+// ProbeGIFVideo checks that data is an H.264 video and returns its
+// dimensions and duration. Data is not copied into the result.
+func (t *FFmpegGIFTranscoder) ProbeGIFVideo(ctx context.Context, data []byte) (GIFVideo, error) {
+	if t == nil || t.ffprobe == "" {
+		return GIFVideo{}, fmt.Errorf("gif prober unavailable")
+	}
+	if len(data) == 0 || len(data) > gifTranscodeMaxOutputBytes {
+		return GIFVideo{}, fmt.Errorf("gif video size out of range: %d", len(data))
+	}
+	runCtx, cancel := context.WithTimeout(ctx, t.timeout)
+	defer cancel()
+	f, err := os.CreateTemp("", "telesrv-gifprobe-*.mp4")
+	if err != nil {
+		return GIFVideo{}, fmt.Errorf("create gif probe input: %w", err)
+	}
+	p := f.Name()
+	defer os.Remove(p)
+	if _, err := f.Write(data); err != nil {
+		f.Close()
+		return GIFVideo{}, fmt.Errorf("write gif probe input: %w", err)
+	}
+	if err := f.Close(); err != nil {
+		return GIFVideo{}, fmt.Errorf("close gif probe input: %w", err)
+	}
+	out, err := exec.CommandContext(runCtx, t.ffprobe, "-v", "error", "-select_streams", "v:0",
+		"-show_entries", "stream=codec_name", "-of", "default=noprint_wrappers=1:nokey=1", p).CombinedOutput()
+	if err != nil {
+		return GIFVideo{}, commandError("ffprobe gif codec", err, out)
+	}
+	if codec := strings.TrimSpace(string(out)); codec != "h264" {
+		return GIFVideo{}, fmt.Errorf("gif video codec is %q, want h264", codec)
+	}
+	return t.probe(runCtx, p)
+}

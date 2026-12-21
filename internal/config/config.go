@@ -561,11 +561,10 @@ type Config struct {
 	// this server delivers. Default premiumtext.DefaultPromoHide; "none"
 	// hides nothing.
 	PremiumPromoHide []string
-	// GifSeedDir is a directory of plain .gif/.mp4 files to import into the
-	// admin-curated GIF catalog on startup (files.Service.SeedGifs) -- unlike
-	// StickerSeedDir, this expects no export manifest, just raw files dropped
-	// in. Missing directory is skipped, not an error.
-	GifSeedDir string
+	// GifPacksDir holds the GIF packs (*.zip files or folders with a
+	// pack.json, see internal/app/gifpack) imported into the GIF catalog at
+	// start. Missing directory = no packs, not an error.
+	GifPacksDir string
 	// CloudFilesSeedDir holds posts.json and the files of the cloud files
 	// channel (@tdhbcfiles), Telegram Desktop's source of optional emoji sets
 	// and spellchecker dictionaries (files.Service.SeedCloudFiles). A missing
@@ -1521,7 +1520,7 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		StickerSeedMaxSets:                envIntOr("TELESRV_STICKER_SEED_MAX_SETS", 300),
 		PremiumPromoSeedDir:               envOr("TELESRV_PREMIUM_PROMO_SEED_DIR", "data/premium-promo"),
 		PremiumPromoHide:                  envListOr("TELESRV_PREMIUM_PROMO_HIDE", premiumtext.DefaultPromoHide),
-		GifSeedDir:                        envOr("TELESRV_GIF_SEED_DIR", "data/gifs"),
+		GifPacksDir:                       envOr("TELESRV_GIF_PACKS_DIR", "data/gif-packs"),
 		CloudFilesSeedDir:                 envOr("TELESRV_CLOUD_FILES_SEED_DIR", "data/cloud-files"),
 		IdentityDir:                       envOr("TELESRV_IDENTITY_DIR", "data/identity"),
 		MapboxToken:                       envOr("TELESRV_MAPBOX_TOKEN", ""),
@@ -1826,6 +1825,9 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		cfg.DeprecatedEnvWarnings = append(cfg.DeprecatedEnvWarnings, deprecatedWarning)
 	}
 	if warning := removedCryptoPayEnvWarning(fileEnv); warning != "" {
+		cfg.DeprecatedEnvWarnings = append(cfg.DeprecatedEnvWarnings, warning)
+	}
+	if warning := removedGifSeedDirWarning(fileEnv); warning != "" {
 		cfg.DeprecatedEnvWarnings = append(cfg.DeprecatedEnvWarnings, warning)
 	}
 	premiumLimits, err := loadPremiumLimits(fileEnv, legacyUploadMax)

@@ -232,6 +232,7 @@ func (s *server) routes() http.Handler {
 	mux.Handle("POST /api/actions/add-sticker-to-set", s.scopedRoute(permissionContentManage, http.HandlerFunc(s.handleAddStickerToSetAPI)))
 	mux.Handle("POST /api/actions/remove-sticker-from-set", s.scopedRoute(permissionContentManage, http.HandlerFunc(s.handleRemoveStickerFromSetAPI)))
 	mux.Handle("GET /api/gif-catalog", s.scopedRoute(permissionContentRead, http.HandlerFunc(s.handleGifCatalogAPI)))
+	mux.Handle("GET /api/gif-packs", s.scopedRoute(permissionContentRead, http.HandlerFunc(s.handleGifPacksAPI)))
 	mux.Handle("POST /api/actions/create-gif-catalog-entry", s.scopedRoute(permissionContentManage, http.HandlerFunc(s.handleCreateGifCatalogEntryAPI)))
 	mux.Handle("POST /api/actions/create-star-gift-catalog-entry", s.scopedRoute(permissionStarGiftsManage, http.HandlerFunc(s.handleCreateStarGiftCatalogEntryAPI)))
 	mux.Handle("POST /api/actions/set-star-gift-catalog-enabled", s.scopedRoute(permissionStarGiftsManage, http.HandlerFunc(s.handleSetStarGiftCatalogEnabledAPI)))
@@ -244,8 +245,7 @@ func (s *server) routes() http.Handler {
 	mux.Handle("POST /api/actions/set-gif-catalog-enabled", s.scopedRoute(permissionContentManage, http.HandlerFunc(s.handleSetGifCatalogEnabledAPI)))
 	mux.Handle("POST /api/actions/set-gif-catalog-sort-order", s.scopedRoute(permissionContentManage, http.HandlerFunc(s.handleSetGifCatalogSortOrderAPI)))
 	mux.Handle("POST /api/actions/set-gif-catalog-category", s.scopedRoute(permissionContentManage, http.HandlerFunc(s.handleSetGifCatalogCategoryAPI)))
-	mux.Handle("POST /api/actions/auto-categorize-gif-catalog", s.scopedRoute(permissionContentManage, http.HandlerFunc(s.handleAutoCategorizeGifCatalogAPI)))
-	mux.Handle("POST /api/actions/delete-uncategorized-gifs", s.scopedRoute(permissionContentManage, http.HandlerFunc(s.handleDeleteUncategorizedGifsAPI)))
+	mux.Handle("POST /api/actions/import-gif-packs", s.scopedRoute(permissionContentManage, http.HandlerFunc(s.handleImportGifPacksAPI)))
 	mux.Handle("POST /api/actions/storage-manual-purge", s.scopedRoute(permissionStorageManage, http.HandlerFunc(s.handleStorageManualPurgeAPI)))
 	mux.Handle("POST /api/actions/purge-storage-orphans", s.scopedRoute(permissionStorageManage, http.HandlerFunc(s.handlePurgeStorageOrphansAPI)))
 	mux.Handle("POST /api/actions/delete-gif-catalog-entry", s.scopedRoute(permissionContentManage, http.HandlerFunc(s.handleDeleteGifCatalogEntryAPI)))
@@ -2308,6 +2308,20 @@ func (s *server) handleGifCatalogAPI(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"rows": rows})
 }
 
+// handleGifPacksAPI lists the GIF packs this server has imported.
+func (s *server) handleGifPacksAPI(w http.ResponseWriter, r *http.Request) {
+	if s.read == nil {
+		writeAPIError(w, http.StatusServiceUnavailable, "read store is not configured")
+		return
+	}
+	packs, err := s.read.ListGifPacks(r.Context())
+	if err != nil {
+		writeAPIError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"packs": packs})
+}
+
 type createGifCatalogEntryAPIRequest struct {
 	CommandID string `json:"command_id"`
 	Reason    string `json:"reason"`
@@ -2414,39 +2428,23 @@ func (s *server) handleSetGifCatalogCategoryAPI(w http.ResponseWriter, r *http.R
 	writeCommandResultAPI(w, result, err)
 }
 
-type autoCategorizeGifCatalogAPIRequest struct {
+type importGifPacksAPIRequest struct {
 	CommandID string `json:"command_id"`
 	Reason    string `json:"reason"`
 	Confirm   bool   `json:"confirm"`
 }
 
-func (s *server) handleAutoCategorizeGifCatalogAPI(w http.ResponseWriter, r *http.Request) {
-	var body autoCategorizeGifCatalogAPIRequest
+// handleImportGifPacksAPI imports the GIF packs in the server's packs folder
+// now (the same import every server start runs).
+func (s *server) handleImportGifPacksAPI(w http.ResponseWriter, r *http.Request) {
+	var body importGifPacksAPIRequest
 	if !decodeAction(w, r, &body) {
 		return
 	}
-	req := admin.AutoCategorizeGifCatalogRequest{
-		CommandMeta: s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "auto-categorize-gif-catalog"),
+	req := admin.ImportGifPacksRequest{
+		CommandMeta: s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "import-gif-packs"),
 	}
-	result, err := s.callAdminAPI(r.Context(), "/v1/gif-catalog/auto-categorize", req)
-	writeCommandResultAPI(w, result, err)
-}
-
-type deleteUncategorizedGifsAPIRequest struct {
-	CommandID string `json:"command_id"`
-	Reason    string `json:"reason"`
-	Confirm   bool   `json:"confirm"`
-}
-
-func (s *server) handleDeleteUncategorizedGifsAPI(w http.ResponseWriter, r *http.Request) {
-	var body deleteUncategorizedGifsAPIRequest
-	if !decodeAction(w, r, &body) {
-		return
-	}
-	req := admin.DeleteUncategorizedGifsRequest{
-		CommandMeta: s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "delete-uncategorized-gifs"),
-	}
-	result, err := s.callAdminAPI(r.Context(), "/v1/gif-catalog/delete-uncategorized", req)
+	result, err := s.callAdminAPI(r.Context(), "/v1/gif-packs/import", req)
 	writeCommandResultAPI(w, result, err)
 }
 

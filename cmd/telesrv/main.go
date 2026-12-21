@@ -44,6 +44,7 @@ import (
 	"telesrv/internal/app/dialogs"
 	ephemeralapp "telesrv/internal/app/ephemeral"
 	filesapp "telesrv/internal/app/files"
+	"telesrv/internal/app/gifpack"
 	"telesrv/internal/app/giftpack"
 	groupcallsapp "telesrv/internal/app/groupcalls"
 	"telesrv/internal/app/help"
@@ -1208,7 +1209,6 @@ func run(logger *zap.Logger) error {
 	filesService := filesapp.NewService(mediaStore, blobBackend, cfg.DC,
 		filesapp.WithLogger(logger),
 		filesapp.WithGifCatalog(gifCatalogStore),
-		filesapp.WithGifSeedDir(cfg.GifSeedDir),
 		filesapp.WithUploadPartQuota(domain.UploadPartQuota{
 			MaxBytes: cfg.UploadInFlightMaxBytes,
 			MaxParts: cfg.UploadInFlightMaxParts,
@@ -1248,15 +1248,19 @@ func run(logger *zap.Logger) error {
 			zap.Int("blobs", stats.Blobs),
 		)
 	}
-	if stats, err := filesService.SeedGifs(ctx, cfg.GifSeedDir); err != nil {
-		return fmt.Errorf("seed gifs: %w", err)
-	} else if stats.Imported > 0 || stats.Failed > 0 {
-		logger.Info("gif catalog seed import complete",
-			zap.String("dir", cfg.GifSeedDir),
-			zap.Int("imported", stats.Imported),
-			zap.Int("skipped", stats.Skipped),
-			zap.Int("failed", stats.Failed),
-		)
+	// The GIF catalog's packs: an unchanged pack costs one pack.json read, a
+	// new or newer one is imported before clients connect. A broken pack is
+	// logged and skipped, never fatal.
+	gifPackImporter := gifpack.NewImporter(gifCatalogStore, filesService, logger.Named("gifpack"))
+	if results, err := gifPackImporter.ImportDir(ctx, cfg.GifPacksDir, false); err != nil {
+		return fmt.Errorf("import gif packs: %w", err)
+	} else {
+		for _, r := range results {
+			if r.Error == "" && r.Status != gifpack.StatusUpToDate {
+				logger.Info("gif pack import complete", zap.String("dir", cfg.GifPacksDir),
+					zap.String("pack", r.PackID), zap.Int("version", r.Version), zap.String("status", string(r.Status)))
+			}
+		}
 	}
 	if stats, err := filesService.SeedPremiumPromo(ctx, cfg.PremiumPromoSeedDir); err != nil {
 		return fmt.Errorf("seed premium promo: %w", err)
@@ -2329,6 +2333,7 @@ func run(logger *zap.Logger) error {
 		Photos:                 filesService,
 		StickerSets:            filesService,
 		GifCatalog:             filesService,
+		GifPacks:               gifpack.DirImporter{Importer: gifPackImporter, Dir: cfg.GifPacksDir},
 		Wallpapers:             wallpaperGallery,
 		WallpaperFiles:         filesService,
 		Storage:                filesService,
