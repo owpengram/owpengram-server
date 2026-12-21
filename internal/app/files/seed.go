@@ -445,6 +445,7 @@ func (s *Service) importStickerSetDir(ctx context.Context, setDir, systemKey str
 		ThumbVersion:    sj.ThumbVersion,
 		DocumentIDs:     docIDs,
 		Packs:           seedStickerPacks(sj.Packs, info.Result.Packs),
+		Keywords:        seedStickerKeywords(info.Result.Keywords, docIDs),
 		SortOrder:       order,
 		SystemKey:       systemKey,
 	}
@@ -1221,6 +1222,27 @@ func seedStickerPacks(setPacks, resultPacks []seedStickerPackJSON) []domain.Stic
 	return out
 }
 
+// seedStickerKeywords keeps the keyword lists of the set's imported documents,
+// normalised like the ones users give (lower case, trimmed, deduplicated, at
+// most MaxStickerSetKeywords of at most MaxStickerSetKeywordLen runes).
+func seedStickerKeywords(in []seedStickerKeywordJSON, docIDs []int64) []domain.StickerKeyword {
+	known := make(map[int64]struct{}, len(docIDs))
+	for _, id := range docIDs {
+		known[id] = struct{}{}
+	}
+	var out []domain.StickerKeyword
+	for _, kw := range in {
+		if _, ok := known[kw.DocumentID]; !ok {
+			continue
+		}
+		parsed := parseStickerKeywords(kw.DocumentID, strings.Join(kw.Keyword, ","))
+		if len(parsed.Keywords) > 0 {
+			out = upsertStickerKeywords(out, parsed)
+		}
+	}
+	return out
+}
+
 func parseSeedDate(s string) int {
 	if s == "" {
 		return 0
@@ -1312,9 +1334,16 @@ type seedStickerSetJSON struct {
 }
 
 type seedStickerSetResultJSON struct {
-	Set       seedStickerSetJSON    `json:"set"`
-	Packs     []seedStickerPackJSON `json:"packs"`
-	Documents []seedDocumentJSON    `json:"documents"`
+	Set       seedStickerSetJSON       `json:"set"`
+	Packs     []seedStickerPackJSON    `json:"packs"`
+	Keywords  []seedStickerKeywordJSON `json:"keywords"`
+	Documents []seedDocumentJSON       `json:"documents"`
+}
+
+// seedStickerKeywordJSON is a StickerKeyword of messages.stickerSet.
+type seedStickerKeywordJSON struct {
+	DocumentID int64    `json:"document_id"`
+	Keyword    []string `json:"keyword"`
 }
 
 type seedReactionJSON struct {

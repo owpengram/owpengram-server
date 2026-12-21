@@ -273,9 +273,11 @@ func TestSeedBundledOwnSets(t *testing.T) {
 		catalog, short, title string
 		kind                  domain.StickerSetKind
 		count, px             int
+		keywords              bool // every sticker carries search keywords
 	}{
-		{"owpengram_emoji_export", "BasicEmoji", "Basic Emoji", domain.StickerSetKindEmoji, 68, 100},
-		{"owpengram_stickers_export", "BasicStickers", "Basic Stickers", domain.StickerSetKindStickers, 30, 512},
+		{"owpengram_emoji_export", "BasicEmoji", "Basic Emoji", domain.StickerSetKindEmoji, 68, 100, false},
+		{"owpengram_stickers_export", "BasicStickers", "Basic Stickers", domain.StickerSetKindStickers, 30, 512, false},
+		{"owpengram_stickers_export", "BasicAnimals", "Animals", domain.StickerSetKindStickers, 30, 512, true},
 	}
 	ctx := context.Background()
 	svc, media := newOwnSetsTestService(t)
@@ -321,6 +323,66 @@ func TestSeedBundledOwnSets(t *testing.T) {
 				t.Fatalf("%s: doc %d main blob %+v found=%v, want %d bytes", w.short, doc.ID, blob, ok, doc.Size)
 			}
 		}
+		// Emoji suggestions and category search find a sticker through the packs:
+		// every document must be listed under its own emoji (its alt).
+		for _, doc := range docs {
+			alt := doc.Attributes[len(doc.Attributes)-1].Alt
+			listed := false
+			for _, p := range set.Packs {
+				if p.Emoticon == alt && containsInt64(p.DocumentIDs, doc.ID) {
+					listed = true
+				}
+			}
+			if alt == "" || !listed {
+				t.Fatalf("%s: doc %d alt %q is not in the packs %+v", w.short, doc.ID, alt, set.Packs)
+			}
+		}
+		if set.CreatorUserID != 0 || set.CreatorBotID != 0 || !containsInt64(set.DocumentIDs, set.ThumbDocumentID) {
+			t.Fatalf("%s: creator %d/%d cover %d, want a server set (trending) with a cover from the set", w.short, set.CreatorUserID, set.CreatorBotID, set.ThumbDocumentID)
+		}
+		if w.keywords {
+			if len(set.Keywords) != w.count {
+				t.Fatalf("%s: keywords for %d stickers, want all %d", w.short, len(set.Keywords), w.count)
+			}
+			for _, kw := range set.Keywords {
+				if !containsInt64(set.DocumentIDs, kw.DocumentID) || len(kw.Keywords) == 0 {
+					t.Fatalf("%s: keywords %+v", w.short, kw)
+				}
+			}
+		}
+	}
+}
+
+// TestSeedStickerSetKeywords: set_info.json may carry messages.stickerSet
+// keywords. The seed keeps them for the set's own documents only, normalised
+// like user-given keywords.
+func TestSeedStickerSetKeywords(t *testing.T) {
+	ctx := context.Background()
+	root := t.TempDir()
+	writeVideoSetSeed(t, root, "owpengram_stickers_export", "BasicAnimals", testOwnStickersSetID, testOwnStickerDocID, false)
+	infoPath := filepath.Join(root, "owpengram_stickers_export", fmt.Sprintf("BasicAnimals_%d", testOwnStickersSetID), "set_info.json")
+	raw, err := os.ReadFile(infoPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	keywords := fmt.Sprintf(`"keywords":[{"_":"StickerKeyword","document_id":%d,"keyword":["Cat"," kitty ","cat",""]},`+
+		`{"_":"StickerKeyword","document_id":42,"keyword":["stranger"]}],"documents":[{`, testOwnStickerDocID)
+	raw = bytes.Replace(raw, []byte(`"documents":[{`), []byte(keywords), 1) // the set's documents, not a pack's
+	if err := os.WriteFile(infoPath, raw, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	svc, media := newOwnSetsTestService(t)
+	if _, err := svc.SeedMedia(ctx, root, 0); err != nil {
+		t.Fatalf("seed media: %v", err)
+	}
+	set, ok, err := media.GetStickerSetByShortName(ctx, "BasicAnimals")
+	if err != nil || !ok {
+		t.Fatalf("set ok=%v err=%v", ok, err)
+	}
+	want := []domain.StickerKeyword{{DocumentID: testOwnStickerDocID, Keywords: []string{"cat", "kitty"}}}
+	if !reflect.DeepEqual(set.Keywords, want) {
+		t.Fatalf("keywords = %+v, want %+v", set.Keywords, want)
 	}
 }
 
