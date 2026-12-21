@@ -233,6 +233,11 @@ func (im *Importer) Import(ctx context.Context, p *Pack, dryRun bool) (Result, e
 			}
 		}
 		docID, reuse := docBySHA[g.SHA256]
+		if exists && shaByDoc[entry.DocumentID] == g.SHA256 {
+			// An entry already holding this GIF keeps its own document,
+			// even when another entry holds a copy with the same bytes.
+			docID, reuse = entry.DocumentID, true
+		}
 		if exists && entry.PackID == m.PackID && entry.PackItemID == g.ID && shaByDoc[entry.DocumentID] == g.SHA256 &&
 			entry.Title == g.Title && entry.Category == g.Category && entry.SortOrder == i {
 			keep[entry.ID] = true

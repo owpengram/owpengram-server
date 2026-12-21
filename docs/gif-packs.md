@@ -41,8 +41,8 @@ GIFs are matched by `id` within the pack and by content (`sha256`):
   second copy, and the file people already saved or sent stays the same file.
 * A catalog entry without a pack (an admin-panel upload, or a GIF from before
   packs existed) that holds the same content as a pack GIF is **adopted** by
-  the pack: it keeps its id and enabled state and gets the pack's title,
-  category and position.
+  the pack: it keeps its id, its own document and its enabled state and gets
+  the pack's title, category and position.
 * After the import, entries without a pack that duplicate a pack GIF's
   content, and entries whose document is gone, are removed from the catalog.
 * Removing a GIF from the catalog never deletes its document: saved GIFs and

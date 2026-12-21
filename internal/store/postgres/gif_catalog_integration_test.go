@@ -138,7 +138,7 @@ func TestGifPackStoreRoundTrip(t *testing.T) {
 	}
 	sum := sha256.Sum256([]byte("gif bytes"))
 	if err := media.PutFileBlob(ctx, domain.FileBlob{
-		LocationKey: fmt.Sprintf("doc:%d", base), Backend: "localfs", ObjectKey: "k", Size: 9, SHA256: sum[:], MimeType: "video/mp4",
+		LocationKey: fmt.Sprintf("doc:%d", base), Backend: "localfs", ObjectKey: hex.EncodeToString(sum[:]), Size: 9, SHA256: sum[:], MimeType: "video/mp4",
 	}); err != nil {
 		t.Fatalf("put file blob: %v", err)
 	}

@@ -328,6 +328,29 @@ func TestImportAdoptsLegacyCatalog(t *testing.T) {
 	}
 }
 
+// An adopted entry keeps its own document even when another catalog entry
+// (here another pack's) holds a byte-identical copy under a different id:
+// users who saved that document still find it in the catalog.
+func TestImportAdoptionKeepsOwnDocument(t *testing.T) {
+	ctx := context.Background()
+	im, st, md := newTestImporter()
+	a := fakeMP4("a")
+	st.entries[1] = domain.GifCatalogEntry{ID: 1, Title: "Hug", DocumentID: 21, Enabled: true, Category: "Love", PackID: "other-pack", PackItemID: "hug"}
+	st.entries[2] = domain.GifCatalogEntry{ID: 2, Title: "hug.gif", DocumentID: 22, Enabled: true, Category: "Love"}
+	st.digests[21], st.digests[22] = digest(a), digest(a)
+	pack, _ := buildPack(t, 1, gifSpec{"hug", "Hug", "Love", "a"})
+	res, err := im.Import(ctx, pack, false)
+	if err != nil || res.Adopted != 1 || len(md.uploads) != 0 {
+		t.Fatalf("result = %+v err=%v uploads=%d", res, err, len(md.uploads))
+	}
+	if got := st.byItem("reactions")["hug"]; got.ID != 2 || got.DocumentID != 22 {
+		t.Fatalf("adopted entry = %+v, want id 2 with its own document 22", got)
+	}
+	if e := st.entries[1]; e.PackID != "other-pack" || e.DocumentID != 21 {
+		t.Fatalf("other pack's entry changed: %+v", e)
+	}
+}
+
 // Storage eviction can purge a catalog document (which also drops its
 // entry); the same pack version restores it on the next import.
 func TestImportRepairsMissingGifs(t *testing.T) {
