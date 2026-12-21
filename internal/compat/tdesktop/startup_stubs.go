@@ -483,24 +483,60 @@ func StickerSet(req *tg.MessagesGetStickerSetRequest) tg.MessagesStickerSetClass
 // EmojiGroups 返回 emoji 分类目录(客户端 emoji 面板顶部的主题快捷标签)。优先用 catalog
 // 固化的官方分组,未 seed 时回 NotModified(客户端保留本地/无分组)。icon_emoji_id 指向
 // custom-emoji 文档,本地缺该文档时分类图标回退占位,不影响分组与按词搜索。
+// The GIF panel shows the same strip.
 func EmojiGroups(hash int) tg.MessagesEmojiGroupsClass {
 	groups, h := catalog.EmojiGroups()
-	if len(groups) == 0 || hash == h {
+	return emojiGroupsResult(groups, h, hash)
+}
+
+// EmojiStickerGroups is messages.getEmojiStickerGroups: the sticker panel's
+// strip, the emoji groups plus the greeting and premium groups.
+func EmojiStickerGroups(hash int) tg.MessagesEmojiGroupsClass {
+	groups, h := catalog.EmojiStickerGroups()
+	return emojiGroupsResult(groups, h, hash)
+}
+
+// EmojiStatusGroups is messages.getEmojiStatusGroups: the emoji-status
+// picker's strip.
+func EmojiStatusGroups(hash int) tg.MessagesEmojiGroupsClass {
+	groups, h := catalog.EmojiStatusGroups()
+	return emojiGroupsResult(groups, h, hash)
+}
+
+// EmojiProfilePhotoGroups is messages.getEmojiProfilePhotoGroups: the strip
+// of the profile-photo-from-emoji builder.
+func EmojiProfilePhotoGroups(hash int) tg.MessagesEmojiGroupsClass {
+	groups, h := catalog.EmojiProfilePhotoGroups()
+	return emojiGroupsResult(groups, h, hash)
+}
+
+// emojiGroupsResult answers a client that holds hash: notModified when it
+// is current, else the whole strip. An unseeded strip is an empty list with
+// hash 0 (never notModified: a client holding nothing must not keep a stale
+// strip from before).
+func emojiGroupsResult(groups []catalog.EmojiGroup, h, hash int) tg.MessagesEmojiGroupsClass {
+	if len(groups) == 0 {
+		return &tg.MessagesEmojiGroups{Hash: 0, Groups: []tg.EmojiGroupClass{}}
+	}
+	if hash == h {
 		return &tg.MessagesEmojiGroupsNotModified{}
 	}
 	out := make([]tg.EmojiGroupClass, 0, len(groups))
 	for _, g := range groups {
-		out = append(out, &tg.EmojiGroup{Title: g.Title, IconEmojiID: g.IconEmojiID, Emoticons: g.Emoticons})
+		emoticons := g.Emoticons
+		if emoticons == nil {
+			emoticons = []string{}
+		}
+		switch g.Kind {
+		case catalog.EmojiGroupKindGreeting:
+			out = append(out, &tg.EmojiGroupGreeting{Title: g.Title, IconEmojiID: g.IconEmojiID, Emoticons: emoticons})
+		case catalog.EmojiGroupKindPremium:
+			out = append(out, &tg.EmojiGroupPremium{Title: g.Title, IconEmojiID: g.IconEmojiID})
+		default:
+			out = append(out, &tg.EmojiGroup{Title: g.Title, IconEmojiID: g.IconEmojiID, Emoticons: emoticons})
+		}
 	}
 	return &tg.MessagesEmojiGroups{Hash: h, Groups: out}
-}
-
-func EmojiStatusGroups() tg.MessagesEmojiGroupsClass {
-	return &tg.MessagesEmojiGroups{Hash: 0, Groups: []tg.EmojiGroupClass{}}
-}
-
-func EmojiProfilePhotoGroups() tg.MessagesEmojiGroupsClass {
-	return &tg.MessagesEmojiGroups{Hash: 0, Groups: []tg.EmojiGroupClass{}}
 }
 
 func AttachMenuBots() tg.AttachMenuBotsClass {

@@ -10,7 +10,6 @@ import (
 
 	"telesrv/internal/compat/tdesktop"
 	"telesrv/internal/domain"
-	"telesrv/internal/seed/catalog"
 )
 
 // 本文件把 reaction / sticker 资源 RPC 接到真实 seed 数据（documents / sticker_sets /
@@ -271,13 +270,11 @@ func (r *Router) onMessagesGetEmojiStickers(ctx context.Context, hash int64) (tg
 }
 
 // onMessagesGetEmojiStickerGroups serves the category strip of the sticker
-// search (Love, Approval, ...). The categories are the seeded emoji groups that
-// messages.getEmojiGroups serves: a group's emoticons find the stickers.
+// search: the emoji groups with a greeting group after Cheers and a premium
+// group at the end, as Telegram serves it. A group's emoticons find the
+// stickers.
 func (r *Router) onMessagesGetEmojiStickerGroups(ctx context.Context, hash int) (tg.MessagesEmojiGroupsClass, error) {
-	if _, catalogHash := catalog.EmojiGroups(); catalogHash == 0 {
-		return &tg.MessagesEmojiGroups{Hash: 0, Groups: []tg.EmojiGroupClass{}}, nil
-	}
-	return tdesktop.EmojiGroups(hash), nil
+	return tdesktop.EmojiStickerGroups(hash), nil
 }
 
 func (r *Router) onMessagesGetMaskStickers(ctx context.Context, hash int64) (tg.MessagesAllStickersClass, error) {

@@ -1281,6 +1281,13 @@ func run(logger *zap.Logger) error {
 			zap.Int("missing", stats.Missing),
 		)
 	}
+	// Category icons of the emoji/sticker/GIF/status/profile-photo pickers:
+	// embedded, so seeded whatever the sticker seed directory holds.
+	if n, err := filesService.SeedCategoryIcons(ctx); err != nil {
+		return fmt.Errorf("seed category icons: %w", err)
+	} else if n > 0 {
+		logger.Info("category icons seeded", zap.Int("documents", n))
+	}
 	if stats, err := filesService.SeedAppearance(ctx); err != nil {
 		return fmt.Errorf("seed appearance: %w", err)
 	} else if !stats.Skipped {

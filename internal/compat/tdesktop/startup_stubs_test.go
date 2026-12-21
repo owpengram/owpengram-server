@@ -8,6 +8,7 @@ import (
 
 	"telesrv/internal/domain"
 	"telesrv/internal/seed/appearance"
+	"telesrv/internal/seed/categoryicons"
 )
 
 func TestNotifySettingsDefaultIsAudible(t *testing.T) {
@@ -648,29 +649,88 @@ func TestDefaultGroupPhotoEmojisIsEmptyModifiedList(t *testing.T) {
 	}
 }
 
-func TestEmojiProfilePhotoGroupsIsEmptyModifiedList(t *testing.T) {
-	got, ok := EmojiProfilePhotoGroups().(*tg.MessagesEmojiGroups)
-	if !ok {
-		t.Fatalf("EmojiProfilePhotoGroups() = %T, want empty modified list", got)
-	}
-	if got.Hash != 0 {
-		t.Fatalf("EmojiProfilePhotoGroups().Hash = %d, want 0", got.Hash)
-	}
-	if len(got.Groups) != 0 {
-		t.Fatalf("EmojiProfilePhotoGroups().Groups length = %d, want 0", len(got.Groups))
-	}
+// emojiGroupStrip describes one served group for the strip tests: its
+// constructor, title and icon.
+type emojiGroupStrip struct {
+	kind  string // "group", "greeting", "premium"
+	title string
+	icon  string
 }
 
-func TestEmojiStatusGroupsIsEmptyModifiedList(t *testing.T) {
-	got, ok := EmojiStatusGroups().(*tg.MessagesEmojiGroups)
+func checkEmojiGroupStrip(t *testing.T, name string, res tg.MessagesEmojiGroupsClass, want []emojiGroupStrip) int {
+	t.Helper()
+	got, ok := res.(*tg.MessagesEmojiGroups)
 	if !ok {
-		t.Fatalf("EmojiStatusGroups() = %T, want empty modified list", got)
+		t.Fatalf("%s = %T, want *tg.MessagesEmojiGroups", name, res)
 	}
-	if got.Hash != 0 {
-		t.Fatalf("EmojiStatusGroups().Hash = %d, want 0", got.Hash)
+	if got.Hash == 0 {
+		t.Fatalf("%s hash = 0, want the strip's content hash", name)
 	}
-	if len(got.Groups) != 0 {
-		t.Fatalf("EmojiStatusGroups().Groups length = %d, want 0", len(got.Groups))
+	if len(got.Groups) != len(want) {
+		t.Fatalf("%s = %d groups, want %d", name, len(got.Groups), len(want))
+	}
+	for i, w := range want {
+		var (
+			kind, title string
+			iconID      int64
+			emoticons   []string
+		)
+		switch g := got.Groups[i].(type) {
+		case *tg.EmojiGroup:
+			kind, title, iconID, emoticons = "group", g.Title, g.IconEmojiID, g.Emoticons
+		case *tg.EmojiGroupGreeting:
+			kind, title, iconID, emoticons = "greeting", g.Title, g.IconEmojiID, g.Emoticons
+		case *tg.EmojiGroupPremium:
+			kind, title, iconID = "premium", g.Title, g.IconEmojiID
+		default:
+			t.Fatalf("%s group %d = %T", name, i, g)
+		}
+		if kind != w.kind || title != w.title || iconID != categoryicons.DocumentID(w.icon) || iconID == 0 {
+			t.Errorf("%s group %d = %s %q icon %d, want %s %q icon %s (%d)", name, i, kind, title, iconID, w.kind, w.title, w.icon, categoryicons.DocumentID(w.icon))
+		}
+		if kind != "premium" && len(emoticons) == 0 {
+			t.Errorf("%s group %q has no emoticons", name, title)
+		}
+	}
+	return got.Hash
+}
+
+func TestEmojiGroupStripsMatchTelegramOrder(t *testing.T) {
+	emoji := []emojiGroupStrip{
+		{"group", "Love", "love"}, {"group", "Approval", "approval"}, {"group", "Disapproval", "disapproval"},
+		{"group", "Cheers", "cheers"}, {"group", "Laughter", "laughter"}, {"group", "Astonishment", "astonishment"},
+		{"group", "Sadness", "sadness"}, {"group", "Anger", "anger"}, {"group", "Neutral", "neutral"},
+		{"group", "Doubt", "doubt"}, {"group", "Silly", "silly"},
+	}
+	stickers := append(append(append([]emojiGroupStrip{}, emoji[:4]...), emojiGroupStrip{"greeting", "Hi", "greeting"}), emoji[4:]...)
+	stickers = append(stickers, emojiGroupStrip{"premium", "Premium", "premium"})
+	status := []emojiGroupStrip{
+		{"group", "Hi", "greeting"}, {"group", "Busy", "busy"}, {"group", "Work", "work"}, {"group", "Food", "food"},
+		{"group", "Bath", "bath"}, {"group", "Sleep", "sleep"}, {"group", "Party", "cheers"},
+		{"group", "Vacation", "vacation"}, {"group", "Sport", "sport"}, {"group", "Home", "home"},
+	}
+	profile := []emojiGroupStrip{
+		{"group", "People", "people"}, {"group", "Animals", "animals"}, {"group", "Objects", "objects"}, {"group", "Flags", "flags"},
+	}
+	for _, tc := range []struct {
+		name string
+		call func(int) tg.MessagesEmojiGroupsClass
+		want []emojiGroupStrip
+	}{
+		{"getEmojiGroups", EmojiGroups, emoji},
+		{"getEmojiStickerGroups", EmojiStickerGroups, stickers},
+		{"getEmojiStatusGroups", EmojiStatusGroups, status},
+		{"getEmojiProfilePhotoGroups", EmojiProfilePhotoGroups, profile},
+	} {
+		hash := checkEmojiGroupStrip(t, tc.name, tc.call(0), tc.want)
+		if _, ok := tc.call(hash).(*tg.MessagesEmojiGroupsNotModified); !ok {
+			t.Errorf("%s with the current hash = %T, want notModified", tc.name, tc.call(hash))
+		}
+		// A client still holding the strip from before the own icons (the
+		// hash of the old JSON, or 0 for the old empty stubs) gets it anew.
+		if _, ok := tc.call(hash ^ 1).(*tg.MessagesEmojiGroups); !ok {
+			t.Errorf("%s with a stale hash = %T, want the full strip", tc.name, tc.call(hash^1))
+		}
 	}
 }
 

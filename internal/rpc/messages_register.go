@@ -327,22 +327,14 @@ func (r *Router) registerMessages(d *tlprofile.Dispatcher) {
 		return tdesktop.EmojiGroups(hash), nil
 	})
 	registerRPC[*tg.MessagesGetEmojiStatusGroupsRequest](d, tlprofile.SemanticMethodMessagesGetEmojiStatusGroups, func(ctx context.Context, layerRequest *tg.MessagesGetEmojiStatusGroupsRequest) (any, error) {
-		hash := layerRequest.
-			Hash
-		_ = hash
-
-		return tdesktop.EmojiStatusGroups(), nil
+		return tdesktop.EmojiStatusGroups(layerRequest.Hash), nil
 	})
 	registerRPC[*tg.MessagesGetEmojiStickerGroupsRequest](d, tlprofile.SemanticMethodMessagesGetEmojiStickerGroups, func(ctx context.Context, layerRequest *tg.MessagesGetEmojiStickerGroupsRequest) (any, error) {
 		return r.onMessagesGetEmojiStickerGroups(ctx, layerRequest.
 			Hash)
 	})
 	registerRPC[*tg.MessagesGetEmojiProfilePhotoGroupsRequest](d, tlprofile.SemanticMethodMessagesGetEmojiProfilePhotoGroups, func(ctx context.Context, layerRequest *tg.MessagesGetEmojiProfilePhotoGroupsRequest) (any, error) {
-		hash := layerRequest.
-			Hash
-		_ = hash
-
-		return tdesktop.EmojiProfilePhotoGroups(), nil
+		return tdesktop.EmojiProfilePhotoGroups(layerRequest.Hash), nil
 	})
 	registerRPC[*tg.MessagesGetEmojiKeywordsRequest](d, tlprofile.SemanticMethodMessagesGetEmojiKeywords, func(ctx context.Context, layerRequest *tg.MessagesGetEmojiKeywordsRequest) (any, error) {
 		return r.onMessagesGetEmojiKeywords(ctx, layerRequest.

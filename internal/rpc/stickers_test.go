@@ -10,6 +10,7 @@ import (
 
 	"telesrv/internal/domain"
 	"telesrv/internal/seed/catalog"
+	"telesrv/internal/seed/categoryicons"
 )
 
 func TestStickerSetsCatalogHashMatchesTDesktopFormula(t *testing.T) {
@@ -488,7 +489,7 @@ func TestMessagesGetOldFeaturedStickersExcludesCurrentFeatured(t *testing.T) {
 	}
 }
 
-func TestMessagesGetEmojiStickerGroupsUsesSeededEmojiGroups(t *testing.T) {
+func TestMessagesGetEmojiStickerGroupsAddsGreetingAndPremium(t *testing.T) {
 	ctx := context.Background()
 	r := &Router{}
 	first, err := r.onMessagesGetEmojiStickerGroups(ctx, 0)
@@ -499,13 +500,32 @@ func TestMessagesGetEmojiStickerGroupsUsesSeededEmojiGroups(t *testing.T) {
 	if !ok {
 		t.Fatalf("getEmojiStickerGroups = %T, want *tg.MessagesEmojiGroups", first)
 	}
-	seeded, _ := catalog.EmojiGroups()
-	if len(seeded) == 0 || len(full.Groups) != len(seeded) {
-		t.Fatalf("emoji sticker groups = %d, want the %d seeded emoji groups", len(full.Groups), len(seeded))
+	emoji, _ := catalog.EmojiGroups()
+	// Telegram's sticker strip: the emoji groups, the greeting (waving hand)
+	// after Cheers, the premium star at the end.
+	if len(emoji) != 11 || len(full.Groups) != len(emoji)+2 {
+		t.Fatalf("emoji sticker groups = %d, want the %d emoji groups + greeting + premium", len(full.Groups), len(emoji))
 	}
-	group, ok := full.Groups[0].(*tg.EmojiGroup)
-	if !ok || group.Title != seeded[0].Title || group.IconEmojiID != seeded[0].IconEmojiID || len(group.Emoticons) == 0 {
-		t.Fatalf("first emoji sticker group = %T %+v, want %q with its icon and emoticons", full.Groups[0], full.Groups[0], seeded[0].Title)
+	plain := 0
+	for i, g := range full.Groups {
+		switch g := g.(type) {
+		case *tg.EmojiGroup:
+			want := emoji[plain]
+			plain++
+			if g.Title != want.Title || g.IconEmojiID != want.IconEmojiID || len(g.Emoticons) == 0 {
+				t.Errorf("sticker group %d = %q icon %d, want %q icon %d with emoticons", i, g.Title, g.IconEmojiID, want.Title, want.IconEmojiID)
+			}
+		case *tg.EmojiGroupGreeting:
+			if i != 4 || g.IconEmojiID != categoryicons.DocumentID("greeting") || len(g.Emoticons) == 0 || g.Emoticons[0] != "👋" {
+				t.Errorf("greeting group at %d = %+v, want 5th with the waving hand", i, g)
+			}
+		case *tg.EmojiGroupPremium:
+			if i != len(full.Groups)-1 || g.IconEmojiID != categoryicons.DocumentID("premium") {
+				t.Errorf("premium group at %d = %+v, want last with the star icon", i, g)
+			}
+		default:
+			t.Fatalf("sticker group %d = %T", i, g)
+		}
 	}
 	second, err := r.onMessagesGetEmojiStickerGroups(ctx, full.Hash)
 	if err != nil {

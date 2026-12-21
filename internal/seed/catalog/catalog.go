@@ -2,6 +2,11 @@
 // 国家区号(help.getCountriesList)、时区(help.getTimezonesList)、emoji 分组
 // (messages.getEmojiGroups)、emoji 关键词(messages.getEmojiKeywords)。
 //
+// The picker category strips (emoji_groups.json, emoji_sticker_groups.json,
+// emoji_status_groups.json, emoji_profile_photo_groups.json) are OwpenGram's
+// own: each group names its icon from internal/seed/categoryicons, whose
+// document id is resolved at load.
+//
 // 数据由 cmd/catalogfetch 经官方 API 拉取后写入本目录的 JSON,
 // 经 go:embed 进二进制。改了 JSON 即改了内容 hash,客户端发旧 hash 会被驱动重取。
 // 各 accessor 在数据为空(未 seed)时返回空集,由调用方决定是否回退到内置最小数据。
@@ -10,10 +15,13 @@ package catalog
 import (
 	_ "embed"
 	"encoding/json"
+	"fmt"
 	"hash/fnv"
+	"strings"
 	"sync"
 
 	"telesrv/internal/domain"
+	"telesrv/internal/seed/categoryicons"
 )
 
 //go:embed countries.json
@@ -24,6 +32,15 @@ var timezonesJSON []byte
 
 //go:embed emoji_groups.json
 var emojiGroupsJSON []byte
+
+//go:embed emoji_sticker_groups.json
+var emojiStickerGroupsJSON []byte
+
+//go:embed emoji_status_groups.json
+var emojiStatusGroupsJSON []byte
+
+//go:embed emoji_profile_photo_groups.json
+var emojiProfilePhotoGroupsJSON []byte
 
 //go:embed emoji_keywords_en.json
 var emojiKeywordsENJSON []byte
@@ -56,10 +73,31 @@ type timezonesFile struct {
 
 // EmojiGroup 是 messages.getEmojiGroups 的一个分类。IconEmojiID 指向一个 custom-emoji
 // 文档(本地若无对应文档,客户端分类图标回退为占位,不影响分组本身)。
+//
+// Icon names the group's icon in internal/seed/categoryicons; when set,
+// IconEmojiID is that icon's document id. Kind picks the constructor:
+// "" emojiGroup, "greeting" emojiGroupGreeting, "premium" emojiGroupPremium
+// (no emoticons: the client lists premium stickers).
 type EmojiGroup struct {
 	Title       string   `json:"title"`
-	IconEmojiID int64    `json:"icon_emoji_id"`
-	Emoticons   []string `json:"emoticons"`
+	Kind        string   `json:"kind,omitempty"`
+	Icon        string   `json:"icon,omitempty"`
+	IconEmojiID int64    `json:"icon_emoji_id,omitempty"`
+	Emoticons   []string `json:"emoticons,omitempty"`
+}
+
+// Emoji group kinds.
+const (
+	EmojiGroupKindNormal   = ""
+	EmojiGroupKindGreeting = "greeting"
+	EmojiGroupKindPremium  = "premium"
+)
+
+// emojiGroupList is one category strip and its hash.
+type emojiGroupList struct {
+	groups []EmojiGroup
+	hash   int
+	err    error
 }
 type emojiGroupsFile struct {
 	Groups []EmojiGroup `json:"groups"`
@@ -79,13 +117,15 @@ type EmojiKeywordSet struct {
 }
 
 var (
-	once             sync.Once
-	countries        domain.CountriesList
-	timezones        []Timezone
-	timezonesHash    int
-	emojiGroups      []EmojiGroup
-	emojiGroupsHash  int
-	emojiKeywordSets map[string]EmojiKeywordSet
+	once                    sync.Once
+	countries               domain.CountriesList
+	timezones               []Timezone
+	timezonesHash           int
+	emojiGroups             emojiGroupList
+	emojiStickerGroups      emojiGroupList
+	emojiStatusGroups       emojiGroupList
+	emojiProfilePhotoGroups emojiGroupList
+	emojiKeywordSets        map[string]EmojiKeywordSet
 )
 
 func load() {
@@ -117,10 +157,10 @@ func load() {
 		timezones = tf.Timezones
 		timezonesHash = hashBytes(timezonesJSON)
 
-		var ef emojiGroupsFile
-		_ = json.Unmarshal(emojiGroupsJSON, &ef)
-		emojiGroups = ef.Groups
-		emojiGroupsHash = hashBytes(emojiGroupsJSON)
+		emojiGroups = loadEmojiGroups(emojiGroupsJSON)
+		emojiStickerGroups = loadEmojiGroups(emojiStickerGroupsJSON)
+		emojiStatusGroups = loadEmojiGroups(emojiStatusGroupsJSON)
+		emojiProfilePhotoGroups = loadEmojiGroups(emojiProfilePhotoGroupsJSON)
 
 		emojiKeywordSets = map[string]EmojiKeywordSet{}
 		for _, raw := range [][]byte{emojiKeywordsENJSON} {
@@ -152,10 +192,82 @@ func Timezones() ([]Timezone, int) {
 	return timezones, timezonesHash
 }
 
+// loadEmojiGroups parses one strip and resolves its icons. The hash covers
+// what the clients get (constructor, title, icon id, emoticons), so a new
+// icon revision changes it even though the JSON did not change. A strip that
+// fails to load is served empty and reported by EmojiGroupsError.
+func loadEmojiGroups(raw []byte) emojiGroupList {
+	var ef emojiGroupsFile
+	if err := json.Unmarshal(raw, &ef); err != nil {
+		return emojiGroupList{err: err}
+	}
+	var canon strings.Builder
+	for i := range ef.Groups {
+		g := &ef.Groups[i]
+		switch g.Kind {
+		case EmojiGroupKindNormal, EmojiGroupKindGreeting, EmojiGroupKindPremium:
+		default:
+			return emojiGroupList{err: fmt.Errorf("group %q: unknown kind %q", g.Title, g.Kind)}
+		}
+		if g.Icon != "" {
+			id := categoryicons.DocumentID(g.Icon)
+			if id == 0 {
+				return emojiGroupList{err: fmt.Errorf("group %q: unknown icon %q", g.Title, g.Icon)}
+			}
+			g.IconEmojiID = id
+		}
+		fmt.Fprintf(&canon, "%s\x00%s\x00%d\x00%s\x01", g.Kind, g.Title, g.IconEmojiID, strings.Join(g.Emoticons, "\x00"))
+	}
+	if len(ef.Groups) == 0 {
+		return emojiGroupList{}
+	}
+	return emojiGroupList{groups: ef.Groups, hash: hashBytes([]byte(canon.String()))}
+}
+
 // EmojiGroups 返回 emoji 分类目录与其内容 hash(空表示未 seed)。
+// It is the strip of the emoji panel and of the GIF panel.
 func EmojiGroups() ([]EmojiGroup, int) {
 	load()
-	return emojiGroups, emojiGroupsHash
+	return emojiGroups.groups, emojiGroups.hash
+}
+
+// EmojiStickerGroups is the sticker panel's strip
+// (messages.getEmojiStickerGroups): the emoji groups plus a greeting group
+// and a premium group.
+func EmojiStickerGroups() ([]EmojiGroup, int) {
+	load()
+	return emojiStickerGroups.groups, emojiStickerGroups.hash
+}
+
+// EmojiStatusGroups is the emoji-status picker's strip
+// (messages.getEmojiStatusGroups).
+func EmojiStatusGroups() ([]EmojiGroup, int) {
+	load()
+	return emojiStatusGroups.groups, emojiStatusGroups.hash
+}
+
+// EmojiProfilePhotoGroups is the strip of the profile-photo-from-emoji
+// builder (messages.getEmojiProfilePhotoGroups).
+func EmojiProfilePhotoGroups() ([]EmojiGroup, int) {
+	load()
+	return emojiProfilePhotoGroups.groups, emojiProfilePhotoGroups.hash
+}
+
+// EmojiGroupsError reports a category strip that failed to load (a bad
+// JSON, an unknown icon or kind); tests assert it is nil.
+func EmojiGroupsError() error {
+	load()
+	for name, l := range map[string]emojiGroupList{
+		"emoji_groups.json":               emojiGroups,
+		"emoji_sticker_groups.json":       emojiStickerGroups,
+		"emoji_status_groups.json":        emojiStatusGroups,
+		"emoji_profile_photo_groups.json": emojiProfilePhotoGroups,
+	} {
+		if l.err != nil {
+			return fmt.Errorf("%s: %w", name, l.err)
+		}
+	}
+	return nil
 }
 
 // EmojiKeywords 返回指定语言的 emoji 关键词词典;ok=false 表示该语言未 seed。

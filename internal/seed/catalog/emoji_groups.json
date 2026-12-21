@@ -2,7 +2,7 @@
   "groups": [
     {
       "title": "Love",
-      "icon_emoji_id": 9000000000001,
+      "icon": "love",
       "emoticons": [
         "❤",
         "😍",
@@ -46,7 +46,7 @@
     },
     {
       "title": "Approval",
-      "icon_emoji_id": 9000000000002,
+      "icon": "approval",
       "emoticons": [
         "👍",
         "👏",
@@ -62,7 +62,7 @@
     },
     {
       "title": "Disapproval",
-      "icon_emoji_id": 9000000000003,
+      "icon": "disapproval",
       "emoticons": [
         "👎",
         "😒",
@@ -76,7 +76,7 @@
     },
     {
       "title": "Cheers",
-      "icon_emoji_id": 9000000000004,
+      "icon": "cheers",
       "emoticons": [
         "🎉",
         "🥳",
@@ -93,7 +93,7 @@
     },
     {
       "title": "Laughter",
-      "icon_emoji_id": 9000000000005,
+      "icon": "laughter",
       "emoticons": [
         "😄",
         "😁",
@@ -110,7 +110,7 @@
     },
     {
       "title": "Astonishment",
-      "icon_emoji_id": 9000000000006,
+      "icon": "astonishment",
       "emoticons": [
         "😨",
         "😦",
@@ -128,7 +128,7 @@
     },
     {
       "title": "Sadness",
-      "icon_emoji_id": 9000000000007,
+      "icon": "sadness",
       "emoticons": [
         "😔",
         "😪",
@@ -152,7 +152,7 @@
     },
     {
       "title": "Anger",
-      "icon_emoji_id": 9000000000008,
+      "icon": "anger",
       "emoticons": [
         "😡",
         "🤬",
@@ -165,7 +165,7 @@
     },
     {
       "title": "Neutral",
-      "icon_emoji_id": 9000000000009,
+      "icon": "neutral",
       "emoticons": [
         "😐",
         "😑",
@@ -180,7 +180,7 @@
     },
     {
       "title": "Doubt",
-      "icon_emoji_id": 9000000000010,
+      "icon": "doubt",
       "emoticons": [
         "🤔",
         "🤨",
@@ -195,7 +195,7 @@
     },
     {
       "title": "Silly",
-      "icon_emoji_id": 9000000000011,
+      "icon": "silly",
       "emoticons": [
         "🤪",
         "😜",
