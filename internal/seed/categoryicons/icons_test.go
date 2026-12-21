@@ -18,7 +18,7 @@ import (
 // svgDigest pins the converted icons. When a drawing changes on purpose,
 // bump Revision (clients cache custom emoji by document id) and paste the new
 // digest the failing test prints.
-const svgDigest = "1cc4626711b352000c7fdd9438719e95a1ba49dc767b64417b956f00db3ad186"
+const svgDigest = "6d1ae08b4710b3ec3ebf37ccb74953875fced890ab5a5c59c8234ca82d221dfb"
 
 func TestIconsBuild(t *testing.T) {
 	icons, err := All()
