@@ -78,7 +78,7 @@ func (s *Service) onGifInlineQuery(ctx context.Context, query, offset string) (d
 	if s.log != nil {
 		s.log.Info("gif inline query",
 			zap.String("query", query), zap.String("detected_category", category),
-			zap.Int("result_count", len(entries)))
+			zap.Int("result_count", len(entries)), zap.String("offset", offset))
 	}
 	if len(entries) == 0 {
 		return domain.BotInlineResults{Gallery: true}, true, nil

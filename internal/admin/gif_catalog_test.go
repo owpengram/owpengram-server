@@ -110,11 +110,11 @@ func TestImportGifPacksCommand(t *testing.T) {
 	packs := &fakeGifPackImporter{}
 	svc := NewService(Dependencies{Commands: newMemoryCommandRepo(), GifPacks: packs, Now: fixedNow})
 	dry, err := svc.ImportGifPacks(ctx, ImportGifPacksRequest{CommandMeta: CommandMeta{CommandID: "gp-dry", Actor: "ops", Reason: "check", DryRun: true}})
-	if err != nil || packs.dryRuns != 1 || !strings.Contains(dry.Message, "2 gif pack(s) checked, 1 failed") {
+	if err != nil || packs.dryRuns != 1 || dry.Message != "1 gif pack(s) checked, 1 failed" {
 		t.Fatalf("dry run = %+v err=%v dryRuns=%d", dry, err, packs.dryRuns)
 	}
 	done, err := svc.ImportGifPacks(ctx, ImportGifPacksRequest{CommandMeta: CommandMeta{CommandID: "gp-1", Actor: "ops", Reason: "import"}})
-	if err != nil || packs.calls != 2 || packs.dryRuns != 1 || !strings.Contains(done.Message, "imported") {
+	if err != nil || packs.calls != 2 || packs.dryRuns != 1 || done.Message != "1 gif pack(s) imported, 1 failed" {
 		t.Fatalf("import = %+v err=%v calls=%d", done, err, packs.calls)
 	}
 	if _, err := NewService(Dependencies{Commands: newMemoryCommandRepo(), Now: fixedNow}).ImportGifPacks(ctx, ImportGifPacksRequest{}); err == nil {

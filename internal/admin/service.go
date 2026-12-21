@@ -3858,7 +3858,9 @@ func (s *Service) ImportGifPacks(ctx context.Context, req ImportGifPacksRequest)
 		if req.DryRun {
 			verb = "checked"
 		}
-		msg := fmt.Sprintf("%d gif pack(s) %s", len(results), verb)
+		// A failed pack is counted once, under "failed", never also as
+		// imported/checked.
+		msg := fmt.Sprintf("%d gif pack(s) %s", len(results)-failed, verb)
 		if failed > 0 {
 			msg += fmt.Sprintf(", %d failed", failed)
 		}
