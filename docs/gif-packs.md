@@ -3,21 +3,39 @@
 The GIF picker's catalog (what the built-in `@gif` inline bot serves, the
 trending strip and the category icons Love, Approval, ... Silly) comes from
 **GIF packs**: a `pack.json` manifest plus the MP4 files it lists. Every GIF
-names its category in the pack -- nothing is guessed from titles -- and the
-admin panel can still add single GIFs and change a GIF's category by hand.
+names its category in the pack -- nothing is guessed from titles. The admin
+panel can still add single GIFs and edit those by hand; a pack GIF can only
+be enabled or disabled there (its title, category and order come from the
+pack, see below).
 
 The project's own pack lives in the `owpengram-gifpacks` repository and is
 shipped as a release asset (`owpengram-gifs-v<N>.zip`).
 
 ## Installing a pack
 
-Put the pack -- the `.zip`, or the unpacked folder with `pack.json` at its
+**From the admin panel:** GIFs → **Upload pack**. Choose or drop the `.zip`
+(up to 512 MB). The server stores it aside, checks every GIF (checksum, MP4
+container, the 50 MB limit) and dry-runs the import: the window shows the
+pack, its version, what the import would do (new files, reused, adopted,
+removed, legacy removed) and a preview of its GIFs by category. Nothing
+changes until you confirm. Confirming moves the archive into the packs
+folder as `<pack_id>-v<version>.zip` -- so every later start keeps seeing it
+-- imports it, and deletes older archives of the same pack from the folder.
+The same version uploaded again is reported as already imported; an older
+version is refused. An upload not confirmed within an hour is discarded.
+
+**Remove** on a pack row takes the pack off the server: its GIFs leave the
+catalog (their documents stay, saved GIFs keep working), its archives leave
+the packs folder and its version record is dropped. A pack that is an
+unpacked sub-folder of the packs folder must be deleted there by hand first.
+
+**By hand:** put the pack -- the `.zip`, or the unpacked folder with `pack.json` at its
 root -- into `TELESRV_GIF_PACKS_DIR` (default `data/gif-packs`). It is
 imported:
 
 * at every start, before clients connect, and
-* when an operator runs **GIFs → Import packs** in the admin panel (a dry run
-  first shows, per pack, what would change).
+* when an operator runs **GIFs → Rescan folder** in the admin panel (a dry
+  run first shows, per pack, what would change).
 
 Every pack in the folder is imported; if two files carry the same `pack_id`,
 only the highest version is used. A pack that fails to import (bad digest,
@@ -51,7 +69,10 @@ GIFs are matched by `id` within the pack and by content (`sha256`):
   never deletes a GIF the catalog still shows.
 
 An operator's enabled/disabled choice survives upgrades; title, category and
-order come from the pack on every upgrade.
+order come from the pack on every upgrade, and a pack GIF deleted from the
+catalog would come back with the next start. That is why the admin panel
+refuses category, order and delete edits on pack GIFs (they show a lock) and
+offers only enable/disable; change the pack and upload a new version instead.
 
 ## Format
 

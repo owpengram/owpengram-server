@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"telesrv/internal/admin"
+	"telesrv/internal/app/gifpack"
 	"telesrv/internal/app/giftpack"
 	"telesrv/internal/domain"
 )
@@ -572,6 +573,26 @@ func (fakeService) GiftPackAnimation(context.Context, string, string) ([]byte, b
 }
 
 func (fakeService) ImportGifPacks(_ context.Context, req admin.ImportGifPacksRequest) (admin.CommandResult, error) {
+	return admin.CommandResult{CommandID: req.CommandID, Status: "completed", DryRun: req.DryRun}, nil
+}
+
+func (fakeService) UploadGifPack(_ context.Context, req admin.UploadGifPackRequest) (admin.CommandResult, error) {
+	return admin.CommandResult{CommandID: req.CommandID, Status: "completed", DryRun: true}, nil
+}
+
+func (fakeService) GifPackUpload(context.Context, string) (gifpack.Upload, error) {
+	return gifpack.Upload{}, gifpack.ErrUploadNotFound
+}
+
+func (fakeService) GifPackUploadGif(context.Context, string, string) ([]byte, bool, error) {
+	return nil, false, nil
+}
+
+func (fakeService) InstallGifPack(_ context.Context, req admin.InstallGifPackRequest) (admin.CommandResult, error) {
+	return admin.CommandResult{CommandID: req.CommandID, Status: "completed", DryRun: req.DryRun}, nil
+}
+
+func (fakeService) RemoveGifPack(_ context.Context, req admin.RemoveGifPackRequest) (admin.CommandResult, error) {
 	return admin.CommandResult{CommandID: req.CommandID, Status: "completed", DryRun: req.DryRun}, nil
 }
 

@@ -353,3 +353,35 @@
   .give-shelf { position: static; max-height: 420px; }
   .give-attrs-grid { grid-template-columns: 1fr; }
 }
+
+/* GIF pack upload window (GifCatalogPage -> UploadGifPackModal) */
+.gif-pack-upload-modal { width: min(980px, 100%); }
+.gif-pack-upload-body { display: grid; gap: 14px; padding: 14px 18px 18px; }
+.pack-drop.dragging { border-color: var(--brand); background: var(--brand-tint); }
+.gif-pack-progress { display: grid; gap: 6px; }
+.gif-pack-progress small { color: var(--muted); }
+.gif-pack-progress-bar { height: 6px; overflow: hidden; background: var(--surface-soft); border: 1px solid var(--line); border-radius: 999px; }
+.gif-pack-progress-bar span { display: block; height: 100%; background: var(--brand); transition: width .2s ease; }
+.gif-pack-summary { display: grid; gap: 12px; padding: 14px; background: var(--surface-soft); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.gif-pack-summary-head { display: flex; align-items: center; gap: 10px; color: var(--heading); }
+.gif-pack-summary-head > div { display: grid; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.gif-pack-summary-head span { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.gif-pack-counts { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.gif-pack-count { display: grid; gap: 2px; padding: 8px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.gif-pack-count strong { color: var(--heading); font-size: 18px; }
+.gif-pack-count span { color: var(--muted); font-size: 12px; }
+.gif-pack-count.zero strong { color: var(--muted); }
+.gif-pack-preview { display: grid; gap: 10px; }
+.gif-pack-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.gif-pack-chip { padding: 4px 10px; color: var(--text-soft); font: inherit; font-size: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
+.gif-pack-chip.active { color: var(--brand-tint-text); background: var(--brand-tint); border-color: var(--brand-tint-border); }
+.gif-pack-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
+.gif-pack-tile { display: grid; gap: 4px; margin: 0; padding: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.gif-pack-tile video,
+.gif-pack-tile-empty { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--panel-strong); border-radius: 7px; }
+.gif-pack-tile-empty { display: grid; place-items: center; color: var(--muted); }
+.gif-pack-tile figcaption { display: grid; gap: 1px; min-width: 0; }
+.gif-pack-tile figcaption strong { overflow: hidden; color: var(--text); font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
+.gif-pack-tile figcaption span { color: var(--muted); font-size: 11px; }
+.gif-pack-locked { display: inline-flex; align-items: center; gap: 5px; color: var(--text-soft); cursor: help; }
+.gif-pack-locked svg { color: var(--muted); }

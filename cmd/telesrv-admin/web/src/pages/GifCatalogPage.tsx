@@ -1,10 +1,11 @@
-import { ChevronLeft, ChevronRight, ImageOff, Loader2, Plus, RefreshCw, Search, Upload, X } from "../components/icons";
+import { ChevronLeft, ChevronRight, ImageOff, Loader2, Lock, Plus, RefreshCw, Search, Trash2, Upload, X } from "../components/icons";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { api, errorMessage } from "../api";
 import { ActionButton } from "../components/ActionButton";
 import { Alert, Badge, EmptyRow, Metric, PageFrame, QueryPanel, SectionHead } from "../components/ui";
 import { GIF_CATALOG_CATEGORIES, type GifCatalogRow, type GifPackRow } from "../types";
+import { UploadGifPackModal } from "./UploadGifPackModal";
 
 type GifPageSize = 10 | 20 | 50 | 100 | "all";
 
@@ -35,6 +36,17 @@ function GifPreviewThumb({ documentID }: { documentID: string }) {
   );
 }
 
+// PackLocked stands in for an editor on a GIF that belongs to a pack: the
+// pack sets its category and order (the server refuses edits there, the next
+// import would undo them anyway), so the value is shown read-only.
+function PackLocked({ value, pack }: { value: string; pack: string }) {
+  return (
+    <span className="gif-pack-locked" title={`Set by GIF pack ${pack}. Change it in the pack and upload a new version.`}>
+      <Lock size={12} aria-hidden="true" /> {value}
+    </span>
+  );
+}
+
 // Manage view for the admin-curated GIF catalog the built-in @gif inline bot
 // serves for the client's GIF picker trending/search panel.
 export function GifCatalogPage() {
@@ -48,6 +60,7 @@ export function GifCatalogPage() {
   const [orderDrafts, setOrderDrafts] = useState<Record<string, string>>({});
   const [categoryDrafts, setCategoryDrafts] = useState<Record<string, string>>({});
   const [createOpen, setCreateOpen] = useState(false);
+  const [uploadOpen, setUploadOpen] = useState(false);
 
   async function load() {
     setBusy(true);
@@ -103,13 +116,16 @@ export function GifCatalogPage() {
           </button>
           <ActionButton
             tone="neutral"
-            label={"Import packs"}
+            label={"Rescan folder"}
             path="/api/actions/import-gif-packs"
             payload={() => ({})}
             onDone={() => void load()}
           />
-          <button className="btn primary" type="button" onClick={() => setCreateOpen(true)}>
+          <button className="btn" type="button" onClick={() => setCreateOpen(true)}>
             <Plus size={15} /> {"Add GIF"}
+          </button>
+          <button className="btn primary" type="button" onClick={() => setUploadOpen(true)}>
+            <Upload size={15} /> {"Upload pack"}
           </button>
         </>
       }
@@ -120,7 +136,10 @@ export function GifCatalogPage() {
         <Metric label={"Enabled"} value={String(counts.enabled)} tone="good" />
         <Metric label={"Uncategorized"} value={String(counts.uncategorized)} tone={counts.uncategorized > 0 ? "warn" : undefined} />
       </div>
-      <SectionHead title={"GIF packs"} text={"Packs in the server's packs folder (TELESRV_GIF_PACKS_DIR) are imported at start and by Import packs. Category, title and order come from the pack."} />
+      <SectionHead
+        title={"GIF packs"}
+        text={"Upload pack previews a pack .zip and imports it into the catalog. The archive is kept in the server's packs folder (TELESRV_GIF_PACKS_DIR), which is also imported at every start and by Rescan folder. A pack sets its GIFs' title, category and order; below you can only enable or disable them."}
+      />
       <div className="table-wrap">
         <table className="data-table">
           <thead>
@@ -132,6 +151,7 @@ export function GifCatalogPage() {
               <th>{"In catalog"}</th>
               <th>{"Source"}</th>
               <th>{"Imported"}</th>
+              <th>{"Actions"}</th>
             </tr>
           </thead>
           <tbody>
@@ -144,9 +164,20 @@ export function GifCatalogPage() {
                 <td>{pack.InCatalog < pack.GifCount ? <Badge tone="warn">{String(pack.InCatalog)}</Badge> : pack.InCatalog}</td>
                 <td className="mono">{pack.Source}</td>
                 <td>{new Date(pack.ImportedAt).toLocaleString()}</td>
+                <td>
+                  <ActionButton
+                    compact
+                    tone="danger"
+                    label={"Remove"}
+                    icon={<Trash2 size={14} />}
+                    path="/api/actions/remove-gif-pack"
+                    payload={() => ({ pack_id: pack.PackID })}
+                    onDone={() => void load()}
+                  />
+                </td>
               </tr>
             ))}
-            {packs.length === 0 && <EmptyRow colSpan={7} />}
+            {packs.length === 0 && <EmptyRow colSpan={8} />}
           </tbody>
         </table>
       </div>
@@ -197,44 +228,48 @@ export function GifCatalogPage() {
                 <td className="mono">{row.PackID || <span className="muted-cell">{row.CreatedBy || "upload"}</span>}</td>
                 <td>{!row.Enabled && <Badge tone="danger">{"Disabled"}</Badge>}</td>
                 <td>
-                  <div className="sort-order-editor">
-                    <select
-                      className="small-input"
-                      value={categoryDrafts[row.ID] ?? row.Category}
-                      onChange={(event) => setCategoryDrafts((prev) => ({ ...prev, [row.ID]: event.target.value }))}
-                    >
-                      <option value="">{"Uncategorized"}</option>
-                      {GIF_CATALOG_CATEGORIES.map((category) => (
-                        <option key={category} value={category}>{category}</option>
-                      ))}
-                    </select>
-                    <ActionButton
-                      compact
-                      tone="neutral"
-                      label={"Save"}
-                      path="/api/actions/set-gif-catalog-category"
-                      payload={() => ({ id: row.ID, category: categoryDrafts[row.ID] ?? row.Category })}
-                      onDone={() => void load()}
-                    />
-                  </div>
+                  {row.PackID ? <PackLocked value={row.Category || "Uncategorized"} pack={row.PackID} /> : (
+                    <div className="sort-order-editor">
+                      <select
+                        className="small-input"
+                        value={categoryDrafts[row.ID] ?? row.Category}
+                        onChange={(event) => setCategoryDrafts((prev) => ({ ...prev, [row.ID]: event.target.value }))}
+                      >
+                        <option value="">{"Uncategorized"}</option>
+                        {GIF_CATALOG_CATEGORIES.map((category) => (
+                          <option key={category} value={category}>{category}</option>
+                        ))}
+                      </select>
+                      <ActionButton
+                        compact
+                        tone="neutral"
+                        label={"Save"}
+                        path="/api/actions/set-gif-catalog-category"
+                        payload={() => ({ id: row.ID, category: categoryDrafts[row.ID] ?? row.Category })}
+                        onDone={() => void load()}
+                      />
+                    </div>
+                  )}
                 </td>
                 <td>
-                  <div className="sort-order-editor">
-                    <input
-                      type="number"
-                      className="small-input"
-                      value={orderDrafts[row.ID] ?? String(row.SortOrder)}
-                      onChange={(event) => setOrderDrafts((prev) => ({ ...prev, [row.ID]: event.target.value }))}
-                    />
-                    <ActionButton
-                      compact
-                      tone="neutral"
-                      label={"Save"}
-                      path="/api/actions/set-gif-catalog-sort-order"
-                      payload={() => ({ id: row.ID, sort_order: Number(orderDrafts[row.ID] ?? row.SortOrder) })}
-                      onDone={() => void load()}
-                    />
-                  </div>
+                  {row.PackID ? <PackLocked value={String(row.SortOrder)} pack={row.PackID} /> : (
+                    <div className="sort-order-editor">
+                      <input
+                        type="number"
+                        className="small-input"
+                        value={orderDrafts[row.ID] ?? String(row.SortOrder)}
+                        onChange={(event) => setOrderDrafts((prev) => ({ ...prev, [row.ID]: event.target.value }))}
+                      />
+                      <ActionButton
+                        compact
+                        tone="neutral"
+                        label={"Save"}
+                        path="/api/actions/set-gif-catalog-sort-order"
+                        payload={() => ({ id: row.ID, sort_order: Number(orderDrafts[row.ID] ?? row.SortOrder) })}
+                        onDone={() => void load()}
+                      />
+                    </div>
+                  )}
                 </td>
                 <td>
                   <div className="gift-table-actions">
@@ -246,14 +281,16 @@ export function GifCatalogPage() {
                       payload={() => ({ id: row.ID, enabled: !row.Enabled })}
                       onDone={() => void load()}
                     />
-                    <ActionButton
-                      compact
-                      tone="danger"
-                      label={"Delete"}
-                      path="/api/actions/delete-gif-catalog-entry"
-                      payload={() => ({ id: row.ID })}
-                      onDone={() => void load()}
-                    />
+                    {!row.PackID && (
+                      <ActionButton
+                        compact
+                        tone="danger"
+                        label={"Delete"}
+                        path="/api/actions/delete-gif-catalog-entry"
+                        payload={() => ({ id: row.ID })}
+                        onDone={() => void load()}
+                      />
+                    )}
                   </div>
                 </td>
               </tr>
@@ -277,6 +314,7 @@ export function GifCatalogPage() {
         </div>
       )}
       {createOpen && <AddGifModal onClose={() => setCreateOpen(false)} onCreated={() => void load()} />}
+      {uploadOpen && <UploadGifPackModal onClose={() => setUploadOpen(false)} onImported={() => void load()} />}
     </PageFrame>
   );
 }

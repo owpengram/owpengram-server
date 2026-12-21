@@ -75,6 +75,12 @@ func (s *memStore) DeleteGifCatalogEntry(_ context.Context, id int64) (bool, err
 	return ok, nil
 }
 
+func (s *memStore) DeleteGifPack(_ context.Context, id string) (bool, error) {
+	_, ok := s.packs[id]
+	delete(s.packs, id)
+	return ok, nil
+}
+
 // byItem returns the pack's entries keyed by item id.
 func (s *memStore) byItem(packID string) map[string]domain.GifCatalogEntry {
 	out := map[string]domain.GifCatalogEntry{}

@@ -17,6 +17,7 @@ import (
 
 	"telesrv/internal/admin"
 	"telesrv/internal/app/cryptopay"
+	"telesrv/internal/app/gifpack"
 	"telesrv/internal/app/giftpack"
 	"telesrv/internal/domain"
 )
@@ -120,6 +121,11 @@ type Service interface {
 	SetGifCatalogSortOrder(ctx context.Context, req admin.SetGifCatalogSortOrderRequest) (admin.CommandResult, error)
 	SetGifCatalogCategory(ctx context.Context, req admin.SetGifCatalogCategoryRequest) (admin.CommandResult, error)
 	ImportGifPacks(ctx context.Context, req admin.ImportGifPacksRequest) (admin.CommandResult, error)
+	UploadGifPack(ctx context.Context, req admin.UploadGifPackRequest) (admin.CommandResult, error)
+	GifPackUpload(ctx context.Context, uploadID string) (gifpack.Upload, error)
+	GifPackUploadGif(ctx context.Context, uploadID, gifID string) ([]byte, bool, error)
+	InstallGifPack(ctx context.Context, req admin.InstallGifPackRequest) (admin.CommandResult, error)
+	RemoveGifPack(ctx context.Context, req admin.RemoveGifPackRequest) (admin.CommandResult, error)
 	DeleteGifCatalogEntry(ctx context.Context, req admin.DeleteGifCatalogEntryRequest) (admin.CommandResult, error)
 	WallpaperGallery(ctx context.Context) (admin.WallpaperGalleryView, error)
 	WallpaperGalleryThumb(ctx context.Context, id int64) ([]byte, string, bool, error)
@@ -294,6 +300,11 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("POST /v1/star-gift-catalog/set-sort-order", s.authenticated(s.handleSetStarGiftCatalogSortOrder))
 	mux.HandleFunc("POST /v1/gif-catalog/set-category", s.authenticated(s.handleSetGifCatalogCategory))
 	mux.HandleFunc("POST /v1/gif-packs/import", s.authenticated(s.handleImportGifPacks))
+	mux.HandleFunc("POST /v1/gif-packs/upload", s.authenticated(s.handleUploadGifPack))
+	mux.HandleFunc("GET /v1/gif-packs/uploads/{upload_id}", s.authenticated(s.handleGifPackUpload))
+	mux.HandleFunc("GET /v1/gif-packs/uploads/{upload_id}/gifs/{gif_id}", s.authenticated(s.handleGifPackUploadGif))
+	mux.HandleFunc("POST /v1/gif-packs/install", s.authenticated(s.handleInstallGifPack))
+	mux.HandleFunc("POST /v1/gif-packs/remove", s.authenticated(s.handleRemoveGifPack))
 	mux.HandleFunc("POST /v1/gif-catalog/delete", s.authenticated(s.handleDeleteGifCatalogEntry))
 	mux.HandleFunc("POST /v1/storage/manual-purge", s.authenticated(s.handleManualPurgeStorage))
 	mux.HandleFunc("GET /v1/storage/orphans", s.authenticated(s.handleStorageOrphans))
@@ -1050,7 +1061,9 @@ func (s *Server) handleImportGifPacks(w http.ResponseWriter, r *http.Request) {
 	if !decodeJSON(w, r, &req) {
 		return
 	}
-	result, err := s.svc.ImportGifPacks(r.Context(), req)
+	// Detached from the request: a long import must not stop halfway when
+	// the panel (or a proxy timeout) drops the connection.
+	result, err := s.svc.ImportGifPacks(context.WithoutCancel(r.Context()), req)
 	writeCommandResult(w, result, err)
 }
 

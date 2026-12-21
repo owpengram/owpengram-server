@@ -2348,7 +2348,7 @@ func run(logger *zap.Logger) error {
 		Photos:                 filesService,
 		StickerSets:            filesService,
 		GifCatalog:             filesService,
-		GifPacks:               gifpack.DirImporter{Importer: gifPackImporter, Dir: cfg.GifPacksDir},
+		GifPacks:               gifpack.NewFolder(gifPackImporter, cfg.GifPacksDir),
 		Wallpapers:             wallpaperGallery,
 		WallpaperFiles:         filesService,
 		Storage:                filesService,

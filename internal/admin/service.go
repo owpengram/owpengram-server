@@ -430,11 +430,17 @@ type GifCatalogService interface {
 	AdminDeleteGifCatalogEntry(ctx context.Context, id int64) (bool, error)
 }
 
-// GifPackImporter imports the GIF packs in the server's packs folder
-// (gifpack.Importer bound to TELESRV_GIF_PACKS_DIR); the same import runs at
-// every start.
+// GifPackImporter is the server's GIF packs folder (*gifpack.Folder bound to
+// TELESRV_GIF_PACKS_DIR): rescan it (the same import every start runs),
+// upload a pack into it -- stage and check, preview, confirm -- and remove
+// a pack from it.
 type GifPackImporter interface {
 	ImportGifPacks(ctx context.Context, dryRun bool) ([]gifpack.Result, error)
+	Stage(ctx context.Context, fileName string, archive io.Reader) (gifpack.Upload, error)
+	GetUpload(ctx context.Context, uploadID string) (gifpack.Upload, error)
+	UploadGif(ctx context.Context, uploadID, gifID string) ([]byte, bool, error)
+	Install(ctx context.Context, uploadID string, dryRun bool) (gifpack.InstallResult, error)
+	Remove(ctx context.Context, packID string, dryRun bool) (gifpack.RemoveResult, error)
 }
 
 // StarGiftCatalogService is the operator-facing slice of the StarGift

@@ -30,6 +30,10 @@ type GifCatalogStore interface {
 	// DeleteGifCatalogEntry removes an entry. The referenced document is left
 	// alone -- catalog membership, not the document itself, is what's deleted.
 	DeleteGifCatalogEntry(ctx context.Context, id int64) (bool, error)
+	// GifCatalogEntry loads one entry (found=false if the id doesn't exist).
+	GifCatalogEntry(ctx context.Context, id int64) (domain.GifCatalogEntry, bool, error)
+	// DeleteGifPack drops a pack's version record.
+	DeleteGifPack(ctx context.Context, packID string) (bool, error)
 
 	// GifPack returns the imported version record of one GIF pack.
 	GifPack(ctx context.Context, packID string) (domain.GifPack, bool, error)

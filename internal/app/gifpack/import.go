@@ -30,6 +30,8 @@ type Store interface {
 	// category, sort order and pack fields of the entry with the same id.
 	PutGifCatalogPackEntry(ctx context.Context, entry domain.GifCatalogEntry) (domain.GifCatalogEntry, error)
 	DeleteGifCatalogEntry(ctx context.Context, id int64) (bool, error)
+	// DeleteGifPack drops a pack's version record (Folder.Remove).
+	DeleteGifPack(ctx context.Context, packID string) (bool, error)
 }
 
 // Media stores one pack GIF as a document (files.Service satisfies it).
@@ -143,18 +145,6 @@ func (im *Importer) ImportDir(ctx context.Context, dir string, dryRun bool) ([]R
 		results = append(results, res)
 	}
 	return results, nil
-}
-
-// DirImporter binds an Importer to the server's packs folder
-// (TELESRV_GIF_PACKS_DIR) for the admin panel's "Import packs" command.
-type DirImporter struct {
-	Importer *Importer
-	Dir      string
-}
-
-// ImportGifPacks imports every pack in the folder (see ImportDir).
-func (d DirImporter) ImportGifPacks(ctx context.Context, dryRun bool) ([]Result, error) {
-	return d.Importer.ImportDir(ctx, d.Dir, dryRun)
 }
 
 // Import applies one pack. It is idempotent: running it again with the same
@@ -355,22 +345,54 @@ func packIsComplete(m Manifest, byItem map[string]domain.GifCatalogEntry, shaByD
 }
 
 func (im *Importer) upload(ctx context.Context, g Gif, assets Assets) (domain.Document, error) {
-	data, err := assets.Open(g.File)
+	data, err := readGif(g, assets)
 	if err != nil {
-		return domain.Document{}, fmt.Errorf("gif %q: %w", g.ID, err)
-	}
-	sum := sha256.Sum256(data)
-	if hex.EncodeToString(sum[:]) != g.SHA256 {
-		return domain.Document{}, fmt.Errorf("gif %q: %s does not match its sha256", g.ID, g.File)
-	}
-	if len(data) < 12 || string(data[4:8]) != "ftyp" {
-		return domain.Document{}, fmt.Errorf("gif %q: %s is not an MP4", g.ID, g.File)
+		return domain.Document{}, err
 	}
 	doc, err := im.media.ImportGifPackDocument(ctx, path.Base(g.File), data, g.Width, g.Height, g.Duration)
 	if err != nil {
 		return domain.Document{}, fmt.Errorf("gif %q: %w", g.ID, err)
 	}
 	return doc, nil
+}
+
+// readGif reads one pack GIF and checks it is the file the manifest
+// describes: its sha256 and an MP4 container.
+func readGif(g Gif, assets Assets) ([]byte, error) {
+	data, err := assets.Open(g.File)
+	if err != nil {
+		return nil, fmt.Errorf("gif %q: %w", g.ID, err)
+	}
+	sum := sha256.Sum256(data)
+	if hex.EncodeToString(sum[:]) != g.SHA256 {
+		return nil, fmt.Errorf("gif %q: %s does not match its sha256", g.ID, g.File)
+	}
+	if len(data) < 12 || string(data[4:8]) != "ftyp" {
+		return nil, fmt.Errorf("gif %q: %s is not an MP4", g.ID, g.File)
+	}
+	return data, nil
+}
+
+// Verify reads every GIF of p and checks its size limit, sha256 and MP4
+// container -- everything Import would find wrong only halfway through. An
+// uploaded pack is verified before it is offered for import.
+func Verify(ctx context.Context, p *Pack) error {
+	for _, g := range p.Manifest.Gifs {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		size, err := p.Assets.Size(g.File)
+		if err != nil {
+			return fmt.Errorf("gif %q: %w", g.ID, err)
+		}
+		if size > MaxFileSize {
+			return fmt.Errorf("gif %q: %w", g.ID, fileTooLarge(g.File, size))
+		}
+		if _, err := readGif(g, p.Assets); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func newEntryID() int64 {

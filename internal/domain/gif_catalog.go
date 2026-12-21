@@ -21,6 +21,10 @@ var (
 	// ErrGifCatalogFull is returned when a create would push the catalog past
 	// MaxGifCatalogSize.
 	ErrGifCatalogFull = errors.New("gif catalog is full")
+	// ErrGifCatalogEntryFromPack refuses an admin edit (category, order,
+	// delete) of a GIF that belongs to a GIF pack: the pack sets those and
+	// its next import would undo the edit. Enable/disable is still allowed.
+	ErrGifCatalogEntryFromPack = errors.New("this GIF comes from a GIF pack: its category, order and membership are set by the pack (upload a new pack version to change them); only enable/disable is available here")
 )
 
 const (

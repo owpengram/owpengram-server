@@ -63,6 +63,7 @@ import type {
   StickerSetListResponse,
   GifCatalogListResponse,
   GifPackRow,
+  GifPackUpload,
   WallpaperGalleryResponse,
   AttachMenuBotsResponse,
   VerificationApplicationDetail,
@@ -181,6 +182,37 @@ async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
     throw new APIError(response.status, message);
   }
   return data as T;
+}
+
+// uploadWithProgress posts a multipart form like request<T>, but over
+// XMLHttpRequest so a big upload (a GIF pack is ~100 MB) can report progress.
+function uploadWithProgress<T>(url: string, form: FormData, onProgress?: (loaded: number, total: number) => void): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", withBase(url));
+    xhr.withCredentials = true;
+    const token = csrfToken();
+    if (token) xhr.setRequestHeader(csrfHeaderName, token);
+    if (onProgress) xhr.upload.onprogress = (event) => onProgress(event.loaded, event.lengthComputable ? event.total : 0);
+    xhr.onerror = () => reject(new APIError(0, "The upload failed: the connection to the panel was lost."));
+    xhr.onload = () => {
+      let data: any = null;
+      try {
+        data = xhr.responseText ? JSON.parse(xhr.responseText) : null;
+      } catch {
+        reject(new APIError(xhr.status, xhr.status === 413
+          ? "The file is too large for the web server in front of the panel (HTTP 413). Raise its upload limit (nginx: client_max_body_size) or choose a smaller file."
+          : `Unexpected non-JSON response from the server (HTTP ${xhr.status})`));
+        return;
+      }
+      if (xhr.status < 200 || xhr.status >= 300) {
+        reject(new APIError(xhr.status, data?.error || data?.Error || data?.message || xhr.statusText));
+        return;
+      }
+      resolve(data as T);
+    };
+    xhr.send(form);
+  });
 }
 
 export function errorMessage(error: unknown): string {
@@ -329,6 +361,11 @@ export const api = {
 	addStickerToSet: (form: FormData) => request<CommandResult>("/api/actions/add-sticker-to-set", { method: "POST", body: form }),
 	gifCatalog: () => request<GifCatalogListResponse>("/api/gif-catalog"),
 	gifPacks: () => request<{ packs: GifPackRow[] }>("/api/gif-packs"),
+	uploadGifPack: (form: FormData, onProgress?: (loaded: number, total: number) => void) =>
+		uploadWithProgress<CommandResult>("/api/actions/upload-gif-pack", form, onProgress),
+	gifPackUpload: (uploadID: string) => request<GifPackUpload>(`/api/gif-packs/uploads/${encodeURIComponent(uploadID)}`),
+	gifPackUploadGifURL: (uploadID: string, gifID: string) =>
+		withBase(`/api/gif-packs/uploads/${encodeURIComponent(uploadID)}/gifs/${encodeURIComponent(gifID)}`),
 	createGifCatalogEntry: (form: FormData) => request<CommandResult>("/api/actions/create-gif-catalog-entry", { method: "POST", body: form }),
 	wallpaperGallery: () => request<WallpaperGalleryResponse>("/api/wallpapers"),
 	attachMenuBots: () => request<AttachMenuBotsResponse>("/api/attach-menu-bots"),

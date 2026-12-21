@@ -979,6 +979,38 @@ export type GifPackRow = {
   ImportedAt: string;
 };
 
+// GifPackImportResult is what an import of one GIF pack did (or, for a dry
+// run, would do) -- gifpack.Result on the server.
+export type GifPackImportResult = {
+  pack_id: string;
+  name: string;
+  version: number;
+  from_version?: number;
+  source: string;
+  status: "imported" | "upgraded" | "repaired" | "up_to_date" | "older_version_ignored";
+  dry_run?: boolean;
+  uploaded: number;
+  reused: number;
+  adopted: number;
+  removed: number;
+  legacy_removed: number;
+  error?: string;
+};
+
+// GifPackUpload is a pack uploaded in the panel and checked, waiting for the
+// operator to confirm the import (gifpack.Upload on the server).
+export type GifPackUpload = {
+  upload_id: string;
+  file_name: string;
+  bytes: number;
+  author?: string;
+  description?: string;
+  categories: Record<string, number>;
+  result: GifPackImportResult;
+  expires_at: string;
+  gifs?: { id: string; title: string; category: string; bytes: number }[];
+};
+
 // WallpaperLook is how a gallery wallpaper is drawn: colours are 0xRRGGBB
 // (1 = solid, 2 = gradient, 3-4 = freeform gradient), intensity is the
 // pattern opacity (negative = dark pattern mode), rotation is 0..315 by 45.

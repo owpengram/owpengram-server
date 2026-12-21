@@ -180,6 +180,9 @@ func (s *Service) AdminSetGifCatalogSortOrder(ctx context.Context, id int64, ord
 	if s.gifCatalog == nil {
 		return false, domain.ErrGifCatalogUnavailable
 	}
+	if err := s.refusePackEntry(ctx, id); err != nil {
+		return false, err
+	}
 	changed, err := s.gifCatalog.SetGifCatalogSortOrder(ctx, id, order)
 	if err != nil {
 		return false, err
@@ -198,6 +201,9 @@ func (s *Service) AdminSetGifCatalogCategory(ctx context.Context, id int64, cate
 	if !domain.ValidGifCatalogCategory(category) {
 		return false, domain.ErrGifCatalogEntryInvalid
 	}
+	if err := s.refusePackEntry(ctx, id); err != nil {
+		return false, err
+	}
 	changed, err := s.gifCatalog.SetGifCatalogCategory(ctx, id, category)
 	if err != nil {
 		return false, err
@@ -214,6 +220,9 @@ func (s *Service) AdminDeleteGifCatalogEntry(ctx context.Context, id int64) (boo
 	if s.gifCatalog == nil {
 		return false, domain.ErrGifCatalogUnavailable
 	}
+	if err := s.refusePackEntry(ctx, id); err != nil {
+		return false, err
+	}
 	changed, err := s.gifCatalog.DeleteGifCatalogEntry(ctx, id)
 	if err != nil {
 		return false, err
@@ -222,6 +231,25 @@ func (s *Service) AdminDeleteGifCatalogEntry(ctx context.Context, id int64) (boo
 		return false, domain.ErrGifCatalogEntryNotFound
 	}
 	return true, nil
+}
+
+// refusePackEntry keeps admin edits off GIFs that belong to a GIF pack. The
+// pack owns their title, category, order and catalog membership: every
+// upgrade or repair import rewrites them and restores a deleted one, so an
+// edit here would only look like it worked. Enable/disable survives imports
+// and stays allowed.
+func (s *Service) refusePackEntry(ctx context.Context, id int64) error {
+	entry, found, err := s.gifCatalog.GifCatalogEntry(ctx, id)
+	if err != nil {
+		return err
+	}
+	if !found {
+		return domain.ErrGifCatalogEntryNotFound
+	}
+	if entry.PackID != "" {
+		return fmt.Errorf("gif pack %s: %w", entry.PackID, domain.ErrGifCatalogEntryFromPack)
+	}
+	return nil
 }
 
 // ImportGifPackDocument stores one GIF of a GIF pack (internal/app/gifpack) as

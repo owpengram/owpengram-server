@@ -254,6 +254,29 @@ ON CONFLICT (pack_id) DO UPDATE SET
 	return nil
 }
 
+// DeleteGifPack drops a pack's version record; its catalog entries are the
+// caller's to remove (gifpack.Folder.Remove).
+func (s *GifCatalogStore) DeleteGifPack(ctx context.Context, packID string) (bool, error) {
+	tag, err := s.db.Exec(ctx, `DELETE FROM gif_packs WHERE pack_id = $1`, packID)
+	if err != nil {
+		return false, fmt.Errorf("delete gif pack: %w", err)
+	}
+	return tag.RowsAffected() > 0, nil
+}
+
+// GifCatalogEntry loads one catalog entry.
+func (s *GifCatalogStore) GifCatalogEntry(ctx context.Context, id int64) (domain.GifCatalogEntry, bool, error) {
+	row := s.db.QueryRow(ctx, `SELECT `+gifCatalogColumns+` FROM gif_catalog WHERE id = $1`, id)
+	e, err := scanGifCatalogEntry(row.Scan)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.GifCatalogEntry{}, false, nil
+	}
+	if err != nil {
+		return domain.GifCatalogEntry{}, false, fmt.Errorf("load gif catalog entry: %w", err)
+	}
+	return e, true, nil
+}
+
 func scanGifPack(scan func(dest ...any) error) (domain.GifPack, error) {
 	var p domain.GifPack
 	err := scan(&p.PackID, &p.Name, &p.Author, &p.Description, &p.Version, &p.ManifestSHA256, &p.GifCount, &p.Source, &p.ImportedAt)
