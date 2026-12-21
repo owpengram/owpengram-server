@@ -936,9 +936,86 @@ export type StickerSetRow = {
   // Id of the set's first document, for a small list thumbnail — empty when
   // the set has no documents. Same string-not-number reasoning as ID.
   CoverDocumentID: string;
+  // PackID names the sticker pack that owns the set ("" for sets made here,
+  // by users or by the old seed): the pack sets its title, stickers and
+  // order, so those are read-only in the panel.
+  PackID: string;
+  // FeaturedHidden: the pack keeps the set out of Trending.
+  FeaturedHidden: boolean;
 };
 
 export type StickerSetListResponse = { rows: StickerSetRow[] };
+
+// StickerPackRow is one imported sticker / emoji / system pack (see
+// docs/sticker-packs.md).
+export type StickerPackRow = {
+  PackID: string;
+  Kind: "stickers" | "emoji" | "system";
+  Name: string;
+  Author: string;
+  Description: string;
+  Version: number;
+  SetCount: number;
+  ItemCount: number;
+  LiveSets: number;
+  Source: string;
+  ImportedAt: string;
+};
+
+// StickerPackImportResult is stickerpack.Result on the server: what an
+// import of one pack did (or, for a dry run, would do).
+export type StickerPackImportResult = {
+  pack_id: string;
+  kind: string;
+  name: string;
+  version: number;
+  from_version?: number;
+  source: string;
+  status: "imported" | "upgraded" | "repaired" | "up_to_date" | "older_version_ignored";
+  dry_run?: boolean;
+  sets: number;
+  items: number;
+  sets_created: number;
+  sets_adopted: number;
+  sets_updated: number;
+  sets_removed: number;
+  items_removed: number;
+  uploaded: number;
+  reused: number;
+  reactions?: number;
+  effects?: number;
+  skipped?: { set_id: string; short_name: string; reason: string }[];
+  error?: string;
+};
+
+export type StickerPackUploadItem = { document_id: string; name?: string; emoji: string[]; mime: string; bytes: number; has_thumb: boolean };
+export type StickerPackUploadSet = {
+  id: string;
+  short_name: string;
+  title: string;
+  type: string;
+  format: string;
+  system_key?: string;
+  featured: boolean;
+  count: number;
+  items?: StickerPackUploadItem[];
+};
+
+// StickerPackUpload is a pack uploaded in the panel and checked, waiting for
+// the operator to confirm (stickerpack.Upload on the server).
+export type StickerPackUpload = {
+  upload_id: string;
+  file_name: string;
+  bytes: number;
+  author?: string;
+  description?: string;
+  license?: string;
+  license_note?: string;
+  homepage?: string;
+  result: StickerPackImportResult;
+  expires_at: string;
+  sets?: StickerPackUploadSet[];
+};
 
 // GifCatalogCategories mirrors domain.GifCatalogCategories -- the titles
 // internal/seed/catalog/emoji_groups.json uses for the GIF picker's category

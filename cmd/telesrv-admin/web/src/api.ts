@@ -65,6 +65,8 @@ import type {
   GifCatalogListResponse,
   GifPackRow,
   GifPackUpload,
+  StickerPackRow,
+  StickerPackUpload,
   WallpaperGalleryResponse,
   AttachMenuBotsResponse,
   VerificationApplicationDetail,
@@ -361,6 +363,12 @@ export const api = {
 	setAccountAvatarVideo: (form: FormData) => request<CommandResult>("/api/actions/set-account-avatar-video", { method: "POST", body: form }),
 	setChannelAvatar: (form: FormData) => request<CommandResult>("/api/actions/set-channel-avatar", { method: "POST", body: form }),
 	addStickerToSet: (form: FormData) => request<CommandResult>("/api/actions/add-sticker-to-set", { method: "POST", body: form }),
+	stickerPacks: (kind: string) => request<{ packs: StickerPackRow[] }>(`/api/sticker-packs?kind=${encodeURIComponent(kind)}`),
+	uploadStickerPack: (form: FormData, onProgress?: (loaded: number, total: number) => void) =>
+		uploadWithProgress<CommandResult>("/api/actions/upload-sticker-pack", form, onProgress),
+	stickerPackUpload: (uploadID: string) => request<StickerPackUpload>(`/api/sticker-packs/uploads/${encodeURIComponent(uploadID)}`),
+	stickerPackUploadFileURL: (uploadID: string, documentID: string, thumb = false) =>
+		withBase(`/api/sticker-packs/uploads/${encodeURIComponent(uploadID)}/files/${encodeURIComponent(documentID)}${thumb ? "?thumb=1" : ""}`),
 	gifCatalog: () => request<GifCatalogListResponse>("/api/gif-catalog"),
 	gifPacks: () => request<{ packs: GifPackRow[] }>("/api/gif-packs"),
 	uploadGifPack: (form: FormData, onProgress?: (loaded: number, total: number) => void) =>

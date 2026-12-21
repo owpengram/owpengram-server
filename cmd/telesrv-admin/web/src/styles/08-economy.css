@@ -385,3 +385,8 @@
 .gif-pack-tile figcaption span { color: var(--muted); font-size: 11px; }
 .gif-pack-locked { display: inline-flex; align-items: center; gap: 5px; color: var(--text-soft); cursor: help; }
 .gif-pack-locked svg { color: var(--muted); }
+.sticker-pack-tile video,
+.sticker-pack-tile img,
+.sticker-pack-tile .gif-pack-tile-empty { width: 100%; aspect-ratio: 1 / 1; object-fit: contain; background: var(--panel-strong); border-radius: 7px; }
+.sticker-pack-tile figcaption strong { font-size: 16px; }
+.sticker-pack-tags { display: flex; flex-wrap: wrap; gap: 4px; }

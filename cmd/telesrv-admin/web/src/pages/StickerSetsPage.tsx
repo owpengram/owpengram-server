@@ -4,19 +4,40 @@ import { api, errorMessage } from "../api";
 import { ActionButton } from "../components/ActionButton";
 import { StickerDocumentPreview } from "../components/StickerDocumentPreview";
 import { DataTable, FilterChip, type Column } from "../components/DataTable";
-import { Alert, Badge, PageFrame } from "../components/ui";
-import type { StickerSetRow } from "../types";
+import { Lock, Trash2, Upload } from "../components/icons";
+import { Alert, Badge, EmptyRow, PageFrame, SectionHead } from "../components/ui";
+import type { StickerPackRow, StickerSetRow } from "../types";
 import { CreateStickerSetModal } from "./CreateStickerSetModal";
 import { StickerSetPreviewModal } from "./StickerSetPreviewModal";
+import { UploadStickerPackModal } from "./UploadStickerPackModal";
 
 type StickerPageSize = 20 | 50 | 100 | "all";
-type SetFilter = "official" | "archived";
+type SetFilter = "official" | "archived" | "packs" | "system";
 
-// Shared list/manage view for one non-system sticker-set kind ("stickers" or
-// "emoji") — system packs (dice, animated emoji, gifts) aren't shown here,
-// they're not hand-edited.
+// setLock says why a set's title / order / stickers can't be edited here:
+// a sticker pack owns it (change the pack, upload a new version), or it is
+// a built-in system set. The server refuses those edits too.
+function setLock(set: StickerSetRow): string {
+  if (set.PackID) return `Set by sticker pack ${set.PackID}. Change it in the pack and upload a new version.`;
+  if (set.Kind === "system") return "Built-in system set (part of the system pack). Read-only.";
+  return "";
+}
+
+function Locked({ value, why }: { value: string; why: string }) {
+  return (
+    <span className="gif-pack-locked" title={why}>
+      <Lock size={12} aria-hidden="true" /> {value}
+    </span>
+  );
+}
+
+// Shared list/manage view for one sticker-set kind ("stickers" or "emoji"):
+// the sticker packs installed on the server, then every set. Pack sets and
+// (on the Stickers page) the built-in system sets are listed read-only.
 export function StickerSetsPage({ kind }: { kind: "stickers" | "emoji" }) {
   const [sets, setSets] = useState<StickerSetRow[]>([]);
+  const [packs, setPacks] = useState<StickerPackRow[]>([]);
+  const [uploadOpen, setUploadOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -35,7 +56,9 @@ export function StickerSetsPage({ kind }: { kind: "stickers" | "emoji" }) {
     setBusy(true);
     setError("");
     try {
-      setSets((await api.stickerSets(kind)).rows ?? []);
+      const [list, packList] = await Promise.all([api.stickerSets(kind), api.stickerPacks(kind)]);
+      setSets(list.rows ?? []);
+      setPacks(packList.packs ?? []);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -47,12 +70,22 @@ export function StickerSetsPage({ kind }: { kind: "stickers" | "emoji" }) {
 
   const visible = useMemo(() => {
     const normalized = query.trim().toLowerCase();
-    const byFilter = sets.filter((set) => (filter === "official" ? set.Official : filter === "archived" ? set.Archived : true));
+    const byFilter = sets.filter((set) => {
+      switch (filter) {
+        case "official": return set.Official;
+        case "archived": return set.Archived;
+        case "packs": return set.PackID !== "";
+        case "system": return set.Kind === "system";
+        default: return true;
+      }
+    });
     if (!normalized) return byFilter;
     return byFilter.filter((set) =>
       String(set.ID).includes(normalized) ||
       set.ShortName.toLowerCase().includes(normalized) ||
-      set.Title.toLowerCase().includes(normalized)
+      set.Title.toLowerCase().includes(normalized) ||
+      set.PackID.toLowerCase().includes(normalized) ||
+      set.SystemKey.toLowerCase().includes(normalized)
     );
   }, [sets, query, filter]);
 
@@ -71,7 +104,9 @@ export function StickerSetsPage({ kind }: { kind: "stickers" | "emoji" }) {
   const counts = useMemo(() => ({
     total: sets.length,
     official: sets.filter((set) => set.Official).length,
-    archived: sets.filter((set) => set.Archived).length
+    archived: sets.filter((set) => set.Archived).length,
+    packs: sets.filter((set) => set.PackID !== "").length,
+    system: sets.filter((set) => set.Kind === "system").length
   }), [sets]);
 
   const columns: Column<StickerSetRow>[] = [
@@ -86,7 +121,7 @@ export function StickerSetsPage({ kind }: { kind: "stickers" | "emoji" }) {
           ) : (
             <span className="sticker-list-thumb-empty"><Picture width={14} height={14} /></span>
           )}
-          <span className="sort-order-editor">
+          {setLock(set) ? <Locked value={set.Title || `#${set.ID}`} why={setLock(set)} /> : <span className="sort-order-editor">
             <input
               className="small-input title-input"
               value={titleDrafts[set.ID] ?? set.Title}
@@ -103,7 +138,7 @@ export function StickerSetsPage({ kind }: { kind: "stickers" | "emoji" }) {
                 onDone={() => void load()}
               />
             )}
-          </span>
+          </span>}
         </span>
       )
     },
@@ -113,7 +148,7 @@ export function StickerSetsPage({ kind }: { kind: "stickers" | "emoji" }) {
       key: "order",
       label: "Order",
       sortValue: (set) => set.SortOrder,
-      render: (set) => (
+      render: (set) => setLock(set) ? <Locked value={String(set.SortOrder)} why={setLock(set)} /> : (
         <span className="sort-order-editor">
           <input
             type="number"
@@ -140,8 +175,11 @@ export function StickerSetsPage({ kind }: { kind: "stickers" | "emoji" }) {
       label: "",
       render: (set) => (
         <span className="cell-badges">
+          {set.Kind === "system" && <Badge tone="warn">{set.SystemKey ? `System · ${set.SystemKey}` : "System"}</Badge>}
+          {set.PackID && <Badge tone="neutral">{`Pack · ${set.PackID}`}</Badge>}
           {set.Official && <Badge tone="good">{"Official"}</Badge>}
           {set.Archived && <Badge tone="danger">{"Archived"}</Badge>}
+          {set.FeaturedHidden && !set.Archived && <Badge tone="neutral">{"Not in Trending"}</Badge>}
         </span>
       )
     },
@@ -153,22 +191,22 @@ export function StickerSetsPage({ kind }: { kind: "stickers" | "emoji" }) {
           <button className="icon-btn" type="button" onClick={() => setPreviewSet(set)} aria-label={"View pack"} title={"View pack"}>
             <Eye />
           </button>
-          <ActionButton
+          {(set.Kind !== "system" || set.Archived) && <ActionButton
             compact
             tone="neutral"
             label={set.Archived ? "Unarchive" : "Archive"}
             path="/api/actions/set-sticker-set-archived"
             payload={() => ({ set_id: set.ID, archived: !set.Archived })}
             onDone={() => void load()}
-          />
-          <ActionButton
+          />}
+          {!setLock(set) && <ActionButton
             compact
             tone="danger"
             label={"Delete"}
             path="/api/actions/delete-sticker-set"
             payload={() => ({ set_id: set.ID })}
             onDone={() => void load()}
-          />
+          />}
         </span>
       )
     }
@@ -179,8 +217,18 @@ export function StickerSetsPage({ kind }: { kind: "stickers" | "emoji" }) {
       title={pageTitle}
       actions={
         <>
-          <button className="btn primary icon-text" type="button" onClick={() => setCreateOpen(true)}>
-            <Plus /> {`Create ${noun} pack`}
+          <ActionButton
+            tone="neutral"
+            label={"Rescan folder"}
+            path="/api/actions/import-sticker-packs"
+            payload={() => ({})}
+            onDone={() => void load()}
+          />
+          <button className="btn icon-text" type="button" onClick={() => setCreateOpen(true)}>
+            <Plus /> {`Create ${noun} set`}
+          </button>
+          <button className="btn primary icon-text" type="button" onClick={() => setUploadOpen(true)}>
+            <Upload size={15} /> {"Upload pack"}
           </button>
           <button className="icon-btn" type="button" aria-label={"Refresh"} title={"Refresh"} onClick={() => void load()} disabled={busy}>
             <ArrowsRotateRight className={busy ? "spin" : undefined} />
@@ -189,13 +237,66 @@ export function StickerSetsPage({ kind }: { kind: "stickers" | "emoji" }) {
       }
     >
       {error && <Alert>{error}</Alert>}
+      <SectionHead
+        title={"Packs"}
+        text={`Upload pack checks a pack .zip, previews it and imports its ${noun} sets. The archive is kept in the server's packs folder (TELESRV_STICKER_PACKS_DIR), which is also imported at every start and by Rescan folder. A pack sets its sets' titles, ${noun}s and Trending order, so those are read-only below; Archive (hide from Trending) stays yours.${kind === "stickers" ? " System sets (animated emoji, dice, status and topic emoji) are built in and read-only; a system pack that provides them can't be removed." : ""} Ready-made packs: the owpengram-${kind === "emoji" ? "emojipacks" : "stickerpacks"} repository.`}
+      />
+      <div className="table-wrap">
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th>{"Pack"}</th>
+              <th>{"ID"}</th>
+              <th>{"Version"}</th>
+              <th>{"Sets"}</th>
+              <th>{"Items"}</th>
+              <th>{"Source"}</th>
+              <th>{"Imported"}</th>
+              <th>{"Actions"}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {packs.map((pack) => (
+              <tr key={pack.PackID}>
+                <td>
+                  {pack.Name}{pack.Author && <span className="muted-cell">{` by ${pack.Author}`}</span>}
+                  {pack.Kind === "system" && <> <Badge tone="warn">{"System"}</Badge></>}
+                </td>
+                <td className="mono">{pack.PackID}</td>
+                <td>{pack.Version}</td>
+                <td>{pack.LiveSets < pack.SetCount ? <Badge tone="warn">{`${pack.LiveSets} / ${pack.SetCount}`}</Badge> : pack.SetCount}</td>
+                <td>{pack.ItemCount}</td>
+                <td className="mono">{pack.Source}</td>
+                <td>{new Date(pack.ImportedAt).toLocaleString()}</td>
+                <td>
+                  {pack.Kind === "system" ? <span className="muted-cell">{"Built in"}</span> : (
+                    <ActionButton
+                      compact
+                      tone="danger"
+                      label={"Remove"}
+                      icon={<Trash2 size={14} />}
+                      path="/api/actions/remove-sticker-pack"
+                      payload={() => ({ pack_id: pack.PackID })}
+                      onDone={() => void load()}
+                    />
+                  )}
+                </td>
+              </tr>
+            ))}
+            {packs.length === 0 && <EmptyRow colSpan={8} />}
+          </tbody>
+        </table>
+      </div>
+      <SectionHead title={kind === "emoji" ? "Emoji sets" : "Sticker sets"} />
       <div className="list-controls">
         <label className="searchbox">
           <Magnifier />
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={"Search by title, short name or ID"} aria-label={"Search packs"} />
+          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={"Search by title, short name or ID"} aria-label={"Search sets"} />
         </label>
         <FilterChip label={"Official"} count={counts.official} active={filter === "official"} onToggle={() => setFilter(filter === "official" ? null : "official")} />
         <FilterChip label={"Archived"} count={counts.archived} active={filter === "archived"} onToggle={() => setFilter(filter === "archived" ? null : "archived")} />
+        <FilterChip label={"From packs"} count={counts.packs} active={filter === "packs"} onToggle={() => setFilter(filter === "packs" ? null : "packs")} />
+        {kind === "stickers" && <FilterChip label={"System"} count={counts.system} active={filter === "system"} onToggle={() => setFilter(filter === "system" ? null : "system")} />}
       </div>
       <DataTable
         columns={columns}
@@ -203,7 +304,7 @@ export function StickerSetsPage({ kind }: { kind: "stickers" | "emoji" }) {
         rowKey={(set) => set.ID}
         onRowClick={(set) => setPreviewSet(set)}
         loading={busy && sets.length === 0}
-        empty={query || filter ? "No packs match." : `No ${noun} packs yet. System packs are not listed here.`}
+        empty={query || filter ? "No sets match." : `No ${noun} sets yet. Upload a pack or create a set.`}
       />
       {visible.length > 0 && (
         <div className="table-footer">
@@ -231,6 +332,7 @@ export function StickerSetsPage({ kind }: { kind: "stickers" | "emoji" }) {
       )}
       {previewSet && <StickerSetPreviewModal set={previewSet} onClose={() => setPreviewSet(null)} />}
       {createOpen && <CreateStickerSetModal kind={kind} onClose={() => setCreateOpen(false)} onCreated={() => void load()} />}
+      {uploadOpen && <UploadStickerPackModal kind={kind} onClose={() => setUploadOpen(false)} onImported={() => void load()} />}
     </PageFrame>
   );
 }

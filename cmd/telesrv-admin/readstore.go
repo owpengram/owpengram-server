@@ -280,20 +280,27 @@ type StickerSetRow struct {
 	// it never round-trips through a JSON number and risks the same 2^53
 	// precision loss as ID above.
 	CoverDocumentID string
+	// PackID is the sticker pack that owns the set (its title, stickers and
+	// order are read-only here); empty for sets made in the panel, by users
+	// or by the old seed.
+	PackID string
+	// FeaturedHidden: the pack keeps the set out of Trending.
+	FeaturedHidden bool
 }
 
-// ListStickerSets lists non-system sticker/emoji sets. kind filters to exactly
-// that set_kind ("stickers", "emoji", "masks"); an empty kind lists all of
-// them (still excluding "system" — dice, animated emoji, premium/TON gifts
-// and similar built-in packs are never admin-editable).
+// ListStickerSets lists live sticker/emoji sets. kind filters to that
+// set_kind ("stickers", "emoji", "masks", "system"); "stickers" also lists
+// the masks and the system sets (animated emoji, dice, status pack, ...:
+// read-only, shown so the operator sees what the system pack holds); an
+// empty kind lists everything.
 func (s *readStore) ListStickerSets(ctx context.Context, kind string) ([]StickerSetRow, error) {
 	rows, err := s.pool.Query(ctx, `
 SELECT id, short_name, title, count, set_kind, system_key, official, archived, installed, sort_order, created_at,
-       COALESCE(document_ids->>0, '')
+       COALESCE(COALESCE(NULLIF(thumb_document_id, 0)::text, document_ids->>0), ''), pack_id, featured_hidden
 FROM sticker_sets
-WHERE deleted = false AND set_kind <> 'system'
-  AND ($1 = '' OR set_kind = $1)
-ORDER BY set_kind, sort_order, id`, kind)
+WHERE deleted = false
+  AND ($1 = '' OR set_kind = $1 OR ($1 = 'stickers' AND set_kind IN ('masks', 'system')))
+ORDER BY set_kind = 'system', set_kind, sort_order, id`, kind)
 	if err != nil {
 		return nil, fmt.Errorf("list sticker sets: %w", err)
 	}
@@ -301,7 +308,7 @@ ORDER BY set_kind, sort_order, id`, kind)
 	out := make([]StickerSetRow, 0)
 	for rows.Next() {
 		var item StickerSetRow
-		if err := rows.Scan(&item.ID, &item.ShortName, &item.Title, &item.Count, &item.Kind, &item.SystemKey, &item.Official, &item.Archived, &item.Installed, &item.SortOrder, &item.CreatedAt, &item.CoverDocumentID); err != nil {
+		if err := rows.Scan(&item.ID, &item.ShortName, &item.Title, &item.Count, &item.Kind, &item.SystemKey, &item.Official, &item.Archived, &item.Installed, &item.SortOrder, &item.CreatedAt, &item.CoverDocumentID, &item.PackID, &item.FeaturedHidden); err != nil {
 			return nil, err
 		}
 		out = append(out, item)
@@ -345,6 +352,47 @@ ORDER BY sort_order, id`)
 
 // GifPackRow is one imported GIF pack: which version is live and how many of
 // its GIFs the catalog holds right now.
+// StickerPackRow is one imported sticker / emoji / system pack.
+type StickerPackRow struct {
+	PackID      string
+	Kind        string
+	Name        string
+	Author      string
+	Description string
+	Version     int
+	SetCount    int
+	ItemCount   int
+	// LiveSets is how many of its sets are live on the server now.
+	LiveSets   int
+	Source     string
+	ImportedAt time.Time
+}
+
+// ListStickerPacks lists the imported sticker packs; kind "stickers" also
+// lists the system pack.
+func (s *readStore) ListStickerPacks(ctx context.Context, kind string) ([]StickerPackRow, error) {
+	rows, err := s.pool.Query(ctx, `
+SELECT p.pack_id, p.kind, p.name, p.author, p.description, p.version, p.set_count, p.item_count,
+       (SELECT count(*) FROM sticker_sets s WHERE s.pack_id = p.pack_id AND s.deleted = false), p.source, p.imported_at
+FROM sticker_packs p
+WHERE $1 = '' OR p.kind = $1 OR ($1 = 'stickers' AND p.kind = 'system')
+ORDER BY p.kind = 'system' DESC, p.pack_id`, kind)
+	if err != nil {
+		return nil, fmt.Errorf("list sticker packs: %w", err)
+	}
+	defer rows.Close()
+	out := make([]StickerPackRow, 0)
+	for rows.Next() {
+		var item StickerPackRow
+		if err := rows.Scan(&item.PackID, &item.Kind, &item.Name, &item.Author, &item.Description, &item.Version,
+			&item.SetCount, &item.ItemCount, &item.LiveSets, &item.Source, &item.ImportedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, item)
+	}
+	return out, rows.Err()
+}
+
 type GifPackRow struct {
 	PackID      string
 	Name        string

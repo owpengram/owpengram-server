@@ -609,6 +609,7 @@ type Dependencies struct {
 	StickerSets            StickerSetsService
 	GifCatalog             GifCatalogService
 	GifPacks               GifPackImporter
+	StickerPacks           StickerPackImporter
 	Wallpapers             WallpaperGalleryService  // app/wallpapers.Gallery: the wallpaper gallery
 	WallpaperFiles         WallpaperDocumentService // files.Service: stores gallery uploads
 	Storage                StorageService
@@ -668,6 +669,7 @@ type Service struct {
 	stickerSets            StickerSetsService
 	gifCatalog             GifCatalogService
 	gifPacks               GifPackImporter
+	stickerPacks           StickerPackImporter
 	wallpapers             WallpaperGalleryService
 	wallpaperFiles         WallpaperDocumentService
 	storage                StorageService
@@ -752,6 +754,9 @@ func (s *Service) Configure(deps Dependencies) *Service {
 	}
 	if deps.GifPacks != nil {
 		s.gifPacks = deps.GifPacks
+	}
+	if deps.StickerPacks != nil {
+		s.stickerPacks = deps.StickerPacks
 	}
 	if deps.Wallpapers != nil {
 		s.wallpapers = deps.Wallpapers

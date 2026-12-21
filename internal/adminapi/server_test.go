@@ -10,6 +10,7 @@ import (
 
 	"telesrv/internal/admin"
 	"telesrv/internal/app/gifpack"
+	"telesrv/internal/app/stickerpack"
 	"telesrv/internal/app/giftpack"
 	"telesrv/internal/domain"
 )
@@ -593,6 +594,30 @@ func (fakeService) InstallGifPack(_ context.Context, req admin.InstallGifPackReq
 }
 
 func (fakeService) RemoveGifPack(_ context.Context, req admin.RemoveGifPackRequest) (admin.CommandResult, error) {
+	return admin.CommandResult{CommandID: req.CommandID, Status: "completed", DryRun: req.DryRun}, nil
+}
+
+func (fakeService) ImportStickerPacks(_ context.Context, req admin.ImportStickerPacksRequest) (admin.CommandResult, error) {
+	return admin.CommandResult{CommandID: req.CommandID, Status: "completed", DryRun: req.DryRun}, nil
+}
+
+func (fakeService) UploadStickerPack(_ context.Context, req admin.UploadStickerPackRequest) (admin.CommandResult, error) {
+	return admin.CommandResult{CommandID: req.CommandID, Status: "completed", DryRun: true}, nil
+}
+
+func (fakeService) StickerPackUpload(context.Context, string) (stickerpack.Upload, error) {
+	return stickerpack.Upload{}, stickerpack.ErrUploadNotFound
+}
+
+func (fakeService) StickerPackUploadFile(context.Context, string, int64, bool) ([]byte, string, bool, error) {
+	return nil, "", false, nil
+}
+
+func (fakeService) InstallStickerPack(_ context.Context, req admin.InstallStickerPackRequest) (admin.CommandResult, error) {
+	return admin.CommandResult{CommandID: req.CommandID, Status: "completed", DryRun: req.DryRun}, nil
+}
+
+func (fakeService) RemoveStickerPack(_ context.Context, req admin.RemoveStickerPackRequest) (admin.CommandResult, error) {
 	return admin.CommandResult{CommandID: req.CommandID, Status: "completed", DryRun: req.DryRun}, nil
 }
 

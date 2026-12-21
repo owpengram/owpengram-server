@@ -15,6 +15,9 @@ const PAGE_SIZE = 24;
 
 export function StickerSetPreviewModal({ set, onClose }: { set: StickerSetRow; onClose: () => void }) {
   const noun = set.Kind === "emoji" ? "emoji" : "sticker";
+  // A pack set's stickers come from its pack, and system sets are built in:
+  // the server refuses edits to both, so the editing controls are left out.
+  const locked = set.PackID !== "" || set.Kind === "system";
   const [documentIDs, setDocumentIDs] = useState<string[] | null>(null);
   const [error, setError] = useState("");
   const [page, setPage] = useState(1);
@@ -56,7 +59,13 @@ export function StickerSetPreviewModal({ set, onClose }: { set: StickerSetRow; o
           <button className="icon-btn" type="button" onClick={onClose} aria-label={"Close"}><X size={15} /></button>
         </div>
         <div className="command-body">
-          <AddStickerForm setID={set.ID} noun={noun} onAdded={load} />
+          {locked ? (
+            <p className="gift-pack-desc">{set.PackID
+              ? `This set comes from the sticker pack ${set.PackID}. Its stickers are changed in the pack: upload a new version.`
+              : "This is a built-in system set (animated emoji, dice, status emoji and similar). It is read-only here."}</p>
+          ) : (
+            <AddStickerForm setID={set.ID} noun={noun} onAdded={load} />
+          )}
           {error && <Alert>{error}</Alert>}
           {!error && documentIDs === null && (
             <div className="loading-line"><Loader2 className="spin" size={18} /> {"Loading"}</div>
@@ -69,7 +78,7 @@ export function StickerSetPreviewModal({ set, onClose }: { set: StickerSetRow; o
               {pageItems.map((documentID) => (
                 <div className="sticker-doc-grid-cell" key={documentID}>
                   <StickerDocumentPreview documentID={documentID} />
-                  <ActionButton
+                  {!locked && <ActionButton
                     compact
                     tone="danger"
                     label={"Remove"}
@@ -77,7 +86,7 @@ export function StickerSetPreviewModal({ set, onClose }: { set: StickerSetRow; o
                     path="/api/actions/remove-sticker-from-set"
                     payload={() => ({ set_id: set.ID, document_id: documentID })}
                     onDone={load}
-                  />
+                  />}
                 </div>
               ))}
             </div>

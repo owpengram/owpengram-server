@@ -18,6 +18,7 @@ import (
 	"telesrv/internal/admin"
 	"telesrv/internal/app/cryptopay"
 	"telesrv/internal/app/gifpack"
+	"telesrv/internal/app/stickerpack"
 	"telesrv/internal/app/giftpack"
 	"telesrv/internal/domain"
 )
@@ -130,6 +131,12 @@ type Service interface {
 	GifPackUploadGif(ctx context.Context, uploadID, gifID string) ([]byte, bool, error)
 	InstallGifPack(ctx context.Context, req admin.InstallGifPackRequest) (admin.CommandResult, error)
 	RemoveGifPack(ctx context.Context, req admin.RemoveGifPackRequest) (admin.CommandResult, error)
+	ImportStickerPacks(ctx context.Context, req admin.ImportStickerPacksRequest) (admin.CommandResult, error)
+	UploadStickerPack(ctx context.Context, req admin.UploadStickerPackRequest) (admin.CommandResult, error)
+	StickerPackUpload(ctx context.Context, uploadID string) (stickerpack.Upload, error)
+	StickerPackUploadFile(ctx context.Context, uploadID string, documentID int64, thumb bool) ([]byte, string, bool, error)
+	InstallStickerPack(ctx context.Context, req admin.InstallStickerPackRequest) (admin.CommandResult, error)
+	RemoveStickerPack(ctx context.Context, req admin.RemoveStickerPackRequest) (admin.CommandResult, error)
 	DeleteGifCatalogEntry(ctx context.Context, req admin.DeleteGifCatalogEntryRequest) (admin.CommandResult, error)
 	WallpaperGallery(ctx context.Context) (admin.WallpaperGalleryView, error)
 	WallpaperGalleryThumb(ctx context.Context, id int64) ([]byte, string, bool, error)
@@ -311,6 +318,12 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("GET /v1/gif-packs/uploads/{upload_id}/gifs/{gif_id}", s.authenticated(s.handleGifPackUploadGif))
 	mux.HandleFunc("POST /v1/gif-packs/install", s.authenticated(s.handleInstallGifPack))
 	mux.HandleFunc("POST /v1/gif-packs/remove", s.authenticated(s.handleRemoveGifPack))
+	mux.HandleFunc("POST /v1/sticker-packs/import", s.authenticated(s.handleImportStickerPacks))
+	mux.HandleFunc("POST /v1/sticker-packs/upload", s.authenticated(s.handleUploadStickerPack))
+	mux.HandleFunc("GET /v1/sticker-packs/uploads/{upload_id}", s.authenticated(s.handleStickerPackUpload))
+	mux.HandleFunc("GET /v1/sticker-packs/uploads/{upload_id}/files/{document_id}", s.authenticated(s.handleStickerPackUploadFile))
+	mux.HandleFunc("POST /v1/sticker-packs/install", s.authenticated(s.handleInstallStickerPack))
+	mux.HandleFunc("POST /v1/sticker-packs/remove", s.authenticated(s.handleRemoveStickerPack))
 	mux.HandleFunc("POST /v1/gif-catalog/delete", s.authenticated(s.handleDeleteGifCatalogEntry))
 	mux.HandleFunc("POST /v1/storage/manual-purge", s.authenticated(s.handleManualPurgeStorage))
 	mux.HandleFunc("GET /v1/storage/orphans", s.authenticated(s.handleStorageOrphans))
