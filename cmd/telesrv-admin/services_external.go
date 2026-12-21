@@ -133,15 +133,15 @@ func formatGB(n int64) string {
 
 // --- crypto payments --------------------------------------------------------
 
-// cryptoPaymentsProbe: NOWPayments, when the admin panel's crypto payment
-// settings choose it and hold an API key. Its health is the API's own
+// cryptoPaymentsProbe: the NOWPayments payment provider, while it is enabled
+// in Economy > Payments and holds an API key. Its health is the API's own
 // documented status call, GET /v1/status, which takes no key; nothing else
 // is ever called.
 func cryptoPaymentsProbe() serviceProbe {
 	return serviceProbe{
 		ID:     "crypto-payments",
-		Name:   "Crypto payments",
-		Detail: "Stars top-up with crypto · NOWPayments",
+		Name:   "NOWPayments",
+		Detail: "Payment provider · NOWPayments",
 		Remote: true,
 		Every:  externalAPIEvery,
 		check:  checkNOWPayments,
@@ -153,7 +153,7 @@ func checkNOWPayments(ctx context.Context, deps probeDeps) probeResult {
 		return probeResult{Hidden: true}
 	}
 	st, err := deps.CryptoProvider(ctx)
-	if err != nil || st.Provider != domain.CryptoProviderNowPayments || !st.KeySet {
+	if err != nil || !domain.CryptoProviderEnabled(st.Provider, domain.CryptoProviderNowPayments) || !st.KeySet {
 		return probeResult{Hidden: true}
 	}
 	return nowPaymentsStatus(ctx, deps, st.Sandbox, nowpayments.ProductionBaseURL, nowpayments.SandboxBaseURL)
@@ -165,7 +165,7 @@ func nowPaymentsStatus(ctx context.Context, deps probeDeps, sandbox bool, produc
 	if sandbox {
 		base, label = sandboxBase, "NOWPayments sandbox"
 	}
-	detail := "Stars top-up with crypto · " + label
+	detail := "Payment provider · " + label
 	if u, err := url.Parse(base); err == nil && u.Host != "" {
 		detail += " " + u.Host
 	}

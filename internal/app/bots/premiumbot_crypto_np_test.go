@@ -140,7 +140,7 @@ func TestPremiumBotBuyStarsThroughNowPayments(t *testing.T) {
 	_, page = f.press(t, page, "Buy Stars")
 	assertPremiumKeyboard(t, page)
 	all := botTexts(page)
-	if !strings.Contains(page.Body, "NOWPayments") || strings.Contains(all, "Sepolia") || strings.Contains(all, "ETH ·") ||
+	if !strings.Contains(page.Body, "USDT") || strings.Contains(page.Body, "NOWPayments") || strings.Contains(all, "Sepolia") || strings.Contains(all, "ETH ·") ||
 		len(rowTexts(page)) != len(f.cp.Packages())+1 || len(f.cp.Packages()) != 7 {
 		t.Fatalf("packages page: %s", all)
 	}
@@ -161,7 +161,7 @@ func TestPremiumBotBuyStarsThroughNowPayments(t *testing.T) {
 	invMsg := msgs[len(msgs)-1]
 	assertPremiumKeyboard(t, invMsg)
 	body := botTexts(invMsg)
-	for _, want := range []string{"Invoice #1", "2600 Stars for $12.09", "NOWPayments", "Waiting for payment"} {
+	for _, want := range []string{"Invoice #1", "2600 Stars for $12.09", "USDT", "Waiting for payment"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("invoice lacks %q: %s", want, body)
 		}

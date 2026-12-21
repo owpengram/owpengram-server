@@ -22,7 +22,7 @@ type CryptoSettingsService interface {
 
 var _ CryptoSettingsService = (*cryptopay.Service)(nil)
 
-var errCryptoSettingsUnavailable = errors.New("crypto payments are not available on this server")
+var errCryptoSettingsUnavailable = errors.New("payments are not available on this server")
 
 func (s *Service) cryptoSettingsSvc() (CryptoSettingsService, error) {
 	if s == nil || s.cryptoPay == nil {

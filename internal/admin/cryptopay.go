@@ -47,7 +47,7 @@ func (s *Service) cryptoPayInvoiceCommand(ctx context.Context, req CryptoPayInvo
 		return domain.CryptoInvoice{}, fmt.Errorf("reason is required")
 	}
 	if s == nil || s.cryptoPay == nil {
-		return domain.CryptoInvoice{}, fmt.Errorf("crypto payments are not available on this server")
+		return domain.CryptoInvoice{}, fmt.Errorf("payments are not available on this server")
 	}
 	inv, found, err := s.cryptoPay.Invoice(ctx, req.InvoiceID)
 	if err != nil {

@@ -133,9 +133,10 @@ func CheckoutCurrent(invs []domain.CryptoInvoice) (domain.CryptoInvoice, bool) {
 }
 
 // CheckoutInvoice returns the checkout's invoice: the credited one if any
-// (nothing more to pay), its open NOWPayments invoice, or a new one. coinKey
-// must be CheckoutCoinNowPayments (the buyer picks the coin on NOWPayments'
-// page).
+// (nothing more to pay), its open invoice with the method's provider, or a
+// new one. coinKey is the checkout method (a provider id, CheckoutMethods;
+// e.g. CheckoutCoinNowPayments): an unknown one is ErrUnknownCoin, one
+// switched off ErrMethodUnavailable.
 func (s *Service) CheckoutInvoice(ctx context.Context, token, coinKey string) (domain.CryptoInvoice, error) {
 	if !s.Enabled() {
 		return domain.CryptoInvoice{}, ErrDisabled
@@ -153,14 +154,11 @@ func (s *Service) CheckoutInvoice(ctx context.Context, token, coinKey string) (d
 			return inv, nil
 		}
 	}
-	rt := s.npActive()
-	if rt == nil {
-		return domain.CryptoInvoice{}, ErrDisabled
+	p, err := s.checkoutMethod(coinKey)
+	if err != nil {
+		return domain.CryptoInvoice{}, err
 	}
-	if coinKey != CheckoutCoinNowPayments {
-		return domain.CryptoInvoice{}, ErrUnknownCoin
-	}
-	return s.npCheckoutInvoice(ctx, rt, token, c, invs)
+	return p.checkoutInvoice(ctx, s, token, c, invs)
 }
 
 // CheckoutReceipt is a paid checkout, for payments.sendPaymentForm.

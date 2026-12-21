@@ -82,11 +82,15 @@ func providerDetails(c cryptopay.ProviderCheck) map[string]any {
 	if warnings == nil {
 		warnings = []string{}
 	}
-	provider := c.Settings.Provider
-	if provider == "" {
-		provider = cryptopay.ProviderOff
+	provider := cryptopay.ProviderOff
+	if c.Settings.ProviderEnabled(cryptopay.ProviderNowPayments) {
+		provider = cryptopay.ProviderNowPayments
 	}
-	out := map[string]any{"changed": changed, "warnings": warnings, "provider": provider,
+	enabled := domain.CryptoProviderIDs(c.Settings.Provider)
+	if enabled == nil {
+		enabled = []string{}
+	}
+	out := map[string]any{"changed": changed, "warnings": warnings, "provider": provider, "enabled_providers": enabled,
 		"sandbox": c.Settings.NowPaymentsSandbox, "fee_paid_by_user": !c.Settings.NowPaymentsMerchantPaysFee,
 		"payout_currency": c.Settings.NowPaymentsPayoutCurrency, "version": c.Settings.Version}
 	if c.Test != nil {

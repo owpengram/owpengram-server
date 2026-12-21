@@ -191,6 +191,8 @@ func (s *server) routes() http.Handler {
 	mux.Handle("POST /api/actions/cryptopay-provider-reconcile", s.scopedRoute(permissionPremiumManage, http.HandlerFunc(s.handleCryptoPayProviderReconcileAPI)))
 	mux.Handle("POST /api/actions/cryptopay-sandbox-pay", s.scopedRoute(permissionPremiumManage, http.HandlerFunc(s.handleCryptoPaySandboxPayAPI)))
 	mux.Handle("POST /api/actions/cryptopay-provider-extra", s.scopedRoute(permissionPremiumManage, http.HandlerFunc(s.handleCryptoPayProviderExtraAPI)))
+	mux.Handle("GET /api/payments", s.scopedRoute(permissionPremiumManage, http.HandlerFunc(s.handlePaymentsAPI)))
+	mux.Handle("POST /api/actions/payments-provider-enabled", s.scopedRoute(permissionPremiumManage, http.HandlerFunc(s.handlePaymentsProviderEnabledAPI)))
 	mux.Handle("POST /api/actions/recompute-account-rating", s.scopedRoute(permissionRatingsManage, http.HandlerFunc(s.handleRecomputeAccountRatingAPI)))
 	mux.Handle("POST /api/actions/adjust-account-rating", s.scopedRoute(permissionRatingsManage, http.HandlerFunc(s.handleAdjustAccountRatingAPI)))
 	mux.Handle("POST /api/actions/set-verified", s.scopedRoute(permissionVerificationReview, http.HandlerFunc(s.handleSetVerifiedAPI)))

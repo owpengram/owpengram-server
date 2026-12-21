@@ -376,7 +376,7 @@ export function Shell({
 
           {(canManagePremium || canReadStars || canReadRatings || canReadStarGifts || canManageStarGifts || canReadUsernames) && (
             <NavSection title={"Economy"} icon={<Gem />} route={route} collapsed={navCollapsed}
-              paths={["/premium", "/stars", "/crypto-payments", "/account-ratings", "/star-gift-catalog", "/give-gifts", "/collectible-usernames"]}>
+              paths={["/premium", "/stars", "/payments", "/crypto-payments", "/account-ratings", "/star-gift-catalog", "/give-gifts", "/collectible-usernames"]}>
               {canManagePremium && (
                 <NavLink icon={<Sparkles />} href="/premium" route={route} navigate={navigate}>{"Premium"}</NavLink>
               )}
@@ -384,7 +384,7 @@ export function Shell({
                 <NavLink icon={<Star />} href="/stars" route={route} navigate={navigate}>{"Stars"}</NavLink>
               )}
               {canReadStars && (
-                <NavLink icon={<CircleDollar />} href="/crypto-payments" route={route} navigate={navigate}>{"Crypto payments"}</NavLink>
+                <NavLink icon={<CircleDollar />} href="/payments" activeWhen={(path) => path.startsWith("/payments") || path.startsWith("/crypto-payments")} route={route} navigate={navigate}>{"Payments"}</NavLink>
               )}
               {canReadRatings && (
                 <NavLink icon={<Medal />} href="/account-ratings" route={route} navigate={navigate}>{"Ratings"}</NavLink>

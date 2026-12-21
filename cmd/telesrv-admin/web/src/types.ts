@@ -1614,7 +1614,68 @@ export type PublicBranding = {
   has_icon: boolean;
 };
 
-// --- Crypto payments through NOWPayments (internal/app/cryptopay) ---------
+// --- Payments (internal/app/cryptopay) --------------------------------------
+
+// A payment provider card (cryptopay ProviderSummary). Never holds a
+// credential, not even a masked one.
+export type PaymentProviderState = "enabled" | "disabled" | "not_configured" | "problem";
+
+export type PaymentProvider = {
+  id: string;
+  name: string;
+  kind: "crypto" | "card" | "other" | string;
+  kind_label: string;
+  summary: string;
+  website?: string;
+  dashboard?: string;
+  setup: string[];
+  fees?: string;
+  method_title: string;
+  method_hint?: string;
+  supports_connection_test: boolean;
+  supports_test_mode: boolean;
+  enabled: boolean;
+  configured: boolean;
+  ready: boolean;
+  test_mode: boolean;
+  state: PaymentProviderState;
+  state_text: string;
+  problems: string[];
+  open_invoices: number;
+  needs_attention: number;
+  updated_by?: string;
+  updated_at?: string;
+  settings_version: number;
+};
+
+// A way to pay the checkout offers now (an enabled, working provider).
+export type PaymentMethod = {
+  id: string;
+  title: string;
+  hint?: string;
+  kind: string;
+  provider: string;
+  test_mode: boolean;
+};
+
+export type PaymentsPricing = {
+  currency: string;
+  packages_setting: CryptoSettingValue;
+  settings_version: number;
+  package_rows: CryptoPackageRow[] | null;
+  minimum_usd?: string;
+  minimum_note?: string;
+  apply_error?: string;
+};
+
+export type PaymentsOverview = {
+  available: boolean;
+  methods: PaymentMethod[];
+  providers: PaymentProvider[];
+  pricing: PaymentsPricing;
+};
+
+// --- NOWPayments settings (internal/app/cryptopay provider.go) -------------
 
 // One crypto payment setting: the value in effect, whether it was saved in
 // the admin panel or is the built-in default, and that default.
@@ -1629,6 +1690,7 @@ export type CryptoPackageRow = { stars: number; usd: string; offered: boolean; a
 // they are set and a masked hint.
 export type CryptoProviderView = {
   provider: "nowpayments" | "off" | string;
+  enabled: boolean;
   active: boolean;
   sandbox: boolean;
   api_base_url: string;

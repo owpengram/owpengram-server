@@ -17,6 +17,7 @@ import type {
   CryptoInvoiceListResponse,
   CryptoProviderTestResult,
   CryptoProviderView,
+  PaymentsOverview,
   AccountRatingDetail,
   StarGiftCatalogListResponse,
   StarGiftCollectiblePreview,
@@ -280,6 +281,7 @@ export const api = {
   premiumPayment: (id: string) => request<PremiumPaymentIntent>(`/api/premium/payments/${encodeURIComponent(id)}`),
   cryptoInvoices: (params: URLSearchParams) =>
     request<CryptoInvoiceListResponse>(`/api/cryptopay/invoices?${params.toString()}`),
+  payments: () => request<PaymentsOverview>("/api/payments"),
   cryptoProvider: () => request<CryptoProviderView>("/api/cryptopay/provider"),
   cryptoProviderTest: (body: { api_key?: string; sandbox?: boolean }) =>
     request<CryptoProviderTestResult>("/api/actions/cryptopay-provider-test", { method: "POST", body: JSON.stringify(body) }),

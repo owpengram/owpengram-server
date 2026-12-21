@@ -1,7 +1,7 @@
 package cryptopay
 
 // Runtime settings: crypto payments are configured only in the admin panel
-// (Economy > Crypto payments). The NOWPayments section (provider.go) turns
+// (Economy > Payments). The NOWPayments section (provider.go) turns
 // them on and off and holds the credentials; the one other setting is the
 // Stars packages list (cryptopay_settings row; "Default" in the panel
 // clears it to DefaultPackages). A change is validated, saved and applied
@@ -101,7 +101,7 @@ func (s *Service) LoadOverride(ctx context.Context) error {
 	defer func() {
 		if r := recover(); r != nil {
 			// Never take the messenger down over crypto payments.
-			s.applyErr = fmt.Sprintf("crypto payments are off: the settings could not be loaded: %v", r)
+			s.applyErr = fmt.Sprintf("payments are off: the settings could not be loaded: %v", r)
 			s.np.Store(&npRuntime{})
 			s.log.Error("cryptopay: " + s.applyErr)
 		}

@@ -493,3 +493,40 @@ func (s *server) handleCryptoPayProviderExtraAPI(w http.ResponseWriter, r *http.
 	result, err := s.callAdminAPI(r.Context(), "/v1/cryptopay/provider/extra", req)
 	writeCommandResultAPI(w, result, err)
 }
+
+// --- payments: the provider list and the per-provider switch ---------------
+
+// handlePaymentsAPI is the Payments section: providers, the methods the
+// checkout offers and the general pricing (no credentials in it).
+func (s *server) handlePaymentsAPI(w http.ResponseWriter, r *http.Request) {
+	s.proxyAdminJSONNoStore(w, r, "/v1/payments", 1<<20)
+}
+
+type paymentsProviderEnabledAPIRequest struct {
+	CommandID       string `json:"command_id"`
+	Reason          string `json:"reason"`
+	Confirm         bool   `json:"confirm"`
+	Provider        string `json:"provider"`
+	Enabled         bool   `json:"enabled"`
+	ExpectedVersion int64  `json:"expected_version"`
+}
+
+func (s *server) handlePaymentsProviderEnabledAPI(w http.ResponseWriter, r *http.Request) {
+	var body paymentsProviderEnabledAPIRequest
+	if !decodeAction(w, r, &body) {
+		return
+	}
+	if strings.TrimSpace(body.Provider) == "" {
+		writeAPIError(w, http.StatusBadRequest, "provider is required")
+		return
+	}
+	req := admin.PaymentsProviderEnabledRequest{
+		CommandMeta:     s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "payments-provider-enabled"),
+		Provider:        strings.TrimSpace(body.Provider),
+		Enabled:         body.Enabled,
+		ExpectedVersion: body.ExpectedVersion,
+	}
+	result, err := s.callAdminAPI(r.Context(), "/v1/payments/provider/enabled", req)
+	w.Header().Set("Cache-Control", "no-store")
+	writeCommandResultAPI(w, result, err)
+}

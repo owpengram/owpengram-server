@@ -60,6 +60,10 @@ type Service interface {
 	ReconcileCryptoPayProvider(ctx context.Context, req admin.CryptoPayProviderPaymentRequest) (admin.CommandResult, error)
 	SandboxPayCryptoPayProvider(ctx context.Context, req admin.CryptoPayProviderPaymentRequest) (admin.CommandResult, error)
 	SettleCryptoPayProviderExtra(ctx context.Context, req admin.CryptoPayProviderExtraRequest) (admin.CommandResult, error)
+	// Payments: the provider list and the per-provider switch (see
+	// internal/admin/payments.go).
+	PaymentsOverview(ctx context.Context) (cryptopay.PaymentsOverview, error)
+	SetPaymentsProviderEnabled(ctx context.Context, req admin.PaymentsProviderEnabledRequest) (admin.CommandResult, error)
 	DeleteAccount(ctx context.Context, req admin.DeleteAccountRequest) (admin.CommandResult, error)
 	AutoSubscribeBackfill(ctx context.Context, req admin.AutoSubscribeBackfillRequest) (admin.CommandResult, error)
 	UpsertPremiumPlan(ctx context.Context, req admin.UpsertPremiumPlanRequest) (admin.CommandResult, error)
@@ -257,6 +261,8 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("POST /v1/cryptopay/provider/reconcile", s.authorized(PermissionPremiumManage, s.handleReconcileCryptoPayProvider))
 	mux.HandleFunc("POST /v1/cryptopay/provider/sandbox-pay", s.authorized(PermissionPremiumManage, s.handleSandboxPayCryptoPayProvider))
 	mux.HandleFunc("POST /v1/cryptopay/provider/extra", s.authorized(PermissionPremiumManage, s.handleSettleCryptoPayProviderExtra))
+	mux.HandleFunc("GET /v1/payments", s.authorized(PermissionPremiumManage, s.handlePaymentsOverview))
+	mux.HandleFunc("POST /v1/payments/provider/enabled", s.authorized(PermissionPremiumManage, s.handleSetPaymentsProviderEnabled))
 	mux.HandleFunc("POST /v1/accounts/set-verified", s.authenticated(s.handleSetVerified))
 	mux.HandleFunc("POST /v1/accounts/set-flags", s.authenticated(s.handleSetUserFlags))
 	mux.HandleFunc("POST /v1/accounts/set-support", s.authenticated(s.handleSetSupport))

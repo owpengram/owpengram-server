@@ -251,8 +251,10 @@ type CryptoProviderInvoiceState struct {
 // (TELESRV_CRYPTOPAY_WALLET_KEY) and are never shown, logged or sent back in
 // full.
 type CryptoPayProviderSettings struct {
-	// Provider: CryptoProviderNowPayments = crypto payments on; "" (or a
-	// legacy "hotwallet", the removed server wallet) = off.
+	// Provider lists the payment providers switched on in the admin panel,
+	// comma separated ("nowpayments"; "" = none). A row saved while only one
+	// provider existed holds that one id, the same format. Unknown ids (a
+	// legacy "hotwallet", the removed server wallet) are ignored.
 	Provider string
 	// NowPayments*: the sealed API key and IPN secret (nil = not set), the
 	// credentials key's check digest they were sealed under, their masked hints
@@ -275,6 +277,61 @@ type CryptoPayProviderSettings struct {
 	Version   int64
 	UpdatedBy string
 	UpdatedAt time.Time
+}
+
+// CryptoProviderIDs splits a stored provider list (CryptoPayProviderSettings
+// .Provider) into its ids, lower-cased, without blanks or repeats.
+func CryptoProviderIDs(list string) []string {
+	var out []string
+	for _, part := range strings.Split(list, ",") {
+		id := strings.ToLower(strings.TrimSpace(part))
+		if id == "" {
+			continue
+		}
+		dup := false
+		for _, have := range out {
+			if have == id {
+				dup = true
+				break
+			}
+		}
+		if !dup {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
+// CryptoProviderEnabled reports whether provider id is in the stored list.
+func CryptoProviderEnabled(list, id string) bool {
+	id = strings.ToLower(strings.TrimSpace(id))
+	for _, have := range CryptoProviderIDs(list) {
+		if have == id {
+			return true
+		}
+	}
+	return false
+}
+
+// ProviderEnabled reports whether provider id is switched on.
+func (o CryptoPayProviderSettings) ProviderEnabled(id string) bool {
+	return CryptoProviderEnabled(o.Provider, id)
+}
+
+// SetProviderEnabled switches provider id on or off, keeping the other
+// providers' switches as they are.
+func (o *CryptoPayProviderSettings) SetProviderEnabled(id string, on bool) {
+	id = strings.ToLower(strings.TrimSpace(id))
+	var keep []string
+	for _, have := range CryptoProviderIDs(o.Provider) {
+		if have != id {
+			keep = append(keep, have)
+		}
+	}
+	if on && id != "" {
+		keep = append(keep, id)
+	}
+	o.Provider = strings.Join(keep, ",")
 }
 
 // ErrCryptoProviderPaymentConflict: a provider payment id already belongs

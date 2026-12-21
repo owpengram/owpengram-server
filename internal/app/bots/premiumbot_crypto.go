@@ -75,7 +75,7 @@ func (s *Service) cryptoPayOpen() bool {
 	return s.cryptoPay != nil && s.cryptoPay.Enabled() && len(s.cryptoPackages()) > 0
 }
 
-const cryptoTestnetNote = "🧪 Test mode: payments go to the NOWPayments sandbox and have no real value."
+const cryptoTestnetNote = "🧪 Test mode: these are test payments with no real value."
 
 // ---------------------------------------------------------------------------
 // Menu pages
@@ -121,7 +121,19 @@ func (s *Service) cryptoCoinsLabel() string {
 			return label
 		}
 	}
-	return "many coins via NOWPayments"
+	return "many coins"
+}
+
+// cryptoMethod is the payment method the bot's invoices use: the server's
+// default one (the first enabled provider), NOWPayments' id when the
+// source cannot say.
+func (s *Service) cryptoMethod() string {
+	if m, ok := s.cryptoPay.(interface{ CheckoutProvider() string }); ok {
+		if id := m.CheckoutProvider(); id != "" {
+			return id
+		}
+	}
+	return cryptopay.CheckoutCoinNowPayments
 }
 
 // onPremiumCryptoCallback handles the package page and the package tap that
@@ -214,7 +226,7 @@ func (s *Service) cryptoProviderInvoice(ctx context.Context, userID int64, p cry
 	if ok && now.Sub(prev.opened) < premiumNPReuseFor {
 		// The checkout's open invoice, or a new one on it once the last
 		// was paid or expired.
-		inv, err := s.cryptoPay.CheckoutInvoice(ctx, prev.token, cryptopay.CheckoutCoinNowPayments)
+		inv, err := s.cryptoPay.CheckoutInvoice(ctx, prev.token, s.cryptoMethod())
 		if err == nil && (inv.Status == domain.CryptoInvoicePending || inv.Status == domain.CryptoInvoiceSeen) {
 			return inv, nil
 		}
@@ -238,7 +250,7 @@ func (s *Service) cryptoProviderInvoice(ctx context.Context, userID int64, p cry
 	}
 	s.cryptoNPCheckouts[key] = premiumNPCheckout{token: token, opened: now}
 	s.cryptoNPMu.Unlock()
-	return s.cryptoPay.CheckoutInvoice(ctx, token, cryptopay.CheckoutCoinNowPayments)
+	return s.cryptoPay.CheckoutInvoice(ctx, token, s.cryptoMethod())
 }
 
 // premiumNPFormID is the form id a bot checkout is bound to (no app

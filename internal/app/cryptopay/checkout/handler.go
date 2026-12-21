@@ -20,20 +20,22 @@
 //	GET  /pay/static/<file>    the pages' scripts and style
 //	POST /pay/nowpayments/ipn  NOWPayments' signed payment notifications
 //
-// Every checkout is paid through NOWPayments (State.Provider
-// "nowpayments"): GET /pay/<token> is only the hand-off, a blank page that
-// posts the credentials to the app at once (the apps need that step before
-// Pay). The app's Pay then gets
-// payments.paymentVerificationNeeded with NOWPayments' hosted invoice page
-// (rpc sendCryptoStarsForm), which every app opens as the verification
-// page, and NOWPayments returns to /pay/<token>/done. That page waits for
-// the credit and tells the app it is done: Desktop and iOS close their
-// verification page on a t.me navigation, Web K on web_app_open_tg_link,
-// and Android on the payment receipt message from @premiumbot (so on
-// Android the page only waits). The full page (it can open the hosted page
-// itself, POST /invoice {"coin":"nowpayments"}) is served while crypto
-// payments are off (it says so) and for a checkout credited through the
-// removed server wallet (its paid state).
+// Every checkout is paid through a hosted payment provider (cryptopay
+// methods.go; State.Methods are the ones switched on). GET /pay/<token> is
+// the hand-off: with one method a blank page that posts the credentials to
+// the app at once (the apps need that step before Pay), with several a
+// "Choose how to pay" list whose choice goes into the credentials
+// ("method"). The app's Pay then gets payments.paymentVerificationNeeded
+// with the provider's hosted invoice page (rpc sendCryptoStarsForm), which
+// every app opens as the verification page, and the provider returns to
+// /pay/<token>/done. That page waits for the credit and tells the app it is
+// done: Desktop and iOS close their verification page on a t.me
+// navigation, Web K on web_app_open_tg_link, and Android on the payment
+// receipt message from @premiumbot (so on Android the page only waits). The
+// full page (it can open the hosted page itself, POST /invoice
+// {"coin":<method>}) is served while no provider takes payments ("Payments
+// are not available on this server") and for a checkout credited through
+// the removed server wallet (its paid state).
 package checkout
 
 import (
@@ -47,6 +49,7 @@ import (
 	"html/template"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -75,6 +78,9 @@ type Service interface {
 	CheckoutInvoice(ctx context.Context, token, coinKey string) (domain.CryptoInvoice, error)
 	CheckoutCheckNow(ctx context.Context, token string) (domain.CryptoInvoice, error)
 	CheckoutProvider() string
+	// CheckoutMethods are the methods on offer (empty = payments are not
+	// available on this server).
+	CheckoutMethods() []cryptopay.CheckoutMethod
 	HandleNowPaymentsIPN(ctx context.Context, body []byte, signature string) error
 }
 
@@ -219,14 +225,15 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case action == "" && (r.Method == http.MethodGet || r.Method == http.MethodHead):
 		h.providerReturnAsync(r, token)
+		data := h.pageData(r.Context(), token)
 		page := h.page
-		if h.providerHandoff(r.Context(), token) {
+		if h.providerHandoff(r.Context(), token, data.Methods) {
 			page = h.handoff
 		}
-		h.servePage(w, r, page)
+		h.servePage(w, r, page, data)
 	case action == "done" && (r.Method == http.MethodGet || r.Method == http.MethodHead):
 		h.providerReturnAsync(r, token)
-		h.servePage(w, r, h.done)
+		h.servePage(w, r, h.done, h.pageData(r.Context(), token))
 	case action == "state" && r.Method == http.MethodGet:
 		h.serveState(w, r, token)
 	case action == "invoice" && r.Method == http.MethodPost:
@@ -255,13 +262,51 @@ type pageData struct {
 	App       string
 	StarsName string
 	Bot       string // the payment form's bot (t.me/<Bot> ends an app's verification page)
+	// The purchase ("" when the checkout is not found) and the methods on
+	// offer; Method is the only one when there is exactly one.
+	Stars   string
+	USD     string
+	Gift    bool
+	Methods []cryptopay.CheckoutMethod
+	Method  *cryptopay.CheckoutMethod
 }
 
-// providerHandoff: the checkout is paid on NOWPayments after the app's Pay
-// (see the package doc), so its page only hands the credentials over. A
-// checkout credited through the removed server wallet keeps the full page.
-func (h *Handler) providerHandoff(ctx context.Context, token string) bool {
-	if h.cfg.Service.CheckoutProvider() != cryptopay.ProviderNowPayments {
+// pageData is what the pages show: the purchase and the methods on offer.
+func (h *Handler) pageData(ctx context.Context, token string) pageData {
+	d := pageData{App: h.cfg.AppName, StarsName: branding.StarsName(), Bot: domain.PremiumBotUser().Username,
+		Methods: h.cfg.Service.CheckoutMethods()}
+	if len(d.Methods) == 1 {
+		d.Method = &d.Methods[0]
+	}
+	if c, err := h.cfg.Service.Checkout(ctx, token); err == nil {
+		d.Stars, d.USD, d.Gift = formatCount(c.Stars), cryptopay.FormatUSD(c.USDCents), c.RecipientUserID > 0
+	}
+	return d
+}
+
+// formatCount groups thousands with commas ("2,500").
+func formatCount(n int64) string {
+	s := strconv.FormatInt(n, 10)
+	if n < 0 || len(s) <= 3 {
+		return s
+	}
+	var b strings.Builder
+	for i, r := range s {
+		if i > 0 && (len(s)-i)%3 == 0 {
+			b.WriteByte(',')
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
+}
+
+// providerHandoff: the checkout is paid on a provider's page after the
+// app's Pay (see the package doc), so its page only hands the credentials
+// over (after the buyer chose the method, when there are several). A
+// checkout credited through the removed server wallet keeps the full page,
+// and so does a server where no provider takes payments.
+func (h *Handler) providerHandoff(ctx context.Context, token string, methods []cryptopay.CheckoutMethod) bool {
+	if len(methods) == 0 {
 		return false
 	}
 	c, err := h.cfg.Service.Checkout(ctx, token)
@@ -294,7 +339,7 @@ func providerInvoices(invs []domain.CryptoInvoice) []domain.CryptoInvoice {
 	return out
 }
 
-func (h *Handler) servePage(w http.ResponseWriter, r *http.Request, page *template.Template) {
+func (h *Handler) servePage(w http.ResponseWriter, r *http.Request, page *template.Template, data pageData) {
 	hdr := w.Header()
 	// No X-Frame-Options: it cannot name the web client's origin; CSP
 	// frame-ancestors limits framing to this origin and the web client.
@@ -307,7 +352,7 @@ func (h *Handler) servePage(w http.ResponseWriter, r *http.Request, page *templa
 	if r.Method == http.MethodHead {
 		return
 	}
-	if err := page.Execute(w, pageData{App: h.cfg.AppName, StarsName: branding.StarsName(), Bot: domain.PremiumBotUser().Username}); err != nil {
+	if err := page.Execute(w, data); err != nil {
 		h.cfg.Logger.Warn("checkout page", zap.Error(err))
 	}
 }
@@ -391,8 +436,10 @@ type InvoiceView struct {
 	// TxURL: the transaction of a credited server-wallet invoice.
 	TxURL    string `json:"tx_url,omitempty"`
 	Credited bool   `json:"credited"`
-	// NOWPayments invoices: the hosted page, and what the buyer paid there.
+	// Provider invoices: the provider (id and name), its hosted page, and
+	// what the buyer paid there.
 	Provider       string `json:"provider,omitempty"`
+	ProviderName   string `json:"provider_name,omitempty"`
 	PayURL         string `json:"pay_url,omitempty"`
 	ProviderStatus string `json:"provider_status,omitempty"`
 	PayCurrency    string `json:"pay_currency,omitempty"`
@@ -410,9 +457,10 @@ type State struct {
 	// Invoices is how many invoices the checkout made; Max is the limit.
 	Invoices int `json:"invoices"`
 	Max      int `json:"max"`
-	// Provider is the provider the checkout is paid through ("nowpayments";
-	// "" = crypto payments are off).
-	Provider string `json:"provider,omitempty"`
+	// Provider is the default method ("nowpayments"; "" = payments are not
+	// available); Methods are every method on offer, in order.
+	Provider string                     `json:"provider,omitempty"`
+	Methods  []cryptopay.CheckoutMethod `json:"methods"`
 }
 
 type apiError struct {
@@ -432,9 +480,11 @@ func (h *Handler) writeErr(w http.ResponseWriter, err error) {
 	case errors.Is(err, domain.ErrCryptoCheckoutNotFound):
 		writeJSON(w, http.StatusNotFound, apiError{"CHECKOUT_NOT_FOUND", "This payment page has expired. Close it and choose the package again."})
 	case errors.Is(err, cryptopay.ErrDisabled):
-		writeJSON(w, http.StatusServiceUnavailable, apiError{"DISABLED", "Crypto payments are turned off on this server right now."})
+		writeJSON(w, http.StatusServiceUnavailable, apiError{"DISABLED", "Payments are not available on this server right now."})
+	case errors.Is(err, cryptopay.ErrMethodUnavailable):
+		writeJSON(w, http.StatusConflict, apiError{"METHOD_UNAVAILABLE", "This way to pay was just turned off. Close the page and try again."})
 	case errors.Is(err, cryptopay.ErrUnknownCoin):
-		writeJSON(w, http.StatusBadRequest, apiError{"UNKNOWN_COIN", "This coin is not accepted."})
+		writeJSON(w, http.StatusBadRequest, apiError{"UNKNOWN_COIN", "This way to pay is not offered here."})
 	case errors.Is(err, cryptopay.ErrTooManyOpenInvoices):
 		writeJSON(w, http.StatusTooManyRequests, apiError{"TOO_MANY_INVOICES", "Too many payment attempts for this purchase. Close the page and start again."})
 	case errors.Is(err, cryptopay.ErrCheckoutPackageGone):
@@ -456,7 +506,10 @@ func (h *Handler) state(ctx context.Context, token string) (State, error) {
 		return State{}, err
 	}
 	st := State{Stars: c.Stars, USD: cryptopay.FormatUSD(c.USDCents), Gift: c.RecipientUserID > 0,
-		Max: cryptopay.MaxCheckoutInvoices, Provider: svc.CheckoutProvider()}
+		Max: cryptopay.MaxCheckoutInvoices, Provider: svc.CheckoutProvider(), Methods: svc.CheckoutMethods()}
+	if st.Methods == nil {
+		st.Methods = []cryptopay.CheckoutMethod{}
+	}
 	invs, err := svc.CheckoutInvoices(ctx, c)
 	if err != nil {
 		return State{}, err
@@ -476,7 +529,7 @@ func invoiceView(inv domain.CryptoInvoice) *InvoiceView {
 		return &InvoiceView{
 			Coin: inv.Provider, Symbol: "USD", Chain: inv.Provider, Testnet: inv.ProviderSandbox,
 			Amount: cryptopay.FormatUSD(inv.USDCents), Status: string(inv.Status), ExpiresAt: inv.ExpiresAt.Unix(),
-			Credited: inv.Status.Credited(), Provider: inv.Provider, PayURL: inv.ProviderURL,
+			Credited: inv.Status.Credited(), Provider: inv.Provider, ProviderName: cryptopay.ProviderName(inv.Provider), PayURL: inv.ProviderURL,
 			ProviderStatus: inv.ProviderStatus, PayCurrency: strings.ToUpper(inv.PayCurrency), ActuallyPaid: inv.ActuallyPaid,
 		}
 	}
@@ -508,7 +561,7 @@ func (h *Handler) serveInvoice(w http.ResponseWriter, r *http.Request, token str
 	dec := json.NewDecoder(io.LimitReader(r.Body, 1024))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&req); err != nil || strings.TrimSpace(req.Coin) == "" {
-		writeJSON(w, http.StatusBadRequest, apiError{"BAD_REQUEST", "Choose a coin."})
+		writeJSON(w, http.StatusBadRequest, apiError{"BAD_REQUEST", "Choose how to pay."})
 		return
 	}
 	if _, err := h.cfg.Service.CheckoutInvoice(r.Context(), token, strings.TrimSpace(req.Coin)); err != nil {

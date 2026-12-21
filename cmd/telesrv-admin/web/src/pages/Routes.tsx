@@ -21,7 +21,7 @@ import { AuditLogPage } from "./AuditLogPage";
 import { PremiumPlansPage } from "./PremiumPlansPage";
 import { StarsDetailPage } from "./StarsDetailPage";
 import { StarsPage } from "./StarsPage";
-import { CryptoPaymentsPage } from "./CryptoPaymentsPage";
+import { PaymentsPage } from "./PaymentsPage";
 import { AccountRatingDetailPage } from "./AccountRatingDetailPage";
 import { AccountRatingsPage } from "./AccountRatingsPage";
 import { StarGiftCatalogPage } from "./StarGiftCatalogPage";
@@ -187,8 +187,9 @@ export function Routes({ route, navigate }: { route: RouteState; navigate: Navig
   if (route.path === "/stars") {
     return gate(permissionStarsRead, <StarsPage navigate={navigate} />);
   }
-  if (route.path === "/crypto-payments") {
-    return gate(permissionStarsRead, <CryptoPaymentsPage navigate={navigate} />);
+  // /crypto-payments is the section's old address (bookmarks).
+  if (route.path === "/payments" || route.path === "/crypto-payments") {
+    return gate(permissionStarsRead, <PaymentsPage navigate={navigate} />);
   }
   if (accountRatingUserID) {
     return gate(permissionRatingsRead, <AccountRatingDetailPage userID={accountRatingUserID} navigate={navigate} />);

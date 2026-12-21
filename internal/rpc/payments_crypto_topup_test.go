@@ -375,3 +375,78 @@ func TestCryptoTopupNowPaymentsVerificationAndReceipt(t *testing.T) {
 		t.Fatalf("bot action: %T", tgMessageServiceAction(msg))
 	}
 }
+
+// fakeMethodsTopup offers two payment methods and records the one each
+// submit asked for; "card" is switched off between the page and Pay.
+type fakeMethodsTopup struct {
+	fakeProviderTopup
+	asked []string
+}
+
+func (f *fakeMethodsTopup) CheckoutMethods() []cryptopay.CheckoutMethod {
+	return []cryptopay.CheckoutMethod{
+		{ID: cryptopay.ProviderNowPayments, Title: "Crypto", Hint: "BTC, ETH and more", Kind: cryptopay.ProviderKindCrypto, Provider: "NOWPayments"},
+		{ID: "card", Title: "Card", Kind: cryptopay.ProviderKindCard, Provider: "Some card processor"},
+	}
+}
+
+func (f *fakeMethodsTopup) CheckoutInvoice(ctx context.Context, token, coin string) (domain.CryptoInvoice, error) {
+	f.asked = append(f.asked, coin)
+	if coin == "card" {
+		return domain.CryptoInvoice{}, cryptopay.ErrMethodUnavailable
+	}
+	return f.fakeProviderTopup.CheckoutInvoice(ctx, token, coin)
+}
+
+// The form names the ways to pay, never a company; the submit pays with the
+// method the buyer chose on the page (the default one when the page names
+// none), and a method switched off meanwhile says so.
+func TestCryptoTopupPaysWithTheChosenMethod(t *testing.T) {
+	ctx := context.Background()
+	userStore := memory.NewUserStore()
+	buyer, err := userStore.Create(ctx, domain.User{AccessHash: 44, Phone: "15550007744", FirstName: "Buyer"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	crypto := &fakeMethodsTopup{fakeProviderTopup: fakeProviderTopup{fakeCryptoTopup: fakeCryptoTopup{enabled: true, paid: map[string]bool{}},
+		invoices: map[string]domain.CryptoInvoice{}}}
+	router := New(Config{PublicBaseURL: "https://me.example.test"}, Deps{
+		Users: appusers.NewService(userStore), Stars: fixedStarsBalance{}, CryptoPay: crypto, Messages: &receiptMessages{},
+	}, zaptest.NewLogger(t), clock.System)
+	uctx := WithUserID(ctx, buyer.ID)
+	topup := &tg.InputInvoiceStars{Purpose: &tg.InputStorePaymentStarsTopup{Stars: 100, Currency: "USD", Amount: 199}}
+	formClass, err := router.onPaymentsGetPaymentForm(uctx, &tg.PaymentsGetPaymentFormRequest{Invoice: topup})
+	if err != nil {
+		t.Fatal(err)
+	}
+	form := formClass.(*tg.PaymentsPaymentForm)
+	if !strings.Contains(form.Description, "crypto or card") || strings.Contains(form.Description, "NOWPayments") {
+		t.Fatalf("description %q", form.Description)
+	}
+	token := strings.Repeat("B", 43)
+	send := func(method string) (tg.PaymentsPaymentResultClass, error) {
+		creds := map[string]string{"type": CryptoCredentialsType, "checkout": token}
+		if method != "" {
+			creds["method"] = method
+		}
+		data, _ := json.Marshal(creds)
+		return router.onPaymentsSendPaymentFormDispatch(uctx, &tg.PaymentsSendPaymentFormRequest{FormID: form.FormID, Invoice: topup,
+			Credentials: &tg.InputPaymentCredentials{Data: tg.DataJSON{Data: string(data)}}})
+	}
+	if _, err := send("card"); tgErrType(err) != "PAYMENT_METHOD_NOT_AVAILABLE_CLOSE_AND_TRY_AGAIN" {
+		t.Fatalf("switched-off method: %v", err)
+	}
+	if res, err := send(""); err != nil {
+		t.Fatal(err)
+	} else if _, ok := res.(*tg.PaymentsPaymentVerificationNeeded); !ok {
+		t.Fatalf("default method: %T", res)
+	}
+	if res, err := send(cryptopay.ProviderNowPayments); err != nil {
+		t.Fatal(err)
+	} else if _, ok := res.(*tg.PaymentsPaymentVerificationNeeded); !ok {
+		t.Fatalf("chosen method: %T", res)
+	}
+	if strings.Join(crypto.asked, ",") != "card,nowpayments,nowpayments" {
+		t.Fatalf("methods asked: %v", crypto.asked)
+	}
+}

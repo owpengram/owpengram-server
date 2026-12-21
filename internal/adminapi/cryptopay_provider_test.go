@@ -15,6 +15,16 @@ func (fakeService) CryptoPayProvider(context.Context) (cryptopay.ProviderView, e
 	return cryptopay.ProviderView{Provider: cryptopay.ProviderOff}, nil
 }
 
+func (fakeService) PaymentsOverview(context.Context) (cryptopay.PaymentsOverview, error) {
+	return cryptopay.PaymentsOverview{Methods: []cryptopay.CheckoutMethod{}, Providers: []cryptopay.ProviderSummary{
+		{ProviderInfo: cryptopay.ProviderInfo{ID: cryptopay.ProviderNowPayments, Name: "NOWPayments", Kind: cryptopay.ProviderKindCrypto},
+			State: cryptopay.ProviderStateNotConfigured}}}, nil
+}
+
+func (fakeService) SetPaymentsProviderEnabled(_ context.Context, req admin.PaymentsProviderEnabledRequest) (admin.CommandResult, error) {
+	return admin.CommandResult{CommandID: req.CommandID, Action: admin.ActionPaymentsProviderEnabled, Status: "completed"}, nil
+}
+
 func (fakeService) SetCryptoPayProvider(_ context.Context, req admin.CryptoPayProviderRequest) (admin.CommandResult, error) {
 	return admin.CommandResult{CommandID: req.CommandID, Action: admin.ActionCryptoPayProvider, Status: "completed"}, nil
 }
@@ -105,5 +115,41 @@ func TestAdminAPICryptoPayProviderExtraRoute(t *testing.T) {
 	srv.routes().ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), admin.ActionCryptoPayProviderExtra) {
 		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
+	}
+}
+
+type capturePaymentsService struct {
+	fakeService
+	enabled admin.PaymentsProviderEnabledRequest
+}
+
+func (s *capturePaymentsService) SetPaymentsProviderEnabled(_ context.Context, req admin.PaymentsProviderEnabledRequest) (admin.CommandResult, error) {
+	s.enabled = req
+	return admin.CommandResult{CommandID: req.CommandID, Action: admin.ActionPaymentsProviderEnabled, Status: "completed"}, nil
+}
+
+func TestAdminAPIPaymentsRoutes(t *testing.T) {
+	svc := &capturePaymentsService{}
+	srv := &Server{token: "master", scoped: []ScopedToken{{Name: "reviewer", Token: "scoped-review", Permissions: []string{PermissionVerificationReview}}}, svc: svc}
+	call := func(method, path, token, body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, path, strings.NewReader(body))
+		req.Header.Set("Authorization", "Bearer "+token)
+		rec := httptest.NewRecorder()
+		srv.routes().ServeHTTP(rec, req)
+		return rec
+	}
+	if rec := call(http.MethodGet, "/v1/payments", "master", ""); rec.Code != http.StatusOK || rec.Header().Get("Cache-Control") != "no-store" ||
+		!strings.Contains(rec.Body.String(), `"state":"not_configured"`) || !strings.Contains(rec.Body.String(), `"name":"NOWPayments"`) {
+		t.Fatalf("overview status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	body := `{"command_id":"e-1","actor":"ops","reason":"pause","dry_run":true,"provider":"nowpayments","enabled":false,"expected_version":4}`
+	if rec := call(http.MethodPost, "/v1/payments/provider/enabled", "master", body); rec.Code != http.StatusOK ||
+		svc.enabled.Provider != "nowpayments" || svc.enabled.Enabled || svc.enabled.ExpectedVersion != 4 || !svc.enabled.DryRun || svc.enabled.Actor != "ops" {
+		t.Fatalf("enabled status=%d body=%s req=%+v", rec.Code, rec.Body.String(), svc.enabled)
+	}
+	for _, c := range []struct{ method, path string }{{http.MethodGet, "/v1/payments"}, {http.MethodPost, "/v1/payments/provider/enabled"}} {
+		if rec := call(c.method, c.path, "scoped-review", `{}`); rec.Code != http.StatusForbidden && rec.Code != http.StatusUnauthorized {
+			t.Fatalf("%s with an unrelated scope: status=%d", c.path, rec.Code)
+		}
 	}
 }

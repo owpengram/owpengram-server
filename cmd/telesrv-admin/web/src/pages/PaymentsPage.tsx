@@ -8,7 +8,9 @@ import { Alert, Badge, Metric, PageFrame } from "../components/ui";
 import { Disclosure } from "../components/settingsUi";
 import { displayUsername, formatDate, formatQuantity, formatRelative, toNumeric } from "../lib/format";
 import { useDebounced } from "../lib/useDebounced";
-import { CryptoSettingsTab } from "./CryptoSettings";
+import { PaymentProvidersTab } from "./PaymentProviders";
+import { PaymentsPricingTab } from "./PaymentsPricing";
+import { providerLabel } from "./paymentsShared";
 import { permissionPremiumManage, useCan } from "../permissions";
 import type { Navigate } from "../routing";
 import type { CryptoInvoiceRow, CryptoPayTotals } from "../types";
@@ -55,24 +57,28 @@ function shortHash(value: string): string {
   return value.length > 18 ? `${value.slice(0, 10)}…${value.slice(-6)}` : value;
 }
 
-// Crypto payments (through NOWPayments): invoices (Stars bought with crypto
-// in the apps' Top Up / Gift Stars screens or in @premiumbot), with manual
-// credit/resolve for the ones that could not be settled on their own; and,
-// for premium managers, the settings: on/off, Stars packages, NOWPayments
-// credentials and tools (CryptoSettings.tsx). Invoices of the removed server
-// wallet (Provider "") stay listed as history.
-export function CryptoPaymentsPage({ navigate }: { navigate: Navigate }) {
+// Payments: how buyers pay for Stars. For premium managers, the payment
+// providers (each one a card with its own switch and settings,
+// PaymentProviders.tsx) and the general pricing (PaymentsPricing.tsx); for
+// everyone with Stars access, the transactions (Stars bought in the apps'
+// Top Up / Gift Stars screens or in @premiumbot), with manual credit/resolve
+// for the ones that could not be settled on their own. Invoices of the
+// removed server wallet (Provider "") stay listed as history.
+type PaymentsTab = "providers" | "pricing" | "transactions";
+
+export function PaymentsPage({ navigate }: { navigate: Navigate }) {
   const canManage = useCan(permissionPremiumManage);
-  const [tab, setTab] = useState<"invoices" | "settings">("invoices");
-  const current = canManage ? tab : "invoices";
-  const tabs: { key: typeof tab; label: string }[] = [
-    { key: "invoices", label: "Invoices" },
-    { key: "settings", label: "Settings" }
+  const [tab, setTab] = useState<PaymentsTab>("providers");
+  const current: PaymentsTab = canManage ? tab : "transactions";
+  const tabs: { key: PaymentsTab; label: string }[] = [
+    { key: "providers", label: "Providers" },
+    { key: "pricing", label: "Pricing" },
+    { key: "transactions", label: "Transactions" }
   ];
   return (
-    <PageFrame title="Crypto payments">
+    <PageFrame title="Payments">
       {canManage && (
-        <div className="tab-bar" role="tablist" aria-label="Crypto payment sections">
+        <div className="tab-bar" role="tablist" aria-label="Payment sections">
           {tabs.map((t) => (
             <button key={t.key} className={`tab-btn ${current === t.key ? "active" : ""}`} type="button" role="tab" aria-selected={current === t.key} onClick={() => setTab(t.key)}>
               {t.label}
@@ -80,7 +86,9 @@ export function CryptoPaymentsPage({ navigate }: { navigate: Navigate }) {
           ))}
         </div>
       )}
-      {current === "invoices" ? <CryptoInvoicesTab navigate={navigate} /> : <CryptoSettingsTab />}
+      {current === "providers" && <PaymentProvidersTab />}
+      {current === "pricing" && <PaymentsPricingTab />}
+      {current === "transactions" && <CryptoInvoicesTab navigate={navigate} />}
     </PageFrame>
   );
 }
@@ -160,7 +168,7 @@ function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
             {row.Late && <Badge tone="warn">late</Badge>}
             {row.Status === "overpaid" && row.SurplusResolved && <Badge>resolved</Badge>}
           </span>
-          {row.Provider && row.ProviderStatus && <span className="cell-sub">NOWPayments: {row.ProviderStatus.replace(/_/g, " ")}</span>}
+          {row.Provider && row.ProviderStatus && <span className="cell-sub">{providerLabel(row.Provider)}: {row.ProviderStatus.replace(/_/g, " ")}</span>}
           {(row.Extra ?? []).map((x) => (
             <span key={x.PaymentID} className="cell-sub" title={x.Note || undefined}>
               {x.Resolution === "" && <><Badge tone="warn">paid twice</Badge>{" "}</>}
@@ -198,7 +206,7 @@ function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
         row.Provider ? (
           <span className="cell-lines align-end">
             <span className="cell-badges">
-              <Badge>{row.Provider === "nowpayments" ? "NOWPayments" : row.Provider}</Badge>
+              <Badge>{providerLabel(row.Provider)}</Badge>
               {row.ProviderSandbox && <Badge tone="warn">sandbox</Badge>}
             </span>
             <span className="cell-sub">{usd(row.USDCents)}</span>
@@ -239,7 +247,7 @@ function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
         row.Provider ? (
           <span className="cell-lines">
             {row.ProviderPaymentID || row.TxHash ? (
-              <span title="NOWPayments payment id">Payment <span className="mono">{row.ProviderPaymentID || row.TxHash}</span></span>
+              <span title={`${providerLabel(row.Provider)} payment id`}>Payment <span className="mono">{row.ProviderPaymentID || row.TxHash}</span></span>
             ) : (
               <span className="muted-cell">No payment yet</span>
             )}
@@ -367,8 +375,8 @@ function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Invoice, user ID or payment id"
-            title="Search by invoice number, user ID, NOWPayments id, or an old server-wallet address or transaction hash"
-            aria-label="Search crypto invoices"
+            title="Search by invoice number, user ID, the provider's payment or invoice id, or an old server-wallet address or transaction hash"
+            aria-label="Search payments"
           />
         </label>
         <select value={status} onChange={(event) => setStatus(event.target.value)} aria-label="Status filter">
@@ -387,7 +395,7 @@ function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
         rows={rows}
         rowKey={(row) => row.ID}
         loading={busy && !loaded}
-        empty={query || status ? "No invoices match the search." : "No crypto invoices yet. Turn crypto payments on in the Settings tab to start."}
+        empty={query || status ? "No invoices match the search." : "No payments yet. Enable a payment provider on the Providers tab to start."}
       />
       <div className="table-footer">
         <span>{rows.length > 0 ? `${rows.length} shown` : ""}</span>
@@ -400,10 +408,10 @@ function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
       <section className="section-block settings-panel">
         <Disclosure title="How invoices are settled" hint="What Credit, Resolve and the extra-payment actions do">
           <ul className="crypto-steps">
-            <li>Invoices are paid on NOWPayments' page; partial payments and repeated deposits wait for your decision. Invoices marked “server wallet (removed)” are history from the server's former own wallet: nothing watches their addresses any more.</li>
+            <li>Invoices are paid on the provider's page; partial payments and repeated deposits wait for your decision. Invoices marked “server wallet (removed)” are history from the server's former own wallet: nothing watches their addresses any more.</li>
             <li><strong>Credit</strong> settles an invoice that was not credited on its own (partially paid, expired, paid elsewhere) by crediting its Stars once.</li>
             <li><strong>Resolve</strong> marks an invoice handled without Stars, e.g. an overpayment you refunded by hand.</li>
-            <li>A second NOWPayments payment for an invoice already credited (the buyer paid twice) is never credited automatically. <strong>Credit extra</strong> adds the Stars once more for that payment; <strong>Resolve extra</strong> marks it handled, e.g. refunded.</li>
+            <li>A second provider payment for an invoice already credited (the buyer paid twice) is never credited automatically. <strong>Credit extra</strong> adds the Stars once more for that payment; <strong>Resolve extra</strong> marks it handled, e.g. refunded.</li>
           </ul>
         </Disclosure>
       </section>

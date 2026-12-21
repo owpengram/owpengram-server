@@ -8,7 +8,7 @@
 //
 // There are no user crypto balances, withdrawals or transfers, and the
 // server holds no coins: NOWPayments pays out to the operator's own wallet.
-// Everything is configured in the admin panel (Economy > Crypto payments).
+// Everything is configured in the admin panel (Economy > Payments).
 //
 // The server's self-hosted receiver (its own wallet, deposit addresses and
 // chain watchers) was removed. Its invoices stay in the database: they are
@@ -146,17 +146,23 @@ func NewService(st store.CryptoPayStore, opts ...Option) *Service {
 	return s
 }
 
-// Enabled reports whether crypto payments are on: NOWPayments is selected
-// and can take payments.
-func (s *Service) Enabled() bool { return s.npActive() != nil }
+// Enabled reports whether payments are available: at least one provider is
+// switched on and can take payments (methods.go).
+func (s *Service) Enabled() bool { return len(s.CheckoutMethods()) > 0 }
 
-// Testnet reports whether payments are test payments (the NOWPayments
-// sandbox).
+// Testnet reports whether payments are test payments: every method the
+// checkout offers is in its provider's test mode.
 func (s *Service) Testnet() bool {
-	if rt := s.npActive(); rt != nil {
-		return rt.sandbox
+	methods := s.CheckoutMethods()
+	if len(methods) == 0 {
+		return false
 	}
-	return false
+	for _, m := range methods {
+		if !m.TestMode {
+			return false
+		}
+	}
+	return true
 }
 
 // Packages returns the Stars packages on sale: the apps' Top Up and Gift
@@ -241,13 +247,14 @@ func (s *Service) View(_ context.Context, inv domain.CryptoInvoice) (InvoiceView
 	return v, nil
 }
 
-// CheckNow reads a NOWPayments invoice's known payments right away (the
-// bot's "Check payment" button and the checkout page's "I have paid"; a
-// check made moments ago is reused) and returns the invoice as it stands
-// afterwards. A server-wallet invoice is returned as it is: nothing watches
-// the chains any more.
+// CheckNow reads a provider invoice's known payments right away (the bot's
+// "Check payment" button and the checkout page's "I have paid"; a check
+// made moments ago is reused) and returns the invoice as it stands
+// afterwards. It works while the invoice's provider is switched off too: a
+// payment already started there still completes. A server-wallet invoice
+// is returned as it is: nothing watches the chains any more.
 func (s *Service) CheckNow(ctx context.Context, id int64) (domain.CryptoInvoice, error) {
-	if !s.Enabled() {
+	if s == nil || s.store == nil {
 		return domain.CryptoInvoice{}, ErrDisabled
 	}
 	inv, ok, err := s.store.GetInvoice(ctx, id)
@@ -257,8 +264,8 @@ func (s *Service) CheckNow(ctx context.Context, id int64) (domain.CryptoInvoice,
 	if !ok {
 		return domain.CryptoInvoice{}, domain.ErrCryptoInvoiceNotFound
 	}
-	if inv.Provider == ProviderNowPayments {
-		return s.npCheckNow(ctx, inv)
+	if p, ok := providerByID(inv.Provider); ok && inv.Provider != "" {
+		return p.checkNow(ctx, s, inv)
 	}
 	return inv, nil
 }

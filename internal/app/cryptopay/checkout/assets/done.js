@@ -1,7 +1,7 @@
-// NOWPayments' return page (internal/app/cryptopay/checkout): it waits
-// until the checkout is credited and then tells the app the payment is
-// done. The apps show NOWPayments as the payment's verification page and
-// close it on their own signal: Telegram Desktop and iOS on a t.me
+// The payment provider's return page (internal/app/cryptopay/checkout): it
+// waits until the checkout is credited and then tells the app the payment
+// is done. The apps show the provider's page as the payment's verification
+// page and close it on their own signal: Telegram Desktop and iOS on a t.me
 // navigation, the web client on web_app_open_tg_link; Android closes it
 // when the payment receipt from the form's bot arrives, so there the page
 // only waits.
@@ -47,8 +47,13 @@
     return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' ' + starsName;
   }
 
+  function providerName(inv) {
+    return (inv && inv.provider_name) || 'the payment provider';
+  }
+
   function waiting(title, text, cls, payURL) {
     $('wait-title').textContent = title;
+    $('spinner').hidden = cls === 'warn';
     $('status').className = 'status' + (cls ? ' ' + cls : '');
     $('status').textContent = text;
     var back = $('back');
@@ -104,19 +109,19 @@
         waiting('Payment confirmed', 'Adding your ' + starsName + '…', 'ok', '');
         break;
       case 'seen':
-        waiting('Payment found', 'Waiting for NOWPayments to confirm it… This page updates by itself.', '', '');
+        waiting('Payment found', 'Waiting for ' + providerName(inv) + ' to confirm it… This page updates by itself.', '', '');
         break;
       case 'underpaid':
-        waiting('Partly paid', 'NOWPayments received only part of the amount' +
+        waiting('Partly paid', 'Only part of the amount was paid' +
           (inv.actually_paid ? ' (' + inv.actually_paid + ' ' + (inv.pay_currency || '') + ')' : '') +
-          '. Pay the rest there, or contact support.', 'warn', inv.pay_url);
+          '. Pay the rest on the payment page, or contact support.', 'warn', inv.pay_url);
         break;
       case 'expired':
         waiting('Not paid', 'This payment has expired or failed. Close this page and start again.', 'warn', '');
         stop();
         break;
       default:
-        waiting('Not paid yet', 'If you have paid, this page updates by itself once NOWPayments confirms it.', '', inv.pay_url);
+        waiting('Not paid yet', 'If you have paid, this page updates by itself once ' + providerName(inv) + ' confirms it.', '', inv.pay_url);
     }
   }
 

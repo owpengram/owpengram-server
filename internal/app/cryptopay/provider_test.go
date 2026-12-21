@@ -289,7 +289,8 @@ func TestNowPaymentsCheckoutCreditsExactlyOnce(t *testing.T) {
 	if !h.svc.Enabled() || h.svc.CheckoutProvider() != "nowpayments" || !h.svc.Testnet() {
 		t.Fatalf("enabled=%v provider=%q testnet=%v", h.svc.Enabled(), h.svc.CheckoutProvider(), h.svc.Testnet())
 	}
-	if len(h.svc.Packages()) == 0 || !strings.Contains(h.svc.CoinsLabel(), "NOWPayments") {
+	// The label names the coins, not the company.
+	if len(h.svc.Packages()) == 0 || !strings.Contains(h.svc.CoinsLabel(), "USDT") || strings.Contains(h.svc.CoinsLabel(), "NOWPayments") {
 		t.Fatalf("packages=%v label=%q", h.svc.Packages(), h.svc.CoinsLabel())
 	}
 	token, inv := h.checkout(t)

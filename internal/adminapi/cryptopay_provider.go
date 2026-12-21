@@ -69,3 +69,25 @@ func (s *Server) handleSettleCryptoPayProviderExtra(w http.ResponseWriter, r *ht
 	result, err := s.svc.SettleCryptoPayProviderExtra(r.Context(), req)
 	writeCommandResult(w, result, err)
 }
+
+// Payments: the provider list (no credentials, not even masked ones) and
+// the per-provider switch.
+
+func (s *Server) handlePaymentsOverview(w http.ResponseWriter, r *http.Request) {
+	view, err := s.svc.PaymentsOverview(r.Context())
+	if err != nil {
+		writeError(w, http.StatusServiceUnavailable, err.Error())
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, view)
+}
+
+func (s *Server) handleSetPaymentsProviderEnabled(w http.ResponseWriter, r *http.Request) {
+	var req admin.PaymentsProviderEnabledRequest
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	result, err := s.svc.SetPaymentsProviderEnabled(r.Context(), req)
+	writeCommandResult(w, result, err)
+}

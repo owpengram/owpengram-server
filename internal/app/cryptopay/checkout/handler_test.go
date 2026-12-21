@@ -22,9 +22,12 @@ type fakeService struct {
 	created  []string
 	checks   int
 	provider string // "" = crypto payments off
-	ipnBody  []byte
-	ipnSig   string
-	ipnErr   error
+	// methods overrides the methods on offer (nil = NOWPayments alone when
+	// provider is set).
+	methods []cryptopay.CheckoutMethod
+	ipnBody []byte
+	ipnSig  string
+	ipnErr  error
 }
 
 func (f *fakeService) Checkout(_ context.Context, token string) (domain.CryptoCheckout, error) {
@@ -60,6 +63,16 @@ func (f *fakeService) CheckoutCheckNow(context.Context, string) (domain.CryptoIn
 	return f.invoices[0], nil
 }
 func (f *fakeService) CheckoutProvider() string { return f.provider }
+func (f *fakeService) CheckoutMethods() []cryptopay.CheckoutMethod {
+	if f.methods != nil {
+		return f.methods
+	}
+	if f.provider == "" {
+		return nil
+	}
+	return []cryptopay.CheckoutMethod{{ID: f.provider, Title: "Crypto", Hint: "BTC, ETH, USDT and many more coins",
+		Kind: cryptopay.ProviderKindCrypto, Provider: "NOWPayments"}}
+}
 func (f *fakeService) HandleNowPaymentsIPN(_ context.Context, body []byte, sig string) error {
 	f.ipnBody, f.ipnSig = body, sig
 	return f.ipnErr
@@ -86,7 +99,7 @@ func TestCheckoutPageFlow(t *testing.T) {
 
 	page := do(t, h, http.MethodGet, "/pay/"+testToken, "")
 	if page.Code != http.StatusOK || !strings.Contains(page.Body.String(), "/pay/static/checkout.js?v=") ||
-		!strings.Contains(page.Body.String(), "turned off") {
+		!strings.Contains(page.Body.String(), "Payments are not available") || strings.Contains(page.Body.String(), "NOWPayments") {
 		t.Fatalf("page: %d %s", page.Code, page.Body.String())
 	}
 	csp := page.Header().Get("Content-Security-Policy")
@@ -344,5 +357,51 @@ func TestNowPaymentsReturnURLPaymentID(t *testing.T) {
 	djs := do(t, h, http.MethodGet, "/pay/static/done.js", "")
 	if !strings.Contains(djs.Body.String(), "NP_id") {
 		t.Fatal("done.js does not forward NP_id")
+	}
+}
+
+// The hand-off page: one way to pay hands the credentials over at once
+// (data-method, nothing to choose); several show "Choose how to pay" with
+// the purchase, each method's provider named only as "Processed by"; none
+// is the full page saying payments are not available.
+func TestHandoffChooseHowToPay(t *testing.T) {
+	svc := newFakeProviderService()
+	svc.checkout = domain.CryptoCheckout{ID: "x", UserID: 5, Stars: 2500, USDCents: 1175}
+	h := NewHandler(Config{Service: svc})
+
+	one := do(t, h, http.MethodGet, "/pay/"+testToken, "").Body.String()
+	if !strings.Contains(one, `data-method="nowpayments"`) || !strings.Contains(one, `data-title="Crypto"`) ||
+		strings.Contains(one, "Choose how to pay</h2>") || !strings.Contains(one, "handoff.js") {
+		t.Fatalf("one method: %s", one)
+	}
+
+	svc.methods = []cryptopay.CheckoutMethod{
+		{ID: "cardco", Title: "Card", Hint: "Visa, Mastercard", Kind: cryptopay.ProviderKindCard, Provider: "CardCo"},
+		{ID: "nowpayments", Title: "Crypto", Hint: "BTC, ETH and more", Kind: cryptopay.ProviderKindCrypto, Provider: "NOWPayments", TestMode: true},
+	}
+	two := do(t, h, http.MethodGet, "/pay/"+testToken, "").Body.String()
+	for _, want := range []string{"Choose how to pay</h2>", "<h1>2,500 ", "$11.75", `data-method="cardco"`, `data-method="nowpayments"`,
+		`data-title="Crypto (test)"`, "Processed by CardCo", "Processed by NOWPayments", "handoff.js"} {
+		if !strings.Contains(two, want) {
+			t.Fatalf("two methods lack %q: %s", want, two)
+		}
+	}
+	if strings.Index(two, "cardco") > strings.Index(two, `data-method="nowpayments"`) {
+		t.Fatal("methods not in the server's order")
+	}
+	var st State
+	if w := do(t, h, http.MethodGet, "/pay/"+testToken+"/state", ""); json.Unmarshal(w.Body.Bytes(), &st) != nil || len(st.Methods) != 2 ||
+		st.Methods[0].ID != "cardco" {
+		t.Fatalf("state methods: %s", w.Body.String())
+	}
+
+	svc.methods, svc.provider = []cryptopay.CheckoutMethod{}, ""
+	none := do(t, h, http.MethodGet, "/pay/"+testToken, "").Body.String()
+	if !strings.Contains(none, "checkout.js") || !strings.Contains(none, "Payments are not available") || strings.Contains(none, `data-method=`) {
+		t.Fatalf("no method: %s", none)
+	}
+	if w := do(t, h, http.MethodPost, "/pay/"+testToken+"/invoice", `{"coin":"nowpayments"}`); w.Code != http.StatusServiceUnavailable ||
+		!strings.Contains(w.Body.String(), "not available on this server") {
+		t.Fatalf("invoice with no method: %d %s", w.Code, w.Body.String())
 	}
 }

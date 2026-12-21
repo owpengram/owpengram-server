@@ -155,14 +155,15 @@ func (r *Router) cryptoStarsPaymentForm(ctx context.Context, userID int64, p cry
 		return nil, internalErr()
 	}
 	stars := fmt.Sprintf("%d %s", p.Stars, branding.StarsName())
-	title, desc := "Buy "+stars, "Pay with crypto ("+cryptoCoinList(svc)+"). The "+branding.StarsName()+" are added to your balance once the payment is confirmed."
+	payWith := cryptoPayWith(svc)
+	title, desc := "Buy "+stars, payWith+". The "+branding.StarsName()+" are added to your balance once the payment is confirmed."
 	users := r.domainUsersForIDs(ctx, userID, []int64{domain.PremiumBotUserID})
 	if len(users) == 0 {
 		users = []domain.User{domain.PremiumBotUser()}
 	}
 	if recipient != nil {
 		title = "Gift " + stars
-		desc = "Pay with crypto (" + cryptoCoinList(svc) + "). The " + branding.StarsName() + " go to " + userDisplayName(*recipient) + " once the payment is confirmed."
+		desc = payWith + ". The " + branding.StarsName() + " go to " + userDisplayName(*recipient) + " once the payment is confirmed."
 		users = append(users, *recipient)
 	}
 	form := &tg.PaymentsPaymentForm{
@@ -194,14 +195,27 @@ func (r *Router) cryptoCheckoutURL(token string) string {
 	return publicLinkWithBaseURL(base, "pay/"+token)
 }
 
-func cryptoCoinList(svc CryptoTopupService) string {
-	// NOWPayments offers its own coin list on its page.
-	if l, ok := svc.(interface{ CoinsLabel() string }); ok {
-		if label := l.CoinsLabel(); label != "" {
-			return label
+// cryptoPayWith is the form description's first sentence: the ways to pay
+// the server offers (cryptopay CheckoutMethods), never a company's name.
+func cryptoPayWith(svc CryptoTopupService) string {
+	if m, ok := svc.(interface {
+		CheckoutMethods() []cryptopay.CheckoutMethod
+	}); ok {
+		methods := m.CheckoutMethods()
+		switch {
+		case len(methods) == 1 && methods[0].Hint != "":
+			return "Pay with " + strings.ToLower(methods[0].Title) + " (" + methods[0].Hint + ")"
+		case len(methods) == 1:
+			return "Pay with " + strings.ToLower(methods[0].Title)
+		case len(methods) > 1:
+			titles := make([]string, 0, len(methods))
+			for _, x := range methods {
+				titles = append(titles, strings.ToLower(x.Title))
+			}
+			return "Pay with " + strings.Join(titles, " or ") + ": you choose on the next screen"
 		}
 	}
-	return "many coins via NOWPayments"
+	return "Pay with crypto (many coins)"
 }
 
 func userDisplayName(u domain.User) string {
@@ -267,6 +281,9 @@ func (r *Router) cryptoValidateRequestedInfo(ctx context.Context, userID int64, 
 type cryptoCredentials struct {
 	Type     string `json:"type"`
 	Checkout string `json:"checkout"`
+	// Method is the payment method the buyer chose on the checkout page (a
+	// provider id); "" = the server's default (older pages send none).
+	Method string `json:"method,omitempty"`
 }
 
 // onPaymentsSendPaymentFormDispatch is the registered sendPaymentForm: a
@@ -335,7 +352,7 @@ func (r *Router) sendCryptoStarsForm(ctx context.Context, req *tg.PaymentsSendPa
 		return nil, starsFormAmountMismatchErr()
 	}
 	if !paid {
-		return r.cryptoProviderVerification(ctx, c.Checkout, userID)
+		return r.cryptoProviderVerification(ctx, c.Checkout, c.Method, userID)
 	}
 	balance := int64(0)
 	if r.deps.Stars != nil {
@@ -346,27 +363,37 @@ func (r *Router) sendCryptoStarsForm(ctx context.Context, req *tg.PaymentsSendPa
 	return &tg.PaymentsPaymentResult{Updates: starsBalanceUpdates(balance, r.clock.Now().Unix())}, nil
 }
 
-// cryptoProviderCheckout is the NOWPayments side of crypto payments
-// (*cryptopay.Service).
+// cryptoProviderCheckout is the hosted-provider side of payments
+// (*cryptopay.Service): CheckoutProvider is the default method ("" = no
+// provider takes payments), CheckoutInvoice opens a method's invoice.
 type cryptoProviderCheckout interface {
 	CheckoutProvider() string
 	CheckoutInvoice(ctx context.Context, token, coinKey string) (domain.CryptoInvoice, error)
 }
 
 // cryptoProviderVerification answers the submit of a checkout not paid yet.
-// With NOWPayments the form's own page only hands over the credentials (at
-// once, nothing to see): the buyer pays after pressing Pay, on NOWPayments'
-// hosted page, which every app opens as the payment's verification page
+// The form's own page only hands over the credentials (at once, or after
+// the buyer chose how to pay when the server offers several methods): the
+// buyer pays after pressing Pay, on the chosen provider's hosted page, which
+// every app opens as the payment's verification page
 // (payments.paymentVerificationNeeded) and closes when it is done (see
-// checkout's done page and cryptoPaymentReceipt). While crypto payments
-// are off an unpaid submit fails.
-func (r *Router) cryptoProviderVerification(ctx context.Context, token string, userID int64) (tg.PaymentsPaymentResultClass, error) {
+// checkout's done page and cryptoPaymentReceipt). While no provider takes
+// payments an unpaid submit fails.
+func (r *Router) cryptoProviderVerification(ctx context.Context, token, method string, userID int64) (tg.PaymentsPaymentResultClass, error) {
 	p, ok := r.cryptoTopup().(cryptoProviderCheckout)
-	if !ok || p.CheckoutProvider() != cryptopay.ProviderNowPayments {
+	if !ok || p.CheckoutProvider() == "" {
 		return nil, tgerr.New(400, "PAYMENT_FAILED")
 	}
-	inv, err := p.CheckoutInvoice(ctx, token, cryptopay.CheckoutCoinNowPayments)
+	if method = strings.TrimSpace(method); method == "" {
+		method = p.CheckoutProvider()
+	}
+	inv, err := p.CheckoutInvoice(ctx, token, method)
 	if err != nil {
+		if errors.Is(err, cryptopay.ErrMethodUnavailable) || errors.Is(err, cryptopay.ErrUnknownCoin) {
+			// The method was switched off after the page offered it. The
+			// apps print an unknown error's text, so it says what to do.
+			return nil, tgerr.New(400, "PAYMENT_METHOD_NOT_AVAILABLE_CLOSE_AND_TRY_AGAIN")
+		}
 		if errors.Is(err, cryptopay.ErrBelowProviderMinimum) {
 			// NOWPayments refused the price. The apps print an unknown
 			// error's text, so it says what to do.
@@ -376,7 +403,7 @@ func (r *Router) cryptoProviderVerification(ctx context.Context, token string, u
 			return nil, starsFormAmountMismatchErr()
 		}
 		if r.log != nil {
-			r.log.Warn("crypto top-up: NOWPayments invoice for the payment form", zap.Int64("user_id", userID), zap.Error(err))
+			r.log.Warn("crypto top-up: provider invoice for the payment form", zap.Int64("user_id", userID), zap.String("method", method), zap.Error(err))
 		}
 		return nil, tgerr.New(400, "PAYMENT_FAILED")
 	}

@@ -11,15 +11,16 @@
 <body data-app="{{.App}}" data-stars="{{.StarsName}}" data-bot="{{.Bot}}">
 <main>
   <section id="paid" class="card paid" hidden>
-    <div class="check" aria-hidden="true">&#10003;</div>
+    <div class="check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
     <h2>Payment received</h2>
     <p id="paid-text"></p>
     <p class="muted small" id="paid-hint" hidden>You can close this page.</p>
   </section>
-  <section id="wait" class="card">
+  <section id="wait" class="card center">
+    <div class="spinner" id="spinner" aria-hidden="true"></div>
     <h2 id="wait-title">Checking your payment&hellip;</h2>
     <div id="status" class="status">This page updates by itself.</div>
-    <p class="actions"><a id="back" class="button secondary" href="#" hidden>Back to NOWPayments</a></p>
+    <p class="actions"><a id="back" class="button secondary" href="#" hidden>Back to the payment page</a></p>
   </section>
   <section id="error" class="card error" hidden></section>
 </main>

@@ -4,7 +4,7 @@ package cryptopay
 //
 // Every crypto payment goes through NOWPayments' hosted invoice page: the
 // buyer picks the coin there and NOWPayments pays out to the operator's own
-// wallet. The admin panel turns it on and off (Economy > Crypto payments);
+// wallet. The admin panel turns it on and off (Economy > Payments);
 // the NOWPayments API key and IPN secret are sealed with the credentials
 // key (package credkey, TELESRV_CRYPTOPAY_WALLET_KEY).
 //
@@ -70,16 +70,18 @@ import (
 	"telesrv/internal/store"
 )
 
-// Provider names (CryptoPayProviderSettings.Provider): NOWPayments, or
-// "" = crypto payments off. ProviderOff is how the admin panel names "".
-// (A stored "hotwallet", the removed server wallet, reads as off too.)
+// ProviderNowPayments is NOWPayments' provider id (CryptoPayProviderSettings
+// .Provider lists the enabled ones). ProviderOff is the legacy "everything
+// off" value of ProviderChange.Provider and of ProviderView.Provider. (A
+// stored "hotwallet", the removed server wallet, is ignored.)
 const (
 	ProviderNowPayments = domain.CryptoProviderNowPayments
 	ProviderOff         = "off"
 )
 
-// CheckoutCoinNowPayments is the "coin" the checkout page asks for when the
-// provider is NOWPayments (the buyer picks the real coin on its page).
+// CheckoutCoinNowPayments is the checkout method id of NOWPayments (the
+// "coin" the checkout page asks for; the buyer picks the real coin on its
+// page). Every method id is its provider's id.
 const CheckoutCoinNowPayments = "nowpayments"
 
 // NowPaymentsIPNPath is the IPN callback path on the checkout origin.
@@ -215,26 +217,35 @@ func (s *Service) npActive() *npRuntime {
 	return rt
 }
 
-// CheckoutProvider names the provider app checkouts use ("" = crypto
-// payments are off).
+// CheckoutProvider names the default checkout method: the first enabled
+// provider that can take payments ("" = payments are not available).
 func (s *Service) CheckoutProvider() string {
-	if s.npActive() != nil {
-		return ProviderNowPayments
+	if m := s.CheckoutMethods(); len(m) > 0 {
+		return m[0].ID
 	}
 	return ""
 }
 
 // CoinsLabel describes what the checkout accepts, for the payment form's
-// description ("" = crypto payments are off).
+// and @premiumbot's text ("" = payments are not available). It names the
+// ways to pay, not the companies behind them.
 func (s *Service) CoinsLabel() string {
-	rt := s.npActive()
-	if rt == nil {
+	methods := s.CheckoutMethods()
+	if len(methods) == 0 {
 		return ""
 	}
-	if rt.sandbox {
-		return "NOWPayments sandbox"
+	if len(methods) > 1 {
+		parts := make([]string, 0, len(methods))
+		for _, m := range methods {
+			parts = append(parts, strings.ToLower(m.Title))
+		}
+		return strings.Join(parts, " or ")
 	}
-	return "BTC, ETH, USDT, USDC, LTC, TRX and many more coins via NOWPayments"
+	label := methods[0].Hint
+	if label == "" {
+		label = methods[0].Title
+	}
+	return label
 }
 
 func (s *Service) checkoutPkg(stars int64) (Package, bool) {
@@ -278,7 +289,7 @@ func (s *Service) loadProviderLocked(ctx context.Context) (notes []string) {
 	}
 	notes = s.rebuildProviderLocked()
 	for _, n := range notes {
-		s.log.Error("cryptopay: NOWPayments is off: " + n + "; the messenger keeps running. Fix it in the admin panel (Economy > Crypto payments)")
+		s.log.Error("cryptopay: NOWPayments is off: " + n + "; the messenger keeps running. Fix it in the admin panel (Economy > Payments)")
 	}
 	return notes
 }
@@ -316,7 +327,7 @@ func (s *Service) openProviderSecretsLocked(o domain.CryptoPayProviderSettings) 
 // taking payments when it is selected.
 func (s *Service) rebuildProviderLocked() []string {
 	o := s.provider
-	rt := &npRuntime{selected: o.Provider == ProviderNowPayments, apiKey: s.npKey, ipnSecret: s.npSecret,
+	rt := &npRuntime{selected: o.ProviderEnabled(ProviderNowPayments), apiKey: s.npKey, ipnSecret: s.npSecret,
 		sandbox: o.NowPaymentsSandbox, base: s.checkoutBase,
 		feePaidByUser: !o.NowPaymentsMerchantPaysFee, payout: o.NowPaymentsPayoutCurrency}
 	rt.client = nowpayments.NewClient(s.npBase(rt.sandbox), rt.apiKey, s.npHTTP)
@@ -332,10 +343,10 @@ func (s *Service) rebuildProviderLocked() []string {
 	rt.invoiceTTL = npInvoiceTTL
 	if rt.selected {
 		if rt.apiKey == "" {
-			problems = append(problems, "crypto payments are on but the NOWPayments API key is not set")
+			problems = append(problems, "NOWPayments is turned on but its API key is not set")
 		}
 		if rt.ipnSecret == "" {
-			problems = append(problems, "crypto payments are on but the NOWPayments IPN secret is not set")
+			problems = append(problems, "NOWPayments is turned on but its IPN secret is not set")
 		}
 		if rt.base == "" {
 			problems = append(problems, "the checkout page has no base URL (TELESRV_CRYPTOPAY_CHECKOUT_BASE_URL), so NOWPayments cannot call back")
@@ -1046,12 +1057,13 @@ func (s *Service) npCheckNow(ctx context.Context, inv domain.CryptoInvoice) (dom
 
 // --- admin -------------------------------------------------------------------
 
-// ProviderView is the crypto payments page of the admin panel. The
+// ProviderView is the NOWPayments settings panel of the admin panel. The
 // credentials are never shown, only whether they are set and a masked hint.
 type ProviderView struct {
-	// Provider is "nowpayments" when crypto payments are switched on, else
-	// ProviderOff.
+	// Provider is "nowpayments" while NOWPayments is switched on, else
+	// ProviderOff (kept for older panels); Enabled says the same.
 	Provider string `json:"provider"`
+	Enabled  bool   `json:"enabled"`
 	// Active: payments are being taken through NOWPayments right now
 	// (switched on and working).
 	Active           bool   `json:"active"`
@@ -1119,8 +1131,11 @@ type PackageRow struct {
 // ProviderChange is what the admin panel changes. Empty APIKey/IPNSecret
 // keep the stored ones; Clear removes both.
 type ProviderChange struct {
-	// Provider: "nowpayments" switches crypto payments on, "off" (or a
-	// legacy "hotwallet") off; "" = keep.
+	// Enabled switches NOWPayments on or off (nil = keep); the other
+	// providers' switches are not touched.
+	Enabled *bool `json:"enabled,omitempty"`
+	// Provider is the older form of the switch: "nowpayments" on, "off" (or
+	// a legacy "hotwallet") off; "" = keep. Enabled wins when both are set.
 	Provider     string `json:"provider,omitempty"`
 	APIKey       string `json:"api_key,omitempty"`
 	IPNSecret    string `json:"ipn_secret,omitempty"`
@@ -1205,8 +1220,10 @@ func (s *Service) ProviderView(ctx context.Context) (ProviderView, error) {
 	if v.PayoutCurrencySet {
 		v.PayoutCurrency = o.NowPaymentsPayoutCurrency
 	}
-	if v.Provider != ProviderNowPayments {
-		v.Provider = ProviderOff
+	v.Enabled = o.ProviderEnabled(ProviderNowPayments)
+	v.Provider = ProviderOff
+	if v.Enabled {
+		v.Provider = ProviderNowPayments
 	}
 	if !o.UpdatedAt.IsZero() {
 		t := o.UpdatedAt
@@ -1219,6 +1236,29 @@ func (s *Service) ProviderView(ctx context.Context) (ProviderView, error) {
 	if perr != "" {
 		v.Problems = append(v.Problems, strings.Split(perr, "; ")...)
 	}
+	s.fillPackages(&v)
+	if ps := s.providerStore(); ps != nil {
+		if invs, err := ps.ListProviderInvoicesToPoll(ctx, ProviderNowPayments, s.now().Add(-npPollWindow), 1000); err == nil {
+			for _, inv := range invs {
+				switch inv.Status {
+				case domain.CryptoInvoicePaid, domain.CryptoInvoiceUnderpaid:
+					v.NeedsAttention++
+				case domain.CryptoInvoicePending, domain.CryptoInvoiceSeen:
+					v.OpenInvoices++
+				}
+			}
+		}
+		if extra, err := ps.ListOpenExtraProviderPayments(ctx, ProviderNowPayments, 1000); err == nil {
+			v.NeedsAttention += len(extra)
+		}
+	}
+	return v, nil
+}
+
+// fillPackages fills the package list fields of v: every configured package,
+// the minimum payment NOWPayments imposes while it takes checkouts, and the
+// minimum package added for it.
+func (s *Service) fillPackages(v *ProviderView) {
 	if rt := s.np.Load(); rt != nil {
 		var min *npMinimum
 		if s.npActive() == rt {
@@ -1260,22 +1300,6 @@ func (s *Service) ProviderView(ctx context.Context) (ProviderView, error) {
 			return a.Added && !b.Added
 		})
 	}
-	if ps := s.providerStore(); ps != nil {
-		if invs, err := ps.ListProviderInvoicesToPoll(ctx, ProviderNowPayments, s.now().Add(-npPollWindow), 1000); err == nil {
-			for _, inv := range invs {
-				switch inv.Status {
-				case domain.CryptoInvoicePaid, domain.CryptoInvoiceUnderpaid:
-					v.NeedsAttention++
-				case domain.CryptoInvoicePending, domain.CryptoInvoiceSeen:
-					v.OpenInvoices++
-				}
-			}
-		}
-		if extra, err := ps.ListOpenExtraProviderPayments(ctx, ProviderNowPayments, 1000); err == nil {
-			v.NeedsAttention += len(extra)
-		}
-	}
-	return v, nil
 }
 
 // SettleExtraProviderPayment is the operator's decision on an extra
@@ -1377,16 +1401,23 @@ func (s *Service) checkProviderLocked(ctx context.Context, ch ProviderChange) (P
 	}
 	next := cur
 	out := ProviderCheck{apiKey: s.npKey, secret: s.npSecret}
+	wasOn := cur.ProviderEnabled(ProviderNowPayments)
+	on := wasOn
 	if strings.TrimSpace(ch.Provider) != "" {
 		p, err := normProvider(ch.Provider)
 		if err != nil {
 			return ProviderCheck{}, err
 		}
-		if p != cur.Provider {
-			out.Changed = append(out.Changed, "provider")
-		}
-		next.Provider = p
+		on = p == ProviderNowPayments
 	}
+	if ch.Enabled != nil {
+		on = *ch.Enabled
+	}
+	if on != wasOn {
+		out.Changed = append(out.Changed, "provider")
+	}
+	next.SetProviderEnabled(ProviderNowPayments, on)
+	next.Provider = normProviderList(next.Provider)
 	if ch.Sandbox != nil && *ch.Sandbox != cur.NowPaymentsSandbox {
 		next.NowPaymentsSandbox = *ch.Sandbox
 		out.Changed = append(out.Changed, "sandbox")
@@ -1425,7 +1456,7 @@ func (s *Service) checkProviderLocked(ctx context.Context, ch ProviderChange) (P
 		out.secret = sec
 		out.Changed = append(out.Changed, "ipn_secret")
 	}
-	if next.Provider == ProviderNowPayments {
+	if on {
 		var missing []string
 		if out.apiKey == "" {
 			missing = append(missing, "the API key")
@@ -1434,7 +1465,7 @@ func (s *Service) checkProviderLocked(ctx context.Context, ch ProviderChange) (P
 			missing = append(missing, "the IPN secret")
 		}
 		if len(missing) > 0 {
-			return ProviderCheck{}, fmt.Errorf("NOWPayments needs %s before crypto payments can be turned on", strings.Join(missing, " and "))
+			return ProviderCheck{}, fmt.Errorf("NOWPayments needs %s before it can be turned on", strings.Join(missing, " and "))
 		}
 		if s.checkoutBase == "" {
 			return ProviderCheck{}, errors.New("the checkout page has no base URL (TELESRV_CRYPTOPAY_CHECKOUT_BASE_URL), so NOWPayments could not call back")
@@ -1446,19 +1477,19 @@ func (s *Service) checkProviderLocked(ctx context.Context, ch ProviderChange) (P
 			return ProviderCheck{}, err
 		}
 	}
-	if out.apiKey != "" && (next.Provider == ProviderNowPayments || containsAny(out.Changed, "api_key", "sandbox")) {
+	if out.apiKey != "" && (on || containsAny(out.Changed, "api_key", "sandbox")) {
 		res := s.testConnection(ctx, out.apiKey, next.NowPaymentsSandbox)
 		out.Test = &res
 		if !res.StatusOK {
 			out.Warnings = append(out.Warnings, "the NOWPayments API is not reachable right now: "+res.StatusError)
 		} else if !res.KeyOK {
-			if next.Provider == ProviderNowPayments {
+			if on {
 				return ProviderCheck{}, fmt.Errorf("NOWPayments refused the API key (%s)%s", res.KeyError, sandboxHint(next.NowPaymentsSandbox))
 			}
 			out.Warnings = append(out.Warnings, "NOWPayments refused the API key: "+res.KeyError)
 		}
 	}
-	if next.Provider == ProviderNowPayments && containsAny(out.Changed, "provider", "sandbox") {
+	if on && containsAny(out.Changed, "provider", "sandbox") {
 		out.Warnings = append(out.Warnings, "in the NOWPayments dashboard: generate the IPN secret (Settings > Payments > Instant payment notifications) and paste it here; the server sends each invoice's IPN callback URL itself")
 	}
 	out.Settings = next
