@@ -56,7 +56,7 @@ var releaseManagedPaths = []string{
 	"start.bat",
 	"deploy/docker-compose.yml",
 	"data/langpack/",
-	"data/sticker-seed/",
+	"data/system-pack/",
 	"data/pgcache/",
 }
 

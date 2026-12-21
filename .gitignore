@@ -26,8 +26,8 @@ __pycache__/
 *.key
 /secrets/
 /data/*
-!/data/sticker-seed/
-/data/sticker-seed/*
+!/data/system-pack/
+!/data/system-pack/**
 !/data/langpack/
 !/data/langpack/**
 !/data/langpack-upstream/

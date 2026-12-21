@@ -81,7 +81,13 @@ var (
 	// ErrSecondSystemPack refuses a system pack with another pack_id while
 	// one is installed.
 	ErrSecondSystemPack = errors.New("another system pack is already installed")
+	// ErrSystemPackBuiltIn refuses a system pack anywhere but the server's
+	// own system pack folder: it ships with the server and updates with it.
+	ErrSystemPackBuiltIn = errors.New("the system pack is built into the server and updates with it; it can't be installed from the packs folder or uploaded")
 )
+
+// BuiltInSource is the Source recorded for the system pack the server ships.
+const BuiltInSource = "built-in"
 
 // SkippedSet is a pack set that was not imported: its short name belongs to
 // another live set on this server.
@@ -174,6 +180,13 @@ func (im *Importer) ImportDir(ctx context.Context, dir string, dryRun bool) ([]R
 	}
 	results := make([]Result, 0, len(packs))
 	for _, p := range packs {
+		if p.Manifest.Kind == KindSystem {
+			m := p.Manifest
+			im.log.Warn("sticker pack skipped", zap.String("pack", m.PackID), zap.String("source", p.Source), zap.Error(ErrSystemPackBuiltIn))
+			results = append(results, Result{PackID: m.PackID, Kind: m.Kind, Name: m.Name, Version: m.Version,
+				Source: p.Source, DryRun: dryRun, Sets: len(m.Sets), Items: m.ItemCount(), Error: ErrSystemPackBuiltIn.Error()})
+			continue
+		}
 		res, err := im.importLocked(ctx, p, dryRun)
 		if err != nil {
 			if ctx.Err() != nil {
@@ -187,6 +200,30 @@ func (im *Importer) ImportDir(ctx context.Context, dir string, dryRun bool) ([]R
 		results = append(results, res)
 	}
 	return results, nil
+}
+
+// ImportSystem imports the system pack the server ships (an unpacked folder,
+// or a .zip, at path) and repairs it when sets or files of it went missing.
+// It runs at every start, before the packs folder; an unchanged pack costs a
+// pack.json read and one look at the database. A missing path is reported as
+// an error wrapping fs.ErrNotExist.
+func (im *Importer) ImportSystem(ctx context.Context, path string) (Result, error) {
+	if err := im.configured(); err != nil {
+		return Result{}, err
+	}
+	p, err := OpenPack(path)
+	if err != nil {
+		return Result{}, fmt.Errorf("open system pack %s: %w", path, err)
+	}
+	defer p.Close()
+	m := p.Manifest
+	if m.Kind != KindSystem {
+		return Result{PackID: m.PackID, Kind: m.Kind}, fmt.Errorf("system pack %s: pack %s is of kind %s, not system", path, m.PackID, m.Kind)
+	}
+	p.Source = BuiltInSource
+	im.mu.Lock()
+	defer im.mu.Unlock()
+	return im.importLocked(ctx, p, false)
 }
 
 // LoadSystemEffects hands the installed system pack's message effects to

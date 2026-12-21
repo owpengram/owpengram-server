@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -166,14 +167,11 @@ func TestFolderRejectsBadUploads(t *testing.T) {
 	}
 }
 
-func TestImportDirScansFolderAndZips(t *testing.T) {
-	ctx := context.Background()
-	im, store, _ := newTestImporter()
-	dir := t.TempDir()
-	// An unpacked folder pack (how the bundled system pack ships) ...
-	sys := systemPack(1, "owpengram-system").build(t)
-	for name, data := range sys {
-		path := filepath.Join(dir, "owpengram-system", filepath.FromSlash(name))
+// writeFolder unpacks files into dir (how the server ships its system pack).
+func writeFolder(t *testing.T, dir string, files MapAssets) {
+	t.Helper()
+	for name, data := range files {
+		path := filepath.Join(dir, filepath.FromSlash(name))
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -181,9 +179,17 @@ func TestImportDirScansFolderAndZips(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	// ... two versions of a zip pack (the newer wins), and a broken zip.
-	writeZip(t, dir, "owpengram-animals-v1.zip", animalsPack(1, "Animals").build(t))
+}
+
+func TestImportDirScansFolderAndZips(t *testing.T) {
+	ctx := context.Background()
+	im, store, _ := newTestImporter()
+	dir := t.TempDir()
+	// An unpacked folder pack, a newer zip of the same pack (it wins), a
+	// broken zip, and a system pack -- which belongs to the server, not here.
+	writeFolder(t, filepath.Join(dir, "owpengram-animals"), animalsPack(1, "Animals").build(t))
 	writeZip(t, dir, "owpengram-animals-v2.zip", animalsPack(2, "Animals 2").build(t))
+	writeFolder(t, filepath.Join(dir, "owpengram-system"), systemPack(1, "owpengram-system").build(t))
 	if err := os.WriteFile(filepath.Join(dir, "broken.zip"), []byte("nope"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -195,20 +201,60 @@ func TestImportDirScansFolderAndZips(t *testing.T) {
 	if len(results) != 2 || results[0].PackID != "owpengram-system" || results[1].Version != 2 {
 		t.Fatalf("results = %+v", results)
 	}
-	for _, r := range results {
-		if r.Error != "" || r.Status != StatusImported {
-			t.Fatalf("result = %+v", r)
-		}
+	if results[0].Error != ErrSystemPackBuiltIn.Error() || results[1].Error != "" || results[1].Status != StatusImported {
+		t.Fatalf("results = %+v", results)
 	}
-	if store.sets[1279555253068482821].Title != "Animals 2" || store.sets[500].PackID != "owpengram-system" {
+	if store.sets[1279555253068482821].Title != "Animals 2" {
 		t.Fatalf("sets = %+v", store.sets)
 	}
+	if _, ok := store.sets[500]; ok {
+		t.Fatal("a system pack in the packs folder was imported")
+	}
 	again, err := im.ImportDir(ctx, dir, false)
-	if err != nil || again[0].Status != StatusUpToDate || again[1].Status != StatusUpToDate {
+	if err != nil || again[1].Status != StatusUpToDate {
 		t.Fatalf("second scan = %+v, %v", again, err)
 	}
 	// A missing folder is no packs, not an error.
 	if res, err := im.ImportDir(ctx, filepath.Join(dir, "missing"), false); err != nil || len(res) != 0 {
 		t.Fatalf("missing dir = %+v, %v", res, err)
+	}
+}
+
+func TestImportSystemBuiltInFolder(t *testing.T) {
+	ctx := context.Background()
+	im, store, media := newTestImporter()
+	dir := filepath.Join(t.TempDir(), "system-pack")
+	writeFolder(t, dir, systemPack(1, "owpengram-system").build(t))
+
+	res, err := im.ImportSystem(ctx, dir)
+	if err != nil || res.Status != StatusImported || res.Source != BuiltInSource {
+		t.Fatalf("first start = %+v, %v", res, err)
+	}
+	if store.sets[500].PackID != "owpengram-system" || len(store.reactions) != 1 || len(media.effects) != 1 {
+		t.Fatalf("sets = %+v reactions = %+v effects = %+v", store.sets, store.reactions, media.effects)
+	}
+	if res, err := im.ImportSystem(ctx, dir); err != nil || res.Status != StatusUpToDate {
+		t.Fatalf("second start = %+v, %v", res, err)
+	}
+	// A set that went missing comes back on the next start.
+	delete(store.sets, 500)
+	if res, err := im.ImportSystem(ctx, dir); err != nil || res.Status != StatusRepaired || store.sets[500].PackID != "owpengram-system" {
+		t.Fatalf("repair = %+v, %v", res, err)
+	}
+
+	// Only a system pack belongs there.
+	other := filepath.Join(t.TempDir(), "animals")
+	writeFolder(t, other, animalsPack(1, "Animals").build(t))
+	if _, err := im.ImportSystem(ctx, other); err == nil || !strings.Contains(err.Error(), "not system") {
+		t.Fatalf("non-system pack err = %v", err)
+	}
+	if _, err := im.ImportSystem(ctx, filepath.Join(t.TempDir(), "missing")); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("missing err = %v", err)
+	}
+
+	// Nor can an admin upload one.
+	f := NewFolder(im, t.TempDir())
+	if _, err := f.Stage(ctx, "system.zip", bytes.NewReader(zipBytes(t, systemPack(2, "owpengram-system").build(t)))); !errors.Is(err, ErrSystemPackBuiltIn) {
+		t.Fatalf("upload system pack err = %v", err)
 	}
 }

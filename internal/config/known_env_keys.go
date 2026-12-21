@@ -388,6 +388,7 @@ var knownEnvKeys = map[string]struct{}{
 	"TELESRV_STORY_SUGGESTED_REACTIONS_LIMIT_DEFAULT":   {},
 	"TELESRV_STORY_SUGGESTED_REACTIONS_LIMIT_PREMIUM":   {},
 	"TELESRV_STRICT_DC_CHECK":                           {},
+	"TELESRV_SYSTEM_PACK_DIR":                           {},
 	"TELESRV_TELEGRAM_LOGIN_ALLOW_HTTP":                 {},
 	"TELESRV_TELEGRAM_LOGIN_CODE_KEYS_FILE":             {},
 	"TELESRV_TELEGRAM_LOGIN_CODE_TTL":                   {},

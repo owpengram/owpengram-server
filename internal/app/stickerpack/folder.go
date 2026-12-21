@@ -35,7 +35,7 @@ var (
 	ErrOlderVersion    = errors.New("the server already has a newer version of this pack")
 	// ErrSystemPackRemoval refuses removing the system pack: animated emoji,
 	// dice, reactions and effects would stop working.
-	ErrSystemPackRemoval = errors.New("the system pack can't be removed: animated emoji, dice, reactions and message effects depend on it; install a newer system pack version instead")
+	ErrSystemPackRemoval = errors.New("the system pack can't be removed: animated emoji, dice, reactions and message effects depend on it; it is built into the server and updates with it")
 )
 
 // UploadItem is one document of an uploaded pack, for the panel's preview.
@@ -215,6 +215,9 @@ func (f *Folder) inspect(ctx context.Context, path, name string) (Upload, error)
 		return Upload{}, errors.New(strings.ReplaceAll(err.Error(), filepath.Base(path), name))
 	}
 	defer p.Close()
+	if p.Manifest.Kind == KindSystem {
+		return Upload{}, ErrSystemPackBuiltIn
+	}
 	p.Source = installName(p.Manifest)
 	if err := Verify(ctx, p); err != nil {
 		return Upload{}, err

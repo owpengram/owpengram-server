@@ -3,7 +3,9 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io/fs"
 	"net"
 	"net/http"
 	"net/http/pprof"
@@ -45,7 +47,6 @@ import (
 	ephemeralapp "telesrv/internal/app/ephemeral"
 	filesapp "telesrv/internal/app/files"
 	"telesrv/internal/app/gifpack"
-	"telesrv/internal/app/stickerpack"
 	"telesrv/internal/app/giftpack"
 	groupcallsapp "telesrv/internal/app/groupcalls"
 	"telesrv/internal/app/help"
@@ -64,6 +65,7 @@ import (
 	"telesrv/internal/app/serverstats"
 	stargiftsapp "telesrv/internal/app/stargifts"
 	starsapp "telesrv/internal/app/stars"
+	"telesrv/internal/app/stickerpack"
 	storiesapp "telesrv/internal/app/stories"
 	telegramloginapp "telesrv/internal/app/telegramlogin"
 	themesapp "telesrv/internal/app/themes"
@@ -1249,10 +1251,26 @@ func run(logger *zap.Logger) error {
 	if cfg.WebPagePreviewEnable {
 		logger.Info("link preview fetching enabled", zap.Int64("max_bytes", cfg.WebPagePreviewMaxBytes), zap.Int("rate_per_min", cfg.WebPagePreviewRatePerMin))
 	}
-	// Sticker and custom emoji packs, the system pack (animated emoji, dice,
-	// reactions, effects) included. An unchanged pack costs a pack.json read
-	// and a few queries; a broken one is logged and skipped, never fatal.
+	// Sticker packs. The system pack (animated emoji, dice, gift, status and
+	// topic emoji sets, reactions, message effects) ships with the server in
+	// TELESRV_SYSTEM_PACK_DIR and is imported -- or repaired -- at every
+	// start, before the optional sticker / emoji packs. An unchanged pack
+	// costs a pack.json read and a few queries; a broken one is logged and
+	// skipped, never fatal.
 	stickerPackImporter := stickerpack.NewImporter(postgres.NewStickerPackStore(pool), filesService, logger.Named("stickerpack"))
+	if res, err := stickerPackImporter.ImportSystem(ctx, cfg.SystemPackDir); err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			logger.Warn("system pack not found: animated emoji, dice, reactions and message effects only come from the old sticker seed, if any",
+				zap.String("dir", cfg.SystemPackDir))
+		} else {
+			logger.Error("system pack import failed", zap.String("dir", cfg.SystemPackDir), zap.Error(err))
+		}
+	} else if res.Status != stickerpack.StatusUpToDate {
+		logger.Info("system pack import complete", zap.String("pack", res.PackID), zap.Int("version", res.Version),
+			zap.String("status", string(res.Status)), zap.Int("sets_created", res.SetsCreated),
+			zap.Int("sets_adopted", res.SetsAdopted), zap.Int("sets_updated", res.SetsUpdated),
+			zap.Int("uploaded", res.Uploaded), zap.Int("reused", res.Reused), zap.Int("skipped_sets", len(res.Skipped)))
+	}
 	if results, err := stickerPackImporter.ImportDir(ctx, cfg.StickerPacksDir, false); err != nil {
 		return fmt.Errorf("import sticker packs: %w", err)
 	} else {
@@ -1270,7 +1288,7 @@ func run(logger *zap.Logger) error {
 		return fmt.Errorf("load system pack effects: %w", err)
 	}
 	if systemPackInstalled {
-		logger.Info("sticker system pack installed; old sticker seed not read", zap.String("seed_dir", cfg.StickerSeedDir))
+		logger.Info("system pack installed; old sticker seed not read", zap.String("seed_dir", cfg.StickerSeedDir))
 	} else if stats, err := filesService.SeedMedia(ctx, cfg.StickerSeedDir, cfg.StickerSeedMaxSets); err != nil {
 		return fmt.Errorf("seed media: %w", err)
 	} else if !stats.Skipped {

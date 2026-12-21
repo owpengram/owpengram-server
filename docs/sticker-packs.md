@@ -18,9 +18,30 @@ Each pack is a release asset `<pack_id>-v<version>.zip`. The full format
 (every field, limits, how to build a pack) is `FORMAT.md` in those
 repositories; a summary is [below](#format-summary).
 
-The Telegram system sets still come from the old seed folder
-`data/sticker-seed/telegram_*` on a server that has no system pack (see
-[the old seed](#the-old-sticker-seed)).
+## The system pack
+
+The system sets come from the **system pack** the server ships, unpacked in
+`data/system-pack` (`TELESRV_SYSTEM_PACK_DIR`), pack id `owpengram-system`:
+
+* the animated emoji set and its animations, the generic emoji animations,
+* the six dice (🎲 🎯 🏀 ⚽ 🎳 🎰), Premium and TON gift stickers,
+* the default status emoji and topic icons,
+* the available reactions and the message effects.
+
+It is imported at every start, before the sticker packs; an unchanged pack
+costs a `pack.json` read and one look at the database, and a set or file of
+it that went missing is put back ("repaired"). A server update that brings a
+newer version upgrades it in place, keeping set and document ids. It is not
+optional (animated emoji, dice, reactions and effects depend on it), so the
+admin panel lists it as *Built in* without *Remove*, and a system pack
+dropped into the packs folder or uploaded is refused.
+
+Today it holds Telegram's exported assets, the same files the old sticker
+seed shipped. Replacing them with OwpenGram's own (Fluent-style) versions is
+a new version of the same pack: keep `pack_id` `owpengram-system`, the set
+`id`s / `access_hash`es / `system_key`s and the reaction emoji; give changed
+files new `document_id`s (a pinned document id can't change its bytes); bump
+`version`.
 
 ## Installing a pack
 
@@ -45,7 +66,7 @@ server: its sets are deleted the way *Delete set* deletes one (people who
 added them lose them from their lists; the files stay, so stickers already
 sent keep showing), its archives leave the packs folder and its version
 record is dropped. A pack that is an unpacked sub-folder of the packs folder
-must be deleted there by hand first. The system pack can't be removed.
+must be deleted there by hand first.
 
 **By hand:** put the `.zip` (or the unpacked folder with `pack.json` at its
 root) into `TELESRV_STICKER_PACKS_DIR` (default `data/sticker-packs`). It is
@@ -144,47 +165,41 @@ owpengram-animals-v1.zip
 ## The old sticker seed
 
 Before packs, `TELESRV_STICKER_SEED_DIR` (`data/sticker-seed`) was scanned
-at every start. It still works, with two rules:
-
-* a set that a pack owns is never written by the seed, even when the seed
-  folder still has (or has a different version of) it;
-* once a **system pack** is installed, the seed folder is not read at all
-  (the system pack provides the system sets, reactions and effects).
-
-The seed never deletes anything: removing a folder from `data/sticker-seed`
-leaves the sets it imported in place. That is why the server's own sets
-(Classic Emoji, Classic Stickers, Animals) could leave the repository: a
-server that imported them keeps them, and installing their packs adopts them
-with the same ids.
+at every start. The server no longer ships it. The setting still works with
+two rules: it is read only while no system pack is installed (in practice
+never, since the server ships one), and it never writes a set a pack owns.
+It never deleted anything, so the sets it imported stay; the system pack and
+the sticker packs adopt them with the same ids.
 
 ## Moving a server from the seed to packs
 
-Read-only checks first; every step is in the admin panel and starts with a
-dry run. On the public server (`~/owpengram-server`):
+On the public server (`~/owpengram-server`):
 
-1. **Deploy** this version (migration `20261228100000_sticker_packs` adds
-   `sticker_packs`, `sticker_sets.pack_id` / `featured_hidden`). Nothing
-   changes for clients: the packs folder is empty, the seed runs as before.
-   The pull removes `data/sticker-seed/owpengram_*`; the three sets stay in
-   the database.
+1. **Deploy** this version. Migration `20261228100000_sticker_packs` adds
+   `sticker_packs`, `sticker_sets.pack_id` / `featured_hidden`. The pull
+   removes `data/sticker-seed` from the checkout and adds
+   `data/system-pack`. At the first start the system pack **adopts** the 13
+   system sets with their ids; every document already exists with the same
+   bytes, so nothing is uploaded, only document metadata is rewritten (this
+   also fixes the `stickerset` access hash in the attributes of the 240
+   animated emoji / emoji animation documents the old seed imported twice).
+   Reactions and effects keep their documents. Check the log:
+   `system pack import complete ... status imported, sets_adopted 13,
+   uploaded 0`, then `system pack installed; old sticker seed not read`, no
+   ` ERROR ` line; then dice, animated emoji, reactions, effects, a status
+   emoji in a client. Classic Emoji, Classic Stickers and Animals stay in
+   the database as they are.
 2. **Stickers → Upload pack** `owpengram-animals-v1.zip`, then
    `owpengram-classic-stickers-v1.zip`; **Emoji → Upload pack**
    `owpengram-classic-emoji-v1.zip`. Each dry run must say *New pack* with
    *Adopted 1*, *New files 0*, *Reused* = the set's size, *Skipped* none.
    Anything else (a conflict, a skip, new files) -- stop and look. Confirm.
-   The sets keep their ids; their titles do not change; Animals and Classic
-   Stickers stay first in Trending.
+   The sets keep their ids and titles; Animals and Classic Stickers stay
+   first in Trending.
 3. Check `/addstickers/BasicAnimals`, Trending in a client, a sticker from
    one of the sets in an old message.
-4. **System pack** (optional, only on servers that should keep Telegram's
-   system sets): upload the system pack zip on the Stickers page. The dry
-   run must show *Adopted* = 13 sets, *Reactions* 73, *Effects* 697 and no
-   conflict. After confirming, restart once and check the log line
-   `sticker system pack installed; old sticker seed not read`, then dice,
-   animated emoji, reactions and effects in a client.
-5. After a release on packs only, `data/sticker-seed` and
-   `TELESRV_STICKER_SEED_DIR` can go (a later change).
 
-Rollback: Remove the pack (its sets are soft-deleted, files stay). The
+Rollback: Remove a sticker pack (its sets are soft-deleted, files stay). The
 previous binary ignores the new table and columns, so going back to it is
-safe; it would not bring back sets a Remove deleted.
+safe; it would need `data/sticker-seed` back only to re-import sets, which
+it never needs for sets it already has.

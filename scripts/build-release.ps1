@@ -6,7 +6,7 @@
   For each target platform: cross-compiles owpengram-server, owpengram-admin-panel
   and owpengram-ctl (CGO_ENABLED=0, so no C toolchain is needed even when
   cross-compiling), assembles a staging directory with .env.example,
-  data/langpack, data/sticker-seed, deploy/docker-compose.yml (optional example) and the right
+  data/langpack, data/system-pack, deploy/docker-compose.yml (optional example) and the right
   start.sh/start.bat launcher, pre-bundles the embedded-PostgreSQL binaries
   for that platform into data/pgcache/ (see internal/embeddedpg.go's
   CachePath doc comment -- this is what makes the built-in PostgreSQL's first
@@ -208,7 +208,7 @@ try {
         New-Item -ItemType Directory -Force -Path (Join-Path $stageDir 'deploy') | Out-Null
         Copy-Item 'deploy/docker-compose.yml' (Join-Path $stageDir 'deploy/docker-compose.yml')
         Copy-Item -Recurse 'data/langpack' (Join-Path $stageDir 'data/langpack')
-        Copy-Item -Recurse 'data/sticker-seed' (Join-Path $stageDir 'data/sticker-seed')
+        Copy-Item -Recurse 'data/system-pack' (Join-Path $stageDir 'data/system-pack')
         if ($goos -eq 'windows') {
             Copy-Item 'release/start.bat' (Join-Path $stageDir 'start.bat')
         } else {

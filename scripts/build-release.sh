@@ -17,7 +17,7 @@
 # For each target platform: cross-compiles owpengram-server, owpengram-
 # admin-panel and owpengram-ctl (CGO_ENABLED=0, so no C toolchain is needed
 # even when cross-compiling), assembles a staging directory with
-# .env.example, data/langpack, data/sticker-seed, deploy/docker-compose.yml (optional example)
+# .env.example, data/langpack, data/system-pack, deploy/docker-compose.yml (optional example)
 # and the right start.sh/start.bat launcher, pre-bundles the embedded-
 # PostgreSQL binaries for that platform into data/pgcache/ (see
 # internal/embeddedpg.go's CachePath doc comment -- this is what makes the
@@ -129,7 +129,7 @@ for platform in "${PLATFORMS[@]}"; do
   cp release/README.md "$stage_dir/README.md"
   cp deploy/docker-compose.yml "$stage_dir/deploy/docker-compose.yml"
   cp -r data/langpack "$stage_dir/data/langpack"
-  cp -r data/sticker-seed "$stage_dir/data/sticker-seed"
+  cp -r data/system-pack "$stage_dir/data/system-pack"
   if [[ "$goos" == "windows" ]]; then
     cp release/start.bat "$stage_dir/start.bat"
   else

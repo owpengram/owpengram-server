@@ -213,8 +213,9 @@ migrations, seeds bundled language packs, prepares optional media resources,
 starts MTProto on `0.0.0.0:2398`, and brings up the update/media/background
 workers in the same process.
 
-A fresh server has no sticker or custom emoji sets (only the built-in system
-ones: animated emoji, dice, reactions). Install the sets you want in the admin
+A fresh server has no sticker or custom emoji sets, only the system pack it
+ships in `data/system-pack` (animated emoji, dice, status and topic emoji,
+reactions, message effects; imported at every start). Install the sets you want in the admin
 panel, *Stickers / Emoji → Upload pack*, from the `owpengram-stickerpacks` and
 `owpengram-emojipacks` repositories (or drop the `.zip` files into
 `data/sticker-packs`); see [docs/sticker-packs.md](docs/sticker-packs.md).
