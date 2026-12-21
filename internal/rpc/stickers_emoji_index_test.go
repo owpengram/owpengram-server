@@ -2,6 +2,7 @@ package rpc
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/owpengram/owpengram-td/clock"
@@ -9,6 +10,7 @@ import (
 	"go.uber.org/zap/zaptest"
 
 	"telesrv/internal/domain"
+	"telesrv/internal/seed/catalog"
 )
 
 func emojiStickerRouter(t *testing.T) *Router {
@@ -379,6 +381,48 @@ func TestSplitIndexedEmoji(t *testing.T) {
 	for i := range want {
 		if got[i] != want[i] {
 			t.Fatalf("split = %q, want %q", got, want)
+		}
+	}
+}
+
+// TestMessagesSearchStickersAcceptsWholeCategories: TDesktop sends a tapped
+// category's whole emoji list as q (and up to 32 of them glued in emoticon);
+// every seeded category must pass the length checks of all three search
+// methods it fires, not answer LIMIT_INVALID.
+func TestMessagesSearchStickersAcceptsWholeCategories(t *testing.T) {
+	r := emojiSearchRouter(t)
+	ctx := WithUserID(context.Background(), 1000000001)
+	var all []catalog.EmojiGroup
+	for _, list := range []func() ([]catalog.EmojiGroup, int){
+		catalog.EmojiGroups, catalog.EmojiStickerGroups, catalog.EmojiStatusGroups, catalog.EmojiProfilePhotoGroups,
+	} {
+		groups, _ := list()
+		all = append(all, groups...)
+	}
+	if len(all) == 0 {
+		t.Fatal("no seeded emoji groups")
+	}
+	for _, g := range all {
+		if len(g.Emoticons) == 0 {
+			continue // Premium: drawn by the client, never searched
+		}
+		q := strings.Join(g.Emoticons, " ")
+		first := g.Emoticons
+		if len(first) > 32 {
+			first = first[:32]
+		}
+		emoticon := strings.Join(first, "")
+		if _, err := r.onMessagesSearchStickers(ctx, &tg.MessagesSearchStickersRequest{Emojis: true, Q: q, Emoticon: emoticon, Limit: 50}); err != nil {
+			t.Fatalf("searchStickers %s (%d emoji): %v", g.Title, len(g.Emoticons), err)
+		}
+		if _, err := r.onMessagesSearchEmojiStickerSets(ctx, &tg.MessagesSearchEmojiStickerSetsRequest{Q: q}); err != nil {
+			t.Fatalf("searchEmojiStickerSets %s: %v", g.Title, err)
+		}
+		if _, err := r.onMessagesSearchStickerSets(ctx, &tg.MessagesSearchStickerSetsRequest{Q: q}); err != nil {
+			t.Fatalf("searchStickerSets %s: %v", g.Title, err)
+		}
+		if _, err := r.onMessagesSearchCustomEmoji(ctx, &tg.MessagesSearchCustomEmojiRequest{Emoticon: strings.Join(g.Emoticons, "")}); err != nil {
+			t.Fatalf("searchCustomEmoji %s: %v", g.Title, err)
 		}
 	}
 }

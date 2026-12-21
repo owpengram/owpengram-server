@@ -46,7 +46,6 @@ const (
 	// maxGeoAccuracyRadiusMeters 与 proximity radius 同量级上限；越界静默归零（按未知精度处理）。
 	maxGeoAccuracyRadiusMeters = 100000
 	maxCommonChatsLimit        = domain.MaxCommonChannelsLimit
-	maxStickerSearchQLength    = 128
 	maxStickerSearchLangs      = 16
 	maxEmojiLangCodeLength     = 32
 	maxEmojiDocuments          = 100
@@ -56,3 +55,10 @@ const (
 	forumGeneralTopicID        = 1
 	forumGeneralIconColor      = 0x6FB9F0
 )
+
+// maxStickerSearchQLength bounds the sticker / emoji search texts. A
+// category tap in TDesktop sends the whole category as q, its emoji
+// separated by spaces (the profile-photo Flags category alone is 245 emoji,
+// about 730 code points), so 128 refused every big category with
+// LIMIT_INVALID and the client showed nothing.
+const maxStickerSearchQLength = 4096
