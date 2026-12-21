@@ -235,7 +235,7 @@ func TestHandlerServesStickerSetLandingPage(t *testing.T) {
 		"Fresh Pack",
 		"https://owpengram.org/addstickers/fresh_pack",
 		"owpg://owpengram.org/addstickers/fresh_pack",
-		"Files are still fetched by the app through MTProto.",
+		"Open in OwpenGram to add this set.",
 	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("body missing %q:\n%s", want, body)

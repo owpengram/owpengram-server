@@ -231,6 +231,8 @@ func newHandler(cfg Config, logger *zap.Logger) (http.Handler, error) {
 	mux.HandleFunc("GET /_public/assets/fonts/{file}", h.brandFont)
 	mux.HandleFunc("GET /_public/avatar/{username}/{photoID}", h.publicAvatar)
 	mux.HandleFunc("GET /_public/invite-avatar/{hash}/{photoID}", h.publicInviteAvatar)
+	mux.HandleFunc("GET /_public/sticker/{shortName}/{docID}", h.publicStickerFile)
+	mux.HandleFunc("GET /_public/sticker/{shortName}/{docID}/thumb", h.publicStickerThumb)
 	mux.HandleFunc("GET /addstickers/{shortName}", h.addStickers)
 	mux.HandleFunc("GET /addemoji/{shortName}", h.addEmoji)
 	mux.HandleFunc("GET /addlist/{slug}", h.addList)
@@ -711,20 +713,31 @@ func (h *handler) serveSet(w http.ResponseWriter, r *http.Request, pathKind stri
 		count = len(docs)
 	}
 	app := h.appURL(canonicalKind, set.ShortName)
-	data := pageData{
+	items, more := h.setPreviewItems(set, docs)
+	data := setPageData{
 		AppName:      h.appName,
 		Title:        fallbackTitle(set),
 		KindLabel:    kindLabel(set),
 		Subtitle:     fmt.Sprintf("@%s · %d %s", set.ShortName, count, itemNoun(set, count)),
-		Description:  "This page opens the app so you can preview and install the set. Files are still fetched by the app through MTProto.",
+		Description:  "Open in " + h.appName + " to add this set.",
 		CanonicalURL: h.publicURL(canonicalKind, set.ShortName),
+		HomeURL:      h.publicBaseURL + "/",
 		AppURL:       template.URL(app),
 		DownloadURL:  h.downloadURL,
+		Emoji:        canonicalKind == "addemoji",
+		Items:        items,
+		More:         more,
+	}
+	for _, item := range items {
+		if item.ThumbURL != "" {
+			data.OGImage = item.ThumbURL
+			break
+		}
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "public, max-age=60")
-	if err := landingTemplate.Execute(w, data); err != nil {
-		http.Error(w, "render sticker set page failed", http.StatusInternalServerError)
+	if err := stickerSetTemplate.Execute(w, data); err != nil {
+		h.logger.Error("Render sticker set page failed", zap.String("short_name", set.ShortName), zap.Error(err))
 	}
 }
 
@@ -1151,7 +1164,7 @@ func publicWebAppURL(webBaseURL, legacyURL string) string {
 
 func publicSecurityHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Security-Policy", "default-src 'none'; img-src 'self' data:; font-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; img-src 'self' data:; media-src 'self'; font-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
 		w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()")
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
