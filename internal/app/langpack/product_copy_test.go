@@ -185,7 +185,7 @@ func TestSeedServesProductCopy(t *testing.T) {
 		{"android", "uk", "Page6Title", "Усе в одному"},
 		{"android", "en", "Page5Message", "Run your own server, join a public one\nor use your Telegram account."},
 		{"android", "en", "InviteText2", "Hi! Let's chat on OwpenGram: it's free and open source. Get it here: %1$s"},
-		{"android", "en", "AuthAnotherClientInfo5", "Open OwpenGram on your computer or *web.owpengram.org* to get a QR code"},
+		{"android", "en", "AuthAnotherClientInfo5", "Open *OwpenGram* on your computer or *web.owpengram.org* to get a QR code."},
 		{"android", "uk", "AuthAnotherClientInfo1", "Завантажте OwpenGram на компʼютер з *owpengram.org*."},
 		{"android", "es", "AuthAnotherClientDownloadClientUrl", "https://owpengram.org/#download"},
 		{"android", "fr", "AuthAnotherWebClientUrl", "https://web.owpengram.org/"},
@@ -209,5 +209,25 @@ func TestSeedServesProductCopy(t *testing.T) {
 	}
 	if len(uk.Strings) != 1 || uk.Strings[0].FewValue != "Привіт! Давай спілкуватися в OwpenGram, тут уже %1$d наші контакти. Завантажити: %2$s" {
 		t.Fatalf("uk InviteTextNum = %+v", uk.Strings)
+	}
+}
+
+// TestProductCopyKeepsAndroidLinkFragments: Android's CameraScanActivity
+// turns the starred fragments of AuthAnotherClientInfo5 into links in order
+// (first = desktop download, second = web client), so the copy must keep
+// upstream's number of starred fragments.
+func TestProductCopyKeepsAndroidLinkFragments(t *testing.T) {
+	for _, pair := range parsedSeedPairs(t) {
+		if pair.raw.LangPack != "android" {
+			continue
+		}
+		for i, raw := range pair.raw.Strings {
+			if raw.Key != "AuthAnotherClientInfo5" || !productCopy.has("android", normalizeCode(pair.raw.LangCode), raw.Key) {
+				continue
+			}
+			if got, want := strings.Count(pair.processed.Strings[i].Value, "*"), strings.Count(raw.Value, "*"); got != want {
+				t.Errorf("%s %s: %d asterisks, upstream %d: %q", pair.file, raw.Key, got, want, pair.processed.Strings[i].Value)
+			}
+		}
 	}
 }

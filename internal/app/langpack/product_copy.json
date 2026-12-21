@@ -68,8 +68,8 @@
       "uk": "Завантажте OwpenGram на компʼютер з *⟦sitehost⟧*."
     },
     "AuthAnotherClientInfo5": {
-      "en": "Open OwpenGram on your computer or *⟦sitehost:web⟧* to get a QR code",
-      "uk": "Відкрийте OwpenGram на компʼютері або *⟦sitehost:web⟧*, щоб отримати QR-код"
+      "en": "Open *OwpenGram* on your computer or *⟦sitehost:web⟧* to get a QR code.",
+      "uk": "Відкрийте *OwpenGram* на компʼютері або *⟦sitehost:web⟧*, щоб отримати QR-код."
     },
     "AuthAnotherClientDownloadClientUrl": {"*": "⟦site⟧/#download"},
     "AskAQuestionInfo": {

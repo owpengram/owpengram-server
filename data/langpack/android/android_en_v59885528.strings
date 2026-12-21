@@ -1010,7 +1010,7 @@
 "AuthAnotherClientInfo2" = "Run ⟦name⟧ Desktop to get the QR code.";
 "AuthAnotherClientInfo3" = "Scan the QR code to connect your account.";
 "AuthAnotherClientInfo4" = "Log into *⟦name⟧ Desktop* or *⟦name⟧ Web* by scanning a QR code.";
-"AuthAnotherClientInfo5" = "Open OwpenGram on your computer or *⟦sitehost:web⟧* to get a QR code";
+"AuthAnotherClientInfo5" = "Open *OwpenGram* on your computer or *⟦sitehost:web⟧* to get a QR code.";
 "AuthAnotherClientNotFound" = "No auth token found";
 "AuthAnotherClientOk" = "Auth successful";
 "AuthAnotherClientScan" = "Scan QR Code";

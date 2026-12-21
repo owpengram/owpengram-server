@@ -1176,7 +1176,7 @@
 "AuthAnotherClientInfo2" = "Запустіть ⟦name⟧ Desktop, щоб отримати QR-код.";
 "AuthAnotherClientInfo3" = "Відскануйте QR-код, щоб підʼєднати свій акаунт.";
 "AuthAnotherClientInfo4" = "Увійдіть у *⟦name⟧\u00a0Desktop* або *⟦name⟧\u00a0Web*, відсканувавши QR-код.";
-"AuthAnotherClientInfo5" = "Відкрийте OwpenGram на компʼютері або *⟦sitehost:web⟧*, щоб отримати QR-код";
+"AuthAnotherClientInfo5" = "Відкрийте *OwpenGram* на компʼютері або *⟦sitehost:web⟧*, щоб отримати QR-код.";
 "AuthAnotherClientNotFound" = "Токен авторизації не знайдено";
 "AuthAnotherClientOk" = "Авторизація успішна";
 "AuthAnotherClientScan" = "Сканувати QR-код";
