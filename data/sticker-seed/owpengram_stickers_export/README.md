@@ -1,6 +1,6 @@
-# Basic Stickers and Animals (server's own sticker sets)
+# Classic Stickers and Animals (server's own sticker sets)
 
-`BasicStickers_3616390651919801038/` -- "Basic Stickers", short name
+`BasicStickers_3616390651919801038/` -- "Classic Stickers" (was "Basic Stickers"), short name
 `BasicStickers`: 30 video stickers, WebM VP9 with alpha, 512x512, up to 2.92 s,
 each under 256 KB, with a white die-cut outline.
 
@@ -13,7 +13,7 @@ StickerKeyword).
 Both are seeded on every server start like the other `*_stickers_export`
 catalogs; shown in trending, installed for nobody by default. Within this
 catalog the set directories are seeded in name order, so Animals comes first in
-trending, then Basic Stickers.
+trending, then Classic Stickers.
 
 Made from [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji-animated),
 converted to Telegram video stickers. Licence: MIT, Copyright (c) Microsoft

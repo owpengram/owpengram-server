@@ -275,8 +275,8 @@ func TestSeedBundledOwnSets(t *testing.T) {
 		count, px             int
 		keywords              bool // every sticker carries search keywords
 	}{
-		{"owpengram_emoji_export", "BasicEmoji", "Basic Emoji", domain.StickerSetKindEmoji, 68, 100, false},
-		{"owpengram_stickers_export", "BasicStickers", "Basic Stickers", domain.StickerSetKindStickers, 30, 512, false},
+		{"owpengram_emoji_export", "BasicEmoji", "Classic Emoji", domain.StickerSetKindEmoji, 68, 100, false},
+		{"owpengram_stickers_export", "BasicStickers", "Classic Stickers", domain.StickerSetKindStickers, 30, 512, false},
 		{"owpengram_stickers_export", "BasicAnimals", "Animals", domain.StickerSetKindStickers, 30, 512, true},
 	}
 	ctx := context.Background()

@@ -1,6 +1,6 @@
-# Basic Emoji (server's own custom emoji set)
+# Classic Emoji (server's own custom emoji set)
 
-`BasicEmoji_1473048761979366659/` -- "Basic Emoji", short name `BasicEmoji`:
+`BasicEmoji_1473048761979366659/` -- "Classic Emoji" (was "Basic Emoji"), short name `BasicEmoji`:
 68 custom emoji, WebM VP9 with alpha, 100x100, up to 2.92 s, `free` (no Premium
 needed). Seeded on every server start like the other `*_emoji_export` catalogs;
 shown in trending, installed for nobody by default.
