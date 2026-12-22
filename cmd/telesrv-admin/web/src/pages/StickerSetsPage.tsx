@@ -239,7 +239,7 @@ export function StickerSetsPage({ kind }: { kind: "stickers" | "emoji" }) {
       {error && <Alert>{error}</Alert>}
       <SectionHead
         title={"Packs"}
-        text={`Upload pack checks a pack .zip, previews it and imports its ${noun} sets. The archive is kept in the server's packs folder (TELESRV_STICKER_PACKS_DIR), which is also imported at every start and by Rescan folder. A pack sets its sets' titles, ${noun}s and Trending order, so those are read-only below; Archive (hide from Trending) stays yours.${kind === "stickers" ? " System sets (animated emoji, dice, status and topic emoji) are built in and read-only; a system pack that provides them can't be removed." : ""} Ready-made packs: the owpengram-${kind === "emoji" ? "emojipacks" : "stickerpacks"} repository.`}
+        text={`Upload pack checks a pack .zip, previews it and imports its ${noun} sets. The archive is kept in the server's packs folder (TELESRV_STICKER_PACKS_DIR), which is also imported at every start and by Rescan folder. A pack sets its sets' titles, ${noun}s and Trending order, so those are read-only below; Archive (hide from Trending) stays yours.${kind === "stickers" ? " System sets (animated emoji, dice, gifts, status and topic emoji) come from the system pack built into the server (data/system-pack): read-only here, imported at every start and updated with the server." : ""} Ready-made packs: the owpengram-${kind === "emoji" ? "emojipacks" : "stickerpacks"} repository.`}
       />
       <div className="table-wrap">
         <table className="data-table">

@@ -1258,6 +1258,7 @@ func run(logger *zap.Logger) error {
 	// costs a pack.json read and a few queries; a broken one is logged and
 	// skipped, never fatal.
 	stickerPackImporter := stickerpack.NewImporter(postgres.NewStickerPackStore(pool), filesService, logger.Named("stickerpack"))
+	stickerPacksStarted := time.Now()
 	if res, err := stickerPackImporter.ImportSystem(ctx, cfg.SystemPackDir); err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
 			logger.Warn("system pack not found: animated emoji, dice, reactions and message effects only come from the old sticker seed, if any",
@@ -1288,7 +1289,8 @@ func run(logger *zap.Logger) error {
 		return fmt.Errorf("load system pack effects: %w", err)
 	}
 	if systemPackInstalled {
-		logger.Info("system pack installed; old sticker seed not read", zap.String("seed_dir", cfg.StickerSeedDir))
+		logger.Info("system pack installed; old sticker seed not read", zap.String("seed_dir", cfg.StickerSeedDir),
+			zap.Duration("sticker_packs_elapsed", time.Since(stickerPacksStarted)))
 	} else if stats, err := filesService.SeedMedia(ctx, cfg.StickerSeedDir, cfg.StickerSeedMaxSets); err != nil {
 		return fmt.Errorf("seed media: %w", err)
 	} else if !stats.Skipped {
