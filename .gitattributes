@@ -1,3 +1,5 @@
 # The system pack is hashed byte for byte (pack.json sha256, set hashes):
 # never let git rewrite its line endings.
 data/system-pack/** -text
+# The Premium promo seed is imported by content hash too: keep its bytes as-is.
+data/premium-promo/** -text

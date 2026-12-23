@@ -72,6 +72,7 @@ start.sh / start.bat       the launcher you actually run
 data/langpack/              language pack strings shipped with every install
 data/system-pack/           system pack: animated emoji, dice, reactions,
                             message effects (imported at every start)
+data/premium-promo/         the Premium screen's promo videos
 data/pgcache/                pre-bundled built-in PostgreSQL binaries (its first
                             start needs no network access)
 deploy/docker-compose.yml  optional: PostgreSQL + MinIO in Docker, for anyone
@@ -87,7 +88,7 @@ in `.env` to switch that off). Press **Update** there, or run
 platform from GitHub, checks it against the SHA-256 digest GitHub publishes
 for it, and replaces only what a release ships -- `bin/`, `owpengram-ctl`,
 `.env.example`, `README.md`, the start scripts, `deploy/docker-compose.yml`,
-`data/langpack`, `data/system-pack` and `data/pgcache`. Your `.env`, the
+`data/langpack`, `data/system-pack`, `data/premium-promo` and `data/pgcache`. Your `.env`, the
 database and uploaded media are never touched. The server and the admin
 panel then restart on the new version; database migrations run on their own
 at start. The new `owpengram-ctl` itself is used the next time you start it.

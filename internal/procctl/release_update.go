@@ -57,6 +57,7 @@ var releaseManagedPaths = []string{
 	"deploy/docker-compose.yml",
 	"data/langpack/",
 	"data/system-pack/",
+	"data/premium-promo/",
 	"data/pgcache/",
 }
 

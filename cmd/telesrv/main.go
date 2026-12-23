@@ -1320,7 +1320,7 @@ func run(logger *zap.Logger) error {
 	if stats, err := filesService.SeedPremiumPromo(ctx, cfg.PremiumPromoSeedDir); err != nil {
 		return fmt.Errorf("seed premium promo: %w", err)
 	} else if !stats.Skipped {
-		logger.Info("Premium promo 视频种子导入完成",
+		logger.Info("Premium promo video seed import complete",
 			zap.String("dir", cfg.PremiumPromoSeedDir),
 			zap.Int("videos", stats.Videos),
 			zap.Int("blobs", stats.Blobs),

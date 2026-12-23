@@ -32,6 +32,8 @@ __pycache__/
 !/data/langpack/**
 !/data/langpack-upstream/
 !/data/langpack-upstream/**
+!/data/premium-promo/
+!/data/premium-promo/**
 logs/
 tmp/
 .gocache/

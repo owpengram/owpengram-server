@@ -212,7 +212,10 @@ func (s *Service) warnPremiumPromoMissing(root string, err error) {
 		return
 	}
 	s.log.Warn(
-		"Premium promo seed 目录不存在，help.getPremiumPromo 将返回无视频兼容响应",
+		// English: the line goes to the console and the log file as-is, and
+		// a Windows console in a non-UTF-8 code page printed the old Chinese
+		// text as mojibake.
+		"Premium promo seed directory not found; help.getPremiumPromo answers without videos",
 		zap.String("dir", root),
 		zap.Error(err),
 	)

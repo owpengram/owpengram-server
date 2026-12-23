@@ -97,12 +97,13 @@ func TestUpdateFromReleaseInstallsOnlyReleaseFiles(t *testing.T) {
 	tag := nextRelease(t)
 	top := strings.TrimSuffix(strings.TrimSuffix(releaseArchiveName(tag, runtime.GOOS, runtime.GOARCH), ".zip"), ".tar.gz")
 	archive := buildReleaseArchive(t, top, map[string]string{
-		"bin/owpengram-server":      "new server",
-		"bin/owpengram-admin-panel": "new admin",
-		"owpengram-ctl":             "new ctl",
-		".env.example":              "TELESRV_DC=2\n",
-		"data/langpack/en.json":     "new langpack",
-		"data/should-not-copy.txt":  "unmanaged",
+		"bin/owpengram-server":                  "new server",
+		"bin/owpengram-admin-panel":             "new admin",
+		"owpengram-ctl":                         "new ctl",
+		".env.example":                          "TELESRV_DC=2\n",
+		"data/langpack/en.json":                 "new langpack",
+		"data/premium-promo/premium_promo.json": "new promo",
+		"data/should-not-copy.txt":              "unmanaged",
 	}, runtime.GOOS == "windows")
 	sum := sha256.Sum256(archive)
 	srv := serveRelease(t, tag, archive, "sha256:"+hex.EncodeToString(sum[:]))
@@ -136,15 +137,16 @@ func TestUpdateFromReleaseInstallsOnlyReleaseFiles(t *testing.T) {
 		return string(data)
 	}
 	for rel, want := range map[string]string{
-		"bin/owpengram-server":      "new server",
-		"bin/owpengram-admin-panel": "new admin",
-		"owpengram-ctl":             "new ctl",
-		".env.example":              "TELESRV_DC=2\n",
-		"data/langpack/en.json":     "new langpack",
-		".env":                      "TELESRV_DC=4\n",
-		"data/db/keep.bin":          "database",
-		"data/langpack/custom.json": "operator file",
-		"data/should-not-copy.txt":  "<missing>",
+		"bin/owpengram-server":                  "new server",
+		"bin/owpengram-admin-panel":             "new admin",
+		"owpengram-ctl":                         "new ctl",
+		".env.example":                          "TELESRV_DC=2\n",
+		"data/langpack/en.json":                 "new langpack",
+		".env":                                  "TELESRV_DC=4\n",
+		"data/db/keep.bin":                      "database",
+		"data/langpack/custom.json":             "operator file",
+		"data/premium-promo/premium_promo.json": "new promo",
+		"data/should-not-copy.txt":              "<missing>",
 	} {
 		if got := read(rel); got != want {
 			t.Errorf("%s = %q, want %q", rel, got, want)

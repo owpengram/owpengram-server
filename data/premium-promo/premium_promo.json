@@ -1,0 +1,1249 @@
+{
+  "api_call": "help.getPremiumPromo",
+  "status_text": "",
+  "video_sections": [
+    "more_upload",
+    "last_seen",
+    "voice_to_text",
+    "faster_download",
+    "translations",
+    "ai_compose",
+    "rich_formatting",
+    "animated_emoji",
+    "emoji_status",
+    "effects",
+    "saved_tags",
+    "peer_colors",
+    "wallpapers",
+    "profile_badge",
+    "message_privacy",
+    "advanced_chat_management",
+    "infinite_reactions",
+    "animated_userpics",
+    "no_ads",
+    "todo",
+    "pm_noforwards",
+    "no_forwards",
+    "folder_tags",
+    "greeting_message",
+    "away_message",
+    "quick_replies",
+    "business_hours",
+    "business_location",
+    "business_links",
+    "business_intro",
+    "business_bots"
+  ],
+  "videos": [
+    {
+      "id": 1181423880991954131,
+      "access_hash": 4360400045754668921,
+      "file_reference": "3a0bef1bb43d85b0cacd5e4418218a78",
+      "date": "2026-12-14T00:00:00Z",
+      "mime_type": "video/mp4",
+      "size": 189591,
+      "dc_id": 1,
+      "attributes": [
+        {
+          "_": "DocumentAttributeVideo",
+          "w": 720,
+          "h": 1080,
+          "duration": 5,
+          "supports_streaming": true
+        },
+        {
+          "_": "DocumentAttributeFilename",
+          "file_name": "premium_more_upload.mp4"
+        },
+        {
+          "_": "DocumentAttributeAnimated"
+        }
+      ],
+      "thumbs": [
+        {
+          "_": "PhotoSize",
+          "type": "m",
+          "w": 212,
+          "h": 318,
+          "size": 6802
+        },
+        {
+          "_": "PhotoStrippedSize",
+          "type": "i",
+          "bytes": "01271ac9a5c1a7c2a19896e8064d4e0b1380c5463b0e055d886ca9454f2a82bbb1820e0e2a1a4c69dc7c4c15883d08c1a9f613cf247a8e9504688c0ef9027d4139a7f971ff00cf71ff007c9a684c266017683924e4e2a1a7b2a00489013e98a8e860828a28a45051451401"
+        }
+      ]
+    },
+    {
+      "id": 1708696553910641285,
+      "access_hash": 2905048743338835915,
+      "file_reference": "d13730a40abf41d3ecdfeea1aa321cfe",
+      "date": "2026-12-14T00:00:00Z",
+      "mime_type": "video/mp4",
+      "size": 175238,
+      "dc_id": 1,
+      "attributes": [
+        {
+          "_": "DocumentAttributeVideo",
+          "w": 720,
+          "h": 1080,
+          "duration": 5,
+          "supports_streaming": true
+        },
+        {
+          "_": "DocumentAttributeFilename",
+          "file_name": "premium_last_seen.mp4"
+        },
+        {
+          "_": "DocumentAttributeAnimated"
+        }
+      ],
+      "thumbs": [
+        {
+          "_": "PhotoSize",
+          "type": "m",
+          "w": 212,
+          "h": 318,
+          "size": 8052
+        },
+        {
+          "_": "PhotoStrippedSize",
+          "type": "i",
+          "bytes": "01271ac9a76c342f5ad35bb8be42a0c6aa3e68c0ce6a912d99646292a6b974925664408a7a015150048888632c58839c600cf148d81f7493f518a9223880fcce3e71c01fd69b29623ef391fed500459a28a4a063d657542818852738a42ec7a9269b45200cd14514c0"
+        }
+      ]
+    },
+    {
+      "id": 32168996184898097,
+      "access_hash": -187021661158463152,
+      "file_reference": "d36bf28483798197aeb363fd52b55d61",
+      "date": "2026-12-14T00:00:00Z",
+      "mime_type": "video/mp4",
+      "size": 165442,
+      "dc_id": 1,
+      "attributes": [
+        {
+          "_": "DocumentAttributeVideo",
+          "w": 720,
+          "h": 1080,
+          "duration": 5,
+          "supports_streaming": true
+        },
+        {
+          "_": "DocumentAttributeFilename",
+          "file_name": "premium_voice_to_text.mp4"
+        },
+        {
+          "_": "DocumentAttributeAnimated"
+        }
+      ],
+      "thumbs": [
+        {
+          "_": "PhotoSize",
+          "type": "m",
+          "w": 212,
+          "h": 318,
+          "size": 6566
+        },
+        {
+          "_": "PhotoStrippedSize",
+          "type": "i",
+          "bytes": "01271ac9a5a96223cb61e59627a1c74a6ec6fee9fcaaac4dc8e8a94021812848f4a8cf5a02e6be99ff001ebd3b9ed56980c671fa7ff5ab0e2ba9624da8c00ebd29ff006b9c8ce78fa55268cdc59a32ba9e31f88c7f8564c9feb1bea69c6e653dc7e5511624927a9a6e48718b5b894e0ec14a83c1eb4da2a0d028a28a00"
+        }
+      ]
+    },
+    {
+      "id": 4601845341007433619,
+      "access_hash": -2681699396322312997,
+      "file_reference": "33c20d6c909c87ab9341b6800bec0f12",
+      "date": "2026-12-14T00:00:00Z",
+      "mime_type": "video/mp4",
+      "size": 177800,
+      "dc_id": 1,
+      "attributes": [
+        {
+          "_": "DocumentAttributeVideo",
+          "w": 720,
+          "h": 1080,
+          "duration": 5,
+          "supports_streaming": true
+        },
+        {
+          "_": "DocumentAttributeFilename",
+          "file_name": "premium_faster_download.mp4"
+        },
+        {
+          "_": "DocumentAttributeAnimated"
+        }
+      ],
+      "thumbs": [
+        {
+          "_": "PhotoSize",
+          "type": "m",
+          "w": 212,
+          "h": 318,
+          "size": 6137
+        },
+        {
+          "_": "PhotoStrippedSize",
+          "type": "i",
+          "bytes": "01271ac9a76d340eb53215505893bc6368c66a8920c5253dfad36801e881babaafd6a4d807fcb54fd6a11d3b519fa531343ca0cffac5a8cf5a0fe149486905145140c28a28a00f"
+        }
+      ]
+    },
+    {
+      "id": 4676797870392735880,
+      "access_hash": 953657832380758019,
+      "file_reference": "2353f4c1417220bae5eccb95869d3f7b",
+      "date": "2026-12-14T00:00:00Z",
+      "mime_type": "video/mp4",
+      "size": 300371,
+      "dc_id": 1,
+      "attributes": [
+        {
+          "_": "DocumentAttributeVideo",
+          "w": 720,
+          "h": 1080,
+          "duration": 5,
+          "supports_streaming": true
+        },
+        {
+          "_": "DocumentAttributeFilename",
+          "file_name": "premium_translations.mp4"
+        },
+        {
+          "_": "DocumentAttributeAnimated"
+        }
+      ],
+      "thumbs": [
+        {
+          "_": "PhotoSize",
+          "type": "m",
+          "w": 212,
+          "h": 318,
+          "size": 7131
+        },
+        {
+          "_": "PhotoStrippedSize",
+          "type": "i",
+          "bytes": "01271ac9a9044c467d7a73d6983ad5a0ea403bb1c00793544b2a918a4a9256dd2330ee734ca00515388a3207ef71f506a146653b97b7b54ab34ee70a724fb0a008d8004e3a7634ca7b993243e78f5ed51d0014a090720906928a060493d4d1451401"
+        }
+      ]
+    },
+    {
+      "id": 381857863868364376,
+      "access_hash": -6107044981283713991,
+      "file_reference": "bcf57766e18de370de16c6f2cf32acf6",
+      "date": "2026-12-14T00:00:00Z",
+      "mime_type": "video/mp4",
+      "size": 157559,
+      "dc_id": 1,
+      "attributes": [
+        {
+          "_": "DocumentAttributeVideo",
+          "w": 720,
+          "h": 1080,
+          "duration": 5,
+          "supports_streaming": true
+        },
+        {
+          "_": "DocumentAttributeFilename",
+          "file_name": "premium_ai_compose.mp4"
+        },
+        {
+          "_": "DocumentAttributeAnimated"
+        }
+      ],
+      "thumbs": [
+        {
+          "_": "PhotoSize",
+          "type": "m",
+          "w": 212,
+          "h": 318,
+          "size": 6589
+        },
+        {
+          "_": "PhotoStrippedSize",
+          "type": "i",
+          "bytes": "01271ac9a91622c322982ac24c5632a3a1ab4436fa15c8c1a4a737269290c9a04de0fc9bb1ec4ff2a97c91ff003c8ffdf2d5044eaa0ee19ff8083fce9e654c70bcff00b8b40c59a20b1e7cb23df0c3f9d57a7b485860851f4502a3a000706acb5d2b748547d31fe155a8a13b09a4c73b6e624003d85368a2819f"
+        }
+      ]
+    },
+    {
+      "id": 1857916325876923969,
+      "access_hash": 4668089676968503558,
+      "file_reference": "9713c4a8471dd3e3e4aaa0ae28a89a4c",
+      "date": "2026-12-14T00:00:00Z",
+      "mime_type": "video/mp4",
+      "size": 72041,
+      "dc_id": 1,
+      "attributes": [
+        {
+          "_": "DocumentAttributeVideo",
+          "w": 720,
+          "h": 1080,
+          "duration": 5,
+          "supports_streaming": true
+        },
+        {
+          "_": "DocumentAttributeFilename",
+          "file_name": "premium_rich_formatting.mp4"
+        },
+        {
+          "_": "DocumentAttributeAnimated"
+        }
+      ],
+      "thumbs": [
+        {
+          "_": "PhotoSize",
+          "type": "m",
+          "w": 212,
+          "h": 318,
+          "size": 5171
+        },
+        {
+          "_": "PhotoStrippedSize",
+          "type": "i",
+          "bytes": "01271acac719a369e7daa586347077b32e3d003fcc8a97c887fe7a3ffdf2bffc55508acc854e0e3a67ad36a49022be118b0f5231fd699400e49190707ad3bce7f5fd053002451b4d002514b8229b400a188146e3eb4945002ee349451401"
+        }
+      ]
+    },
+    {
+      "id": 7923246874652796560,
+      "access_hash": 2262202069465856307,
+      "file_reference": "fa13ad92607561aaed766c3eebb70700",
+      "date": "2026-12-14T00:00:00Z",
+      "mime_type": "video/mp4",
+      "size": 322485,
+      "dc_id": 1,
+      "attributes": [
+        {
+          "_": "DocumentAttributeVideo",
+          "w": 720,
+          "h": 1080,
+          "duration": 5,
+          "supports_streaming": true
+        },
+        {
+          "_": "DocumentAttributeFilename",
+          "file_name": "premium_animated_emoji.mp4"
+        },
+        {
+          "_": "DocumentAttributeAnimated"
+        }
+      ],
+      "thumbs": [
+        {
+          "_": "PhotoSize",
+          "type": "m",
+          "w": 212,
+          "h": 318,
+          "size": 9196
+        },
+        {
+          "_": "PhotoStrippedSize",
+          "type": "i",
+          "bytes": "01271acd8e092446645caaf5342c123aee55247ad4904932c4e23fbbd4fb524667f21fcbcf963ef7b53d434ea46237285c29da3a9a654caf28b760a4f979e6a2a35ea2d0b16f04b242ed1b00a38233d688a195e0251c043d466a28d9c2b057dab8e79a7c71c8d048eac022f519eb46a3baea22c521b76907dc079a8aa450de4b10d85046466a2a35ea2d3a0668cd14530172718a4a28a00f"
+        }
+      ]
+    },
+    {
+      "id": 1352357031756388946,
+      "access_hash": -2450796901899623264,
+      "file_reference": "93522a5f0b63a47ec1d38282777eed2e",
+      "date": "2026-12-14T00:00:00Z",
+      "mime_type": "video/mp4",
+      "size": 107675,
+      "dc_id": 1,
+      "attributes": [
+        {
+          "_": "DocumentAttributeVideo",
+          "w": 720,
+          "h": 1080,
+          "duration": 5,
+          "supports_streaming": true
+        },
+        {
+          "_": "DocumentAttributeFilename",
+          "file_name": "premium_emoji_status.mp4"
+        },
+        {
+          "_": "DocumentAttributeAnimated"
+        }
+      ],
+      "thumbs": [
+        {
+          "_": "PhotoSize",
+          "type": "m",
+          "w": 212,
+          "h": 318,
+          "size": 6717
+        },
+        {
+          "_": "PhotoStrippedSize",
+          "type": "i",
+          "bytes": "01271ac9a7ac4ec85954951de9a064802b461778edbcb319dc3a608c552b12efd0cec52529eb45030a5cfbd0a7e56e7191f9d3d88c261c9c7e94011d14b9f94f3f85368014310081dfad2ef6e39e9d3da9b4520172718ed494514c0f"
+        }
+      ]
+    },
+    {
+      "id": 259684125648117238,
+      "access_hash": -1831360262858401592,
+      "file_reference": "b9cafcffc1fafc638c5f51ac19874463",
+      "date": "2026-12-14T00:00:00Z",
+      "mime_type": "video/mp4",
+      "size": 264864,
+      "dc_id": 1,
+      "attributes": [
+        {
+          "_": "DocumentAttributeVideo",
+          "w": 720,
+          "h": 1080,
+          "duration": 5,
+          "supports_streaming": true
+        },
+        {
+          "_": "DocumentAttributeFilename",
+          "file_name": "premium_effects.mp4"
+        },
+        {
+          "_": "DocumentAttributeAnimated"
+        }
+      ],
+      "thumbs": [
+        {
+          "_": "PhotoSize",
+          "type": "m",
+          "w": 212,
+          "h": 318,
+          "size": 8878
+        },
+        {
+          "_": "PhotoStrippedSize",
+          "type": "i",
+          "bytes": "01271aca00d1b49ed4e5257eb4ef9988ee7daa8922a2a463c9200c7d29a48cf4340c5e3f873f89abd15cdaac4a1a10580e4e2b3e8cd09d896ae5c967818612251efb6a993cf5a39c669286ee34ac19c52e4d25140c7798db3667e5ce714da28a00"
+        }
+      ]
+    },
+    {
+      "id": 8345028094145290794,
+      "access_hash": 8871017465187769076,
+      "file_reference": "9ffbadbac814d64a60b03b1b1577d1b0",
+      "date": "2026-12-14T00:00:00Z",
+      "mime_type": "video/mp4",
+      "size": 151204,
+      "dc_id": 1,
+      "attributes": [
+        {
+          "_": "DocumentAttributeVideo",
+          "w": 720,
+          "h": 1080,
+          "duration": 5,
+          "supports_streaming": true
+        },
+        {
+          "_": "DocumentAttributeFilename",
+          "file_name": "premium_saved_tags.mp4"
+        },
+        {
+          "_": "DocumentAttributeAnimated"
+        }
+      ],
+      "thumbs": [
+        {
+          "_": "PhotoSize",
+          "type": "m",
+          "w": 212,
+          "h": 318,
+          "size": 4617
+        },
+        {
+          "_": "PhotoStrippedSize",
+          "type": "i",
+          "bytes": "01271acb084a9618c7d6a46b775c64af3ef510a762a890f29b9e9c7bd329c692818a314e04739cd3052e68101a4a09a4a0619a3345140051451401"
+        }
+      ]
+    },
+    {
+      "id": 287500816676784477,
+      "access_hash": -291391571409335150,
+      "file_reference": "741fff362ab90da8b93a7546371e57d2",
+      "date": "2026-12-14T00:00:00Z",
+      "mime_type": "video/mp4",
+      "size": 148538,
+      "dc_id": 1,
+      "attributes": [
+        {
+          "_": "DocumentAttributeVideo",
+          "w": 720,
+          "h": 1080,
+          "duration": 5,
+          "supports_streaming": true
+        },
+        {
+          "_": "DocumentAttributeFilename",
+          "file_name": "premium_peer_colors.mp4"
+        },
+        {
+          "_": "DocumentAttributeAnimated"
+        }
+      ],
+      "thumbs": [
+        {
+          "_": "PhotoSize",
+          "type": "m",
+          "w": 212,
+          "h": 318,
+          "size": 7548
+        },
+        {
+          "_": "PhotoStrippedSize",
+          "type": "i",
+          "bytes": "01271acd488b2e72053c5ab9048e40a23384157a190a40570a49e8778a666dbe867f907d45455649c12323f0aaf4c69b25890303938fc6959083f29e3eb4c457604aae402053fc9971f7281f5236040a6d48639369628700024fb1a8a81d80123a1a5ded8c6e3f9d251400bb8e319349451480"
+        }
+      ]
+    },
+    {
+      "id": 6785843785868985646,
+      "access_hash": -6995357817704370006,
+      "file_reference": "0827ffee272072cff9d0ad472088e4e8",
+      "date": "2026-12-14T00:00:00Z",
+      "mime_type": "video/mp4",
+      "size": 161313,
+      "dc_id": 1,
+      "attributes": [
+        {
+          "_": "DocumentAttributeVideo",
+          "w": 720,
+          "h": 1080,
+          "duration": 5,
+          "supports_streaming": true
+        },
+        {
+          "_": "DocumentAttributeFilename",
+          "file_name": "premium_wallpapers.mp4"
+        },
+        {
+          "_": "DocumentAttributeAnimated"
+        }
+      ],
+      "thumbs": [
+        {
+          "_": "PhotoSize",
+          "type": "m",
+          "w": 212,
+          "h": 318,
+          "size": 7685
+        },
+        {
+          "_": "PhotoStrippedSize",
+          "type": "i",
+          "bytes": "01271acb542c334ef28fa8a54525462a71673328600608cd519b7e657f24e339151d5d685a38fe61dbad53a07177254ddb01152ab4e70017c536123cb192073deac4770634c2b2e284437e431b76d39cf4ef54aafc929914e581e2b3e81c072be06300fd69de60eea3f5ff001a8e8a45d8904c402154007eb51d14530b1f"
+        }
+      ]
+    },
+    {
+      "id": 1717987700670940706,
+      "access_hash": 6486051455291915491,
+      "file_reference": "1e017da634cff3adfda8829c9ddfd801",
+      "date": "2026-12-14T00:00:00Z",
+      "mime_type": "video/mp4",
+      "size": 87113,
+      "dc_id": 1,
+      "attributes": [
+        {
+          "_": "DocumentAttributeVideo",
+          "w": 720,
+          "h": 1080,
+          "duration": 5,
+          "supports_streaming": true
+        },
+        {
+          "_": "DocumentAttributeFilename",
+          "file_name": "premium_profile_badge.mp4"
+        },
+        {
+          "_": "DocumentAttributeAnimated"
+        }
+      ],
+      "thumbs": [
+        {
+          "_": "PhotoSize",
+          "type": "m",
+          "w": 212,
+          "h": 318,
+          "size": 6030
+        },
+        {
+          "_": "PhotoStrippedSize",
+          "type": "i",
+          "bytes": "01271ac9a91619190baa92a3bd300cf157e291a3b7319f2c9ec7cd5ff1ab56ea4b2862929cca548ce3919e29290c72c6ccbb8292338e050cac9f7832fd462a48c6603f2c87e61f77a523a6173e5cabee7ffd5401151452500383b052a09da4e71499349450019a28a2803f"
+        }
+      ]
+    },
+    {
+      "id": 2388451914084274419,
+      "access_hash": -2800109256883597265,
+      "file_reference": "2ce4c6d4c67064e8d0b3b15ebd6200c5",
+      "date": "2026-12-14T00:00:00Z",
+      "mime_type": "video/mp4",
+      "size": 201806,
+      "dc_id": 1,
+      "attributes": [
+        {
+          "_": "DocumentAttributeVideo",
+          "w": 720,
+          "h": 1080,
+          "duration": 5,
+          "supports_streaming": true
+        },
+        {
+          "_": "DocumentAttributeFilename",
+          "file_name": "premium_message_privacy.mp4"
+        },
+        {
+          "_": "DocumentAttributeAnimated"
+        }
+      ],
+      "thumbs": [
+        {
+          "_": "PhotoSize",
+          "type": "m",
+          "w": 212,
+          "h": 318,
+          "size": 5703
+        },
+        {
+          "_": "PhotoStrippedSize",
+          "type": "i",
+          "bytes": "01271ac9a788ce2917ad595f2cc4e0a92cc06d23a0fad512d9548c1c1a4a92420b12299402015228247b547820038e0d2a9e7f034001a4a5edda9b40c2807145140051451401"
+        }
+      ]
+    },
+    {
+      "id": 508885318204117021,
+      "access_hash": -839020297925205497,
+      "file_reference": "97b8dcd2344bdbebef830211602bcbf6",
+      "date": "2026-12-14T00:00:00Z",
+      "mime_type": "video/mp4",
+      "size": 124893,
+      "dc_id": 1,
+      "attributes": [
+        {
+          "_": "DocumentAttributeVideo",
+          "w": 720,
+          "h": 1080,
+          "duration": 5,
+          "supports_streaming": true
+        },
+        {
+          "_": "DocumentAttributeFilename",
+          "file_name": "premium_advanced_chat_management.mp4"
+        },
+        {
+          "_": "DocumentAttributeAnimated"
+        }
+      ],
+      "thumbs": [
+        {
+          "_": "PhotoSize",
+          "type": "m",
+          "w": 212,
+          "h": 318,
+          "size": 7509
+        },
+        {
+          "_": "PhotoStrippedSize",
+          "type": "i",
+          "bytes": "01271ac9a76ce29055d5bb95502a3a8000c6547f855125223149524a7748c7d4d32801e8b91f758f3da9cd19c711483dcfff00aa9a8323eeb1e7b539a33b788a507dff00fd540c2340d1b928ec40e0af41f5a8aa58866293e590f1d57a0fad434085c90319a4cd14503143300402403d47ad25145007"
+        }
+      ]
+    },
+    {
+      "id": 4427520492065000181,
+      "access_hash": -1635516204337292779,
+      "file_reference": "857e05a784eef32de598aa9294732610",
+      "date": "2026-12-14T00:00:00Z",
+      "mime_type": "video/mp4",
+      "size": 276448,
+      "dc_id": 1,
+      "attributes": [
+        {
+          "_": "DocumentAttributeVideo",
+          "w": 720,
+          "h": 1080,
+          "duration": 5,
+          "supports_streaming": true
+        },
+        {
+          "_": "DocumentAttributeFilename",
+          "file_name": "premium_infinite_reactions.mp4"
+        },
+        {
+          "_": "DocumentAttributeAnimated"
+        }
+      ],
+      "thumbs": [
+        {
+          "_": "PhotoSize",
+          "type": "m",
+          "w": 212,
+          "h": 318,
+          "size": 6744
+        },
+        {
+          "_": "PhotoStrippedSize",
+          "type": "i",
+          "bytes": "01271aca009a369f4a7aa9db9047e74e28d9c6e5fcea844446292a529c1248e3dea3a0072b90bb78c7d29c256ce78fcaa314e5018e3207d4d084c1989249ef4da57014e320fae29b4005145140c28a28a00f"
+        }
+      ]
+    },
+    {
+      "id": 4267072488952911476,
+      "access_hash": 7682813049289822543,
+      "file_reference": "5a912ed85fce393254d6d11d660bd06f",
+      "date": "2026-12-14T00:00:00Z",
+      "mime_type": "video/mp4",
+      "size": 350447,
+      "dc_id": 1,
+      "attributes": [
+        {
+          "_": "DocumentAttributeVideo",
+          "w": 720,
+          "h": 1080,
+          "duration": 5,
+          "supports_streaming": true
+        },
+        {
+          "_": "DocumentAttributeFilename",
+          "file_name": "premium_animated_userpics.mp4"
+        },
+        {
+          "_": "DocumentAttributeAnimated"
+        }
+      ],
+      "thumbs": [
+        {
+          "_": "PhotoSize",
+          "type": "m",
+          "w": 212,
+          "h": 318,
+          "size": 8702
+        },
+        {
+          "_": "PhotoStrippedSize",
+          "type": "i",
+          "bytes": "01271ac9c53c44c4640a58402fcd6b45142b0b64fcddab44bb90dd8c6208eb49566e9467355e93567618aad839ad487528e384218b903d7ad508c8fb39f9a30770ea39a47c11f790fb05c520b04f2f9ae4e3009e9515149400f595950a0e84e683348460b1a65148619a28a2981f"
+        }
+      ]
+    },
+    {
+      "id": 3792428163939330097,
+      "access_hash": 6907662310294798176,
+      "file_reference": "0532ed3bf27c85d4c1c20956b729f38f",
+      "date": "2026-12-14T00:00:00Z",
+      "mime_type": "video/mp4",
+      "size": 168377,
+      "dc_id": 1,
+      "attributes": [
+        {
+          "_": "DocumentAttributeVideo",
+          "w": 720,
+          "h": 1080,
+          "duration": 5,
+          "supports_streaming": true
+        },
+        {
+          "_": "DocumentAttributeFilename",
+          "file_name": "premium_no_ads.mp4"
+        },
+        {
+          "_": "DocumentAttributeAnimated"
+        }
+      ],
+      "thumbs": [
+        {
+          "_": "PhotoSize",
+          "type": "m",
+          "w": 212,
+          "h": 318,
+          "size": 9202
+        },
+        {
+          "_": "PhotoStrippedSize",
+          "type": "i",
+          "bytes": "01271ac9a9442c541f5e9ef518ab09300b83f88f5aa115c8c1a4a7b1c9269b4013c3bcc4c158819cf14a4161869588f434d8bfd41385fbc392d492118e02ff00c049a567dc341ac98cf34ca5c9f534da009e2ff8f763f27de1c95c9a476f9700a1fa26284ff8f57ff7c7f5a6531b199a283d68a047"
+        }
+      ]
+    },
+    {
+      "id": 3516410581078537152,
+      "access_hash": 4880855910740396504,
+      "file_reference": "b73b97ec33c26623458d85f08cf57dee",
+      "date": "2026-12-14T00:00:00Z",
+      "mime_type": "video/mp4",
+      "size": 127695,
+      "dc_id": 1,
+      "attributes": [
+        {
+          "_": "DocumentAttributeVideo",
+          "w": 720,
+          "h": 1080,
+          "duration": 5,
+          "supports_streaming": true
+        },
+        {
+          "_": "DocumentAttributeFilename",
+          "file_name": "premium_todo.mp4"
+        },
+        {
+          "_": "DocumentAttributeAnimated"
+        }
+      ],
+      "thumbs": [
+        {
+          "_": "PhotoSize",
+          "type": "m",
+          "w": 212,
+          "h": 318,
+          "size": 6485
+        },
+        {
+          "_": "PhotoStrippedSize",
+          "type": "i",
+          "bytes": "01271ac9a9561240c9009e80d46054e245c02ca723f5ab443bf420208383494e63b9893d4d252192c6cc9112ac473d4362919ddc619d987bbe69148f2c8c8ce7d2933ee3f2a006d14a4d36818a18a9c8241f514ff3e5ff009e8fff007d1a8e8a00733b39cb3163ee734da28a00"
+        }
+      ]
+    },
+    {
+      "id": 8230866670589734783,
+      "access_hash": 1633897354521655005,
+      "file_reference": "0dc6aaa0625f4c2dcca9e588bf899cb9",
+      "date": "2026-12-14T00:00:00Z",
+      "mime_type": "video/mp4",
+      "size": 114301,
+      "dc_id": 1,
+      "attributes": [
+        {
+          "_": "DocumentAttributeVideo",
+          "w": 720,
+          "h": 1080,
+          "duration": 5,
+          "supports_streaming": true
+        },
+        {
+          "_": "DocumentAttributeFilename",
+          "file_name": "premium_pm_noforwards.mp4"
+        },
+        {
+          "_": "DocumentAttributeAnimated"
+        }
+      ],
+      "thumbs": [
+        {
+          "_": "PhotoSize",
+          "type": "m",
+          "w": 212,
+          "h": 318,
+          "size": 5089
+        },
+        {
+          "_": "PhotoStrippedSize",
+          "type": "i",
+          "bytes": "01271acac518a729c0a5cd51237cb3b37f6a6d389a4a00054891b30cf6ce334c0a0ae7701cf4a5c9520ab7340c591761c6734ca524b1c934da0070721768e99cd21627a9cd2514803345145303"
+        }
+      ]
+    },
+    {
+      "id": 9166984713738150877,
+      "access_hash": 6161636179031529302,
+      "file_reference": "5b5f59a556407c6d85d4a455f7523f78",
+      "date": "2026-12-14T00:00:00Z",
+      "mime_type": "video/mp4",
+      "size": 114301,
+      "dc_id": 1,
+      "attributes": [
+        {
+          "_": "DocumentAttributeVideo",
+          "w": 720,
+          "h": 1080,
+          "duration": 5,
+          "supports_streaming": true
+        },
+        {
+          "_": "DocumentAttributeFilename",
+          "file_name": "premium_no_forwards.mp4"
+        },
+        {
+          "_": "DocumentAttributeAnimated"
+        }
+      ],
+      "thumbs": [
+        {
+          "_": "PhotoSize",
+          "type": "m",
+          "w": 212,
+          "h": 318,
+          "size": 5089
+        },
+        {
+          "_": "PhotoStrippedSize",
+          "type": "i",
+          "bytes": "01271acac518a729c0a5cd51237cb3b37f6a6d389a4a00054891b30cf6ce334c0a0ae7701cf4a5c9520ab7340c591761c6734ca524b1c934da0070721768e99cd21627a9cd2514803345145303"
+        }
+      ]
+    },
+    {
+      "id": 6507370516711763613,
+      "access_hash": -5499798589982601029,
+      "file_reference": "8f00065766dea4eff69618d70c578d8f",
+      "date": "2026-12-14T00:00:00Z",
+      "mime_type": "video/mp4",
+      "size": 119746,
+      "dc_id": 1,
+      "attributes": [
+        {
+          "_": "DocumentAttributeVideo",
+          "w": 720,
+          "h": 1080,
+          "duration": 5,
+          "supports_streaming": true
+        },
+        {
+          "_": "DocumentAttributeFilename",
+          "file_name": "premium_folder_tags.mp4"
+        },
+        {
+          "_": "DocumentAttributeAnimated"
+        }
+      ],
+      "thumbs": [
+        {
+          "_": "PhotoSize",
+          "type": "m",
+          "w": 212,
+          "h": 318,
+          "size": 8441
+        },
+        {
+          "_": "PhotoStrippedSize",
+          "type": "i",
+          "bytes": "01271acac714a10938c8fcea58d0180b79793b80dc4e07d29922e0e7681ec0e6a8434ae33c8e3de9b4ec7cbd07d7349401346b9b727cb27e61ceec0a6c80018d807b839a74633013b09f98739e29b20006366d3f5cd0033f87a0fad252e3e5ce3f1a6d002862063271e9464d251400668a28a00f"
+        }
+      ]
+    },
+    {
+      "id": 8361572994396826164,
+      "access_hash": 4828182498725911377,
+      "file_reference": "f0d1160db18d0ba1d52ade5aa408a1bb",
+      "date": "2026-12-14T00:00:00Z",
+      "mime_type": "video/mp4",
+      "size": 135318,
+      "dc_id": 1,
+      "attributes": [
+        {
+          "_": "DocumentAttributeVideo",
+          "w": 720,
+          "h": 1080,
+          "duration": 5,
+          "supports_streaming": true
+        },
+        {
+          "_": "DocumentAttributeFilename",
+          "file_name": "premium_greeting_message.mp4"
+        },
+        {
+          "_": "DocumentAttributeAnimated"
+        }
+      ],
+      "thumbs": [
+        {
+          "_": "PhotoSize",
+          "type": "m",
+          "w": 212,
+          "h": 318,
+          "size": 6267
+        },
+        {
+          "_": "PhotoStrippedSize",
+          "type": "i",
+          "bytes": "01271acc588b217dca0020726864da3ef29fa1a40052e2a84371494e22928027b2ff008fb8ff001fe55b0ecb9278c5600a5dc7d4d34ec44a37356e186c38c74ac9a7190918c0fca99449dc231b0038a5cd25148b1cae573803918e45368a2803"
+        }
+      ]
+    },
+    {
+      "id": 1562880822586975757,
+      "access_hash": -5174738986603616179,
+      "file_reference": "7212c1c3d59eaf7f81a9c5b5125c9e01",
+      "date": "2026-12-14T00:00:00Z",
+      "mime_type": "video/mp4",
+      "size": 130237,
+      "dc_id": 1,
+      "attributes": [
+        {
+          "_": "DocumentAttributeVideo",
+          "w": 720,
+          "h": 1080,
+          "duration": 5,
+          "supports_streaming": true
+        },
+        {
+          "_": "DocumentAttributeFilename",
+          "file_name": "premium_away_message.mp4"
+        },
+        {
+          "_": "DocumentAttributeAnimated"
+        }
+      ],
+      "thumbs": [
+        {
+          "_": "PhotoSize",
+          "type": "m",
+          "w": 212,
+          "h": 318,
+          "size": 6700
+        },
+        {
+          "_": "PhotoStrippedSize",
+          "type": "i",
+          "bytes": "01271acc58cb216dca0020726864da3ef29fa1a68a5c55084c5254d32c602b46e0fca32bce41ef515201f1297708a0649c0ab3f61988c80a47b555864f2a557c6769ce2af1d4c1ff009623f3aa56ea44afd0aef692a02580c557ab725eef523cb03354e876e838dfa8038a5cd25148a1cae573803918e45368a2803f"
+        }
+      ]
+    },
+    {
+      "id": 4551636240320170617,
+      "access_hash": 1183361452524307256,
+      "file_reference": "0674b403e4a3aeaf438e6a9d3d2d7ae3",
+      "date": "2026-12-14T00:00:00Z",
+      "mime_type": "video/mp4",
+      "size": 132058,
+      "dc_id": 1,
+      "attributes": [
+        {
+          "_": "DocumentAttributeVideo",
+          "w": 720,
+          "h": 1080,
+          "duration": 5,
+          "supports_streaming": true
+        },
+        {
+          "_": "DocumentAttributeFilename",
+          "file_name": "premium_quick_replies.mp4"
+        },
+        {
+          "_": "DocumentAttributeAnimated"
+        }
+      ],
+      "thumbs": [
+        {
+          "_": "PhotoSize",
+          "type": "m",
+          "w": 212,
+          "h": 318,
+          "size": 5607
+        },
+        {
+          "_": "PhotoStrippedSize",
+          "type": "i",
+          "bytes": "01271acc588b216dca0020726864da3ef29fa1a68a762a84371494e3494012449bfaf4fa81fce94a1048feb491305ea71ff010687604e41cfe18a6210a1f4a653b3ef4ca4000e29734945031cae573803918e45368a2803f"
+        }
+      ]
+    },
+    {
+      "id": 3027282227072136275,
+      "access_hash": -6785252374994191092,
+      "file_reference": "1c98791cbddd593e6fb0ac22b9d268ea",
+      "date": "2026-12-14T00:00:00Z",
+      "mime_type": "video/mp4",
+      "size": 138973,
+      "dc_id": 1,
+      "attributes": [
+        {
+          "_": "DocumentAttributeVideo",
+          "w": 720,
+          "h": 1080,
+          "duration": 5,
+          "supports_streaming": true
+        },
+        {
+          "_": "DocumentAttributeFilename",
+          "file_name": "premium_business_hours.mp4"
+        },
+        {
+          "_": "DocumentAttributeAnimated"
+        }
+      ],
+      "thumbs": [
+        {
+          "_": "PhotoSize",
+          "type": "m",
+          "w": 212,
+          "h": 318,
+          "size": 8176
+        },
+        {
+          "_": "PhotoStrippedSize",
+          "type": "i",
+          "bytes": "01271ac9a904471c9009e809a6af5a9ca9666650086e84f6aa24aeca54e0f514952ca416e39c003351d0028e9531451d09fcc5423a5582e0ae413f8fff00b54d099030c134da731c9cd329318669726928a062e4d25145007f"
+        }
+      ]
+    },
+    {
+      "id": 7843183135515790592,
+      "access_hash": -453106507697331810,
+      "file_reference": "552434ac40ef14f17e9504760ad75654",
+      "date": "2026-12-14T00:00:00Z",
+      "mime_type": "video/mp4",
+      "size": 145857,
+      "dc_id": 1,
+      "attributes": [
+        {
+          "_": "DocumentAttributeVideo",
+          "w": 720,
+          "h": 1080,
+          "duration": 5,
+          "supports_streaming": true
+        },
+        {
+          "_": "DocumentAttributeFilename",
+          "file_name": "premium_business_location.mp4"
+        },
+        {
+          "_": "DocumentAttributeAnimated"
+        }
+      ],
+      "thumbs": [
+        {
+          "_": "PhotoSize",
+          "type": "m",
+          "w": 212,
+          "h": 318,
+          "size": 6013
+        },
+        {
+          "_": "PhotoStrippedSize",
+          "type": "i",
+          "bytes": "01271aca028db4a3a54f1c7198598f5e73cf4f4ab4ae4b762be2929d4948628e94eddd81a4504af50067bd3fcb3fdf4fce8111fe7494a4914da00334b934945030cd1451401f"
+        }
+      ]
+    },
+    {
+      "id": 69030277805583486,
+      "access_hash": 8871903751843939404,
+      "file_reference": "3178ea35acbe82262a2fc558af9ef1ea",
+      "date": "2026-12-14T00:00:00Z",
+      "mime_type": "video/mp4",
+      "size": 187716,
+      "dc_id": 1,
+      "attributes": [
+        {
+          "_": "DocumentAttributeVideo",
+          "w": 720,
+          "h": 1080,
+          "duration": 5,
+          "supports_streaming": true
+        },
+        {
+          "_": "DocumentAttributeFilename",
+          "file_name": "premium_business_links.mp4"
+        },
+        {
+          "_": "DocumentAttributeAnimated"
+        }
+      ],
+      "thumbs": [
+        {
+          "_": "PhotoSize",
+          "type": "m",
+          "w": 212,
+          "h": 318,
+          "size": 6546
+        },
+        {
+          "_": "PhotoStrippedSize",
+          "type": "i",
+          "bytes": "01271ac9a91632dd2982ad895561c2f523a11dfd6ad12d950820e0d253dce4e69b48072eddbc824e69fba3fee37fdf54d490aa6dc2f5ce48cd0cfbbae3f00050034d253bae71da9940c334b9f6a4a2801c1d80201c03d69b451401"
+        }
+      ]
+    },
+    {
+      "id": 7307363404634750434,
+      "access_hash": 7538231087352176608,
+      "file_reference": "3155119f00826fd5a6044c1ad9ea5dba",
+      "date": "2026-12-14T00:00:00Z",
+      "mime_type": "video/mp4",
+      "size": 136383,
+      "dc_id": 1,
+      "attributes": [
+        {
+          "_": "DocumentAttributeVideo",
+          "w": 720,
+          "h": 1080,
+          "duration": 5,
+          "supports_streaming": true
+        },
+        {
+          "_": "DocumentAttributeFilename",
+          "file_name": "premium_business_intro.mp4"
+        },
+        {
+          "_": "DocumentAttributeAnimated"
+        }
+      ],
+      "thumbs": [
+        {
+          "_": "PhotoSize",
+          "type": "m",
+          "w": 212,
+          "h": 318,
+          "size": 5392
+        },
+        {
+          "_": "PhotoStrippedSize",
+          "type": "i",
+          "bytes": "01271acc58cb216dca0020726864da3ef29fa1a402acc766d2445c32fb0cf5a6da5b8926cab8a4a7b2e091e94da6028ab29f6a450aa9205f4db5541c53b7fb5164f7015d4a9218107d08a65296cd368000714b9a4a2801cae573803918e45368a2803f"
+        }
+      ]
+    },
+    {
+      "id": 848482458673167802,
+      "access_hash": 3462964977426554010,
+      "file_reference": "a9a0e6ff594551e8115a9cf5c15cd110",
+      "date": "2026-12-14T00:00:00Z",
+      "mime_type": "video/mp4",
+      "size": 229824,
+      "dc_id": 1,
+      "attributes": [
+        {
+          "_": "DocumentAttributeVideo",
+          "w": 720,
+          "h": 1080,
+          "duration": 5,
+          "supports_streaming": true
+        },
+        {
+          "_": "DocumentAttributeFilename",
+          "file_name": "premium_business_bots.mp4"
+        },
+        {
+          "_": "DocumentAttributeAnimated"
+        }
+      ],
+      "thumbs": [
+        {
+          "_": "PhotoSize",
+          "type": "m",
+          "w": 212,
+          "h": 318,
+          "size": 7732
+        },
+        {
+          "_": "PhotoStrippedSize",
+          "type": "i",
+          "bytes": "01271acb11bb0c85247d29314a09c6dc9c7a54eb6733a6e11b91dbe5eb54495f07d292a5669146c248038c547400e420302466ae4a209a4f33ce54c8e8509dbc62aa08fe40dbd79edde9bb89ea68026bc91659d990607f3f7a829e1432025c03cf151d00145145030a28a2803f"
+        }
+      ]
+    }
+  ],
+  "period_options": []
+}
