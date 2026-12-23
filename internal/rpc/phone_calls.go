@@ -99,7 +99,7 @@ func (r *Router) onPhoneRequestCall(ctx context.Context, req *tg.PhoneRequestCal
 		RandomID:     int64(req.RandomID),
 		GAHash:       req.GAHash,
 		Video:        req.Video,
-		Protocol:     phoneCallProtocolFromTL(req.Protocol),
+		Protocol:     phoneCallProtocolFromRequest(ctx, req.Protocol),
 		CallerDevice: sessionRefFrom(ctx),
 		PrivacyP2P:   r.phoneCallPrivacyP2P(ctx, callerID, callee.ID),
 		Connections:  r.phoneCallConnections(callerID),
@@ -159,7 +159,7 @@ func (r *Router) onPhoneAcceptCall(ctx context.Context, req *tg.PhoneAcceptCallR
 		return nil, err
 	}
 	call, err := r.deps.Phone.AcceptCall(ctx, userID, req.Peer.ID, req.Peer.AccessHash,
-		req.GB, phoneCallProtocolFromTL(req.Protocol), sessionRefFrom(ctx))
+		req.GB, phoneCallProtocolFromRequest(ctx, req.Protocol), sessionRefFrom(ctx))
 	if err != nil {
 		return nil, phoneCallErr(err)
 	}
@@ -188,7 +188,7 @@ func (r *Router) onPhoneConfirmCall(ctx context.Context, req *tg.PhoneConfirmCal
 		return nil, err
 	}
 	call, forcedDiscard, err := r.deps.Phone.ConfirmCall(ctx, userID, req.Peer.ID, req.Peer.AccessHash,
-		req.GA, req.KeyFingerprint, phoneCallProtocolFromTL(req.Protocol))
+		req.GA, req.KeyFingerprint, phoneCallProtocolFromRequest(ctx, req.Protocol))
 	if err != nil {
 		if forcedDiscard {
 			// g_a 揭示与承诺不符：通话已被强制终结，推送双方防状态机卡死。

@@ -1,6 +1,10 @@
 package rpc
 
 import (
+	"context"
+	"strconv"
+	"strings"
+
 	"github.com/owpengram/owpengram-td/tg"
 
 	"telesrv/internal/domain"
@@ -15,6 +19,55 @@ func tgPhoneCallProtocol(p domain.PhoneCallProtocol) tg.PhoneCallProtocol {
 		MaxLayer:        p.MaxLayer,
 		LibraryVersions: p.LibraryVersions,
 	}
+}
+
+// phoneCallProtocolFromRequest is phoneCallProtocolFromTL plus what only the
+// RPC layer knows: whether this client can take the reference tgcalls engine
+// ("11.0.0"), which carries one-to-one screen sharing as real video (up to 60
+// fps) instead of the old screencast channel that drops frames.
+func phoneCallProtocolFromRequest(ctx context.Context, p tg.PhoneCallProtocol) domain.PhoneCallProtocol {
+	out := phoneCallProtocolFromTL(p)
+	out.ReferenceEngineOK = clientTakesReferenceEngine(ctx)
+	return out
+}
+
+// clientTakesReferenceEngine: desktop clients pick the engine by the chosen
+// version and handle "11.0.0" fine. Telegram for Android before 13.4.0 checks
+// video support with a string compare of versions[0] against "2.7.7", so
+// "11.0.0" would switch its camera off; 13.4.0 compares numbers. iOS and the
+// rest stay on the proven default until tested.
+func clientTakesReferenceEngine(ctx context.Context) bool {
+	switch ClientTypeFrom(ctx) {
+	case ClientTypeTDesktop, ClientTypeMacOS:
+		return true
+	case ClientTypeAndroid:
+		info, ok := ClientInfoFrom(ctx)
+		if !ok {
+			return false
+		}
+		major, minor, ok := leadingMajorMinor(info.AppVersion)
+		return ok && (major > 13 || (major == 13 && minor >= 4))
+	default:
+		return false
+	}
+}
+
+// leadingMajorMinor parses "13.4.6 (74219)" -> 13, 4.
+func leadingMajorMinor(v string) (int, int, bool) {
+	v = strings.TrimSpace(v)
+	if i := strings.IndexAny(v, " ("); i >= 0 {
+		v = v[:i]
+	}
+	parts := strings.Split(v, ".")
+	if len(parts) < 2 {
+		return 0, 0, false
+	}
+	major, err1 := strconv.Atoi(parts[0])
+	minor, err2 := strconv.Atoi(parts[1])
+	if err1 != nil || err2 != nil {
+		return 0, 0, false
+	}
+	return major, minor, true
 }
 
 func phoneCallProtocolFromTL(p tg.PhoneCallProtocol) domain.PhoneCallProtocol {
