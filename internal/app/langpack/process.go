@@ -94,7 +94,7 @@ func ProcessSeedFile(pack, lang string, data []byte) ([]byte, error) {
 
 func processSeedFile(pack, lang string, data []byte, report *ProcessReport) ([]byte, error) {
 	text := string(data)
-	matches := tdesktopStringRE.FindAllStringSubmatchIndex(text, -1)
+	matches := tdesktopStringIndexes(text)
 	var b strings.Builder
 	b.Grow(len(text) + len(text)/50)
 	last := 0

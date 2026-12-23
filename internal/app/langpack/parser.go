@@ -12,7 +12,6 @@ import (
 	"telesrv/internal/domain"
 )
 
-var tdesktopStringRE = regexp.MustCompile(`(?s)"((?:\\.|[^"\\])*)"\s*=\s*"((?:\\.|[^"\\])*)";`)
 var langPackNameRE = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,31}$`)
 var langCodeRE = regexp.MustCompile(`^[a-z0-9]{1,16}(?:-[a-z0-9]{1,16})*$`)
 
@@ -30,9 +29,10 @@ func ParseTDesktopFile(path string) (domain.LangPack, error) {
 	plain := make([]domain.LangPackString, 0)
 	plurals := make(map[string]*domain.LangPackString)
 	pluralOrder := make([]string, 0)
-	for _, match := range tdesktopStringRE.FindAllStringSubmatch(string(data), -1) {
-		key := unquoteTDesktop(match[1])
-		value := unquoteTDesktop(match[2])
+	text := string(data)
+	for _, m := range tdesktopStringIndexes(text) {
+		key := unquoteTDesktop(text[m[2]:m[3]])
+		value := unquoteTDesktop(text[m[4]:m[5]])
 		base, plural := splitPluralKey(key)
 		if plural == "" {
 			plain = append(plain, domain.LangPackString{Key: key, Value: value})
@@ -53,6 +53,92 @@ func ParseTDesktopFile(path string) (domain.LangPack, error) {
 		pack.Strings = append(pack.Strings, *plurals[key])
 	}
 	return pack, nil
+}
+
+// tdesktopStringIndexes finds every `"key" = "value";` pair of a .strings
+// file and returns, per pair, the same index slice that
+// regexp.FindAllStringSubmatchIndex gives for
+//
+//	(?s)"((?:\\.|[^"\\])*)"\s*=\s*"((?:\\.|[^"\\])*)";
+//
+// (whole match, raw key, raw value), which is what was used here before. It
+// is a plain byte scan because that regexp took about 80% of a fresh
+// server's langpack seed (1.5M strings): roughly 17 s of 22 on a 4-thread
+// laptop. A pair can only start at a quote; when the text from one quote is
+// not a pair, the scan goes on from the next quote, as the regexp's
+// leftmost-first search does. TestTDesktopStringIndexesMatchRegexp holds it
+// to the regexp.
+func tdesktopStringIndexes(text string) [][]int {
+	matches := make([][]int, 0, strings.Count(text, "\n")+1)
+	for i := 0; ; {
+		open := strings.IndexByte(text[i:], '"')
+		if open < 0 {
+			return matches
+		}
+		open += i
+		if m, ok := tdesktopStringAt(text, open); ok {
+			matches = append(matches, m)
+			i = m[1]
+			continue
+		}
+		i = open + 1
+	}
+}
+
+// tdesktopStringAt matches one pair whose key's opening quote is at open.
+func tdesktopStringAt(text string, open int) ([]int, bool) {
+	keyEnd := tdesktopLiteralEnd(text, open+1)
+	if keyEnd < 0 {
+		return nil, false
+	}
+	j := skipRegexpSpace(text, keyEnd+1)
+	if j >= len(text) || text[j] != '=' {
+		return nil, false
+	}
+	j = skipRegexpSpace(text, j+1)
+	if j >= len(text) || text[j] != '"' {
+		return nil, false
+	}
+	valueEnd := tdesktopLiteralEnd(text, j+1)
+	if valueEnd < 0 || valueEnd+1 >= len(text) || text[valueEnd+1] != ';' {
+		return nil, false
+	}
+	return []int{open, valueEnd + 2, open + 1, keyEnd, j + 1, valueEnd}, true
+}
+
+// tdesktopLiteralEnd returns the index of the quote closing a literal whose
+// body starts at i, or -1. A backslash always takes the next character with
+// it, so `\"` and `\\` never end the literal. Stepping over one byte after
+// the backslash is enough even when it starts a multi-byte character: UTF-8
+// continuation bytes are never a quote or a backslash.
+func tdesktopLiteralEnd(text string, i int) int {
+	for i < len(text) {
+		switch text[i] {
+		case '"':
+			return i
+		case '\\':
+			if i+1 >= len(text) {
+				return -1
+			}
+			i += 2
+		default:
+			i++
+		}
+	}
+	return -1
+}
+
+// skipRegexpSpace skips what regexp's \s matches: [\t\n\f\r ].
+func skipRegexpSpace(text string, i int) int {
+	for i < len(text) {
+		switch text[i] {
+		case '\t', '\n', '\f', '\r', ' ':
+			i++
+		default:
+			return i
+		}
+	}
+	return i
 }
 
 func packFromFilename(path string) (domain.LangPack, error) {
