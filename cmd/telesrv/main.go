@@ -93,6 +93,7 @@ import (
 	otpsmtp "telesrv/internal/otpdelivery/smtp"
 	otpwebhook "telesrv/internal/otpdelivery/webhook"
 	"telesrv/internal/premiumtext"
+	"telesrv/internal/publicstats"
 	"telesrv/internal/rpc"
 	"telesrv/internal/seed/catalog"
 	freezeseed "telesrv/internal/seed/freeze"
@@ -106,6 +107,7 @@ import (
 	"telesrv/internal/turnsrv"
 	"telesrv/internal/updatecdn"
 	"telesrv/internal/venuesearch"
+	"telesrv/internal/version"
 	"telesrv/internal/web"
 	"telesrv/internal/webclient"
 )
@@ -2611,6 +2613,13 @@ func run(logger *zap.Logger) error {
 		Icon:        termsIcon,
 		Logger:      logger.Named("terms"),
 	})
+	// One handler for both listeners, so they share one five-minute cache.
+	publicStatsHandler := publicstats.NewHandler(publicstats.Config{
+		Enabled: cfg.PublicStatsEnabled,
+		Source:  publicstats.NewPostgresSource(pool),
+		Release: version.Release,
+		Logger:  logger.Named("public-stats"),
+	})
 	if _, err := web.Start(ctx, web.Config{
 		Addr:              cfg.PublicLinkWebAddr,
 		PublicBaseURL:     cfg.PublicBaseURL,
@@ -2630,6 +2639,7 @@ func run(logger *zap.Logger) error {
 		MiniApps:          miniAppsHandler,
 		CryptoCheckout:    checkoutHandler,
 		Terms:             termsHandler,
+		PublicStats:       publicStatsHandler,
 		Identity:          identityStore,
 		AdvertiseHost:     cfg.AdvertiseIP,
 		ServerPort:        port,
@@ -2654,6 +2664,7 @@ func run(logger *zap.Logger) error {
 		MapTiles:                      mapTileHandler,
 		MiniApps:                      miniAppsHandler,
 		CryptoCheckout:                checkoutHandler,
+		PublicStats:                   publicStatsHandler,
 		MaxConnections:                cfg.MTProtoMaxConnections,
 		MaxConnectionsPerIP:           cfg.MTProtoMaxConnectionsPerIP,
 		MaxConcurrentHandshakes:       cfg.MTProtoMaxConcurrentHandshakes,

@@ -10,6 +10,7 @@ import (
 	"strconv"
 
 	"telesrv/internal/identity"
+	"telesrv/internal/publicstats"
 )
 
 // ServerInfoPath is the well-known same-port HTTP path a client can GET to
@@ -82,6 +83,23 @@ func serverInfoHTTPHandler(
 		default:
 			next.ServeHTTP(w, r)
 		}
+	})
+}
+
+// publicStatsRouteHandler sends publicstats.Path to stats and everything
+// else to next. With no stats handler it is just next. The handler sets its
+// own CORS and cache headers and answers 404 itself when the operator turned
+// it off, so the path never falls through to the web client.
+func publicStatsRouteHandler(next, stats http.Handler) http.Handler {
+	if stats == nil {
+		return next
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == publicstats.Path {
+			stats.ServeHTTP(w, r)
+			return
+		}
+		next.ServeHTTP(w, r)
 	})
 }
 

@@ -384,6 +384,10 @@ type Config struct {
 	// served by the public link Web listener. Off: the routes answer 404 and
 	// a menu button set earlier is reset.
 	BuiltinMiniAppsEnabled bool
+	// PublicStatsEnabled serves rounded server-wide totals (people, online
+	// now, messages in the last 24 hours) at /owpengram/public-stats
+	// (internal/publicstats) for a public website. Off: the path answers 404.
+	PublicStatsEnabled bool
 	// MapTileUpstream is the tile URL template fetched on a cache miss.
 	MapTileUpstream string
 	// MapTileCacheDays is how long a cached tile is served before it is
@@ -1537,6 +1541,7 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		MapTileCacheDir:                   strings.TrimSpace(envOr("TELESRV_MAPTILE_CACHE_DIR", "data/maptiles")),
 		MapTilesEnabled:                   envBoolOr("TELESRV_MAP_TILES_ENABLED", true),
 		BuiltinMiniAppsEnabled:            envBoolOr("TELESRV_BUILTIN_MINIAPPS_ENABLED", true),
+		PublicStatsEnabled:                envBoolOr("TELESRV_PUBLIC_STATS_ENABLED", true),
 		MapTileUpstream:                   strings.TrimSpace(envOr("TELESRV_MAP_TILE_UPSTREAM", maptiles.DefaultUpstream)),
 		MapTileCacheDays:                  envIntOr("TELESRV_MAP_TILE_CACHE_DAYS", 30),
 		MapTileCacheMaxMB:                 envIntOr("TELESRV_MAP_TILE_CACHE_MAX_MB", 2048),

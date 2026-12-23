@@ -287,6 +287,7 @@ var knownEnvKeys = map[string]struct{}{
 	"TELESRV_PUBLIC_DOWNLOAD_URL":                       {},
 	"TELESRV_PUBLIC_LINK_WEB_ADDR":                      {},
 	"TELESRV_PUBLIC_SITE_URL":                           {},
+	"TELESRV_PUBLIC_STATS_ENABLED":                      {},
 	"TELESRV_PUBLIC_WEB_BASE_URL":                       {},
 	"TELESRV_RATING_ACTIVITY_CAP":                       {},
 	"TELESRV_RATING_ENABLED":                            {},

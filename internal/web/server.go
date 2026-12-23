@@ -20,6 +20,7 @@ import (
 	"telesrv/internal/domain"
 	"telesrv/internal/identity"
 	"telesrv/internal/links"
+	"telesrv/internal/publicstats"
 )
 
 type Config struct {
@@ -67,6 +68,11 @@ type Config struct {
 	// /tos/stars, /tos/premium. Registered before the t.me-style username
 	// route, which would otherwise read "/tos" as a username. Optional.
 	Terms http.Handler
+	// PublicStats serves publicstats.Path: rounded server-wide totals a
+	// website on another origin reads over https. It sets its own CORS and
+	// cache headers, so it is routed before the public headers wrapper.
+	// Optional.
+	PublicStats http.Handler
 }
 
 type StickerSetResolver interface {
@@ -265,7 +271,22 @@ func newHandler(cfg Config, logger *zap.Logger) (http.Handler, error) {
 	}
 	mux.HandleFunc("GET /{username}", h.usernameLink)
 	mux.HandleFunc("GET /{username}/{$}", h.usernameLink)
-	return prefixRoute(miniAppsRoute(publicSecurityHeaders(mux), cfg.MiniApps), "/pay/", cfg.CryptoCheckout), nil
+	return exactRoute(prefixRoute(miniAppsRoute(publicSecurityHeaders(mux), cfg.MiniApps), "/pay/", cfg.CryptoCheckout), publicstats.Path, cfg.PublicStats), nil
+}
+
+// exactRoute sends exactly path to h and everything else to next. With no h
+// it is just next.
+func exactRoute(next http.Handler, path string, h http.Handler) http.Handler {
+	if h == nil {
+		return next
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == path {
+			h.ServeHTTP(w, r)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 // prefixRoute sends paths under prefix (which ends in "/") to h and
