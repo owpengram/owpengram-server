@@ -153,13 +153,24 @@ func tgPhoneConnections(conns []domain.PhoneCallConnection) []tg.PhoneConnection
 			Stun:     c.Stun,
 			ID:       c.ID,
 			IP:       c.IP,
-			Ipv6:     "",
+			Ipv6:     connectionIPv6(c),
 			Port:     c.Port,
 			Username: c.Username,
 			Password: c.Password,
 		})
 	}
 	return out
+}
+
+// connectionIPv6 is the ipv6 field of a phoneConnectionWebrtc. The field is
+// not optional in the TL schema, and we have no IPv6 address to give, so it
+// repeats the IPv4 one: Telegram Desktop turns ip and ipv6 into two TURN
+// servers without checking for an empty host, and the reference engine
+// (tgcalls 10.0.0/11.0.0, a PeerConnection) rejects the whole ICE server
+// list on "turn::port", so the call fails as soon as it starts. The 9.0.0
+// engine skipped the bad entry. Two identical entries are harmless.
+func connectionIPv6(c domain.PhoneCallConnection) string {
+	return c.IP
 }
 
 func phoneCallWaitingView(call domain.PhoneCall) *tg.PhoneCallWaiting {
