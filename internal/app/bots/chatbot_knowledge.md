@@ -1,10 +1,17 @@
 # OwpenGram knowledge base
 
-## What it is
-- OwpenGram (Own + Open + Gram) is an open-source, self-hostable, Telegram-compatible (MTProto) messenger. It is not "OpenGram" and is not affiliated with Telegram.
-- Parts: a Go server (single binary) plus forks of the official Telegram apps: Desktop (Telegram Desktop), Android (Telegram for Android), iPhone (Telegram-iOS) and Web (Telegram Web K).
+## What it is (say this first, in plain words)
+- OwpenGram is a free messenger that looks and works like Telegram. One app holds your Telegram account and accounts on other OwpenGram servers side by side.
+- Anyone can run their own OwpenGram server (for a family, friends, a community or a company), so the chats live on a server they choose. There is also a free public server, built into every app.
+- Sign-up without a phone number is possible: with just an email, and you get an anonymous +0 number.
+- Apps for Windows, macOS, Linux, Android, iPhone and the web. Everything, including the server, is open source and free.
+- Not affiliated with Telegram.
+
+## Technical details (only when the user asks about them)
+- Name: Own + Open + Gram, spelled OwpenGram (not "OpenGram").
+- Parts: a Go server (single binary) plus forks of the official Telegram apps: Desktop (Telegram Desktop), Android (Telegram for Android), iPhone (Telegram-iOS) and Web (Telegram Web K). Protocol: MTProto.
 - Protocol library: owpengram-td, built on gotd/td. The server started from the open-source gramsrv project and is now an independent codebase.
-- The server accepts each client on the API layer it announces, so older app builds keep working after a server update.
+- Older app versions keep working after a server update.
 - Licenses: server Apache-2.0; Desktop GPLv3 with OpenSSL exception; Android GPL v2 or later; Web GPL v3; iPhone GPL; owpengram-td MIT.
 - Releases are tagged O<N> / O<N>.<M> (for example O10.1, O11). The server and all apps ship under the same tag.
 
