@@ -79,6 +79,17 @@ func Start(dataDir string, port int, logger io.Writer) (*Server, error) {
 	// overwhelmingly common case.
 	stopStaleInstance(dataDir)
 
+	// The binaries live outside the runtime directory, which the library
+	// wipes on every Start: kept there, every start re-extracted the whole
+	// PostgreSQL archive (~10 s of a 13 s start on a 4-thread Windows
+	// laptop). A copy whose extraction never finished (no marker) is
+	// removed so the library extracts it again.
+	binDir := binariesDir(dataDir)
+	keptBinaries := binariesReady(binDir)
+	if !keptBinaries {
+		_ = os.RemoveAll(binDir)
+	}
+
 	cfg := embeddedpostgres.DefaultConfig().
 		Version(pgVersion).
 		Port(uint32(port)).
@@ -104,6 +115,7 @@ func Start(dataDir string, port int, logger io.Writer) (*Server, error) {
 		CachePath(filepath.Join(filepath.Dir(dataDir), "pgcache")).
 		DataPath(filepath.Join(dataDir, "data")).
 		RuntimePath(filepath.Join(dataDir, "runtime")).
+		BinariesPath(binDir).
 		StartTimeout(60 * time.Second)
 	if logger != nil {
 		cfg = cfg.Logger(logger)
@@ -113,7 +125,53 @@ func Start(dataDir string, port int, logger io.Writer) (*Server, error) {
 	if err := db.Start(); err != nil {
 		return nil, fmt.Errorf("start embedded postgres: %w", annotateStartError(err))
 	}
+	if !keptBinaries {
+		// Best effort: without the marker the next start just extracts again.
+		_ = markBinariesReady(binDir)
+	}
 	return &Server{db: db, dsn: DSN(port)}, nil
+}
+
+// binariesReadyMarker is written into the binaries directory once a server
+// has started from it, i.e. once the extraction is known to be complete.
+const binariesReadyMarker = ".owpengram-extracted"
+
+// binariesDir is where the extracted PostgreSQL of this version is kept,
+// next to (never inside) the data directory a backup copies.
+func binariesDir(dataDir string) string {
+	return filepath.Join(dataDir, "binaries", string(pgVersion))
+}
+
+func binariesReady(binDir string) bool {
+	if _, err := os.Stat(filepath.Join(binDir, binariesReadyMarker)); err != nil {
+		return false
+	}
+	_, err := os.Stat(filepath.Join(binDir, "bin", executableName("pg_ctl")))
+	return err == nil
+}
+
+// markBinariesReady records a complete extraction. On Windows it also
+// leaves an empty "bin/pg_ctl": the library decides whether to extract by
+// looking for that name without ".exe", so on Windows it would extract on
+// every start. Nothing runs the empty file -- exec resolves "bin/pg_ctl" to
+// pg_ctl.exe, as it always has.
+func markBinariesReady(binDir string) error {
+	if runtime.GOOS == "windows" {
+		placeholder := filepath.Join(binDir, "bin", "pg_ctl")
+		if _, err := os.Stat(placeholder); err != nil {
+			if err := os.WriteFile(placeholder, nil, 0o644); err != nil {
+				return err
+			}
+		}
+	}
+	return os.WriteFile(filepath.Join(binDir, binariesReadyMarker), []byte(string(pgVersion)+"\n"), 0o644)
+}
+
+func executableName(name string) string {
+	if runtime.GOOS == "windows" {
+		return name + ".exe"
+	}
+	return name
 }
 
 // annotateStartError appends an actionable hint when the built-in PostgreSQL
@@ -156,12 +214,15 @@ func stopStaleInstance(dataDir string) {
 	_ = cmd.Run()
 }
 
+// pgCtlPath finds the pg_ctl of whatever server may still be running:
+// the kept binaries, or the runtime directory a release before them
+// extracted into.
 func pgCtlPath(dataDir string) string {
-	name := "pg_ctl"
-	if runtime.GOOS == "windows" {
-		name += ".exe"
+	kept := filepath.Join(binariesDir(dataDir), "bin", executableName("pg_ctl"))
+	if _, err := os.Stat(kept); err == nil {
+		return kept
 	}
-	return filepath.Join(dataDir, "runtime", "bin", name)
+	return filepath.Join(dataDir, "runtime", "bin", executableName("pg_ctl"))
 }
 
 // Stop shuts the server down. Must be called after every user of DSN() has
