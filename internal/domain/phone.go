@@ -37,10 +37,6 @@ type PhoneCallProtocol struct {
 	MinLayer        int
 	MaxLayer        int
 	LibraryVersions []string
-	// ReferenceEngineOK: this client can safely be given tgcalls "10.0.0"/
-	// "11.0.0" (InstanceV2ReferenceImpl) as the chosen version. Set by the RPC
-	// layer from the client type and app version; false is the safe default.
-	ReferenceEngineOK bool
 }
 
 // SessionRef 标识一台具体设备连接（信令定向推送 fast-path 的锚点，允许失效）。

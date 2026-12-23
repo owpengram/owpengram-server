@@ -416,13 +416,7 @@ func negotiateProtocol(caller, callee domain.PhoneCallProtocol) (domain.PhoneCal
 	if out.MinLayer > out.MaxLayer {
 		return domain.PhoneCallProtocol{}, ErrProtocolCompatLayerInvalid
 	}
-	if caller.ReferenceEngineOK && callee.ReferenceEngineOK &&
-		hasVersion(caller.LibraryVersions, referenceEngineVersion) &&
-		hasVersion(callee.LibraryVersions, referenceEngineVersion) {
-		// Both ends can take the reference engine: one-to-one screen sharing
-		// goes as real video there, smooth instead of a few frames a second.
-		out.LibraryVersions = []string{referenceEngineVersion}
-	} else if best, ok := bestCommonVersion(caller.LibraryVersions, callee.LibraryVersions); ok {
+	if best, ok := bestCommonVersion(caller.LibraryVersions, callee.LibraryVersions); ok {
 		out.LibraryVersions = []string{best}
 	} else {
 		out.LibraryVersions = append([]string(nil), callee.LibraryVersions...)
@@ -440,19 +434,6 @@ func negotiateProtocol(caller, callee domain.PhoneCallProtocol) (domain.PhoneCal
 //   - 也绝不能选 "2.7.7"/"5.0.0"/"2.4.4"：legacy 实现依赖我们不下发的
 //     reflector endpoints，无路可走。
 var preferredVersions = []string{"9.0.0", "8.0.0", "7.0.0"}
-
-// referenceEngineVersion is chosen over preferredVersions only when both
-// clients are known to handle it (PhoneCallProtocol.ReferenceEngineOK).
-const referenceEngineVersion = "11.0.0"
-
-func hasVersion(list []string, v string) bool {
-	for _, x := range list {
-		if x == v {
-			return true
-		}
-	}
-	return false
-}
 
 // bestCommonVersion 取两侧版本集合交集：优先 preferredVersions 顺位命中，
 // 否则退化为语义化最高者（容忍未来未知版本集）。
