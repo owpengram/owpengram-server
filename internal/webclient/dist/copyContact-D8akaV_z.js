@@ -1,2 +1,0 @@
-//# allFunctionsCalledOnLoad
-import{d as e}from"./commonStateStorage-Cmf4sWok.js";import{r as t}from"./toast-DjuRXa3l.js";import{r as n}from"./clipboard-DlKyqr83.js";function r(e){n(`@`+e),t({langPackKey:`UsernameCopied`})}function i(r){n(e(r)),t({langPackKey:`LinkCopied`})}function a(e){n(e.replace(/\s/g,``)),t({langPackKey:`PhoneCopied`})}function o(e){n(e),t({langPackKey:`IdCopied`})}export{r as i,a as n,i as r,o as t};

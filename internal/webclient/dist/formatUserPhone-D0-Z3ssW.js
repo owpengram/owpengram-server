@@ -1,2 +1,0 @@
-//# allFunctionsCalledOnLoad
-import{i as e}from"./telInputField-LgDc1J3R.js";function t(t){return`+`+e(t).formatted}function n(t,n){let{formatted:r,code:i}=e(t,{defaultCountryCode:n});return(i?`+`:``)+r}function r(e,r){let i=e=>e.replace(/\D/g,``),a=e.filter(Boolean).map(i),o=e=>!e.trimStart().startsWith(`0`)||/^0[1-9]\d{7}$/.test(i(e));return e=>a.includes(i(e))&&o(e)?t(e):n(e,r)}export{r as n,t};
