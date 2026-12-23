@@ -837,6 +837,7 @@ const STARTUP_LOG_STEPS: { match: RegExp; label: string }[] = [
   { match: /media seed phase complete phase=sticker_sets/, label: "Seeded sticker sets" },
   { match: /media seed phase complete phase=effects/, label: "Seeded message effects" },
   { match: /media seed phase complete phase=emoji_group_icons/, label: "Seeded emoji group icons" },
+  { match: /system pack (installed|import complete)/, label: "Installed the built-in stickers and emoji" },
   { match: /telesrv service ready/, label: "Server is up and serving" }
 ];
 
@@ -939,6 +940,17 @@ export function useAdminRestartWatcher() {
 // the .env editor's groups use.
 export function RestartOverlay({ timedOut, onDismiss, logLines }: { timedOut: boolean; onDismiss: () => void; logLines?: string[] }) {
   const [logExpanded, setLogExpanded] = useState(false);
+  // A ticking clock: the last log line can stay the same for a while (a
+  // slow first start), and a frozen screen reads as hung even though the
+  // watcher keeps polling and moves on by itself once the server is up.
+  const [startedAt] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const elapsedSeconds = Math.max(0, Math.floor((now - startedAt) / 1000));
+  const elapsed = `${Math.floor(elapsedSeconds / 60)}:${String(elapsedSeconds % 60).padStart(2, "0")}`;
   const hasLog = !!logLines && logLines.length > 0;
   // Before the new process has written its first log line at all -- the
   // built-in PostgreSQL may still be starting (downloaded on its very first
@@ -996,6 +1008,7 @@ export function RestartOverlay({ timedOut, onDismiss, logLines }: { timedOut: bo
             <h2 className="restart-overlay-heading">{"Restarting"}</h2>
             <div className="loader-bar restart-overlay-progress" />
             {currentStatus && <p className="restart-overlay-status">{currentStatus}</p>}
+            <p className="restart-overlay-status">{`Waiting for the server · ${elapsed} -- this page continues by itself once it is up`}</p>
             {logToggle}
             {log}
           </div>
