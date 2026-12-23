@@ -32,10 +32,18 @@ LLAMA_TAG="b13005"
 LLAMA_COMMIT="0a069810e605f3d5486bfea489164dba46647614"
 # Models: Apache-2.0 instruct models, Q4_K_M GGUF at a fixed Hugging Face
 # revision; sha256 values are that revision's LFS object ids.
-LLM_MODEL="${LLM_MODEL:-gemma4-e4b}"
+LLM_MODEL="${LLM_MODEL:-gemma4-e2b}"
 case "$LLM_MODEL" in
+  gemma4-e2b)     # Google Gemma 4 E2B instruct, Apache-2.0, 3.1 GB, ~4.1 GB RAM: the
+                  # default since 2026-12-23. On prod (12 threads) ~25 t/s and
+                  # ~700 t/s prompt vs E4B 13 / 210; rewrite and translation
+                  # quality about the same, long summaries a little looser
+    HF_REPO="unsloth/gemma-4-E2B-it-GGUF"
+    HF_REVISION="0314792d7f1f7e229411f620751375812bb9faf2"
+    MODEL_FILE="gemma-4-E2B-it-Q4_K_M.gguf"
+    MODEL_SHA256="740185b21d22ceb83a11c3aa62ad5842ef32c70f6096d756bbee85a1e4ec34b8" ;;
   gemma4-e4b)     # Google Gemma 4 E4B instruct, Apache-2.0, 5.0 GB, ~6 GB RAM:
-                  # the default, the best Ukrainian/Russian of the candidates
+                  # the best Ukrainian/Russian of the candidates, half the speed
     HF_REPO="unsloth/gemma-4-E4B-it-GGUF"
     HF_REVISION="bfc15c382204943c3a8fff0c750b94ae2364d7a3"
     MODEL_FILE="gemma-4-E4B-it-Q4_K_M.gguf"
@@ -46,7 +54,7 @@ case "$LLM_MODEL" in
     HF_REVISION="a06e946bb6b655725eafa393f4a9745d460374c9"
     MODEL_FILE="Qwen3-4B-Instruct-2507-Q4_K_M.gguf"
     MODEL_SHA256="3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597" ;;
-  *) echo "[ERROR] unknown LLM_MODEL=$LLM_MODEL (gemma4-e4b, qwen3-4b-2507)" >&2; exit 1 ;;
+  *) echo "[ERROR] unknown LLM_MODEL=$LLM_MODEL (gemma4-e2b, gemma4-e4b, qwen3-4b-2507)" >&2; exit 1 ;;
 esac
 
 # --- layout ------------------------------------------------------------------
@@ -55,10 +63,11 @@ LLM_HOME="${LLM_HOME:-$HOME/owpengram-llm}"
 PM2_NAME="${PM2_NAME:-owpengram-llm}"
 LLM_PORT="${LLM_PORT:-8179}"
 LLM_ALIAS="${LLM_ALIAS:-owpengram-llm}"
-# 8 of the 12 physical cores (Ryzen 9 5900X on prod), like whisper: leaves
-# room for telesrv and Postgres. whisper and the model rarely peak together;
-# when they do, both are niced and the kernel shares the cores.
-LLM_THREADS="${LLM_THREADS:-8}"
+# All 12 physical cores (Ryzen 9 5900X on prod) since 2026-12-23: the model is
+# niced, so telesrv, Postgres and whisper still win when they need the CPU.
+# Generation is memory-bound (E4B: same 13 t/s on 8 and 12 threads); the
+# extra threads speed up reading long prompts.
+LLM_THREADS="${LLM_THREADS:-12}"
 # One request at a time. Measured with Gemma 4 E4B on CPU: two parallel
 # slots made two concurrent translations take 18.5 s together instead of
 # 11 s one after the other, so extra requests wait in telesrv's queue

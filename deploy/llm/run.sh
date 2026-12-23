@@ -6,7 +6,7 @@
 #
 # Loopback only: telesrv is the only client (TELESRV_AI_LLM_BASE_URL).
 # CPU use is bounded three ways:
-#   - LLM_THREADS ggml threads (8 of the 12 cores on prod);
+#   - LLM_THREADS ggml threads (12 = all physical cores on prod);
 #   - nice 10, so telesrv, Postgres and whisper win when they need the CPU;
 #   - LLM_PARALLEL slots (1: on CPU, parallel slots were slower than a
 #     queue); telesrv admits at most TELESRV_AI_LLM_MAX_CONCURRENCY requests
@@ -24,7 +24,7 @@ cd "$LLM_HOME"
 exec nice -n 10 "$LLM_BIN" \
   -m "$LLM_MODEL_PATH" \
   --alias "${LLM_ALIAS:-owpengram-llm}" \
-  -t "${LLM_THREADS:-8}" -tb "${LLM_THREADS:-8}" \
+  -t "${LLM_THREADS:-12}" -tb "${LLM_THREADS:-12}" \
   -c "${LLM_CONTEXT:-8192}" \
   --parallel "${LLM_PARALLEL:-1}" \
   --jinja \

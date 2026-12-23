@@ -7,7 +7,8 @@ on the CPU, with no external API and no API key. No message text leaves the
 server.
 
 - Runtime: llama.cpp `llama-server`, tag `b13005`, built from source.
-- Model: Google Gemma 4 E4B instruct, Q4_K_M GGUF. The licence is
+- Model: Google Gemma 4 E2B instruct, Q4_K_M GGUF (since 2026-12-23; E4B
+  before, still available as `LLM_MODEL=gemma4-e4b`). The licence is
   Apache-2.0. It is pinned by Hugging Face revision and checked by sha256.
 - Shape: one process under pm2 (`owpengram-llm`), next to `owpengram-server`
   and `owpengram-whisper`. It listens on `127.0.0.1:8179` only.
@@ -45,9 +46,9 @@ What the script does:
    (`0a069810e605f3d5486bfea489164dba46647614`).
 2. Builds `llama-server` statically for this CPU (AVX2/FMA). This takes
    5–10 minutes at `nice 10`, with 8 jobs.
-3. Downloads `gemma-4-E4B-it-Q4_K_M.gguf` (5.0 GB) and checks it against
-   sha256 `85a896a0…cd1fab87`.
-4. Writes `~/owpengram-llm/llm.env`: 8 threads, 1 slot, 8192 context,
+3. Downloads `gemma-4-E2B-it-Q4_K_M.gguf` (3.1 GB) and checks it against
+   sha256 `740185b2…1e4ec34b8`.
+4. Writes `~/owpengram-llm/llm.env`: 12 threads, 1 slot, 8192 context,
    port 8179.
 5. Smoke-tests one translation on a spare port and prints the cold latency
    and RSS.
@@ -148,9 +149,9 @@ At startup, the log must not contain `AI compose provider skipped` or
 
 | | |
 |---|---|
-| RAM | about 5.1–5.5 GB resident: model, KV cache, one slot of 8192 tokens (5.07 GB measured). pm2 restarts it above 9 GB. |
-| CPU | 8 threads at nice 10, busy only while it generates. whisper also uses 8 threads at nice 10. If both are busy, the kernel shares the cores and telesrv/Postgres still come first. |
-| Disk | 5.0 GB model + ~1 GB build tree in `~/owpengram-llm`. |
+| RAM | about 4.1–4.5 GB resident with E2B: model, KV cache, one slot of 8192 tokens (4.13 GB measured on prod, 2026-12-23; E4B was 5.07 GB). pm2 restarts it above 9 GB. |
+| CPU | 12 threads at nice 10, busy only while it generates. whisper also uses 8 threads at nice 10. If both are busy, the kernel shares the cores and telesrv/Postgres still come first. |
+| Disk | 3.1 GB model + ~1 GB build tree in `~/owpengram-llm`. |
 | Latency | See section 7: measured on a weaker machine, estimated for prod. |
 
 To give the model fewer cores, set `LLM_THREADS=6` in `~/owpengram-llm/llm.env`
