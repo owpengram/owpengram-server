@@ -6,7 +6,7 @@
 - Protocol library: owpengram-td, built on gotd/td. The server started from the open-source gramsrv project and is now an independent codebase.
 - The server accepts each client on the API layer it announces, so older app builds keep working after a server update.
 - Licenses: server Apache-2.0; Desktop GPLv3 with OpenSSL exception; Android GPL v2 or later; Web GPL v3; iPhone GPL; owpengram-td MIT.
-- Releases are tagged O<N> / O<N>.<M> (for example O10, O10.1).
+- Releases are tagged O<N> / O<N>.<M> (for example O10.1, O11). The server and all apps ship under the same tag.
 
 ## How it works (multi-server)
 - Every account belongs to one server, chosen at sign-in: Telegram (the official network, a normal Telegram account), OwpenGram (the project's public server, built into every app) or Custom (any server you or a community runs).
@@ -20,18 +20,19 @@
 ## Download
 - All downloads: https://owpengram.org (Download section). Source code and releases: https://github.com/owpengram
 - Desktop: https://github.com/owpengram/owpengram-desktop-client/releases
-  - Windows 10/11 x64: OwpenGram.exe, no installer.
+  - Windows 10/11 x64: the installer OwpenGram-setup-x64.exe (recommended; installs for your user only, no admin rights, adds shortcuts and can bring accounts over from a portable copy), or the portable OwpenGram.exe. Neither is code-signed yet: if SmartScreen warns, choose More info, then Run anyway.
   - Ubuntu 18.04+ / Debian 10+: OwpenGram.deb (sudo apt install ./OwpenGram.deb).
-  - Any Linux: a portable binary, or OwpenGram-linux-x64.tar.gz with install-linux.sh (per user, no root).
+  - Fedora, RHEL, Rocky and Alma Linux 9+: OwpenGram.rpm (sudo dnf install ./OwpenGram.rpm).
+  - Any Linux: OwpenGram-linux-x64.tar.gz with install-linux.sh (per user, no root), or the portable binary OwpenGram.
   - macOS (Apple Silicon and Intel): OwpenGram-macos.dmg. It is not notarized yet: the first time, right-click the app and choose Open.
   - The desktop app updates itself from GitHub releases.
 - Android 6.0+: https://github.com/owpengram/owpengram-android-client/releases
   - One universal APK, no Firebase: notifications come over the app's own connection.
   - The app checks GitHub releases for updates; you confirm the APK install yourself.
 - iPhone (iOS 15+): https://github.com/owpengram/owpengram-ios/releases
-  - For now an IPA file (OwpenGram.ipa), installed with Sideloadly or AltStore using your own Apple ID. App Store and TestFlight builds are planned.
+  - For now an unsigned IPA file (OwpenGram.ipa), installed with Sideloadly or AltStore, which sign it with your own Apple ID. App Store and TestFlight builds are planned.
   - With a free Apple ID the app must be re-signed every 7 days; enable Developer Mode and trust your Apple ID on the phone.
-  - This build has no push notifications and no extensions: messages arrive while the app is open.
+  - This build has no push notifications, share extension or widgets: messages arrive while the app is open. The app tells you when a newer release is out on GitHub.
 - Web: https://web.owpengram.org (the public server's web client), in any modern browser. Every OwpenGram server also serves the web client at its own address, on the MTProto port (default http://your-server:2398/).
 
 ## Running your own server
@@ -43,7 +44,9 @@
 - Settings live in .env (template: .env.example). Port 2398 TCP (MTProto) is required. Optional: 2400 TCP (RTMP live streams), 12399 UDP (group calls), 12400 UDP (TURN/STUN), 12500-12999 UDP (TURN relay).
 - The development login code is 12345 by default; change it before real use.
 - Docs: https://github.com/owpengram/owpengram-server (README), https://github.com/owpengram/owpengram-server/blob/main/docs/local-setup.md, https://github.com/owpengram/owpengram-server/blob/main/docs/configuration.en.md
-- A new server has no Star Gifts. Gift packs: https://github.com/owpengram/owpengram-giftpacks (import them in the admin panel).
+- A new server has no Star Gifts, sticker sets, custom emoji sets or GIFs of its own; the operator adds them as packs (zip files uploaded in the admin panel: Gift catalog > Gift packs, or Upload pack on the Stickers, Emoji and GIFs pages): gift packs https://github.com/owpengram/owpengram-giftpacks, sticker packs https://github.com/owpengram/owpengram-stickerpacks, custom emoji packs https://github.com/owpengram/owpengram-emojipacks, GIF packs https://github.com/owpengram/owpengram-gifpacks.
+- Animated emoji, dice, reactions, message effects, status and topic emoji come from the system pack built into the server; nothing to install.
+- Stars can be sold for crypto through NOWPayments (admin panel, Payments): users pick a Stars package under Settings > Stars or in @premiumbot and pay on NOWPayments' page.
 - OwpenGram Cloud (hosted private servers) is announced but not available yet.
 
 ## Features
