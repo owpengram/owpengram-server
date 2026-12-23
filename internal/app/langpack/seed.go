@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"telesrv/internal/domain"
@@ -20,6 +21,35 @@ import (
 type seedCandidate struct {
 	path string
 	meta domain.LangPack
+}
+
+// SeedResult is the outcome of a SeedDirectoryInBackground run.
+type SeedResult struct {
+	// Strings is what SeedDirectory returned: strings written, 0 when
+	// every pack was already up to date.
+	Strings int
+	Elapsed time.Duration
+	Err     error
+}
+
+// SeedDirectoryInBackground runs SeedDirectory in its own goroutine and
+// returns at once. The result arrives on the returned channel, which is
+// buffered, so nobody has to read it.
+//
+// A fresh server writes ~1.5M strings here (about half a minute on a slow
+// Windows laptop, minutes before the store and parser got faster), and the
+// server must not keep MTProto closed for that: until the seed commits,
+// langpack requests are served from what the database already has (nothing
+// on a fresh install, so clients keep their built-in strings), and the
+// seed's single transaction means nobody ever sees half of it.
+func (s *Service) SeedDirectoryInBackground(ctx context.Context, root string) <-chan SeedResult {
+	done := make(chan SeedResult, 1)
+	go func() {
+		started := time.Now()
+		seeded, err := s.SeedDirectory(ctx, root)
+		done <- SeedResult{Strings: seeded, Elapsed: time.Since(started), Err: err}
+	}()
+	return done
 }
 
 // SeedDirectory 将导出的 .strings 文件清单原子对账到 LangPackStore。

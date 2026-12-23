@@ -1595,11 +1595,26 @@ func run(logger *zap.Logger) error {
 		contacts.WithReadModelVersions(readModelVersionStore),
 		contacts.WithHideThirdPartyVerification(cfg.HideThirdPartyVerification),
 	)
-	if seeded, err := langPackService.SeedDirectory(ctx, cfg.LangPackSeedDir); err != nil {
-		return fmt.Errorf("seed langpack: %w", err)
-	} else if seeded > 0 {
-		logger.Info("langpack seed import complete", zap.String("dir", cfg.LangPackSeedDir), zap.Int("strings", seeded))
-	}
+	// In the background: a fresh database takes ~1.5M strings here, and
+	// MTProto must not stay closed behind that (see
+	// SeedDirectoryInBackground). A failure no longer stops the server; the
+	// packs already stored keep being served and the next start tries again.
+	// Its own context, cancelled on any return from here: the deferred
+	// pool.Close waits for every connection, the seed's included.
+	langPackSeedCtx, cancelLangPackSeed := context.WithCancel(ctx)
+	defer cancelLangPackSeed()
+	langPackSeeded := langPackService.SeedDirectoryInBackground(langPackSeedCtx, cfg.LangPackSeedDir)
+	go func() {
+		result := <-langPackSeeded
+		switch {
+		case result.Err != nil && langPackSeedCtx.Err() != nil:
+			logger.Info("langpack seed stopped by shutdown; the next start redoes it", zap.Duration("elapsed", result.Elapsed))
+		case result.Err != nil:
+			logger.Error("langpack seed failed; serving the packs already stored", zap.String("dir", cfg.LangPackSeedDir), zap.Duration("elapsed", result.Elapsed), zap.Error(result.Err))
+		case result.Strings > 0:
+			logger.Info("langpack seed import complete", zap.String("dir", cfg.LangPackSeedDir), zap.Int("strings", result.Strings), zap.Duration("elapsed", result.Elapsed))
+		}
+	}()
 	// Country dialing code catalog: idempotently upsert the full official set
 	// (~235 countries) baked into the catalog into PG, overriding the migration's
 	// 2-country (US/CN) seed default. Otherwise the countries table is non-empty,
