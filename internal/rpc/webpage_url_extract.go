@@ -2,31 +2,23 @@ package rpc
 
 import (
 	"context"
-	"regexp"
-	"sort"
-	"strconv"
 	"strings"
 	"unicode/utf16"
 
 	"github.com/owpengram/owpengram-td/tg"
-	"golang.org/x/net/publicsuffix"
 
 	"telesrv/internal/domain"
 	"telesrv/internal/links"
 )
 
-// urlInTextRe 匹配原始文本里的带 scheme 链接（取到首个空白或尖括号/引号为止）。
-// 是否接纳由 detectURLEntities 再按 http(s) 或当前 app-link 配置收口，不能把任意
-// foo:// 都提升为服务端认证的可点击实体。
-var urlInTextRe = regexp.MustCompile(`(?i)[a-z][a-z0-9+.-]*://[^\s<>"'）】]+`)
-
-// bareURLInTextRe 匹配官方客户端会本地识别的裸域名 URL（例如 github.com/@alice）。
-// 前导边界排除 email、已有 scheme URL 内部和域名中间；候选命中后仍由 publicsuffix
-// 校验 TLD，避免把普通带点文本误升为链接。
-var bareURLInTextRe = regexp.MustCompile(`(?i)(^|[^a-z0-9_@./:+-])((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{2,59})(?::[0-9]{1,5})?(?:[/?#][^\s<>"'）】]*)?)`)
+// URL span detection itself (scheme URLs, bare domains with a public-suffix
+// TLD check, trailing punctuation) lives in domain.DetectURLByteSpans so
+// server-composed messages (admin broadcasts, system notices) share exactly
+// these rules. This file keeps the RPC-side projections: TL entities, byte
+// spans for the mention scanner, and link-preview candidate selection.
 
 // urlTrailingPunct 是不属于 URL 的句末标点（'/' 是合法路径末尾，保留）。
-const urlTrailingPunct = ".,;:!?)]}'\"。，、！？"
+const urlTrailingPunct = domain.URLTrailingPunct
 
 type byteSpan struct {
 	start  int
@@ -35,60 +27,15 @@ type byteSpan struct {
 }
 
 func rawURLByteSpans(message string) []byteSpan {
-	if !strings.Contains(message, "://") && !strings.Contains(message, ".") {
+	spans := domain.DetectURLByteSpans(message)
+	if len(spans) == 0 {
 		return nil
 	}
-	var out []byteSpan
-	if strings.Contains(message, "://") {
-		for _, loc := range urlInTextRe.FindAllStringIndex(message, -1) {
-			raw := strings.TrimRight(message[loc[0]:loc[1]], urlTrailingPunct)
-			if raw == "" {
-				continue
-			}
-			schemeEnd := strings.Index(raw, "://")
-			if schemeEnd <= 0 {
-				continue
-			}
-			out = append(out, byteSpan{
-				start:  loc[0],
-				end:    loc[0] + len(raw),
-				scheme: strings.ToLower(raw[:schemeEnd]),
-			})
-		}
-	}
-	if strings.Contains(message, ".") {
-		for _, loc := range bareURLInTextRe.FindAllStringSubmatchIndex(message, -1) {
-			if len(loc) < 6 || loc[4] < 0 || loc[5] <= loc[4] {
-				continue
-			}
-			start, end := loc[4], loc[5]
-			raw := strings.TrimRight(message[start:end], urlTrailingPunct)
-			end = start + len(raw)
-			if raw == "" || overlapsByteSpan(out, start, end) || !bareURLCandidateValid(raw) {
-				continue
-			}
-			out = append(out, byteSpan{start: start, end: end})
-		}
-	}
-	if len(out) == 0 {
-		return nil
-	}
-	sort.Slice(out, func(i, j int) bool {
-		if out[i].start == out[j].start {
-			return out[i].end < out[j].end
-		}
-		return out[i].start < out[j].start
-	})
-	return out
-}
-
-func overlapsByteSpan(spans []byteSpan, start, end int) bool {
+	out := make([]byteSpan, 0, len(spans))
 	for _, span := range spans {
-		if start < span.end && span.start < end {
-			return true
-		}
+		out = append(out, byteSpan{start: span.Start, end: span.End, scheme: span.Scheme})
 	}
-	return false
+	return out
 }
 
 // detectURLEntities 服务端扫描消息文本生成 url 高亮实体（MessageEntityURL）。裸域名
@@ -96,85 +43,19 @@ func overlapsByteSpan(spans []byteSpan, start, end int) bool {
 // Router 配置允许的 app-link scheme/host。偏移/长度按 UTF-16 码元（Telegram 实体口径）。
 // 自定义 scheme 只参与 entity，不改变网页预览的 http(s) 边界。
 func detectURLEntities(message string, appLinks links.AppLinkBuilder) []tg.MessageEntityClass {
-	spans := rawURLByteSpans(message)
-	if len(spans) == 0 {
+	detected := domain.DetectURLMessageEntities(message, appLinks.AcceptsEntityURL)
+	if len(detected) == 0 {
 		return nil
 	}
-	out := make([]tg.MessageEntityClass, 0, len(spans))
-	for _, span := range spans {
-		raw := message[span.start:span.end]
-		if span.scheme != "" && span.scheme != "http" && span.scheme != "https" && !appLinks.AcceptsEntityURL(raw) {
-			continue
-		}
-		out = append(out, &tg.MessageEntityURL{
-			Offset: utf16CodeUnitLen(message[:span.start]),
-			Length: utf16CodeUnitLen(raw),
-		})
+	out := make([]tg.MessageEntityClass, 0, len(detected))
+	for _, entity := range detected {
+		out = append(out, &tg.MessageEntityURL{Offset: entity.Offset, Length: entity.Length})
 	}
 	return out
 }
 
 func bareURLCandidateValid(raw string) bool {
-	if raw == "" || strings.Contains(raw, "://") || strings.ContainsAny(raw, " \t\r\n<>\"'") {
-		return false
-	}
-	hostPort := raw
-	if cut := strings.IndexAny(hostPort, "/?#"); cut >= 0 {
-		hostPort = hostPort[:cut]
-	}
-	if hostPort == "" || strings.Contains(hostPort, "@") {
-		return false
-	}
-	host := hostPort
-	if h, port, ok := splitBareHostPort(hostPort); ok {
-		host = h
-		n, err := strconv.Atoi(port)
-		if err != nil || n <= 0 || n > 65535 {
-			return false
-		}
-	}
-	host = strings.ToLower(strings.TrimSuffix(host, "."))
-	if !bareDomainHostValid(host) {
-		return false
-	}
-	return bareDomainTLDValid(host)
-}
-
-func splitBareHostPort(hostPort string) (string, string, bool) {
-	idx := strings.LastIndexByte(hostPort, ':')
-	if idx < 0 {
-		return hostPort, "", false
-	}
-	return hostPort[:idx], hostPort[idx+1:], true
-}
-
-func bareDomainHostValid(host string) bool {
-	if host == "" || strings.Contains(host, ":") || strings.HasPrefix(host, ".") || strings.HasSuffix(host, ".") {
-		return false
-	}
-	labels := strings.Split(host, ".")
-	if len(labels) < 2 {
-		return false
-	}
-	for _, label := range labels {
-		if len(label) == 0 || len(label) > 63 || label[0] == '-' || label[len(label)-1] == '-' {
-			return false
-		}
-		for i := 0; i < len(label); i++ {
-			c := label[i]
-			if (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' {
-				continue
-			}
-			return false
-		}
-	}
-	return true
-}
-
-func bareDomainTLDValid(host string) bool {
-	tld := host[strings.LastIndexByte(host, '.')+1:]
-	suffix, icann := publicsuffix.PublicSuffix("x." + tld)
-	return icann && suffix == tld
+	return domain.BareURLCandidateValid(raw)
 }
 
 // firstPreviewableURL 从消息文本+实体中提取首个可预览链接，用于链接预览；裸域名会按

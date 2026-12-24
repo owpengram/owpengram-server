@@ -1100,9 +1100,16 @@ func run(logger *zap.Logger) error {
 	})
 	postgres.SetStarRefEnabled(cfg.StarRefEnabled) // wave4-misc
 	broadcastStore := postgres.NewBroadcastStore(pool)
-	broadcastService := broadcastapp.NewService(broadcastStore,
+	broadcastOpts := []broadcastapp.Option{
 		broadcastapp.WithMessageSender(messageStore),
-		broadcastapp.WithLogger(logger.Named("broadcast")))
+		broadcastapp.WithLogger(logger.Named("broadcast")),
+	}
+	// Same app-link URL entity rule as ordinary sends (rpc.Router builds the
+	// identical builder and refuses to start on a bad value).
+	if broadcastAppLinks, err := links.NewAppLinkBuilder(cfg.PublicAppScheme, cfg.PublicAppLinkBase); err == nil {
+		broadcastOpts = append(broadcastOpts, broadcastapp.WithCustomURLSchemeAcceptor(broadcastAppLinks.AcceptsEntityURL))
+	}
+	broadcastService := broadcastapp.NewService(broadcastStore, broadcastOpts...)
 	// 共享频道行/成员缓存 + 统一 read-model LISTEN/NOTIFY 实时失效：消除高频「逐 RPC
 	// 解析频道/成员」在客户端重连同步突发里重复读同一行的放大。
 	channelRowCache := postgres.NewChannelRowCache(cfg.ChannelRowCacheMaxEntries)

@@ -3,6 +3,7 @@ package broadcast
 import (
 	"context"
 	"errors"
+	"reflect"
 	"testing"
 	"time"
 
@@ -175,5 +176,40 @@ func TestCreateAllModeSnapshotsWithoutExplicitIDs(t *testing.T) {
 	}
 	if result.Sent != 3 {
 		t.Fatalf("Sent = %d, want 3", result.Sent)
+	}
+}
+
+// A broadcast or system notice must carry URL entities: tdesktop does not
+// linkify received text, so without them a download link is plain text.
+func TestCreateAndSystemNoticeCarryURLEntities(t *testing.T) {
+	const msg = "⚠️ Old clients stop on 31 Dec. Update: owpengram.org 👉 https://github.com/owpengram/releases"
+	want := []domain.MessageEntity{
+		{Type: domain.MessageEntityURL, Offset: 39, Length: 13},
+		{Type: domain.MessageEntityURL, Offset: 56, Length: 37},
+	}
+	store := memory.NewBroadcastStore()
+	sender := &fakeSender{}
+	svc := NewService(store, WithMessageSender(sender))
+	ctx := context.Background()
+
+	created, err := svc.Create(ctx, msg, domain.BroadcastTargetSelected, []int64{101}, "admin")
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	if !reflect.DeepEqual(created.Entities, want) {
+		t.Fatalf("created entities = %+v, want %+v", created.Entities, want)
+	}
+	if _, err := svc.RunCycle(ctx, "lease-1", 100, 10, 30*time.Second); err != nil {
+		t.Fatalf("RunCycle: %v", err)
+	}
+	if len(sender.sent) != 1 || !reflect.DeepEqual(sender.sent[0].Entities, want) {
+		t.Fatalf("delivered = %+v, want one send with entities %+v", sender.sent, want)
+	}
+
+	if err := svc.SendSystemNotice(ctx, 202, "  "+msg+" ", 7); err != nil {
+		t.Fatalf("SendSystemNotice: %v", err)
+	}
+	if len(sender.sent) != 2 || !reflect.DeepEqual(sender.sent[1].Entities, want) {
+		t.Fatalf("notice entities = %+v, want %+v", sender.sent[len(sender.sent)-1].Entities, want)
 	}
 }

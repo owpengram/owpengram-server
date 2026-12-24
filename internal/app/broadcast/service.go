@@ -58,6 +58,10 @@ type Service struct {
 	store    store.BroadcastStore
 	messages messageSender
 	log      *zap.Logger
+	// acceptCustomURL admits non-http(s) scheme URLs (the server's own
+	// app-link namespace) as URL entities; nil means http(s) and bare
+	// domains only.
+	acceptCustomURL func(raw string) bool
 }
 
 // Option adjusts an optional Service dependency.
@@ -88,6 +92,23 @@ func WithLogger(log *zap.Logger) Option {
 			s.log = log
 		}
 	}
+}
+
+// WithCustomURLSchemeAcceptor lets URL detection accept the server's own
+// app-link scheme (links.AppLinkBuilder.AcceptsEntityURL), the same rule
+// ordinary sent messages follow in the RPC layer.
+func WithCustomURLSchemeAcceptor(accept func(raw string) bool) Option {
+	return func(s *Service) {
+		s.acceptCustomURL = accept
+	}
+}
+
+// messageEntities derives the clickable entities of a server-composed plain
+// text: URLs (http(s), bare domains, app links) plus mentions, hashtags,
+// cashtags, bot commands and bank cards, in UTF-16 offsets, never
+// overlapping.
+func (s *Service) messageEntities(text string) []domain.MessageEntity {
+	return domain.DetectAutomaticMessageEntitiesWithURLs(text, nil, s.acceptCustomURL)
 }
 
 // Ready reports whether both the store and the sender are wired.
@@ -151,12 +172,14 @@ func (s *Service) Preview(ctx context.Context, message string, mode domain.Broad
 // asynchronously via the Worker's RunCycle, so this never blocks an admin
 // HTTP request on however many recipients there are.
 //
-// Entities are derived automatically from the plain-text message (mentions,
-// hashtags, cashtags, bot commands -- see domain.DetectAutomaticMessageEntities),
-// not operator-composed: there is currently no admin UI for hand-authoring
-// bold/italic/link spans on a broadcast, so this only gets a broadcast the
-// same clickable-entity rendering any other plain-text message with an
-// @mention or #hashtag already gets.
+// Entities are derived automatically from the plain-text message (URLs,
+// mentions, hashtags, cashtags, bot commands -- see
+// domain.DetectAutomaticMessageEntitiesWithURLs), not operator-composed:
+// there is currently no admin UI for hand-authoring bold/italic/link spans on
+// a broadcast, so this only gets a broadcast the same clickable-entity
+// rendering any other plain-text message already gets. Clients such as
+// tdesktop do not linkify received text themselves, so a link without a
+// server URL entity would show as plain text.
 func (s *Service) Create(ctx context.Context, message string, mode domain.BroadcastTargetMode, selectedUserIDs []int64, createdBy string) (domain.Broadcast, error) {
 	if s == nil || s.store == nil {
 		return domain.Broadcast{}, fmt.Errorf("broadcast store is not configured")
@@ -165,7 +188,7 @@ func (s *Service) Create(ctx context.Context, message string, mode domain.Broadc
 	if err != nil {
 		return domain.Broadcast{}, err
 	}
-	entities := domain.DetectAutomaticMessageEntities(message, nil)
+	entities := s.messageEntities(message)
 	return s.store.CreateBroadcast(ctx, message, entities, mode, ids, strings.TrimSpace(createdBy))
 }
 
@@ -288,6 +311,7 @@ func (s *Service) SendSystemNotice(ctx context.Context, userID int64, text strin
 		RecipientUserID: userID,
 		RandomID:        randomID,
 		Message:         text,
+		Entities:        s.messageEntities(text),
 	})
 	return err
 }
