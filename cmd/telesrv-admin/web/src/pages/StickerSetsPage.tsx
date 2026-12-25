@@ -12,15 +12,15 @@ import { StickerSetPreviewModal } from "./StickerSetPreviewModal";
 import { UploadStickerPackModal } from "./UploadStickerPackModal";
 
 type StickerPageSize = 20 | 50 | 100 | "all";
-type SetFilter = "official" | "archived" | "packs" | "system";
+type SetFilter = "official" | "archived" | "packs";
 type StickerPageTab = "sets" | "packs";
 
 // setLock says why a set's title / order / stickers can't be edited here:
-// a sticker pack owns it (change the pack, upload a new version), or it is
-// a built-in system set. The server refuses those edits too.
+// a sticker pack owns it (change the pack, upload a new version). The server
+// refuses those edits too. Built-in sets (system pack, frozen-account mark)
+// are never listed: the server keeps them out of the admin API.
 function setLock(set: StickerSetRow): string {
   if (set.PackID) return `Set by sticker pack ${set.PackID}. Change it in the pack and upload a new version.`;
-  if (set.Kind === "system") return "Built-in system set (part of the system pack). Read-only.";
   return "";
 }
 
@@ -33,8 +33,8 @@ function Locked({ value, why }: { value: string; why: string }) {
 }
 
 // Shared list/manage view for one sticker-set kind ("stickers" or "emoji"):
-// the sticker packs installed on the server, then every set. Pack sets and
-// (on the Stickers page) the built-in system sets are listed read-only.
+// the sticker packs installed on the server, then every set. Pack sets are
+// listed read-only.
 export function StickerSetsPage({ kind }: { kind: "stickers" | "emoji" }) {
   const [sets, setSets] = useState<StickerSetRow[]>([]);
   const [packs, setPacks] = useState<StickerPackRow[]>([]);
@@ -77,7 +77,6 @@ export function StickerSetsPage({ kind }: { kind: "stickers" | "emoji" }) {
         case "official": return set.Official;
         case "archived": return set.Archived;
         case "packs": return set.PackID !== "";
-        case "system": return set.Kind === "system";
         default: return true;
       }
     });
@@ -86,8 +85,7 @@ export function StickerSetsPage({ kind }: { kind: "stickers" | "emoji" }) {
       String(set.ID).includes(normalized) ||
       set.ShortName.toLowerCase().includes(normalized) ||
       set.Title.toLowerCase().includes(normalized) ||
-      set.PackID.toLowerCase().includes(normalized) ||
-      set.SystemKey.toLowerCase().includes(normalized)
+      set.PackID.toLowerCase().includes(normalized)
     );
   }, [sets, query, filter]);
 
@@ -107,8 +105,7 @@ export function StickerSetsPage({ kind }: { kind: "stickers" | "emoji" }) {
     total: sets.length,
     official: sets.filter((set) => set.Official).length,
     archived: sets.filter((set) => set.Archived).length,
-    packs: sets.filter((set) => set.PackID !== "").length,
-    system: sets.filter((set) => set.Kind === "system").length
+    packs: sets.filter((set) => set.PackID !== "").length
   }), [sets]);
 
   const columns: Column<StickerSetRow>[] = [
@@ -177,7 +174,6 @@ export function StickerSetsPage({ kind }: { kind: "stickers" | "emoji" }) {
       label: "",
       render: (set) => (
         <span className="cell-badges">
-          {set.Kind === "system" && <Badge tone="warn">{set.SystemKey ? `System · ${set.SystemKey}` : "System"}</Badge>}
           {set.PackID && <Badge tone="neutral">{`Pack · ${set.PackID}`}</Badge>}
           {set.Official && <Badge tone="good">{"Official"}</Badge>}
           {set.Archived && <Badge tone="danger">{"Archived"}</Badge>}
@@ -193,14 +189,14 @@ export function StickerSetsPage({ kind }: { kind: "stickers" | "emoji" }) {
           <button className="icon-btn" type="button" onClick={() => setPreviewSet(set)} aria-label={"View pack"} title={"View pack"}>
             <Eye />
           </button>
-          {(set.Kind !== "system" || set.Archived) && <ActionButton
+          <ActionButton
             compact
             tone="neutral"
             label={set.Archived ? "Unarchive" : "Archive"}
             path="/api/actions/set-sticker-set-archived"
             payload={() => ({ set_id: set.ID, archived: !set.Archived })}
             onDone={() => void load()}
-          />}
+          />
           {!setLock(set) && <ActionButton
             compact
             tone="danger"
@@ -254,7 +250,7 @@ export function StickerSetsPage({ kind }: { kind: "stickers" | "emoji" }) {
       {tab === "packs" && <>
         <SectionHead
           title={"Packs"}
-          text={`Upload pack checks a pack .zip, previews it and imports its ${noun} sets. The archive is kept in the server's packs folder (TELESRV_STICKER_PACKS_DIR), which is also imported at every start and by Rescan folder. A pack sets its sets' titles, ${noun}s and Trending order, so those are read-only on the Sets tab; Archive (hide from Trending) stays yours.${kind === "stickers" ? " System sets (animated emoji, dice, gifts, status and topic emoji) come from the system pack built into the server (data/system-pack): read-only here, imported at every start and updated with the server." : ""} Ready-made packs: the owpengram-${kind === "emoji" ? "emojipacks" : "stickerpacks"} repository.`}
+          text={`Upload pack checks a pack .zip, previews it and imports its ${noun} sets. The archive is kept in the server's packs folder (TELESRV_STICKER_PACKS_DIR), which is also imported at every start and by Rescan folder. A pack sets its sets' titles, ${noun}s and Trending order, so those are read-only on the Sets tab; Archive (hide from Trending) stays yours. Ready-made packs: the owpengram-${kind === "emoji" ? "emojipacks" : "stickerpacks"} repository.`}
         />
         <div className="table-wrap">
           <table className="data-table">
@@ -274,7 +270,6 @@ export function StickerSetsPage({ kind }: { kind: "stickers" | "emoji" }) {
                   <td>
                     <div>
                       {pack.Name}{pack.Author && <span className="muted-cell">{` by ${pack.Author}`}</span>}
-                      {pack.Kind === "system" && <> <Badge tone="warn">{"System"}</Badge></>}
                     </div>
                     <div className="muted-cell mono">{pack.PackID}</div>
                   </td>
@@ -286,17 +281,15 @@ export function StickerSetsPage({ kind }: { kind: "stickers" | "emoji" }) {
                     <div className="muted-cell mono">{pack.Source}</div>
                   </td>
                   <td>
-                    {pack.Kind === "system" ? <span className="muted-cell">{"Built in"}</span> : (
-                      <ActionButton
-                        compact
-                        tone="danger"
-                        label={"Remove"}
-                        icon={<Trash2 size={14} />}
-                        path="/api/actions/remove-sticker-pack"
-                        payload={() => ({ pack_id: pack.PackID })}
-                        onDone={() => void load()}
-                      />
-                    )}
+                    <ActionButton
+                      compact
+                      tone="danger"
+                      label={"Remove"}
+                      icon={<Trash2 size={14} />}
+                      path="/api/actions/remove-sticker-pack"
+                      payload={() => ({ pack_id: pack.PackID })}
+                      onDone={() => void load()}
+                    />
                   </td>
                 </tr>
               ))}
@@ -315,7 +308,6 @@ export function StickerSetsPage({ kind }: { kind: "stickers" | "emoji" }) {
           <FilterChip label={"Official"} count={counts.official} active={filter === "official"} onToggle={() => setFilter(filter === "official" ? null : "official")} />
           <FilterChip label={"Archived"} count={counts.archived} active={filter === "archived"} onToggle={() => setFilter(filter === "archived" ? null : "archived")} />
           <FilterChip label={"From packs"} count={counts.packs} active={filter === "packs"} onToggle={() => setFilter(filter === "packs" ? null : "packs")} />
-          {kind === "stickers" && <FilterChip label={"System"} count={counts.system} active={filter === "system"} onToggle={() => setFilter(filter === "system" ? null : "system")} />}
         </div>
         <DataTable
           columns={columns}

@@ -348,6 +348,10 @@ type AvatarResolver interface {
 // sets: no ownership check (see internal/app/files.Service.AdminSetStickerSetArchived),
 // so it works for seed-imported system/regular packs as well as user-created ones.
 type StickerSetsService interface {
+	// AdminCheckStickerSetChangeable refuses (domain.ErrStickerSetSystem) any
+	// admin change of a built-in set: a system set, a system pack set or the
+	// frozen-account mark set. The commands below run it before their dry run.
+	AdminCheckStickerSetChangeable(ctx context.Context, setID int64) error
 	AdminSetStickerSetArchived(ctx context.Context, setID int64, archived bool) (bool, error)
 	AdminSetStickerSetSortOrder(ctx context.Context, setID int64, order int) (bool, error)
 	AdminRenameStickerSet(ctx context.Context, setID int64, title string) (domain.StickerSet, error)
@@ -3577,6 +3581,11 @@ func (s *Service) SetStickerSetArchived(ctx context.Context, req SetStickerSetAr
 	}
 	return s.runCommand(ctx, req.CommandMeta, ActionSetStickerSetArchived, 0, domain.Peer{}, req, func() (CommandResult, error) {
 		details := map[string]any{"set_id": strconv.FormatInt(req.SetID, 10), "archived": req.Archived}
+		if req.Archived {
+			if err := s.stickerSets.AdminCheckStickerSetChangeable(ctx, req.SetID); err != nil {
+				return CommandResult{Details: details}, err
+			}
+		}
 		if req.DryRun {
 			return CommandResult{Message: "sticker set state change validated", Details: details}, nil
 		}
@@ -3592,6 +3601,9 @@ func (s *Service) SetStickerSetSortOrder(ctx context.Context, req SetStickerSetS
 	}
 	return s.runCommand(ctx, req.CommandMeta, ActionSetStickerSetSortOrder, 0, domain.Peer{}, req, func() (CommandResult, error) {
 		details := map[string]any{"set_id": strconv.FormatInt(req.SetID, 10), "sort_order": req.SortOrder}
+		if err := s.stickerSets.AdminCheckStickerSetChangeable(ctx, req.SetID); err != nil {
+			return CommandResult{Details: details}, err
+		}
 		if req.DryRun {
 			return CommandResult{Message: "sticker set order change validated", Details: details}, nil
 		}
@@ -3607,6 +3619,9 @@ func (s *Service) RenameStickerSet(ctx context.Context, req RenameStickerSetRequ
 	}
 	return s.runCommand(ctx, req.CommandMeta, ActionRenameStickerSet, 0, domain.Peer{}, req, func() (CommandResult, error) {
 		details := map[string]any{"set_id": strconv.FormatInt(req.SetID, 10), "title": req.Title}
+		if err := s.stickerSets.AdminCheckStickerSetChangeable(ctx, req.SetID); err != nil {
+			return CommandResult{Details: details}, err
+		}
 		if req.DryRun {
 			return CommandResult{Message: "sticker set rename validated", Details: details}, nil
 		}
@@ -3625,6 +3640,9 @@ func (s *Service) DeleteStickerSet(ctx context.Context, req DeleteStickerSetRequ
 	}
 	return s.runCommand(ctx, req.CommandMeta, ActionDeleteStickerSet, 0, domain.Peer{}, req, func() (CommandResult, error) {
 		details := map[string]any{"set_id": strconv.FormatInt(req.SetID, 10)}
+		if err := s.stickerSets.AdminCheckStickerSetChangeable(ctx, req.SetID); err != nil {
+			return CommandResult{Details: details}, err
+		}
 		if req.DryRun {
 			return CommandResult{Message: "sticker set deletion validated", Details: details}, nil
 		}
@@ -3737,6 +3755,9 @@ func (s *Service) RemoveStickerFromSet(ctx context.Context, req RemoveStickerFro
 	}
 	return s.runCommand(ctx, req.CommandMeta, ActionRemoveStickerFromSet, 0, domain.Peer{}, req, func() (CommandResult, error) {
 		details := map[string]any{"set_id": strconv.FormatInt(req.SetID, 10), "document_id": strconv.FormatInt(req.DocumentID, 10)}
+		if err := s.stickerSets.AdminCheckStickerSetChangeable(ctx, req.SetID); err != nil {
+			return CommandResult{Details: details}, err
+		}
 		if req.DryRun {
 			return CommandResult{Message: "sticker removal validated", Details: details}, nil
 		}

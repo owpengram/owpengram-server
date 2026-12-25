@@ -15,9 +15,9 @@ const PAGE_SIZE = 24;
 
 export function StickerSetPreviewModal({ set, onClose }: { set: StickerSetRow; onClose: () => void }) {
   const noun = set.Kind === "emoji" ? "emoji" : "sticker";
-  // A pack set's stickers come from its pack, and system sets are built in:
-  // the server refuses edits to both, so the editing controls are left out.
-  const locked = set.PackID !== "" || set.Kind === "system";
+  // A pack set's stickers come from its pack: the server refuses edits to
+  // them, so the editing controls are left out.
+  const locked = set.PackID !== "";
   const [documentIDs, setDocumentIDs] = useState<string[] | null>(null);
   const [error, setError] = useState("");
   const [page, setPage] = useState(1);
@@ -60,9 +60,7 @@ export function StickerSetPreviewModal({ set, onClose }: { set: StickerSetRow; o
         </div>
         <div className="command-body">
           {locked ? (
-            <p className="gift-pack-desc">{set.PackID
-              ? `This set comes from the sticker pack ${set.PackID}. Its stickers are changed in the pack: upload a new version.`
-              : "This is a built-in system set (animated emoji, dice, status emoji and similar). It is read-only here."}</p>
+            <p className="gift-pack-desc">{`This set comes from the sticker pack ${set.PackID}. Its stickers are changed in the pack: upload a new version.`}</p>
           ) : (
             <AddStickerForm setID={set.ID} noun={noun} onAdded={load} />
           )}

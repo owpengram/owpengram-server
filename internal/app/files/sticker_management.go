@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"telesrv/internal/domain"
+	"telesrv/internal/seed/freeze"
 )
 
 // The user editions of the sticker set edits (MTProto stickers.*, the
@@ -52,9 +53,11 @@ func (s *Service) DeleteStickerSet(ctx context.Context, actorUserID int64, ref d
 
 // AdminSetStickerSetArchived toggles a set's archived flag with no ownership
 // check, so admins can hide/show any pack — including seed-imported and
-// sticker-pack sets, which have no creator_user_id to match against. System
-// sets are refused: archived, animated emoji / dice / status emoji would
-// silently drop out of the emoji index and the clients' set lists.
+// sticker-pack sets, which have no creator_user_id to match against.
+// Built-in sets (stickerSetBuiltIn) are refused: archived, animated emoji /
+// dice / status emoji would silently drop out of the emoji index and the
+// clients' set lists. Unarchiving one that somehow got archived stays allowed
+// as a repair.
 func (s *Service) AdminSetStickerSetArchived(ctx context.Context, setID int64, archived bool) (bool, error) {
 	set, found, err := s.media.GetStickerSetByID(ctx, setID)
 	if err != nil {
@@ -63,7 +66,7 @@ func (s *Service) AdminSetStickerSetArchived(ctx context.Context, setID int64, a
 	if !found || set.Deleted {
 		return false, domain.ErrStickerSetInvalid
 	}
-	if set.Kind == domain.StickerSetKindSystem && !set.Archived {
+	if stickerSetBuiltIn(set) && archived {
 		return false, domain.ErrStickerSetSystem
 	}
 	if set.Archived == archived {
@@ -153,15 +156,40 @@ func (s *Service) AdminDeleteStickerSet(ctx context.Context, setID int64) (domai
 }
 
 // adminStickerSetLocked refuses an admin edit of a set's title, stickers,
-// order or existence when a sticker pack owns the set (the next import would
-// undo the edit) or when it is a system set (animated emoji, dice, status
-// pack, ...: clients address them by system key and expect their exact
-// content). Archive/unarchive is not locked.
+// order or existence when it is a built-in set (stickerSetBuiltIn) or when a
+// sticker pack owns the set (the next import would undo the edit).
+// Archive/unarchive is checked by AdminSetStickerSetArchived.
 func adminStickerSetLocked(set domain.StickerSet) error {
+	if stickerSetBuiltIn(set) {
+		return domain.ErrStickerSetSystem
+	}
 	if set.PackID != "" {
 		return domain.ErrStickerSetFromPack
 	}
-	if set.Kind == domain.StickerSetKindSystem {
+	return nil
+}
+
+// stickerSetBuiltIn reports a set the server itself needs as it is: a system
+// set (animated emoji, dice, status pack, ...: clients address them by system
+// key and expect their exact content), any set of the system pack, and the
+// bundled frozen-account mark set (SeedFreezeEmoji). The admin panel neither
+// lists nor changes them.
+func stickerSetBuiltIn(set domain.StickerSet) bool {
+	return set.Kind == domain.StickerSetKindSystem ||
+		set.PackID == domain.SystemStickerPackID ||
+		set.ID == freeze.SetID
+}
+
+// AdminCheckStickerSetChangeable refuses (domain.ErrStickerSetSystem) an
+// admin change of a built-in set before anything runs, so a dry run is
+// refused the same way as the real command. A missing set passes: the
+// command itself reports it.
+func (s *Service) AdminCheckStickerSetChangeable(ctx context.Context, setID int64) error {
+	set, found, err := s.media.GetStickerSetByID(ctx, setID)
+	if err != nil {
+		return err
+	}
+	if found && !set.Deleted && stickerSetBuiltIn(set) {
 		return domain.ErrStickerSetSystem
 	}
 	return nil

@@ -170,6 +170,6 @@ func (s *server) handleRemoveStickerPackAPI(w http.ResponseWriter, r *http.Reque
 		CommandMeta: s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "remove-sticker-pack"),
 		PackID:      body.PackID,
 	}
-	result, err := s.callAdminAPI(r.Context(), "/v1/sticker-packs/remove", req)
-	writeCommandResultAPI(w, result, err)
+	result, status, err := s.callAdminCommand(r.Context(), "/v1/sticker-packs/remove", req)
+	writeCommandResultConflictAPI(w, result, status, err)
 }

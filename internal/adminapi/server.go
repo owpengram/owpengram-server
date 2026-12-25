@@ -2030,11 +2030,21 @@ func writeCommandResult(w http.ResponseWriter, result admin.CommandResult, err e
 	status := http.StatusOK
 	if err != nil {
 		status = http.StatusBadRequest
+		if builtInContentRefusal(err) {
+			status = http.StatusConflict
+		}
 		if result.CommandID == "" {
 			result = admin.CommandResult{Status: "failed", Message: "command failed", Error: err.Error()}
 		}
 	}
 	writeJSON(w, status, result)
+}
+
+// builtInContentRefusal reports a command refused because it would change
+// content built into the server (a system / system pack / frozen-account mark
+// sticker set, or the system pack itself): a 409, the server's state forbids it.
+func builtInContentRefusal(err error) bool {
+	return errors.Is(err, domain.ErrStickerSetSystem) || errors.Is(err, stickerpack.ErrSystemPackRemoval)
 }
 
 func writeError(w http.ResponseWriter, status int, msg string) {

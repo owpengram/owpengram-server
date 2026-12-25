@@ -2171,8 +2171,8 @@ func (s *server) handleRenameStickerSetAPI(w http.ResponseWriter, r *http.Reques
 		CommandMeta: s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "rename-sticker-set"),
 		SetID:       body.SetID, Title: body.Title,
 	}
-	result, err := s.callAdminAPI(r.Context(), "/v1/stickers/rename", req)
-	writeCommandResultAPI(w, result, err)
+	result, status, err := s.callAdminCommand(r.Context(), "/v1/stickers/rename", req)
+	writeCommandResultConflictAPI(w, result, status, err)
 }
 
 type deleteStickerSetAPIRequest struct {
@@ -2191,8 +2191,8 @@ func (s *server) handleDeleteStickerSetAPI(w http.ResponseWriter, r *http.Reques
 		CommandMeta: s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "delete-sticker-set"),
 		SetID:       body.SetID,
 	}
-	result, err := s.callAdminAPI(r.Context(), "/v1/stickers/delete", req)
-	writeCommandResultAPI(w, result, err)
+	result, status, err := s.callAdminCommand(r.Context(), "/v1/stickers/delete", req)
+	writeCommandResultConflictAPI(w, result, status, err)
 }
 
 type createStickerSetAPIRequest struct {
@@ -2284,8 +2284,8 @@ func (s *server) handleAddStickerToSetAPI(w http.ResponseWriter, r *http.Request
 		CommandMeta: s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "add-sticker-to-set"),
 		SetID:       body.SetID, Emoji: body.Emoji, Keywords: body.Keywords, FileName: header.Filename,
 	}
-	result, err := s.callAdminMultipart(r.Context(), "/v1/stickers/add", req, header.Filename, data)
-	writeCommandResultAPI(w, result, err)
+	result, status, err := s.callAdminMultipartStatus(r.Context(), "/v1/stickers/add", req, header.Filename, data)
+	writeCommandResultConflictAPI(w, result, status, err)
 }
 
 type removeStickerFromSetAPIRequest struct {
@@ -2305,8 +2305,8 @@ func (s *server) handleRemoveStickerFromSetAPI(w http.ResponseWriter, r *http.Re
 		CommandMeta: s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "remove-sticker-from-set"),
 		SetID:       body.SetID, DocumentID: body.DocumentID,
 	}
-	result, err := s.callAdminAPI(r.Context(), "/v1/stickers/remove", req)
-	writeCommandResultAPI(w, result, err)
+	result, status, err := s.callAdminCommand(r.Context(), "/v1/stickers/remove", req)
+	writeCommandResultConflictAPI(w, result, status, err)
 }
 
 func (s *server) handleGifCatalogAPI(w http.ResponseWriter, r *http.Request) {
@@ -2649,8 +2649,8 @@ func (s *server) handleSetStickerSetArchivedAPI(w http.ResponseWriter, r *http.R
 		CommandMeta: s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "set-sticker-set-archived"),
 		SetID:       body.SetID, Archived: body.Archived,
 	}
-	result, err := s.callAdminAPI(r.Context(), "/v1/stickers/set-archived", req)
-	writeCommandResultAPI(w, result, err)
+	result, status, err := s.callAdminCommand(r.Context(), "/v1/stickers/set-archived", req)
+	writeCommandResultConflictAPI(w, result, status, err)
 }
 
 type setStickerSetSortOrderAPIRequest struct {
@@ -2670,8 +2670,8 @@ func (s *server) handleSetStickerSetSortOrderAPI(w http.ResponseWriter, r *http.
 		CommandMeta: s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "set-sticker-set-sort-order"),
 		SetID:       body.SetID, SortOrder: body.SortOrder,
 	}
-	result, err := s.callAdminAPI(r.Context(), "/v1/stickers/set-sort-order", req)
-	writeCommandResultAPI(w, result, err)
+	result, status, err := s.callAdminCommand(r.Context(), "/v1/stickers/set-sort-order", req)
+	writeCommandResultConflictAPI(w, result, status, err)
 }
 
 // flexInt64 decodes an int64 the panel may send either as a JSON number or as a
@@ -3112,48 +3112,55 @@ func (s *server) callAdminCommand(ctx context.Context, apiPath string, payload a
 }
 
 func (s *server) callAdminMultipart(ctx context.Context, apiPath string, metadata any, fileName string, data []byte) (admin.CommandResult, error) {
+	result, _, err := s.callAdminMultipartStatus(ctx, apiPath, metadata, fileName, data)
+	return result, err
+}
+
+// callAdminMultipartStatus is callAdminMultipart with the upstream HTTP
+// status kept (0 when no HTTP answer was obtained), like callAdminCommand.
+func (s *server) callAdminMultipartStatus(ctx context.Context, apiPath string, metadata any, fileName string, data []byte) (admin.CommandResult, int, error) {
 	var body bytes.Buffer
 	writer := multipart.NewWriter(&body)
 	meta, err := json.Marshal(metadata)
 	if err != nil {
-		return admin.CommandResult{}, err
+		return admin.CommandResult{}, 0, err
 	}
 	if err := writer.WriteField("metadata", string(meta)); err != nil {
-		return admin.CommandResult{}, err
+		return admin.CommandResult{}, 0, err
 	}
 	part, err := writer.CreateFormFile("file", fileName)
 	if err != nil {
-		return admin.CommandResult{}, err
+		return admin.CommandResult{}, 0, err
 	}
 	if _, err := part.Write(data); err != nil {
-		return admin.CommandResult{}, err
+		return admin.CommandResult{}, 0, err
 	}
 	if err := writer.Close(); err != nil {
-		return admin.CommandResult{}, err
+		return admin.CommandResult{}, 0, err
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.cfg.AdminAPIURL+apiPath, &body)
 	if err != nil {
-		return admin.CommandResult{}, err
+		return admin.CommandResult{}, 0, err
 	}
 	req.Header.Set("Content-Type", writer.FormDataContentType())
 	req.Header.Set("Authorization", "Bearer "+s.cfg.AdminAPIToken)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return admin.CommandResult{}, err
+		return admin.CommandResult{}, 0, err
 	}
 	defer resp.Body.Close()
 	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	var result admin.CommandResult
 	if err := json.Unmarshal(raw, &result); err != nil {
-		return result, fmt.Errorf("admin api %s: status=%d body=%s", apiPath, resp.StatusCode, string(raw))
+		return result, 0, fmt.Errorf("admin api %s: status=%d body=%s", apiPath, resp.StatusCode, string(raw))
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		if result.Error == "" {
 			result.Error = resp.Status
 		}
-		return result, errors.New(result.Error)
+		return result, resp.StatusCode, errors.New(result.Error)
 	}
-	return result, nil
+	return result, resp.StatusCode, nil
 }
 
 func decodeAction(w http.ResponseWriter, r *http.Request, dst any) bool {
@@ -3189,6 +3196,27 @@ func writeCommandResultAPI(w http.ResponseWriter, result admin.CommandResult, er
 		return
 	}
 	writeJSON(w, http.StatusOK, result)
+}
+
+// writeCommandResultConflictAPI is writeCommandResultAPI that keeps an
+// upstream 409: the admin API refused a change the server's state forbids
+// (built-in sticker sets and the system pack can't be changed), not a gateway
+// failure. Every other failure stays a 502 as in writeCommandResultAPI.
+func writeCommandResultConflictAPI(w http.ResponseWriter, result admin.CommandResult, status int, err error) {
+	if err == nil || status != http.StatusConflict {
+		writeCommandResultAPI(w, result, err)
+		return
+	}
+	if result.Status == "" {
+		result.Status = "failed"
+	}
+	if result.Message == "" {
+		result.Message = "command failed"
+	}
+	if result.Error == "" {
+		result.Error = err.Error()
+	}
+	writeJSON(w, http.StatusConflict, result)
 }
 
 func writeAPIError(w http.ResponseWriter, status int, message string) {

@@ -946,11 +946,12 @@ export type StickerSetRow = {
 
 export type StickerSetListResponse = { rows: StickerSetRow[] };
 
-// StickerPackRow is one imported sticker / emoji / system pack (see
-// docs/sticker-packs.md).
+// StickerPackRow is one imported sticker / emoji pack (see
+// docs/sticker-packs.md). The system pack built into the server is never
+// listed.
 export type StickerPackRow = {
   PackID: string;
-  Kind: "stickers" | "emoji" | "system";
+  Kind: "stickers" | "emoji";
   Name: string;
   Author: string;
   Description: string;

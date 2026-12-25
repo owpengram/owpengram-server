@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"telesrv/internal/domain"
 )
 
 // TestBundledSystemPackVerifies checks the system pack the server ships
@@ -24,8 +26,8 @@ func TestBundledSystemPackVerifies(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := p.Manifest
-	if m.Kind != KindSystem || m.PackID != "owpengram-system" {
-		t.Fatalf("pack = %s (%s), want the owpengram-system system pack", m.PackID, m.Kind)
+	if m.Kind != KindSystem || m.PackID != domain.SystemStickerPackID {
+		t.Fatalf("pack = %s (%s), want the %s system pack", m.PackID, m.Kind, domain.SystemStickerPackID)
 	}
 	keys := map[string]bool{}
 	for _, s := range m.Sets {

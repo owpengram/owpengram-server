@@ -10,10 +10,16 @@ import (
 // it. Archive/unarchive (hide from trending) stays available.
 var ErrStickerSetFromPack error = &stickerSetLockedError{"this set comes from a sticker pack: its title, stickers and order are set by the pack (upload a new pack version to change them); only archive/unarchive is available here"}
 
-// ErrStickerSetSystem refuses an admin edit of a system set (animated emoji,
-// dice, status pack, ...): clients address those by system key and rely on
-// their exact content.
-var ErrStickerSetSystem error = &stickerSetLockedError{"this is a system set (animated emoji, dice, status pack, ...): it is read-only in the admin panel"}
+// ErrStickerSetSystem refuses an admin archive, edit, reorder or deletion of
+// a built-in set: a system set (animated emoji, dice, status pack, ...:
+// clients address those by system key and rely on their exact content), any
+// set of the system pack, or the bundled frozen-account mark set. The server
+// needs them as they are; the admin panel does not list them at all.
+var ErrStickerSetSystem error = &stickerSetLockedError{"this is a built-in system set (animated emoji, dice, status pack, frozen-account mark, ...): the server needs it as it is, so it can't be archived, edited, reordered or deleted"}
+
+// SystemStickerPackID is the pack_id of the system pack built into the
+// server (data/system-pack). Its sets are built-in sets.
+const SystemStickerPackID = "owpengram-system"
 
 // stickerSetLockedError is a more specific ErrStickerSetInvalid: callers
 // that only know the generic refusal keep matching it.

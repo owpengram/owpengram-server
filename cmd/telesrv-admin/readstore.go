@@ -15,6 +15,7 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"telesrv/internal/domain"
+	"telesrv/internal/seed/freeze"
 )
 
 const (
@@ -288,19 +289,37 @@ type StickerSetRow struct {
 	FeaturedHidden bool
 }
 
-// ListStickerSets lists live sticker/emoji sets. kind filters to that
-// set_kind ("stickers", "emoji", "masks", "system"); "stickers" also lists
-// the masks and the system sets (animated emoji, dice, status pack, ...:
-// read-only, shown so the operator sees what the system pack holds); an
-// empty kind lists everything.
+// adminVisibleStickerSetSQL is the WHERE condition (on sticker_sets, with
+// $1 = freeze.SetID and $2 = domain.SystemStickerPackID) that keeps the
+// server's built-in sets out of the admin panel: the system sets (animated
+// emoji, dice, status pack, ...), every set of the system pack and the
+// bundled frozen-account mark set. The server needs them as they are (the
+// admin API refuses changing them too); the panel lists, counts and finds
+// only the operator's own sets and packs.
+const adminVisibleStickerSetSQL = `sticker_sets.deleted = false
+  AND sticker_sets.set_kind <> 'system'
+  AND sticker_sets.id <> $1
+  AND sticker_sets.pack_id <> $2
+  AND NOT EXISTS (SELECT 1 FROM sticker_packs sp WHERE sp.pack_id = sticker_sets.pack_id AND sp.kind = 'system')`
+
+// adminVisibleStickerSetArgs are the arguments adminVisibleStickerSetSQL
+// takes as $1 and $2.
+func adminVisibleStickerSetArgs() []any {
+	return []any{freeze.SetID, domain.SystemStickerPackID}
+}
+
+// ListStickerSets lists the live sticker/emoji sets the admin panel shows
+// (adminVisibleStickerSetSQL: never the built-in ones). kind filters to that
+// set_kind ("stickers", "emoji", "masks"); "stickers" also lists the masks;
+// an empty kind lists everything.
 func (s *readStore) ListStickerSets(ctx context.Context, kind string) ([]StickerSetRow, error) {
 	rows, err := s.pool.Query(ctx, `
 SELECT id, short_name, title, count, set_kind, system_key, official, archived, installed, sort_order, created_at,
        COALESCE(COALESCE(NULLIF(thumb_document_id, 0)::text, document_ids->>0), ''), pack_id, featured_hidden
 FROM sticker_sets
-WHERE deleted = false
-  AND ($1 = '' OR set_kind = $1 OR ($1 = 'stickers' AND set_kind IN ('masks', 'system')))
-ORDER BY set_kind = 'system', set_kind, sort_order, id`, kind)
+WHERE `+adminVisibleStickerSetSQL+`
+  AND ($3 = '' OR set_kind = $3 OR ($3 = 'stickers' AND set_kind = 'masks'))
+ORDER BY set_kind, sort_order, id`, append(adminVisibleStickerSetArgs(), kind)...)
 	if err != nil {
 		return nil, fmt.Errorf("list sticker sets: %w", err)
 	}
@@ -352,7 +371,7 @@ ORDER BY sort_order, id`)
 
 // GifPackRow is one imported GIF pack: which version is live and how many of
 // its GIFs the catalog holds right now.
-// StickerPackRow is one imported sticker / emoji / system pack.
+// StickerPackRow is one imported sticker / emoji pack.
 type StickerPackRow struct {
 	PackID      string
 	Kind        string
@@ -368,15 +387,17 @@ type StickerPackRow struct {
 	ImportedAt time.Time
 }
 
-// ListStickerPacks lists the imported sticker packs; kind "stickers" also
-// lists the system pack.
+// ListStickerPacks lists the imported sticker / emoji packs of the given
+// kind (all for ""). The system pack built into the server is never listed:
+// it can't be removed or changed from the panel, and its sets are hidden too.
 func (s *readStore) ListStickerPacks(ctx context.Context, kind string) ([]StickerPackRow, error) {
 	rows, err := s.pool.Query(ctx, `
 SELECT p.pack_id, p.kind, p.name, p.author, p.description, p.version, p.set_count, p.item_count,
        (SELECT count(*) FROM sticker_sets s WHERE s.pack_id = p.pack_id AND s.deleted = false), p.source, p.imported_at
 FROM sticker_packs p
-WHERE $1 = '' OR p.kind = $1 OR ($1 = 'stickers' AND p.kind = 'system')
-ORDER BY p.kind = 'system' DESC, p.pack_id`, kind)
+WHERE p.kind <> 'system' AND p.pack_id <> $2
+  AND ($1 = '' OR p.kind = $1)
+ORDER BY p.pack_id`, kind, domain.SystemStickerPackID)
 	if err != nil {
 		return nil, fmt.Errorf("list sticker packs: %w", err)
 	}
@@ -491,7 +512,9 @@ func (s *readStore) StickerSetDocumentIDs(ctx context.Context, setID int64) ([]s
 	// ::text-cast pattern in internal/store/postgres/media.go's sticker set
 	// select; scanning jsonb straight into []byte does not reliably decode here.
 	var raw string
-	err := s.pool.QueryRow(ctx, `SELECT document_ids::text FROM sticker_sets WHERE id = $1 AND deleted = false`, setID).Scan(&raw)
+	// A built-in set (see adminVisibleStickerSetSQL) reads as missing.
+	err := s.pool.QueryRow(ctx, `SELECT document_ids::text FROM sticker_sets WHERE `+adminVisibleStickerSetSQL+` AND id = $3`,
+		append(adminVisibleStickerSetArgs(), setID)...).Scan(&raw)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, nil
@@ -786,7 +809,7 @@ FROM channels WHERE NOT deleted AND NOT monoforum`).Scan(&out.BroadcastChannels,
 	g.Go(func() error {
 		if err := s.pool.QueryRow(gctx, `
 SELECT count(*) FILTER (WHERE set_kind = 'stickers'), count(*) FILTER (WHERE set_kind = 'emoji')
-FROM sticker_sets WHERE deleted = false`).Scan(&out.StickerSets, &out.EmojiSets); err != nil {
+FROM sticker_sets WHERE `+adminVisibleStickerSetSQL, adminVisibleStickerSetArgs()...).Scan(&out.StickerSets, &out.EmojiSets); err != nil {
 			return fmt.Errorf("count sticker sets: %w", err)
 		}
 		return nil
