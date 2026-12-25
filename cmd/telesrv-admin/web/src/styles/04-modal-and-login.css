@@ -468,12 +468,18 @@
 /* First-run setup wizard (components/SetupWizard.tsx) -- built on the same
    .login-page/.login-panel shell as the sign-in screen, just wider: this one
    holds a name+description+icon row and env fields, not two single inputs. */
+/* The page's own padding is trimmed with it, so a full-height panel never
+   makes the page itself scroll. */
+.login-page.setup-wizard-page {
+  padding: 16px;
+}
+
 .setup-wizard-panel {
   width: min(640px, 100%);
-  max-height: min(780px, calc(100vh - 32px));
+  max-height: min(800px, calc(100vh - 32px));
   overflow-y: auto;
-  gap: 18px;
-  padding: 26px 30px;
+  gap: 16px;
+  padding: 22px 30px;
 }
 
 /* Step progress: a numbered dot per step on one line, the step's name under

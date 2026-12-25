@@ -2628,7 +2628,13 @@
 }
 
 .signin-form .unit-input input.signin-sender-name {
-  flex-grow: 0.6;
+  flex-grow: 0.5;
+}
+
+.signin-groups {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
 }
 
 .signin-form .signin-note {
@@ -2643,6 +2649,40 @@
 
 .setup-wizard-panel .choice-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Phone codes plus a mail server: the wizard panel widens and the two groups
+   sit side by side, each setting's name above its control (switches stay
+   beside their name). */
+.setup-wizard-panel:has(.signin-groups.two) {
+  width: min(920px, 100%);
+}
+
+.setup-wizard-panel .signin-groups.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 28px;
+}
+
+.setup-wizard-panel .signin-groups.two .settings-field {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.setup-wizard-panel .signin-groups.two .settings-field:has(.switch) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+}
+
+.setup-wizard-panel .signin-groups.two .settings-field-control {
+  justify-content: flex-start;
+}
+
+@media (max-width: 860px) {
+  .setup-wizard-panel .signin-groups.two {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
 }
 
 @media (max-width: 600px) {
