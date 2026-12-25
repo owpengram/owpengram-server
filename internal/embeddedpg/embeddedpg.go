@@ -11,6 +11,7 @@
 package embeddedpg
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"net"
@@ -18,6 +19,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"time"
 
@@ -71,6 +73,10 @@ type Server struct {
 // Unix pg_ctl already starts the postmaster in a session of its own.
 var detachedStart = runtime.GOOS == "windows"
 
+// startWait is how long a detached start waits for PostgreSQL to accept
+// connections.
+const startWait = 10 * time.Minute
+
 // Start launches an embedded PostgreSQL server rooted at dataDir
 // (typically Config.EmbeddedPostgresDataDir), listening on port
 // (Config.EmbeddedPostgresPort), and blocks until it's accepting
@@ -78,6 +84,14 @@ var detachedStart = runtime.GOOS == "windows"
 // (verbose and, on Windows, in the OS's configured locale -- worth routing
 // to a debug-level sink rather than stdout).
 func Start(dataDir string, port int, logger io.Writer) (*Server, error) {
+	return StartContext(context.Background(), dataDir, port, logger)
+}
+
+// StartContext is Start that gives up when ctx is done. On Windows a start
+// waiting for PostgreSQL (a crash recovery can take minutes) is then
+// abandoned and the half-started server stopped, so owpengram-ctl can stop
+// within the few seconds Windows gives it when its window is closed.
+func StartContext(ctx context.Context, dataDir string, port int, logger io.Writer) (*Server, error) {
 	if port <= 0 {
 		port = DefaultPort
 	}
@@ -168,7 +182,9 @@ func Start(dataDir string, port int, logger io.Writer) (*Server, error) {
 	}
 
 	pgCtl := filepath.Join(binDir, "bin", executableName("pg_ctl"))
-	if err := startDetached(pgCtl, dataPath, port, logger); err != nil {
+	if err := startDetached(ctx, pgCtl, dataPath, port, logger); err != nil {
+		// Whatever got started must not keep running without an owner.
+		_ = runPgCtl(pgCtl, "stop", "-D", dataPath, "-m", "fast", "-w", "-t", "30")
 		killOrphans(dataDir)
 		return nil, fmt.Errorf("start embedded postgres: %w", annotateStartError(err))
 	}
@@ -187,10 +203,12 @@ func dataDirReady(dataPath string) bool {
 }
 
 // startDetached runs `pg_ctl start` in a console of its own and waits until
-// the server accepts connections. PostgreSQL writes its output to logger when
+// the server accepts connections -- up to startWait, since recovering from a
+// crash (the machine lost power, the process was ended by force) replays WAL
+// first, or until ctx is done. PostgreSQL writes its output to logger when
 // that is a file; to nowhere otherwise (a pipe would never be closed while
 // the server runs, so waiting for pg_ctl would never end).
-func startDetached(pgCtl, dataPath string, port int, logger io.Writer) error {
+func startDetached(ctx context.Context, pgCtl, dataPath string, port int, logger io.Writer) error {
 	ln, err := net.Listen("tcp", fmt.Sprintf("localhost:%d", port))
 	if err != nil {
 		return fmt.Errorf("process already listening on port %d", port)
@@ -206,11 +224,14 @@ func startDetached(pgCtl, dataPath string, port int, logger io.Writer) error {
 		defer devNull.Close()
 		out = devNull
 	}
-	cmd := exec.Command(pgCtl, "start", "-w", "-t", "60", "-D", dataPath, "-o", fmt.Sprintf("-p %d", port))
+	cmd := exec.CommandContext(ctx, pgCtl, "start", "-w", "-t", strconv.Itoa(int(startWait/time.Second)), "-D", dataPath, "-o", fmt.Sprintf("-p %d", port))
 	cmd.Stdout = out
 	cmd.Stderr = out
 	ownConsole(cmd)
 	if err := cmd.Run(); err != nil {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
 		return fmt.Errorf("%s: %w (details in the PostgreSQL log)", cmd.String(), err)
 	}
 	return nil
@@ -318,6 +339,14 @@ func StopStale(dataDir string) bool {
 	}
 	if killOrphans(dataDir) > 0 {
 		found = true
+	}
+	if detachedStart {
+		// Nothing of this install's PostgreSQL runs any more, so a
+		// postmaster.pid left now is stale. Left in place it can fool the
+		// next `pg_ctl start -w`: a file written less than two seconds before
+		// that start (a postmaster ended right after starting) reads as the
+		// new server being ready while that one is still starting.
+		_ = os.Remove(filepath.Join(dataDir, "data", "postmaster.pid"))
 	}
 	return found
 }

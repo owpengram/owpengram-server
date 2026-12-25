@@ -207,9 +207,9 @@ func cmdStop(m *procctl.Manager) error {
 		return err
 	}
 	if !wasRunning {
-		// One that was ended by force can leave its PostgreSQL running.
-		if m.StopLeftoverPostgres() {
-			fmt.Println("owpengram-ctl is not running; stopped the PostgreSQL it left running.")
+		// One that was ended by force can leave its processes running.
+		if m.StopLeftovers() {
+			fmt.Println("owpengram-ctl is not running; stopped what it left running.")
 			return nil
 		}
 		fmt.Println("owpengram-ctl is not running.")

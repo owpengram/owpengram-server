@@ -3,6 +3,7 @@
 package embeddedpg
 
 import (
+	"context"
 	"database/sql"
 	"io"
 	"os"
@@ -143,9 +144,16 @@ func TestStartAfterPostmasterKilledReal(t *testing.T) {
 	_, _ = windows.WaitForSingleObject(h, 5000)
 	windows.CloseHandle(h)
 
-	srv2, err := Start(dataDir, port, io.Discard)
+	logPath := filepath.Join(t.TempDir(), "postgres.log")
+	logFile, err := os.Create(logPath)
 	if err != nil {
-		t.Fatalf("Start after the postmaster was killed: %v", err)
+		t.Fatal(err)
+	}
+	defer logFile.Close()
+	pgLog := func() string { data, _ := os.ReadFile(logPath); return string(data) }
+	srv2, err := Start(dataDir, port, logFile)
+	if err != nil {
+		t.Fatalf("Start after the postmaster was killed: %v\n%s", err, pgLog())
 	}
 	db2, err := sql.Open("pgx", srv2.DSN())
 	if err != nil {
@@ -153,7 +161,7 @@ func TestStartAfterPostmasterKilledReal(t *testing.T) {
 	}
 	var one int
 	if err := db2.QueryRow("SELECT 1").Scan(&one); err != nil || one != 1 {
-		t.Fatalf("query after restart: %v", err)
+		t.Fatalf("query after restart: %v\n%s", err, pgLog())
 	}
 	db2.Close()
 	db.Close()
@@ -161,4 +169,37 @@ func TestStartAfterPostmasterKilledReal(t *testing.T) {
 		t.Fatalf("Stop: %v", err)
 	}
 	assertNothingLeft(t, dataDir)
+}
+
+// A start abandoned half-way (owpengram-ctl is being stopped while
+// PostgreSQL is still starting) leaves nothing running.
+func TestCancelledStartLeavesNothingReal(t *testing.T) {
+	if os.Getenv("TELESRV_TEST_EMBEDDED_POSTGRES") == "" {
+		t.Skip("set TELESRV_TEST_EMBEDDED_POSTGRES=1 to run (downloads a real Postgres binary)")
+	}
+	dataDir := realDataDir(t)
+	const port = 25597
+	// The first start sets everything up; the abandoned one is a plain start.
+	srv, err := Start(dataDir, port, io.Discard)
+	if err != nil {
+		t.Fatalf("Start: %v", err)
+	}
+	if err := srv.Stop(); err != nil {
+		t.Fatalf("Stop: %v", err)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 150*time.Millisecond)
+	defer cancel()
+	srv, err = StartContext(ctx, dataDir, port, io.Discard)
+	if err == nil {
+		// Too fast to abandon on this machine; still must stop cleanly.
+		t.Log("the start finished before it could be abandoned")
+		if err := srv.Stop(); err != nil {
+			t.Fatalf("Stop: %v", err)
+		}
+	}
+	assertNothingLeft(t, dataDir)
+	if _, err := os.Stat(filepath.Join(dataDir, "data", "postmaster.pid")); err == nil {
+		t.Error("postmaster.pid is still there: the server was not shut down cleanly")
+	}
 }

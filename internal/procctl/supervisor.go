@@ -196,6 +196,7 @@ loop:
 	for {
 		select {
 		case <-ctx.Done():
+			logf("stopping...")
 			break loop
 		case <-ticker.C:
 			if _, err := os.Stat(filepath.Join(m.Root, stopRequestFileName)); err == nil {
@@ -208,6 +209,7 @@ loop:
 	}
 	cancel()
 	wg.Wait()
+	logf("owpengram-server and owpengram-admin-panel are stopped")
 	return nil
 }
 
@@ -440,7 +442,7 @@ func (p *postgresOwner) ensure(ctx context.Context) error {
 	}
 
 	p.logf("starting the embedded PostgreSQL on port %d (data in %s)", port, dir)
-	srv, err := embeddedpg.Start(dir, port, logFile)
+	srv, err := embeddedpg.StartContext(ctx, dir, port, logFile)
 	if err != nil {
 		logFile.Close()
 		return err
@@ -484,19 +486,27 @@ func (m *Manager) embeddedPostgres() (embedded bool, dir string, port int, err e
 	return true, dir, port, nil
 }
 
-// StopLeftoverPostgres stops this install's embedded PostgreSQL when no
-// owpengram-ctl is running to own it -- one that was ended by force (on
-// Unix the database server outlives it). It reports whether there was
-// anything to stop.
-func (m *Manager) StopLeftoverPostgres() bool {
-	if pidAlive(m.loadState().CtlPID) {
+// StopLeftovers stops what an owpengram-ctl that was ended by force left
+// running -- owpengram-server, the admin panel and this install's embedded
+// PostgreSQL (on Unix they all outlive it) -- when no owpengram-ctl is
+// running. It reports whether there was anything to stop.
+func (m *Manager) StopLeftovers() bool {
+	st := m.loadState()
+	if pidAlive(st.CtlPID) {
 		return false
 	}
-	embedded, dir, _, _ := m.embeddedPostgres()
-	if !embedded || dir == "" {
-		return false
+	found := false
+	for _, pid := range []int{st.ServerPID, st.AdminPID} {
+		if pid > 0 && pidAlive(pid) {
+			killPID(pid)
+			found = true
+		}
 	}
-	return embeddedpg.StopStale(dir)
+	m.updateState(func(s *State) { s.CtlPID, s.ServerPID, s.AdminPID = 0, 0, 0 })
+	if embedded, dir, _, _ := m.embeddedPostgres(); embedded && dir != "" && embeddedpg.StopStale(dir) {
+		found = true
+	}
+	return found
 }
 
 // hold stops PostgreSQL and keeps ensure from starting it until release.
@@ -523,8 +533,11 @@ func (p *postgresOwner) stopLocked() {
 	if p.srv == nil {
 		return
 	}
+	p.logf("stopping the embedded PostgreSQL")
 	if err := p.srv.Stop(); err != nil {
 		p.logf("stopping the embedded PostgreSQL: %v", err)
+	} else {
+		p.logf("embedded PostgreSQL is stopped")
 	}
 	p.srv = nil
 	if p.logFile != nil {
