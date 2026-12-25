@@ -1,13 +1,11 @@
-// Package evasion keeps a ban attached to the person behind an account rather
-// than to the account alone: it records the login trace (IP, subnet, device,
-// client) of every account, links new sign-ups and log-ins to frozen accounts
-// by those signals, and turns a strong link into a flag, a "restricted" mode
-// or an automatic freeze (docs/ban-evasion.md).
+// Package evasion keeps the login trace (IP, subnet, device, client) of every
+// account, enforces manual IP bans and, when a moderator asks, scores how
+// likely two accounts belong to one person (docs/login-history-and-ip-bans.md).
 //
-// No single signal is proof. Mobile carriers put thousands of people behind
-// one IP (CGNAT) and popular phones share a model name, so every signal has a
-// weight, the weights add up to a score, and only the score decides what
-// happens. IPs shared by many accounts are ignored entirely.
+// The score is only a hint shown in the admin panel: nothing is ever done
+// automatically. No single signal is proof. Mobile carriers put thousands of
+// people behind one IP (CGNAT) and popular phones share a model name, so every
+// signal has a weight and IPs shared by many accounts are ignored entirely.
 package evasion
 
 import (
@@ -18,8 +16,7 @@ import (
 )
 
 // Reason codes and their weights. The weights are deliberately fixed in code
-// so a score means the same thing on every server; operators tune only the
-// thresholds (Config).
+// so a score means the same thing on every server.
 const (
 	ReasonSameEmail        = "same_email"          // the very same email address
 	ReasonSharedSession    = "shared_session"      // one session key signed in to both accounts

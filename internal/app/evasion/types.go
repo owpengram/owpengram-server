@@ -15,28 +15,9 @@ const (
 	EventBackfill = "backfill"
 )
 
-// Link actions, weakest first.
-const (
-	ActionFlag     = "flag"
-	ActionRestrict = "restrict"
-	ActionFreeze   = "freeze"
-)
-
-// Link reviews.
-const (
-	ReviewNone      = ""
-	ReviewConfirmed = "confirmed"
-	ReviewDismissed = "dismissed"
-)
-
-// ActorAuto is the actor name of automatic actions in the audit log.
-const ActorAuto = "ban-evasion"
-
 var (
 	ErrInvalidNetwork = errors.New("invalid network")
 	ErrInvalidExpiry  = errors.New("ban expiry must be in the future")
-	ErrInvalidReview  = errors.New("review must be confirmed or dismissed")
-	ErrNotFound       = errors.New("not found")
 )
 
 // LoginRecord is one login history row.
@@ -82,44 +63,14 @@ type ProfileChange struct {
 	ChangedAt time.Time `json:"changed_at"`
 }
 
-// Link is a scored link between two accounts. For stored links UserID is the
-// account that signed up or logged in and LinkedUserID the frozen account it
-// matched.
+// Link is a scored hint that two accounts may belong to one person. It is
+// computed on demand for the admin panel and never stored or acted on.
 type Link struct {
-	UserID       int64      `json:"user_id,string"`
-	LinkedUserID int64      `json:"linked_user_id,string"`
-	Score        int        `json:"score"`
-	Reasons      []Reason   `json:"reasons"`
-	Action       string     `json:"action"`
-	Review       string     `json:"review"`
-	ReviewedBy   string     `json:"reviewed_by,omitempty"`
-	ReviewedAt   *time.Time `json:"reviewed_at,omitempty"`
-	FirstSeenAt  time.Time  `json:"first_seen_at"`
-	LastSeenAt   time.Time  `json:"last_seen_at"`
+	UserID       int64    `json:"user_id,string"`
+	LinkedUserID int64    `json:"linked_user_id,string"`
+	Score        int      `json:"score"`
+	Reasons      []Reason `json:"reasons"`
 }
-
-// LinkFilter selects stored links for the admin queue.
-type LinkFilter struct {
-	// Status: "open" (not reviewed, default), "all", "confirmed", "dismissed".
-	Status   string
-	MinScore int
-	Limit    int
-}
-
-// Restriction is the "restricted" mode of an account.
-type Restriction struct {
-	UserID       int64      `json:"user_id,string"`
-	LinkedUserID int64      `json:"linked_user_id,string"`
-	Score        int        `json:"score"`
-	Reason       string     `json:"reason"`
-	CreatedBy    string     `json:"created_by"`
-	CreatedAt    time.Time  `json:"created_at"`
-	ClearedBy    string     `json:"cleared_by,omitempty"`
-	ClearedAt    *time.Time `json:"cleared_at,omitempty"`
-}
-
-// Active reports whether the restriction is in force.
-func (r Restriction) Active() bool { return r.UserID != 0 && r.ClearedAt == nil }
 
 // IPBan is a manual IP or subnet ban.
 type IPBan struct {
@@ -135,61 +86,26 @@ type IPBan struct {
 	Active    bool         `json:"active"`
 }
 
-// ActiveFreeze is the part of an account freeze the engine needs.
-type ActiveFreeze struct {
-	UserID    int64
-	Until     time.Time
-	AppealURL string
-	Reason    string
-}
-
-// Store is the persistence the engine needs (internal/store/postgres.EvasionStore).
+// Store is the persistence the service needs (internal/store/postgres.EvasionStore).
 type Store interface {
 	// Login history.
 	RecordLogin(ctx context.Context, rec LoginRecord) error
 	TouchLogin(ctx context.Context, authKeyID int64, ip, subnet string, meta ClientMeta) error
 	LoginHistory(ctx context.Context, userID int64, limit int) ([]LoginRecord, error)
-	CountSignups(ctx context.Context, ip, subnet string, since time.Time) (byIP, bySubnet int, err error)
 	ProfileHistory(ctx context.Context, peerType string, peerID int64, limit int) ([]ProfileChange, error)
 	PruneHistory(ctx context.Context, before time.Time, limit int) (int64, error)
 
-	// Signals.
+	// Signals for the on-demand linked-accounts scan.
 	LoadProfiles(ctx context.Context, userIDs []int64, since time.Time) (map[int64]*Profile, error)
 	// SignalCandidates returns accounts that share a session key, IP, subnet
-	// or device with p (seen since since). frozenOnly limits them to
-	// accounts with an active freeze.
-	SignalCandidates(ctx context.Context, p *Profile, since time.Time, frozenOnly bool, limit int) ([]int64, error)
+	// or device with p (seen since since).
+	SignalCandidates(ctx context.Context, p *Profile, since time.Time, limit int) ([]int64, error)
 	// NameCandidates returns accounts whose email or username stems contain
-	// one of the given stems. frozenOnly as above.
-	NameCandidates(ctx context.Context, stems []string, frozenOnly bool, limit int) ([]int64, error)
+	// one of the given stems.
+	NameCandidates(ctx context.Context, stems []string, limit int) ([]int64, error)
 	// AccountsPerIP counts distinct accounts seen on each IP since since.
 	AccountsPerIP(ctx context.Context, ips []string, since time.Time) (map[string]int, error)
 	AccountsPerSubnet(ctx context.Context, subnets []string, since time.Time) (map[string]int, error)
-	ActiveFreezes(ctx context.Context, userIDs []int64) (map[int64]ActiveFreeze, error)
-
-	// Links.
-	UpsertLink(ctx context.Context, l Link) (Link, error)
-	SetLinkAction(ctx context.Context, userID, linkedUserID int64, action string) error
-	ReviewLink(ctx context.Context, userID, linkedUserID int64, review, actor string) (bool, error)
-	ListLinks(ctx context.Context, f LinkFilter) ([]Link, error)
-	LinksOfUser(ctx context.Context, userID int64) ([]Link, error)
-
-	// Restricted mode.
-	Restrict(ctx context.Context, r Restriction) (bool, error)
-	ClearRestriction(ctx context.Context, userID int64, actor string) (bool, error)
-	Restriction(ctx context.Context, userID int64) (Restriction, bool, error)
-	ActiveRestrictedUsers(ctx context.Context) ([]int64, error)
-	ListRestrictions(ctx context.Context, activeOnly bool, limit int) ([]Restriction, error)
-
-	// Contacts / bots for the restricted-mode gates.
-	IsContactEitherWay(ctx context.Context, a, b int64) (bool, error)
-	IsBotOrSystem(ctx context.Context, userID int64) (bool, error)
-	NonContactInvitees(ctx context.Context, actor int64, invitees []int64) (int, error)
-
-	// Force-add counting.
-	CountMemberAdds(ctx context.Context, actor int64, since time.Time) (int, error)
-	RecordMemberAdds(ctx context.Context, actor, channelID int64, added int) error
-	PruneMemberAdds(ctx context.Context, before time.Time) (int64, error)
 
 	// IP bans.
 	AddIPBan(ctx context.Context, b IPBan) (IPBan, error)

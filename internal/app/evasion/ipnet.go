@@ -36,7 +36,7 @@ func parseIP(s string) (netip.Addr, bool) {
 
 // SubnetOf returns the /24 (IPv4) or /48 (IPv6) network of ip as text
 // ("203.0.113.0/24"), or "" if ip is not an IP. Same result as the SQL helper
-// ban_evasion_subnet used by the migration backfill.
+// login_history_subnet used by the migration backfill.
 func SubnetOf(ip string) string {
 	addr, ok := parseIP(ip)
 	if !ok {

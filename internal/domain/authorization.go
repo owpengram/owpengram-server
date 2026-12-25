@@ -19,7 +19,7 @@ type Authorization struct {
 	AppVersion    string
 	IP            string
 	// LangCode is the client's initConnection language. It is not stored in
-	// authorizations; only the login history (ban evasion) keeps it.
+	// authorizations; only the login history keeps it.
 	LangCode string
 	// PasswordPending 表示该 auth_key 已通过短信验证码、但账号开启了两步验证且尚未通过
 	// auth.checkPassword。此状态下业务鉴权须视其为未登录，仅允许继续完成两步验证。

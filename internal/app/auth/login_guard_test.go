@@ -13,22 +13,18 @@ import (
 type fakeLoginGuard struct {
 	mu        sync.Mutex
 	banned    map[string]bool
-	limited   bool
-	checks    []bool
+	checks    int
 	binds     []bool
 	bindUsers []int64
 	infos     int
 }
 
-func (g *fakeLoginGuard) CheckLogin(_ context.Context, ip string, signup bool) error {
+func (g *fakeLoginGuard) CheckLogin(_ context.Context, ip string) error {
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	g.checks = append(g.checks, signup)
+	g.checks++
 	if g.banned[ip] {
 		return domain.ErrLoginAddressBanned
-	}
-	if signup && g.limited {
-		return domain.ErrSignupRateLimited
 	}
 	return nil
 }
@@ -77,13 +73,13 @@ func TestLoginGuardRecordsSignupAndLogin(t *testing.T) {
 	if len(guard.binds) != 2 || !guard.binds[0] || guard.binds[1] || guard.bindUsers[0] != u.ID {
 		t.Fatalf("binds = %v users = %v", guard.binds, guard.bindUsers)
 	}
-	// sendCode for a new number counts as a sign-up, for a known one as a log-in.
-	if len(guard.checks) < 3 || !guard.checks[0] {
-		t.Fatalf("checks = %v", guard.checks)
+	// sendCode (twice), signUp and signIn each ask the guard.
+	if guard.checks < 4 {
+		t.Fatalf("checks = %d", guard.checks)
 	}
 }
 
-func TestLoginGuardRefusesBannedAddressAndSignupFlood(t *testing.T) {
+func TestLoginGuardRefusesBannedAddress(t *testing.T) {
 	ctx := context.Background()
 	guard := &fakeLoginGuard{banned: map[string]bool{"198.51.100.9": true}}
 	dialogs := memory.NewDialogStore()
@@ -103,10 +99,5 @@ func TestLoginGuardRefusesBannedAddressAndSignupFlood(t *testing.T) {
 	}
 	if _, found, _ := svc.UserID(ctx, [8]byte{1}); found {
 		t.Fatal("a banned address got an authorization")
-	}
-
-	guard.limited = true
-	if _, err := svc.SendCode(ctx, "+15550009103"); !errors.Is(err, ErrSignupRateLimited) {
-		t.Fatalf("SendCode over the sign-up limit err = %v", err)
 	}
 }

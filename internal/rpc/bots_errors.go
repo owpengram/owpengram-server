@@ -93,8 +93,6 @@ func botUsernameErr(err error) error {
 
 func createBotErr(err error) error {
 	switch {
-	case errors.Is(err, domain.ErrAccountRestricted):
-		return userRestrictedErr()
 	case errors.Is(err, domain.ErrBotUsernameInvalid):
 		return usernameInvalidErr()
 	case errors.Is(err, domain.ErrUsernameOccupied):

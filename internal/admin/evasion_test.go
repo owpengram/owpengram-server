@@ -6,14 +6,12 @@ import (
 	"testing"
 	"time"
 
-	"telesrv/internal/app/evasion"
 	"telesrv/internal/domain"
 )
 
 type fakeEvasion struct {
 	EvasionService
 	channels map[int64][]int64
-	groups   [][]int64
 }
 
 func (f *fakeEvasion) OwnedChannels(context.Context, []int64) (map[int64][]int64, error) {
@@ -23,10 +21,6 @@ func (f *fakeEvasion) OwnedChannels(context.Context, []int64) (map[int64][]int64
 func (f *fakeEvasion) OwnedBots(context.Context, []int64) (map[int64][]int64, error) {
 	return map[int64][]int64{}, nil
 }
-
-func (f *fakeEvasion) IsRestricted(int64) bool { return false }
-
-func (f *fakeEvasion) GroupLinked(context.Context, []int64) ([][]int64, error) { return f.groups, nil }
 
 type fakeChannelDeleter struct {
 	ChannelsService
@@ -94,23 +88,5 @@ func TestFreezeNetworkDryRunThenExecute(t *testing.T) {
 	bad.UserIDs, bad.Until = []int64{1003}, fixedNow().Add(-time.Hour)
 	if _, err := svc.FreezeNetwork(ctx, bad); err == nil {
 		t.Fatal("freeze_until must be in the future")
-	}
-}
-
-func TestFreezeForEvasionIsAudited(t *testing.T) {
-	ctx := context.Background()
-	repo := newMemoryCommandRepo()
-	restrictions := &fakeRestrictionStore{}
-	svc := NewService(Dependencies{Commands: repo, Restrictions: restrictions, Now: fixedNow})
-	until := fixedNow().Add(30 * 24 * time.Hour)
-	if err := svc.FreezeForEvasion(ctx, 1005, until, "https://example.test/appeal", "ban evasion: linked to 1001", "evasion-freeze-1005-1001-1"); err != nil {
-		t.Fatal(err)
-	}
-	cmd := repo.items["evasion-freeze-1005-1001-1"]
-	if cmd.Actor != evasion.ActorAuto || cmd.Action != ActionSetAccountFrozen || cmd.Status != domain.AdminCommandCompleted {
-		t.Fatalf("command = %+v", cmd)
-	}
-	if f := restrictions.items[1005]; !f.Frozen || !f.Until.Equal(until) {
-		t.Fatalf("freeze = %+v", f)
 	}
 }

@@ -1246,10 +1246,7 @@ type Deps struct {
 	FrozenAccountsBanned bool
 	// ContentPolicyReporter receives anti-abuse text-policy hits (automatic
 	// moderation reports); nil disables reporting.
-	ContentPolicyReporter domain.ContentPolicyReporter
-	// Evasion is the ban-evasion restricted-mode and member-add gate
-	// (internal/app/evasion); nil disables it.
-	Evasion                      EvasionGate
+	ContentPolicyReporter        domain.ContentPolicyReporter
 	AccountFreezeNotifications   AccountFreezeNotificationService
 	AccountDeletionNotifications AccountDeletionNotificationService
 	AICompose                    AIComposeService

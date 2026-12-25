@@ -1568,11 +1568,9 @@ func run(logger *zap.Logger) error {
 		Commands:     adminStore,
 		Restrictions: adminStore,
 	})
-	// Ban evasion (docs/ban-evasion.md): login history, account linking,
-	// restricted mode, IP bans. Automatic freezes go through the admin
-	// service so they are audited like manual ones.
+	// Login history and manual IP bans (docs/login-history-and-ip-bans.md).
+	// Nothing here acts automatically; the admin panel reads it.
 	evasionService := newEvasionService(cfg, pool, logger.Named("evasion"))
-	evasionService.SetFreezer(adminService)
 	adminService.SetEvasion(evasionService)
 	go evasionService.Run(ctx)
 	userProjectionFacts := userprojection.NewDurableUserProjectionFacts(
@@ -1775,7 +1773,6 @@ func run(logger *zap.Logger) error {
 		botsapp.WithLogger(logger.Named("bots")),
 		botsapp.WithStarRefEnabled(cfg.StarRefEnabled), // wave4-misc
 		botsapp.WithBlockChecker(contactStore),
-		botsapp.WithCreateGuard(evasionService),
 		botsapp.WithPublicChannelUsernameResolver(channelStore),
 		botsapp.WithUserCache(userCache),
 		botsapp.WithStickerSetCreator(filesService),
@@ -2055,7 +2052,6 @@ func run(logger *zap.Logger) error {
 		messageapp.WithReadModelVersions(readModelVersionStore),
 		messageapp.WithBotResponder(botsService),
 		messageapp.WithSendPermissionChecker(adminService),
-		messageapp.WithPrivateMessageGuard(evasionService),
 		// The recipient probe only needs the unprojected row, so the users
 		// service reads the tombstone without viewer projection.
 		messageapp.WithRecipientUserReader(userStore),
@@ -2362,7 +2358,6 @@ func run(logger *zap.Logger) error {
 		AccountFreeze:                userProjectionFacts,
 		FrozenAccountsBanned:         cfg.FrozenAccountsBanned(),
 		ContentPolicyReporter:        contentPolicyReporter,
-		Evasion:                      evasionService,
 		AccountFreezeNotifications:   adminService,
 		AccountDeletionNotifications: accountLifecycleStore,
 		AICompose:                    aiComposeService,

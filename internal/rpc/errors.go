@@ -492,8 +492,6 @@ func signInErr(err error) error {
 	switch {
 	case errors.Is(err, auth.ErrAccountBanned):
 		return phoneNumberBannedErr()
-	case errors.Is(err, auth.ErrSignupRateLimited):
-		return floodWaitErr(signupRateLimitWaitSeconds)
 	case errors.Is(err, auth.ErrPhoneNumberInvalid),
 		errors.Is(err, auth.ErrSystemUserLoginForbidden):
 		return phoneNumberInvalidErr()

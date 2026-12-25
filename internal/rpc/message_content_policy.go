@@ -20,7 +20,6 @@ import (
 func (r *Router) checkMessageTextPolicy(ctx context.Context, method, text string) error {
 	verdict := domain.ClassifyMessageText(text)
 	if verdict == domain.MessageTextOK {
-		r.reportDoxxingThreat(ctx, method, text)
 		return nil
 	}
 	if r != nil && r.log != nil {
@@ -49,42 +48,4 @@ func (r *Router) checkMessageTextPolicy(ctx context.Context, method, text string
 		return messageContentBlockedErr()
 	}
 	return nil
-}
-
-// reportDoxxingThreat flags (never blocks) a message that looks like a
-// doxxing threat (domain.MatchDoxxingThreat): the moderation queue gets an
-// automatic report against the sender naming the matched pattern. The
-// message text itself is neither logged nor copied into the report.
-func (r *Router) reportDoxxingThreat(ctx context.Context, method, text string) {
-	if r == nil {
-		return
-	}
-	pattern, ok := domain.MatchDoxxingThreat(text)
-	if !ok {
-		return
-	}
-	userID, _ := UserIDFrom(ctx)
-	if userID <= 0 || domain.IsSystemUserID(userID) {
-		return
-	}
-	if r.log != nil {
-		r.log.Info("message content policy hit",
-			append([]zap.Field{
-				zap.String("method", method),
-				zap.String("verdict", "doxxing_threat"),
-				zap.String("pattern", pattern),
-				zap.Int64("user_id", userID),
-			}, r.contextLogFields(ctx)...)...)
-	}
-	if r.deps.ContentPolicyReporter != nil {
-		r.deps.ContentPolicyReporter.ReportContentPolicyHit(ctx, domain.ContentPolicyHit{
-			UserID: userID,
-			Source: "message",
-			Kind:   "doxxing_threat",
-			Format: pattern,
-			Size:   int64(len(text)),
-			At:     time.Now(),
-			Urgent: true,
-		})
-	}
 }

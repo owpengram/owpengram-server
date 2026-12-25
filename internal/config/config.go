@@ -478,8 +478,8 @@ type Config struct {
 	// authorization, and every existing session gets 401 USER_DEACTIVATED_BAN;
 	// "readonly" keeps Telegram's read-only frozen-account semantics.
 	FrozenAccountPolicy string
-	// BanEvasion: login history, account linking, restricted mode, sign-up and
-	// member-add limits, real client IP behind proxies (ban_evasion.go).
+	// BanEvasion: login history, the linked-accounts hint and the real client IP
+	// behind proxies (ban_evasion.go).
 	BanEvasion BanEvasionConfig
 	// StorageEncryptedContainerPolicy (TELESRV_STORAGE_ENCRYPTED_CONTAINER_POLICY):
 	// password-protected zip/7z/rar, openssl/age/OpenPGP encrypted files --

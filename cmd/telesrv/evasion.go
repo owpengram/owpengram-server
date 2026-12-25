@@ -9,28 +9,15 @@ import (
 	"telesrv/internal/store/postgres/sqlcgen"
 )
 
-// newEvasionService builds the ban-evasion engine (docs/ban-evasion.md) from
-// TELESRV_LOGIN_HISTORY_* / TELESRV_EVASION_* / TELESRV_SIGNUP_LIMIT_* /
-// TELESRV_MEMBER_ADD_LIMIT_PER_DAY. The automatic freeze needs an appeal URL:
-// the public site, else the public base URL.
+// newEvasionService builds the login-history / IP-ban service
+// (docs/login-history-and-ip-bans.md) from TELESRV_LOGIN_HISTORY_* and
+// TELESRV_EVASION_IGNORE_NETWORKS / TELESRV_EVASION_SHARED_IP_MAX_ACCOUNTS.
 func newEvasionService(cfg config.Config, db sqlcgen.DBTX, logger *zap.Logger) *evasion.Service {
 	b := cfg.BanEvasion
-	appealURL := cfg.PublicSiteURL
-	if appealURL == "" {
-		appealURL = cfg.PublicBaseURL
-	}
 	return evasion.New(postgres.NewEvasionStore(db), evasion.Config{
-		HistoryEnabled:       b.LoginHistoryEnabled,
-		HistoryRetention:     b.LoginHistoryRetention,
-		LinkingEnabled:       b.LinkingEnabled,
-		FlagScore:            b.FlagScore,
-		RestrictScore:        b.RestrictScore,
-		FreezeScore:          b.FreezeScore,
-		SharedIPMaxAccounts:  b.SharedIPMaxAccounts,
-		IgnoreNetworks:       b.IgnoreNetworks,
-		SignupLimitPerIP:     b.SignupLimitPerIP,
-		SignupLimitPerSubnet: b.SignupLimitPerSubnet,
-		MemberAddLimitPerDay: b.MemberAddLimitPerDay,
-		DefaultAppealURL:     appealURL,
+		HistoryEnabled:      b.LoginHistoryEnabled,
+		HistoryRetention:    b.LoginHistoryRetention,
+		SharedIPMaxAccounts: b.SharedIPMaxAccounts,
+		IgnoreNetworks:      b.IgnoreNetworks,
 	}, logger)
 }

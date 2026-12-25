@@ -14,42 +14,35 @@ import (
 	"telesrv/internal/domain"
 )
 
-// Ban evasion (docs/ban-evasion.md): the account trace (login history, name
-// history), links between accounts, restricted mode, IP/subnet bans and the
-// "Freeze network" action. Reads are plain; every change is a command with
-// dry run and an audit row.
+// Login history, name history, IP bans and the linked-accounts hint
+// (docs/login-history-and-ip-bans.md). Reads are plain; every change is a
+// command with dry run and an audit row. Nothing here acts on its own: the
+// linked-accounts score is computed when a moderator opens the account and
+// only "Freeze network", run by hand, changes accounts.
 
 const (
-	ActionEvasionReviewLink       = "evasion.review_link"
-	ActionEvasionClearRestriction = "evasion.clear_restriction"
-	ActionEvasionIPBan            = "evasion.ip_ban"
-	ActionEvasionIPBanLift        = "evasion.ip_ban_lift"
-	ActionEvasionFreezeNetwork    = "evasion.freeze_network"
+	ActionEvasionIPBan         = "evasion.ip_ban"
+	ActionEvasionIPBanLift     = "evasion.ip_ban_lift"
+	ActionEvasionFreezeNetwork = "evasion.freeze_network"
 
 	maxFreezeNetworkAccounts = 50
 )
 
-// ErrEvasionUnavailable means the server runs without the ban-evasion engine.
-var ErrEvasionUnavailable = errors.New("ban evasion protection is unavailable")
+// ErrEvasionUnavailable means the server runs without the login-history service.
+var ErrEvasionUnavailable = errors.New("login history and ip bans are unavailable")
 
-// EvasionService is the engine slice the admin panel uses
+// EvasionService is the service slice the admin panel uses
 // (internal/app/evasion.Service).
 type EvasionService interface {
 	AccountTrace(ctx context.Context, userID int64) (evasion.Trace, error)
 	LiveLinks(ctx context.Context, userID int64, limit int) ([]evasion.Link, error)
 	ChannelNameHistory(ctx context.Context, channelID int64) ([]evasion.ProfileChange, error)
-	ListLinks(ctx context.Context, f evasion.LinkFilter) ([]evasion.Link, error)
-	ReviewLink(ctx context.Context, userID, linkedUserID int64, review, actor string) (bool, error)
-	ClearRestriction(ctx context.Context, userID int64, actor string) (bool, error)
-	ListRestrictions(ctx context.Context, activeOnly bool) ([]evasion.Restriction, error)
 	ListIPBans(ctx context.Context, includeInactive bool) ([]evasion.IPBan, error)
 	ValidateIPBan(network string, expiresAt time.Time) (netip.Prefix, error)
 	AddIPBan(ctx context.Context, network, reason, actor string, expiresAt time.Time) (evasion.IPBan, error)
 	LiftIPBan(ctx context.Context, id int64, actor string) (bool, error)
 	OwnedChannels(ctx context.Context, userIDs []int64) (map[int64][]int64, error)
 	OwnedBots(ctx context.Context, userIDs []int64) (map[int64][]int64, error)
-	GroupLinked(ctx context.Context, userIDs []int64) ([][]int64, error)
-	IsRestricted(userID int64) bool
 	Config() evasion.Config
 }
 
@@ -59,7 +52,7 @@ type channelDeleter interface {
 	DeleteChannel(ctx context.Context, userID int64, req domain.DeleteChannelRequest) (domain.DeleteChannelResult, error)
 }
 
-// SetEvasion wires the ban-evasion engine.
+// SetEvasion wires the login-history / IP-ban service.
 func (s *Service) SetEvasion(e EvasionService) {
 	if s != nil {
 		s.evasion = e
@@ -82,7 +75,6 @@ type EvasionPeer struct {
 	Deleted     bool       `json:"deleted"`
 	Frozen      bool       `json:"frozen"`
 	FrozenUntil *time.Time `json:"frozen_until,omitempty"`
-	Restricted  bool       `json:"restricted"`
 	Found       bool       `json:"found"`
 }
 
@@ -99,8 +91,6 @@ type AccountEvasionView struct {
 	UserID        int64                   `json:"user_id,string"`
 	LoginHistory  []evasion.LoginRecord   `json:"login_history"`
 	NameHistory   []evasion.ProfileChange `json:"name_history"`
-	Restriction   *evasion.Restriction    `json:"restriction"`
-	Links         []EvasionLinkView       `json:"links"`
 	Live          []EvasionLinkView       `json:"live"`
 	LiveError     string                  `json:"live_error,omitempty"`
 	RetentionDays int                     `json:"retention_days"`
@@ -108,17 +98,10 @@ type AccountEvasionView struct {
 
 // EvasionSettingsView tells the panel what is switched on.
 type EvasionSettingsView struct {
-	HistoryEnabled       bool     `json:"history_enabled"`
-	RetentionDays        int      `json:"retention_days"`
-	LinkingEnabled       bool     `json:"linking_enabled"`
-	FlagScore            int      `json:"flag_score"`
-	RestrictScore        int      `json:"restrict_score"`
-	FreezeScore          int      `json:"freeze_score"`
-	SharedIPMaxAccounts  int      `json:"shared_ip_max_accounts"`
-	IgnoreNetworks       []string `json:"ignore_networks"`
-	SignupLimitPerIP     int      `json:"signup_limit_per_ip"`
-	SignupLimitPerSubnet int      `json:"signup_limit_per_subnet"`
-	MemberAddLimitPerDay int      `json:"member_add_limit_per_day"`
+	HistoryEnabled      bool     `json:"history_enabled"`
+	RetentionDays       int      `json:"retention_days"`
+	SharedIPMaxAccounts int      `json:"shared_ip_max_accounts"`
+	IgnoreNetworks      []string `json:"ignore_networks"`
 }
 
 type peerLookup struct {
@@ -155,9 +138,6 @@ func (l *peerLookup) get(ctx context.Context, userID int64) EvasionPeer {
 			}
 		}
 	}
-	if l.s.evasion != nil {
-		p.Restricted = l.s.evasion.IsRestricted(userID)
-	}
 	l.cache[userID] = p
 	return p
 }
@@ -173,7 +153,7 @@ func (l *peerLookup) links(ctx context.Context, links []evasion.Link) []EvasionL
 	return out
 }
 
-// EvasionSettings returns the effective ban-evasion settings.
+// EvasionSettings returns the effective login-history settings.
 func (s *Service) EvasionSettings() (EvasionSettingsView, error) {
 	e, err := s.evasionService()
 	if err != nil {
@@ -185,22 +165,16 @@ func (s *Service) EvasionSettings() (EvasionSettingsView, error) {
 		nets = append(nets, p.String())
 	}
 	return EvasionSettingsView{
-		HistoryEnabled:       cfg.HistoryEnabled,
-		RetentionDays:        int(cfg.HistoryRetention / (24 * time.Hour)),
-		LinkingEnabled:       cfg.LinkingEnabled,
-		FlagScore:            cfg.FlagScore,
-		RestrictScore:        cfg.RestrictScore,
-		FreezeScore:          cfg.FreezeScore,
-		SharedIPMaxAccounts:  cfg.SharedIPMaxAccounts,
-		IgnoreNetworks:       nets,
-		SignupLimitPerIP:     cfg.SignupLimitPerIP,
-		SignupLimitPerSubnet: cfg.SignupLimitPerSubnet,
-		MemberAddLimitPerDay: cfg.MemberAddLimitPerDay,
+		HistoryEnabled:      cfg.HistoryEnabled,
+		RetentionDays:       int(cfg.HistoryRetention / (24 * time.Hour)),
+		SharedIPMaxAccounts: cfg.SharedIPMaxAccounts,
+		IgnoreNetworks:      nets,
 	}, nil
 }
 
-// AccountEvasion returns the account's trace, stored links and (if live) a
-// fresh scan of every account sharing a signal with it.
+// AccountEvasion returns the account's login and name history and, if live,
+// a fresh scan of every account sharing a signal with it. The scan is a hint
+// for the moderator; nothing is stored or acted on.
 func (s *Service) AccountEvasion(ctx context.Context, userID int64, live bool) (AccountEvasionView, error) {
 	e, err := s.evasionService()
 	if err != nil {
@@ -218,8 +192,6 @@ func (s *Service) AccountEvasion(ctx context.Context, userID int64, live bool) (
 		UserID:        userID,
 		LoginHistory:  trace.LoginHistory,
 		NameHistory:   trace.NameHistory,
-		Restriction:   trace.Restriction,
-		Links:         lookup.links(ctx, trace.Links),
 		Live:          []EvasionLinkView{},
 		RetentionDays: int(e.Config().HistoryRetention / (24 * time.Hour)),
 	}
@@ -243,43 +215,6 @@ func (s *Service) ChannelNameHistory(ctx context.Context, channelID int64) ([]ev
 	return e.ChannelNameHistory(ctx, channelID)
 }
 
-// EvasionLinks lists stored links (the flag queue).
-func (s *Service) EvasionLinks(ctx context.Context, f evasion.LinkFilter) ([]EvasionLinkView, error) {
-	e, err := s.evasionService()
-	if err != nil {
-		return nil, err
-	}
-	links, err := e.ListLinks(ctx, f)
-	if err != nil {
-		return nil, err
-	}
-	return s.newPeerLookup().links(ctx, links), nil
-}
-
-// EvasionRestrictionView is a restricted account with its summary.
-type EvasionRestrictionView struct {
-	evasion.Restriction
-	User EvasionPeer `json:"user"`
-}
-
-// EvasionRestrictions lists accounts in restricted mode.
-func (s *Service) EvasionRestrictions(ctx context.Context, activeOnly bool) ([]EvasionRestrictionView, error) {
-	e, err := s.evasionService()
-	if err != nil {
-		return nil, err
-	}
-	items, err := e.ListRestrictions(ctx, activeOnly)
-	if err != nil {
-		return nil, err
-	}
-	lookup := s.newPeerLookup()
-	out := make([]EvasionRestrictionView, 0, len(items))
-	for _, r := range items {
-		out = append(out, EvasionRestrictionView{Restriction: r, User: lookup.get(ctx, r.UserID)})
-	}
-	return out, nil
-}
-
 // IPBans lists manual IP/subnet bans.
 func (s *Service) IPBans(ctx context.Context, includeInactive bool) ([]evasion.IPBan, error) {
 	e, err := s.evasionService()
@@ -287,76 +222,6 @@ func (s *Service) IPBans(ctx context.Context, includeInactive bool) ([]evasion.I
 		return nil, err
 	}
 	return e.ListIPBans(ctx, includeInactive)
-}
-
-// ReviewEvasionLinkRequest confirms or dismisses a stored link.
-type ReviewEvasionLinkRequest struct {
-	CommandMeta
-	UserID       int64  `json:"user_id"`
-	LinkedUserID int64  `json:"linked_user_id"`
-	Review       string `json:"review"`
-}
-
-func (s *Service) ReviewEvasionLink(ctx context.Context, req ReviewEvasionLinkRequest) (CommandResult, error) {
-	e, err := s.evasionService()
-	if err != nil {
-		return CommandResult{}, err
-	}
-	if req.UserID <= 0 || req.LinkedUserID <= 0 {
-		return CommandResult{}, fmt.Errorf("user_id and linked_user_id are required")
-	}
-	if req.Review != evasion.ReviewConfirmed && req.Review != evasion.ReviewDismissed {
-		return CommandResult{}, evasion.ErrInvalidReview
-	}
-	return s.runCommand(ctx, req.CommandMeta, ActionEvasionReviewLink, req.UserID, domain.Peer{}, req, func() (CommandResult, error) {
-		details := map[string]any{
-			"user_id":        strconv.FormatInt(req.UserID, 10),
-			"linked_user_id": strconv.FormatInt(req.LinkedUserID, 10),
-			"review":         req.Review,
-		}
-		if req.DryRun {
-			return CommandResult{Message: "dry-run completed", Details: details}, nil
-		}
-		ok, err := e.ReviewLink(ctx, req.UserID, req.LinkedUserID, req.Review, req.Actor)
-		if err != nil {
-			return CommandResult{Details: details}, err
-		}
-		if !ok {
-			return CommandResult{Details: details}, fmt.Errorf("link not found")
-		}
-		return CommandResult{Message: "link reviewed", Details: details}, nil
-	})
-}
-
-// ClearEvasionRestrictionRequest lifts restricted mode.
-type ClearEvasionRestrictionRequest struct {
-	CommandMeta
-	UserID int64 `json:"user_id"`
-}
-
-func (s *Service) ClearEvasionRestriction(ctx context.Context, req ClearEvasionRestrictionRequest) (CommandResult, error) {
-	e, err := s.evasionService()
-	if err != nil {
-		return CommandResult{}, err
-	}
-	if req.UserID <= 0 {
-		return CommandResult{}, fmt.Errorf("user_id is required")
-	}
-	return s.runCommand(ctx, req.CommandMeta, ActionEvasionClearRestriction, req.UserID, domain.Peer{}, req, func() (CommandResult, error) {
-		details := map[string]any{"restricted": e.IsRestricted(req.UserID)}
-		if req.DryRun {
-			return CommandResult{Message: "dry-run completed", Details: details}, nil
-		}
-		ok, err := e.ClearRestriction(ctx, req.UserID, req.Actor)
-		if err != nil {
-			return CommandResult{Details: details}, err
-		}
-		details["cleared"] = ok
-		if !ok {
-			return CommandResult{Message: "account was not restricted", Details: details}, nil
-		}
-		return CommandResult{Message: "restriction cleared", Details: details}, nil
-	})
 }
 
 // AddIPBanRequest bans an IP or subnet until ExpiresAt. The command reason is
@@ -567,81 +432,4 @@ func (s *Service) FreezeNetwork(ctx context.Context, req FreezeNetworkRequest) (
 func subPeer(meta CommandMeta, peerID int64) CommandMeta {
 	meta.CommandID = fmt.Sprintf("%s-%d", meta.CommandID, peerID)
 	return meta
-}
-
-// EvasionCaseGroup is a set of open moderation cases whose target accounts
-// look like one person.
-type EvasionCaseGroup struct {
-	UserIDs []string `json:"user_ids"`
-	CaseIDs []string `json:"case_ids"`
-}
-
-// EvasionCaseGroups groups the open report cases whose targets are linked.
-func (s *Service) EvasionCaseGroups(ctx context.Context) ([]EvasionCaseGroup, error) {
-	e, err := s.evasionService()
-	if err != nil {
-		return nil, err
-	}
-	if s.moderation == nil {
-		return []EvasionCaseGroup{}, nil
-	}
-	casesByUser := map[int64][]int64{}
-	var userIDs []int64
-	filter := domain.ModerationCaseFilter{
-		Statuses: []domain.ModerationCaseStatus{domain.ModerationCaseOpen, domain.ModerationCaseInReview, domain.ModerationCaseAppealReview, domain.ModerationCaseActionFailed},
-		Limit:    domain.MaxModerationCasePage,
-	}
-	for page := 0; page < 5; page++ {
-		cases, err := s.moderation.ListCases(ctx, filter)
-		if err != nil {
-			return nil, err
-		}
-		for _, c := range cases {
-			if c.Target.Type != domain.PeerTypeUser || c.Target.ID <= 0 {
-				continue
-			}
-			if _, ok := casesByUser[c.Target.ID]; !ok {
-				userIDs = append(userIDs, c.Target.ID)
-			}
-			casesByUser[c.Target.ID] = append(casesByUser[c.Target.ID], c.ID)
-		}
-		if len(cases) < filter.Limit {
-			break
-		}
-		last := cases[len(cases)-1]
-		filter.BeforeUpdate, filter.BeforeID = last.UpdatedAt, last.ID
-	}
-	groups, err := e.GroupLinked(ctx, userIDs)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]EvasionCaseGroup, 0, len(groups))
-	for _, g := range groups {
-		item := EvasionCaseGroup{UserIDs: []string{}, CaseIDs: []string{}}
-		for _, id := range g {
-			item.UserIDs = append(item.UserIDs, strconv.FormatInt(id, 10))
-			for _, caseID := range casesByUser[id] {
-				item.CaseIDs = append(item.CaseIDs, strconv.FormatInt(caseID, 10))
-			}
-		}
-		out = append(out, item)
-	}
-	return out, nil
-}
-
-// FreezeForEvasion implements evasion.Freezer: the automatic freeze goes
-// through SetAccountFrozen, so it is audit-logged (actor "ban-evasion"),
-// notified and cascaded to the account's bots like a manual freeze.
-func (s *Service) FreezeForEvasion(ctx context.Context, userID int64, until time.Time, appealURL, reason, commandID string) error {
-	if len(reason) > maxReasonLength {
-		reason = reason[:maxReasonLength]
-	}
-	_, err := s.SetAccountFrozen(ctx, SetAccountFrozenRequest{
-		CommandMeta: CommandMeta{CommandID: commandID, Actor: evasion.ActorAuto, Reason: reason},
-		UserID:      userID,
-		Frozen:      true,
-		Until:       until,
-		AppealURL:   appealURL,
-	})
-	return err
 }

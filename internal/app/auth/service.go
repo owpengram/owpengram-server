@@ -181,7 +181,7 @@ type Service struct {
 	// configured channels (best effort). nil or empty disables it.
 	autoSubscribeJoiner AutoSubscribeJoiner
 	autoSubscribeIDs    []int64
-	// loginGuard is the ban-evasion hook (WithLoginGuard); nil disables it.
+	// loginGuard is the login-history / IP-ban hook (WithLoginGuard); nil disables it.
 	loginGuard LoginGuard
 }
 
@@ -607,7 +607,7 @@ func (s *Service) SendCode(ctx context.Context, phone string) (string, error) {
 			return "", err
 		}
 	}
-	if err := s.checkLoginGuard(ctx, "", !found); err != nil {
+	if err := s.checkLoginGuard(ctx, ""); err != nil {
 		return "", err
 	}
 	issuedUserID := int64(0)
@@ -1582,7 +1582,7 @@ func (s *Service) SignUp(ctx context.Context, auth domain.Authorization, phone, 
 			}
 		}
 	}
-	if err := s.checkLoginGuard(ctx, auth.IP, true); err != nil {
+	if err := s.checkLoginGuard(ctx, auth.IP); err != nil {
 		return domain.User{}, domain.Message{}, err
 	}
 	u, err := s.users.Create(ctx, newUser)
@@ -1891,7 +1891,7 @@ func (s *Service) bindKind(ctx context.Context, auth domain.Authorization, userI
 	}
 	// Manual IP/subnet bans refuse every login method (the sign-up limit
 	// was already checked before the account was created).
-	if err := s.checkLoginGuard(ctx, auth.IP, false); err != nil {
+	if err := s.checkLoginGuard(ctx, auth.IP); err != nil {
 		return err
 	}
 	if s.authKeys != nil {

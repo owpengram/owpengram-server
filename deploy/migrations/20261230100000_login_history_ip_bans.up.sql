@@ -1,13 +1,10 @@
--- Ban evasion protection (docs/ban-evasion.md).
+-- Login history, profile/name history and manual IP bans
+-- (docs/login-history-and-ip-bans.md).
 --
--- A ban has to follow the person, not one account: a new account takes five
--- minutes. These tables keep the trace a moderator needs once sessions are
--- revoked (login history), the names an account used before (profile
--- history), the links the server found between a new account and a frozen one
--- (account_links), the soft "restricted" mode such a link can put an account
--- in (evasion_restrictions), manual IP/subnet bans with an expiry (ip_bans)
--- and the per-account count of people force-added to groups and channels
--- (member_add_events).
+-- These tables keep the trace a moderator needs once sessions are revoked
+-- (login history), the names an account or channel used before (profile
+-- history) and the IP/subnet bans an admin set by hand, with an expiry
+-- (ip_bans). Nothing here drives an automatic action.
 --
 -- Personal data: IPs and device names. Rows of ordinary accounts are deleted
 -- after TELESRV_LOGIN_HISTORY_RETENTION (default 90 days); rows of frozen
@@ -17,7 +14,7 @@
 -- Helper for the backfill below: the /24 (IPv4) or /48 (IPv6) network of an
 -- address as text, '' for anything that is not an IP. Live rows get the same
 -- value computed in Go (internal/app/evasion.SubnetOf).
-CREATE OR REPLACE FUNCTION public.ban_evasion_subnet(addr text) RETURNS text
+CREATE OR REPLACE FUNCTION public.login_history_subnet(addr text) RETURNS text
 LANGUAGE plpgsql IMMUTABLE AS $$
 DECLARE
     a inet;
@@ -69,8 +66,6 @@ CREATE INDEX IF NOT EXISTS login_history_auth_key_idx
     ON public.login_history (auth_key_id) WHERE auth_key_id <> 0;
 CREATE INDEX IF NOT EXISTS login_history_last_seen_idx
     ON public.login_history (last_seen_at);
-CREATE INDEX IF NOT EXISTS login_history_signup_idx
-    ON public.login_history (first_seen_at) WHERE event = 'signup';
 
 -- Seed the history with the sessions that exist right now, so accounts that
 -- are already logged in have a trace from day one.
@@ -78,7 +73,7 @@ INSERT INTO public.login_history (
     user_id, auth_key_id, ip, subnet, event, device_model, platform,
     system_version, app_version, api_id, layer, first_seen_at, last_seen_at
 )
-SELECT a.user_id, a.auth_key_id, a.ip, public.ban_evasion_subnet(a.ip), 'backfill',
+SELECT a.user_id, a.auth_key_id, a.ip, public.login_history_subnet(a.ip), 'backfill',
        a.device_model, a.platform, a.system_version, a.app_version, a.api_id,
        a.layer, a.created_at, GREATEST(a.active_at, a.created_at)
 FROM public.authorizations a
@@ -184,49 +179,6 @@ CROSS JOIN LATERAL (VALUES ('title', c.title::text),
                            ('username', COALESCE(c.username, '')::text)) AS f(field, val)
 WHERE f.val <> '';
 
--- A link the server found between an account (user_id) and a frozen account
--- (linked_user_id), with the score and the signals behind it. action is the
--- strongest automatic action taken for this pair, so a lifted freeze is not
--- re-applied by the next login; review is the moderator's verdict.
-CREATE TABLE IF NOT EXISTS public.account_links (
-    user_id         bigint NOT NULL,
-    linked_user_id  bigint NOT NULL,
-    score           integer NOT NULL,
-    reasons         jsonb NOT NULL DEFAULT '[]'::jsonb,
-    action          character varying(16) NOT NULL DEFAULT 'flag',
-    review          character varying(16) NOT NULL DEFAULT '',
-    reviewed_by     text NOT NULL DEFAULT '',
-    reviewed_at     timestamp with time zone,
-    first_seen_at   timestamp with time zone NOT NULL DEFAULT now(),
-    last_seen_at    timestamp with time zone NOT NULL DEFAULT now(),
-    PRIMARY KEY (user_id, linked_user_id),
-    CONSTRAINT account_links_distinct_check CHECK (user_id <> linked_user_id),
-    CONSTRAINT account_links_action_check CHECK (action IN ('flag', 'restrict', 'freeze')),
-    CONSTRAINT account_links_review_check CHECK (review IN ('', 'confirmed', 'dismissed'))
-);
-
-CREATE INDEX IF NOT EXISTS account_links_linked_idx
-    ON public.account_links (linked_user_id);
-CREATE INDEX IF NOT EXISTS account_links_recent_idx
-    ON public.account_links (last_seen_at DESC);
-
--- "Restricted" mode put on an account by a medium-score link: no channel,
--- group or bot creation, no adding people, no messages to non-contacts.
--- Lasts until a moderator clears it (cleared_at).
-CREATE TABLE IF NOT EXISTS public.evasion_restrictions (
-    user_id         bigint PRIMARY KEY,
-    linked_user_id  bigint NOT NULL DEFAULT 0,
-    score           integer NOT NULL DEFAULT 0,
-    reason          text NOT NULL DEFAULT '',
-    created_by      text NOT NULL DEFAULT '',
-    created_at      timestamp with time zone NOT NULL DEFAULT now(),
-    cleared_by      text NOT NULL DEFAULT '',
-    cleared_at      timestamp with time zone
-);
-
-CREATE INDEX IF NOT EXISTS evasion_restrictions_active_idx
-    ON public.evasion_restrictions (user_id) WHERE cleared_at IS NULL;
-
 -- Manual IP / subnet bans from the admin panel. They refuse new sign-ups and
 -- log-ins from the network until expires_at; existing sessions keep working.
 CREATE TABLE IF NOT EXISTS public.ip_bans (
@@ -243,17 +195,3 @@ CREATE TABLE IF NOT EXISTS public.ip_bans (
 
 CREATE INDEX IF NOT EXISTS ip_bans_active_idx
     ON public.ip_bans (expires_at) WHERE lifted_at IS NULL;
-
--- People an account added to groups/channels without them joining by
--- themselves (counted only for invitees who do not have the actor in their
--- contacts). Feeds TELESRV_MEMBER_ADD_LIMIT_PER_DAY; pruned after 2 days.
-CREATE TABLE IF NOT EXISTS public.member_add_events (
-    id             bigserial PRIMARY KEY,
-    actor_user_id  bigint NOT NULL,
-    channel_id     bigint NOT NULL DEFAULT 0,
-    added          integer NOT NULL,
-    created_at     timestamp with time zone NOT NULL DEFAULT now()
-);
-
-CREATE INDEX IF NOT EXISTS member_add_events_actor_idx
-    ON public.member_add_events (actor_user_id, created_at);

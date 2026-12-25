@@ -2,7 +2,6 @@ package messages
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"telesrv/internal/app/userprojection"
@@ -31,9 +30,7 @@ type Service struct {
 	// It is only a tombstone probe: viewer-scoped fields are irrelevant to
 	// whether the peer still accepts writes.
 	recipientUsers RecipientUserReader
-	// privateGuard is the ban-evasion restricted-mode check (WithPrivateMessageGuard).
-	privateGuard PrivateMessageGuard
-	business     *businessAutomationConfig
+	business       *businessAutomationConfig
 
 	privateMediaCountCache *privateMediaCountReadModelCache
 }
@@ -89,31 +86,6 @@ func WithSendPermissionChecker(c SendPermissionChecker) Option {
 	return func(s *Service) { s.sendGate = c }
 }
 
-// PrivateMessageGuard refuses a user-initiated private message (ban evasion:
-// an account in restricted mode may write only to its contacts, bots and
-// system accounts; domain.ErrPeerFlood).
-type PrivateMessageGuard interface {
-	CheckPrivateMessage(ctx context.Context, senderUserID, recipientUserID int64) error
-}
-
-// WithPrivateMessageGuard wires the restricted-mode check into SendPrivateText
-// and ForwardPrivateMessages. Server-generated messages are not checked.
-func WithPrivateMessageGuard(g PrivateMessageGuard) Option {
-	return func(s *Service) { s.privateGuard = g }
-}
-
-// checkPrivateGuard fails open on the guard's own errors: only a definite
-// ErrPeerFlood refuses the message.
-func (s *Service) checkPrivateGuard(ctx context.Context, senderUserID, recipientUserID int64) error {
-	if s == nil || s.privateGuard == nil {
-		return nil
-	}
-	if err := s.privateGuard.CheckPrivateMessage(ctx, senderUserID, recipientUserID); errors.Is(err, domain.ErrPeerFlood) {
-		return err
-	}
-	return nil
-}
-
 // WithRecipientUserReader wires the tombstone probe that blocks private writes to
 // deleted accounts.
 func WithRecipientUserReader(r RecipientUserReader) Option {
@@ -163,11 +135,6 @@ func (s *Service) SendPrivateText(ctx context.Context, userID int64, req domain.
 	}
 	if req.SenderUserID != userID {
 		return domain.SendPrivateTextResult{}, domain.ErrAuthenticatedScopeInvalid
-	}
-	if req.OriginUserID == 0 && req.BusinessAutomationKind == "" && (req.Media == nil || req.Media.Kind != domain.MessageMediaKindService) {
-		if err := s.checkPrivateGuard(ctx, req.SenderUserID, req.RecipientUserID); err != nil {
-			return domain.SendPrivateTextResult{}, err
-		}
 	}
 	return s.sendPrivateText(ctx, userID, req)
 }
@@ -396,9 +363,6 @@ func (s *Service) ForwardPrivateMessages(ctx context.Context, userID int64, req 
 		req.OwnerUserID = userID
 	}
 	if err := s.ensureCanSend(ctx, req.OwnerUserID); err != nil {
-		return domain.ForwardPrivateMessagesResult{OwnerUserID: req.OwnerUserID}, err
-	}
-	if err := s.checkPrivateGuard(ctx, req.OwnerUserID, req.ToUserID); err != nil {
 		return domain.ForwardPrivateMessagesResult{OwnerUserID: req.OwnerUserID}, err
 	}
 	return s.messages.ForwardPrivateMessages(ctx, req)

@@ -15,7 +15,7 @@ import (
 	"sync/atomic"
 )
 
-// Real client address behind proxies (docs/ban-evasion.md).
+// Real client address behind proxies (docs/login-history-and-ip-bans.md).
 //
 // Both mechanisms are off by default and only ever trust a configured list of
 // proxy networks, so a client connecting directly can never forge its

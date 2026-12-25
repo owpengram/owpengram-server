@@ -2,8 +2,6 @@ package postgres
 
 import (
 	"context"
-	"encoding/json"
-	"errors"
 	"fmt"
 	"net/netip"
 	"time"
@@ -15,7 +13,7 @@ import (
 )
 
 // EvasionStore implements evasion.Store (login history, profile history,
-// account links, restricted mode, IP bans, force-add counts).
+// IP bans, freeze-network lookups).
 type EvasionStore struct {
 	db sqlcgen.DBTX
 }
@@ -23,12 +21,6 @@ type EvasionStore struct {
 func NewEvasionStore(db sqlcgen.DBTX) *EvasionStore { return &EvasionStore{db: db} }
 
 var _ evasion.Store = (*EvasionStore)(nil)
-
-// activeFreezeSQL is true for an account under a freeze that has not ended.
-const activeFreezeSQL = `EXISTS (SELECT 1 FROM account_restrictions ar
-  WHERE ar.user_id = %s AND ar.frozen AND (ar.frozen_until IS NULL OR ar.frozen_until > now()))`
-
-func activeFreezeOf(col string) string { return fmt.Sprintf(activeFreezeSQL, col) }
 
 // ---------------------------------------------------------------------------
 // Login history
@@ -108,21 +100,6 @@ ORDER BY last_seen_at DESC, id DESC LIMIT $2`, userID, limit)
 	return out, rows.Err()
 }
 
-func (s *EvasionStore) CountSignups(ctx context.Context, ip, subnet string, since time.Time) (int, int, error) {
-	var byIP, bySubnet int
-	err := s.db.QueryRow(ctx, `
-SELECT
-  count(DISTINCT user_id) FILTER (WHERE ip = $1),
-  count(DISTINCT user_id) FILTER (WHERE subnet = $2 AND $2 <> '')
-FROM login_history
-WHERE event = 'signup' AND first_seen_at >= $3 AND (ip = $1 OR (subnet = $2 AND $2 <> ''))`,
-		ip, subnet, since).Scan(&byIP, &bySubnet)
-	if err != nil {
-		return 0, 0, fmt.Errorf("count signups: %w", err)
-	}
-	return byIP, bySubnet, nil
-}
-
 func (s *EvasionStore) ProfileHistory(ctx context.Context, peerType string, peerID int64, limit int) ([]evasion.ProfileChange, error) {
 	if limit <= 0 {
 		limit = 200
@@ -148,7 +125,7 @@ ORDER BY changed_at DESC, id DESC LIMIT $3`, peerType, peerID, limit)
 
 // PruneHistory deletes history older than before, except for accounts that
 // are frozen (the freeze row still says frozen, whether or not the account
-// was deleted afterwards) or in restricted mode, and except the newest
+// was deleted afterwards), and except the newest
 // name/username/title row of each field (the current value).
 func (s *EvasionStore) PruneHistory(ctx context.Context, before time.Time, limit int) (int64, error) {
 	if limit <= 0 {
@@ -159,7 +136,6 @@ DELETE FROM login_history WHERE id IN (
   SELECT lh.id FROM login_history lh
   WHERE lh.last_seen_at < $1
     AND NOT EXISTS (SELECT 1 FROM account_restrictions ar WHERE ar.user_id = lh.user_id AND ar.frozen)
-    AND NOT EXISTS (SELECT 1 FROM evasion_restrictions er WHERE er.user_id = lh.user_id AND er.cleared_at IS NULL)
   LIMIT $2)`, before, limit)
 	if err != nil {
 		return 0, fmt.Errorf("prune login history: %w", err)
@@ -171,8 +147,6 @@ DELETE FROM profile_history WHERE id IN (
   WHERE ph.changed_at < $1
     AND NOT (ph.peer_type = 'user' AND EXISTS (
       SELECT 1 FROM account_restrictions ar WHERE ar.user_id = ph.peer_id AND ar.frozen))
-    AND NOT (ph.peer_type = 'user' AND EXISTS (
-      SELECT 1 FROM evasion_restrictions er WHERE er.user_id = ph.peer_id AND er.cleared_at IS NULL))
     AND EXISTS (SELECT 1 FROM profile_history newer
       WHERE newer.peer_type = ph.peer_type AND newer.peer_id = ph.peer_id AND newer.field = ph.field
         AND (newer.changed_at, newer.id) > (ph.changed_at, ph.id))
@@ -275,7 +249,7 @@ FROM authorizations WHERE user_id = ANY($1) AND NOT password_pending`, userIDs, 
 	return out, rows.Err()
 }
 
-func (s *EvasionStore) SignalCandidates(ctx context.Context, p *evasion.Profile, since time.Time, frozenOnly bool, limit int) ([]int64, error) {
+func (s *EvasionStore) SignalCandidates(ctx context.Context, p *evasion.Profile, since time.Time, limit int) ([]int64, error) {
 	if p == nil {
 		return nil, nil
 	}
@@ -303,10 +277,6 @@ func (s *EvasionStore) SignalCandidates(ctx context.Context, p *evasion.Profile,
 	}
 	if len(keys)+len(ips)+len(subnets)+len(models) == 0 {
 		return nil, nil
-	}
-	frozen := "TRUE"
-	if frozenOnly {
-		frozen = activeFreezeOf("c.user_id")
 	}
 	if limit <= 0 {
 		limit = 300
@@ -337,7 +307,6 @@ WITH c AS (
   WHERE b.user_id <> $1 AND b.user_id > 0 AND a.at IS NOT NULL
 )
 SELECT c.user_id FROM c
-WHERE `+frozen+`
 GROUP BY c.user_id
 ORDER BY max(c.strength) DESC, c.user_id
 LIMIT $10`,
@@ -373,7 +342,7 @@ func padTimes(v []time.Time, n int) []*time.Time {
 	return out
 }
 
-func (s *EvasionStore) NameCandidates(ctx context.Context, stems []string, frozenOnly bool, limit int) ([]int64, error) {
+func (s *EvasionStore) NameCandidates(ctx context.Context, stems []string, limit int) ([]int64, error) {
 	if len(stems) == 0 {
 		return nil, nil
 	}
@@ -381,16 +350,12 @@ func (s *EvasionStore) NameCandidates(ctx context.Context, stems []string, froze
 	for _, st := range stems {
 		patterns = append(patterns, "%"+st+"%")
 	}
-	frozen := "TRUE"
-	if frozenOnly {
-		frozen = activeFreezeOf("u.id")
-	}
 	if limit <= 0 {
 		limit = 300
 	}
 	rows, err := s.db.Query(ctx, `
 SELECT u.id FROM users u LEFT JOIN account_passwords ap ON ap.user_id = u.id
-WHERE NOT u.is_bot AND `+frozen+` AND (
+WHERE NOT u.is_bot AND (
      regexp_replace(lower(split_part(u.signup_email, '@', 1)), '[^[:alpha:]]', '', 'g') LIKE ANY ($1)
   OR regexp_replace(lower(split_part(COALESCE(ap.login_email, ''), '@', 1)), '[^[:alpha:]]', '', 'g') LIKE ANY ($1)
   OR regexp_replace(lower(u.username), '[^[:alpha:]]', '', 'g') LIKE ANY ($1)
@@ -434,277 +399,6 @@ GROUP BY `+col, values, since)
 		out[v] = n
 	}
 	return out, rows.Err()
-}
-
-func (s *EvasionStore) ActiveFreezes(ctx context.Context, userIDs []int64) (map[int64]evasion.ActiveFreeze, error) {
-	out := make(map[int64]evasion.ActiveFreeze, len(userIDs))
-	if len(userIDs) == 0 {
-		return out, nil
-	}
-	rows, err := s.db.Query(ctx, `
-SELECT user_id, frozen_until, appeal_url, reason FROM account_restrictions
-WHERE user_id = ANY($1) AND frozen AND (frozen_until IS NULL OR frozen_until > now())`, userIDs)
-	if err != nil {
-		return nil, fmt.Errorf("load active freezes: %w", err)
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var f evasion.ActiveFreeze
-		var until *time.Time
-		if err := rows.Scan(&f.UserID, &until, &f.AppealURL, &f.Reason); err != nil {
-			return nil, err
-		}
-		if until != nil {
-			f.Until = *until
-		}
-		out[f.UserID] = f
-	}
-	return out, rows.Err()
-}
-
-// ---------------------------------------------------------------------------
-// Links
-
-const linkColumns = `user_id, linked_user_id, score, reasons, action, review, reviewed_by, reviewed_at, first_seen_at, last_seen_at`
-
-func scanLink(row pgx.Row) (evasion.Link, error) {
-	var l evasion.Link
-	var reasons []byte
-	if err := row.Scan(&l.UserID, &l.LinkedUserID, &l.Score, &reasons, &l.Action, &l.Review,
-		&l.ReviewedBy, &l.ReviewedAt, &l.FirstSeenAt, &l.LastSeenAt); err != nil {
-		return evasion.Link{}, err
-	}
-	if len(reasons) > 0 {
-		_ = json.Unmarshal(reasons, &l.Reasons)
-	}
-	if l.Reasons == nil {
-		l.Reasons = []evasion.Reason{}
-	}
-	return l, nil
-}
-
-// UpsertLink stores a link; an existing pair keeps its first_seen_at, action
-// and review, and takes the new score and reasons.
-func (s *EvasionStore) UpsertLink(ctx context.Context, l evasion.Link) (evasion.Link, error) {
-	reasons, err := json.Marshal(l.Reasons)
-	if err != nil {
-		return evasion.Link{}, err
-	}
-	row := s.db.QueryRow(ctx, `
-INSERT INTO account_links (user_id, linked_user_id, score, reasons)
-VALUES ($1, $2, $3, $4)
-ON CONFLICT (user_id, linked_user_id) DO UPDATE SET
-  score = EXCLUDED.score, reasons = EXCLUDED.reasons, last_seen_at = now()
-RETURNING `+linkColumns, l.UserID, l.LinkedUserID, l.Score, reasons)
-	out, err := scanLink(row)
-	if err != nil {
-		return evasion.Link{}, fmt.Errorf("upsert account link: %w", err)
-	}
-	return out, nil
-}
-
-func (s *EvasionStore) SetLinkAction(ctx context.Context, userID, linkedUserID int64, action string) error {
-	_, err := s.db.Exec(ctx, `
-UPDATE account_links SET action = $3 WHERE user_id = $1 AND linked_user_id = $2`, userID, linkedUserID, action)
-	if err != nil {
-		return fmt.Errorf("set account link action: %w", err)
-	}
-	return nil
-}
-
-func (s *EvasionStore) ReviewLink(ctx context.Context, userID, linkedUserID int64, review, actor string) (bool, error) {
-	tag, err := s.db.Exec(ctx, `
-UPDATE account_links SET review = $3, reviewed_by = $4, reviewed_at = now()
-WHERE user_id = $1 AND linked_user_id = $2`, userID, linkedUserID, review, actor)
-	if err != nil {
-		return false, fmt.Errorf("review account link: %w", err)
-	}
-	return tag.RowsAffected() > 0, nil
-}
-
-func (s *EvasionStore) ListLinks(ctx context.Context, f evasion.LinkFilter) ([]evasion.Link, error) {
-	where := "review = ''"
-	switch f.Status {
-	case "all":
-		where = "TRUE"
-	case evasion.ReviewConfirmed:
-		where = "review = 'confirmed'"
-	case evasion.ReviewDismissed:
-		where = "review = 'dismissed'"
-	}
-	rows, err := s.db.Query(ctx, `
-SELECT `+linkColumns+` FROM account_links
-WHERE `+where+` AND score >= $1
-ORDER BY last_seen_at DESC LIMIT $2`, f.MinScore, f.Limit)
-	if err != nil {
-		return nil, fmt.Errorf("list account links: %w", err)
-	}
-	return scanLinks(rows)
-}
-
-func (s *EvasionStore) LinksOfUser(ctx context.Context, userID int64) ([]evasion.Link, error) {
-	rows, err := s.db.Query(ctx, `
-SELECT `+linkColumns+` FROM account_links
-WHERE user_id = $1 OR linked_user_id = $1
-ORDER BY score DESC, last_seen_at DESC LIMIT 500`, userID)
-	if err != nil {
-		return nil, fmt.Errorf("list account links of user: %w", err)
-	}
-	return scanLinks(rows)
-}
-
-func scanLinks(rows pgx.Rows) ([]evasion.Link, error) {
-	defer rows.Close()
-	out := []evasion.Link{}
-	for rows.Next() {
-		l, err := scanLink(rows)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, l)
-	}
-	return out, rows.Err()
-}
-
-// ---------------------------------------------------------------------------
-// Restricted mode
-
-// Restrict creates the restriction if the account has none. An existing row
-// (even a cleared one: a moderator already looked at it) is left alone.
-func (s *EvasionStore) Restrict(ctx context.Context, r evasion.Restriction) (bool, error) {
-	tag, err := s.db.Exec(ctx, `
-INSERT INTO evasion_restrictions (user_id, linked_user_id, score, reason, created_by)
-VALUES ($1, $2, $3, $4, $5)
-ON CONFLICT (user_id) DO NOTHING`, r.UserID, r.LinkedUserID, r.Score, r.Reason, r.CreatedBy)
-	if err != nil {
-		return false, fmt.Errorf("restrict account: %w", err)
-	}
-	return tag.RowsAffected() > 0, nil
-}
-
-func (s *EvasionStore) ClearRestriction(ctx context.Context, userID int64, actor string) (bool, error) {
-	tag, err := s.db.Exec(ctx, `
-UPDATE evasion_restrictions SET cleared_at = now(), cleared_by = $2
-WHERE user_id = $1 AND cleared_at IS NULL`, userID, actor)
-	if err != nil {
-		return false, fmt.Errorf("clear account restriction: %w", err)
-	}
-	return tag.RowsAffected() > 0, nil
-}
-
-const restrictionColumns = `user_id, linked_user_id, score, reason, created_by, created_at, cleared_by, cleared_at`
-
-func scanRestriction(row pgx.Row) (evasion.Restriction, error) {
-	var r evasion.Restriction
-	err := row.Scan(&r.UserID, &r.LinkedUserID, &r.Score, &r.Reason, &r.CreatedBy, &r.CreatedAt, &r.ClearedBy, &r.ClearedAt)
-	return r, err
-}
-
-func (s *EvasionStore) Restriction(ctx context.Context, userID int64) (evasion.Restriction, bool, error) {
-	r, err := scanRestriction(s.db.QueryRow(ctx, `SELECT `+restrictionColumns+` FROM evasion_restrictions WHERE user_id = $1`, userID))
-	if errors.Is(err, pgx.ErrNoRows) {
-		return evasion.Restriction{}, false, nil
-	}
-	if err != nil {
-		return evasion.Restriction{}, false, fmt.Errorf("get account restriction: %w", err)
-	}
-	return r, true, nil
-}
-
-func (s *EvasionStore) ActiveRestrictedUsers(ctx context.Context) ([]int64, error) {
-	rows, err := s.db.Query(ctx, `SELECT user_id FROM evasion_restrictions WHERE cleared_at IS NULL`)
-	if err != nil {
-		return nil, fmt.Errorf("list restricted accounts: %w", err)
-	}
-	return scanIDs(rows)
-}
-
-func (s *EvasionStore) ListRestrictions(ctx context.Context, activeOnly bool, limit int) ([]evasion.Restriction, error) {
-	where := "TRUE"
-	if activeOnly {
-		where = "cleared_at IS NULL"
-	}
-	rows, err := s.db.Query(ctx, `SELECT `+restrictionColumns+` FROM evasion_restrictions WHERE `+where+`
-ORDER BY created_at DESC LIMIT $1`, limit)
-	if err != nil {
-		return nil, fmt.Errorf("list account restrictions: %w", err)
-	}
-	defer rows.Close()
-	out := []evasion.Restriction{}
-	for rows.Next() {
-		r, err := scanRestriction(rows)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, r)
-	}
-	return out, rows.Err()
-}
-
-func (s *EvasionStore) IsContactEitherWay(ctx context.Context, a, b int64) (bool, error) {
-	var ok bool
-	err := s.db.QueryRow(ctx, `
-SELECT EXISTS (SELECT 1 FROM contacts
-  WHERE (user_id = $1 AND contact_user_id = $2) OR (user_id = $2 AND contact_user_id = $1))`, a, b).Scan(&ok)
-	if err != nil {
-		return false, fmt.Errorf("check contact: %w", err)
-	}
-	return ok, nil
-}
-
-func (s *EvasionStore) IsBotOrSystem(ctx context.Context, userID int64) (bool, error) {
-	var bot bool
-	err := s.db.QueryRow(ctx, `SELECT is_bot OR support FROM users WHERE id = $1`, userID).Scan(&bot)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return false, nil
-	}
-	if err != nil {
-		return false, fmt.Errorf("check bot: %w", err)
-	}
-	return bot, nil
-}
-
-// NonContactInvitees counts invitees that do not have actor in their contacts
-// (bots excluded).
-func (s *EvasionStore) NonContactInvitees(ctx context.Context, actor int64, invitees []int64) (int, error) {
-	var n int
-	err := s.db.QueryRow(ctx, `
-SELECT count(*) FROM users u
-WHERE u.id = ANY($2) AND u.id <> $1 AND NOT u.is_bot
-  AND NOT EXISTS (SELECT 1 FROM contacts c WHERE c.user_id = u.id AND c.contact_user_id = $1)`,
-		actor, invitees).Scan(&n)
-	if err != nil {
-		return 0, fmt.Errorf("count non-contact invitees: %w", err)
-	}
-	return n, nil
-}
-
-func (s *EvasionStore) CountMemberAdds(ctx context.Context, actor int64, since time.Time) (int, error) {
-	var n int
-	err := s.db.QueryRow(ctx, `
-SELECT COALESCE(sum(added), 0) FROM member_add_events WHERE actor_user_id = $1 AND created_at >= $2`,
-		actor, since).Scan(&n)
-	if err != nil {
-		return 0, fmt.Errorf("count member adds: %w", err)
-	}
-	return n, nil
-}
-
-func (s *EvasionStore) RecordMemberAdds(ctx context.Context, actor, channelID int64, added int) error {
-	_, err := s.db.Exec(ctx, `
-INSERT INTO member_add_events (actor_user_id, channel_id, added) VALUES ($1, $2, $3)`, actor, channelID, added)
-	if err != nil {
-		return fmt.Errorf("record member adds: %w", err)
-	}
-	return nil
-}
-
-func (s *EvasionStore) PruneMemberAdds(ctx context.Context, before time.Time) (int64, error) {
-	tag, err := s.db.Exec(ctx, `DELETE FROM member_add_events WHERE created_at < $1`, before)
-	if err != nil {
-		return 0, fmt.Errorf("prune member adds: %w", err)
-	}
-	return tag.RowsAffected(), nil
 }
 
 // ---------------------------------------------------------------------------

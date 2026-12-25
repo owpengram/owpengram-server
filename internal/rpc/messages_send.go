@@ -606,8 +606,6 @@ func (r *Router) sendSingleSendMessage(ctx context.Context, req *tg.MessagesSend
 
 func messageSendErr(err error) error {
 	switch {
-	case errors.Is(err, domain.ErrPeerFlood):
-		return peerFloodErr()
 	case errors.Is(err, domain.ErrUserFrozen):
 		return frozenMethodInvalidErr()
 	case errors.Is(err, domain.ErrReplyMessageIDInvalid):

@@ -396,15 +396,10 @@ func (r *Router) onChannelsInviteToChannel(ctx context.Context, req *tg.Channels
 			MissingInvitees: missingInvitees,
 		}, nil
 	}
-	addCount, err := r.checkEvasionMemberAdd(ctx, userID, userIDs)
-	if err != nil {
-		return nil, err
-	}
 	res, err := r.deps.Channels.InviteToChannel(ctx, userID, channelID, userIDs, date)
 	if err != nil {
 		return nil, channelInviteErr(err)
 	}
-	r.recordEvasionMemberAdd(ctx, userID, channelID, addCount)
 	r.invalidateChannelFullBotInfoCacheForChannel(res.Channel.ID)
 	r.addOnlineChannelMemberships(res.Channel.ID, channelMemberUserIDs(res.Members)...)
 	cache := newViewerPeerCache(r)

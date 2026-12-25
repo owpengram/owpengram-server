@@ -29,16 +29,9 @@ func (r *Router) onMessagesCreateChat(ctx context.Context, req *tg.MessagesCreat
 		return nil, err
 	}
 	memberIDs = createChatInviteMemberIDs(memberIDs, userID)
-	if err := r.checkEvasionCreate(ctx, userID); err != nil {
-		return nil, err
-	}
 	memberIDs, missingInvitees, err := r.filterChatInvitePrivacy(ctx, userID, memberIDs)
 	if err != nil {
 		return nil, internalErr()
-	}
-	addCount, err := r.checkEvasionMemberAdd(ctx, userID, memberIDs)
-	if err != nil {
-		return nil, err
 	}
 	date := int(r.clock.Now().Unix())
 	r.log.Debug("messages.createChat resolved users",
@@ -70,7 +63,6 @@ func (r *Router) onMessagesCreateChat(ctx context.Context, req *tg.MessagesCreat
 			return nil, channelInviteErr(err)
 		default:
 			r.addOnlineChannelMemberships(inviteRes.Channel.ID, channelMemberUserIDs(inviteRes.Members)...)
-			r.recordEvasionMemberAdd(ctx, userID, createRes.Channel.ID, addCount)
 			responseRes.Channel = inviteRes.Channel
 			responseRes.Members = mergeChannelMembers(createRes.Members, inviteRes.Members)
 			responseRes.Recipients = uniqueRecipientIDs(append(append([]int64{}, createRes.Recipients...), inviteRes.Recipients...))
