@@ -16,6 +16,7 @@ package procctl
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -197,11 +198,10 @@ func (m *Manager) StartupLogTail() ([]string, error) {
 // to offer a real Update (GitPull + rebuild + restart) or tell the operator
 // they're already current.
 func (m *Manager) CheckUpdates(ctx context.Context) (int, error) {
-	fetchCmd := exec.CommandContext(ctx, "git", "fetch")
-	fetchCmd.Dir = m.Root
-	hideWindow(fetchCmd)
-	if out, err := fetchCmd.CombinedOutput(); err != nil {
-		return 0, fmt.Errorf("git fetch failed: %w: %s", err, strings.TrimSpace(string(out)))
+	fetchCtx, cancel := context.WithTimeout(ctx, gitFetchTimeout)
+	defer cancel()
+	if out, err := m.remoteGitCommand(fetchCtx, "fetch").CombinedOutput(); err != nil {
+		return 0, gitRemoteError("git fetch", fetchCtx, gitFetchTimeout, err, out)
 	}
 	countCmd := exec.CommandContext(ctx, "git", "rev-list", "--count", "HEAD..@{upstream}")
 	countCmd.Dir = m.Root
@@ -222,12 +222,69 @@ func (m *Manager) CheckUpdates(ctx context.Context) (int, error) {
 // GitPull runs `git pull --ff-only`, deliberately never a real merge -- see
 // the identical reasoning in server-panel.py's git_pull().
 func (m *Manager) GitPull(ctx context.Context) (string, error) {
-	cmd := exec.CommandContext(ctx, "git", "pull", "--ff-only")
-	cmd.Dir = m.Root
-	hideWindow(cmd)
-	out, err := cmd.CombinedOutput()
+	pullCtx, cancel := context.WithTimeout(ctx, gitPullTimeout)
+	defer cancel()
+	out, err := m.remoteGitCommand(pullCtx, "pull", "--ff-only").CombinedOutput()
 	log := "$ git pull --ff-only\n" + string(out)
+	if err != nil {
+		err = gitRemoteError("git pull", pullCtx, gitPullTimeout, err, out)
+	}
 	return log, err
+}
+
+// Bounds on the git commands that talk to the remote, so an offline server
+// answers instead of leaving "Check updates" / "Update" spinning. Vars, not
+// consts, only so tests can shorten them.
+var (
+	gitFetchTimeout = 45 * time.Second
+	gitPullTimeout  = 3 * time.Minute
+	// gitWaitDelay is how long a timed-out git may keep its output open
+	// (git-remote-https or ssh children still holding it) before the wait
+	// gives up on them.
+	gitWaitDelay = 5 * time.Second
+)
+
+// remoteGitCommand prepares a git command that talks to the remote. It never
+// waits for a person -- no terminal or credential-manager prompt, which would
+// hang an unattended server forever -- and stops at ctx's deadline.
+func (m *Manager) remoteGitCommand(ctx context.Context, args ...string) *exec.Cmd {
+	cmd := exec.CommandContext(ctx, "git", args...)
+	cmd.Dir = m.Root
+	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0", "GCM_INTERACTIVE=never")
+	cmd.WaitDelay = gitWaitDelay
+	hideWindow(cmd)
+	killTreeOnCancel(cmd)
+	return cmd
+}
+
+// gitNetworkFailures are the messages git prints when it cannot reach the
+// remote at all.
+var gitNetworkFailures = []string{
+	"could not resolve host",
+	"unable to access",
+	"failed to connect",
+	"connection timed out",
+	"connection refused",
+	"network is unreachable",
+	"could not read from remote repository",
+	"operation timed out",
+	"temporary failure in name resolution",
+}
+
+// gitRemoteError describes a failed fetch/pull; one that timed out or could
+// not reach the remote wraps ErrGitHubUnreachable.
+func gitRemoteError(what string, ctx context.Context, timeout time.Duration, err error, out []byte) error {
+	detail := strings.TrimSpace(string(out))
+	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		return fmt.Errorf("%w: %s did not finish within %s", ErrGitHubUnreachable, what, timeout)
+	}
+	lower := strings.ToLower(detail)
+	for _, marker := range gitNetworkFailures {
+		if strings.Contains(lower, marker) {
+			return fmt.Errorf("%w: %s failed: %s", ErrGitHubUnreachable, what, detail)
+		}
+	}
+	return fmt.Errorf("%s failed: %w: %s", what, err, detail)
 }
 
 // buildServer builds only bin/owpengram-server.
@@ -302,7 +359,7 @@ func (m *Manager) Update(ctx context.Context) (string, error) {
 	}
 	pullLog, err := m.GitPull(ctx)
 	if err != nil {
-		return pullLog, fmt.Errorf("git pull failed: %w", err)
+		return pullLog, err // already says "git pull failed" (gitRemoteError)
 	}
 	buildLog, err := m.buildBoth(ctx)
 	if err != nil {

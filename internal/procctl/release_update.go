@@ -41,6 +41,26 @@ const (
 	releaseUpdateDirName = "server-update"
 )
 
+// Bounds on every request to GitHub, so an offline server answers "can't
+// reach GitHub" instead of leaving the admin panel's check spinning. Vars,
+// not consts, only so tests can shorten them.
+var (
+	// releaseCheckTimeout bounds one latest-release query (DNS, connect,
+	// TLS and the JSON answer together).
+	releaseCheckTimeout = 20 * time.Second
+	// releaseDownloadHeaderTimeout bounds the wait for the archive
+	// download to start answering; the transfer itself has the overall
+	// releaseDownloadTimeout (archives are ~250 MB).
+	releaseDownloadHeaderTimeout = 30 * time.Second
+	releaseDownloadTimeout       = 30 * time.Minute
+)
+
+// ErrGitHubUnreachable is returned when an update check or release download
+// cannot get an answer from GitHub at all: no network, DNS failure, a
+// timeout, or a GitHub server error. The admin panel shows it as "Can't
+// reach GitHub to check for updates".
+var ErrGitHubUnreachable = errors.New("can't reach GitHub")
+
 var releaseTagRe = regexp.MustCompile(`^[Oo](\d+(?:\.\d+)?)$`)
 
 // releaseManagedPaths are the archive-relative paths an update replaces.
@@ -197,19 +217,43 @@ func (m *Manager) fetchLatestRelease(ctx context.Context) (githubRelease, error)
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("User-Agent", "owpengram-server/"+version.Release)
-	resp, err := (&http.Client{Timeout: 30 * time.Second}).Do(req)
+	resp, err := (&http.Client{Timeout: releaseCheckTimeout}).Do(req)
 	if err != nil {
-		return githubRelease{}, fmt.Errorf("fetch latest release: %w", err)
+		return githubRelease{}, fmt.Errorf("%w: fetch latest release: %v", ErrGitHubUnreachable, err)
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
+	switch {
+	case resp.StatusCode == http.StatusOK:
+	case resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusTooManyRequests:
+		return githubRelease{}, fmt.Errorf("fetch latest release: GitHub answered HTTP %d (rate limit, try again in an hour)", resp.StatusCode)
+	case resp.StatusCode >= 500:
+		return githubRelease{}, fmt.Errorf("%w: fetch latest release: HTTP %d", ErrGitHubUnreachable, resp.StatusCode)
+	default:
 		return githubRelease{}, fmt.Errorf("fetch latest release: HTTP %d", resp.StatusCode)
 	}
 	var release githubRelease
 	if err := json.NewDecoder(io.LimitReader(resp.Body, releaseMetaBodyLimit)).Decode(&release); err != nil {
+		if isNetworkTimeout(err) {
+			return githubRelease{}, fmt.Errorf("%w: read latest release: %v", ErrGitHubUnreachable, err)
+		}
 		return githubRelease{}, fmt.Errorf("decode latest release: %w", err)
 	}
 	return release, nil
+}
+
+// isNetworkTimeout reports a read that stopped because a deadline passed.
+func isNetworkTimeout(err error) bool {
+	var netErr interface{ Timeout() bool }
+	return errors.Is(err, context.DeadlineExceeded) || (errors.As(err, &netErr) && netErr.Timeout())
+}
+
+// releaseDownloadClient fetches a release archive: the overall
+// releaseDownloadTimeout, and a stalled server is given up on after
+// releaseDownloadHeaderTimeout instead of holding the update for half an hour.
+func releaseDownloadClient() *http.Client {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.ResponseHeaderTimeout = releaseDownloadHeaderTimeout
+	return &http.Client{Timeout: releaseDownloadTimeout, Transport: transport}
 }
 
 func (m *Manager) downloadVerified(ctx context.Context, url, dst, wantSum string) error {
@@ -218,9 +262,9 @@ func (m *Manager) downloadVerified(ctx context.Context, url, dst, wantSum string
 		return err
 	}
 	req.Header.Set("User-Agent", "owpengram-server/"+version.Release)
-	resp, err := (&http.Client{Timeout: 30 * time.Minute}).Do(req)
+	resp, err := releaseDownloadClient().Do(req)
 	if err != nil {
-		return fmt.Errorf("download release: %w", err)
+		return fmt.Errorf("%w: download release: %v", ErrGitHubUnreachable, err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {

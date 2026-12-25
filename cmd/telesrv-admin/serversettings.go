@@ -1,12 +1,14 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"telesrv/internal/admin"
 	"telesrv/internal/config"
@@ -391,22 +393,40 @@ func (s *server) handleServerStatusAPI(w http.ResponseWriter, r *http.Request) {
 // handleCheckServerUpdatesAPI backs the Update button's "Check updates"
 // state -- a plain git fetch + rev-list count, no pull/build/restart. See
 // procctl.Manager.CheckUpdates.
+//
+// Both paths have their own network timeouts (procctl); checkUpdatesTimeout
+// is the backstop, so the button always gets an answer.
 func (s *server) handleCheckServerUpdatesAPI(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), checkUpdatesTimeout)
+	defer cancel()
 	if s.serverCtl.IsArchiveInstall() {
-		latest, available, err := s.serverCtl.CheckRelease(r.Context())
+		latest, available, err := s.serverCtl.CheckRelease(ctx)
 		if err != nil {
-			writeAPIError(w, http.StatusBadGateway, err.Error())
+			writeAPIError(w, http.StatusBadGateway, updateCheckErrorMessage(ctx, err))
 			return
 		}
 		writeJSON(w, http.StatusOK, map[string]any{"commits_behind": 0, "release_latest": latest, "release_available": available})
 		return
 	}
-	behind, err := s.serverCtl.CheckUpdates(r.Context())
+	behind, err := s.serverCtl.CheckUpdates(ctx)
 	if err != nil {
-		writeAPIError(w, http.StatusInternalServerError, err.Error())
+		writeAPIError(w, http.StatusBadGateway, updateCheckErrorMessage(ctx, err))
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"commits_behind": behind})
+}
+
+// checkUpdatesTimeout bounds one "Check updates" request end to end.
+var checkUpdatesTimeout = time.Minute
+
+// updateCheckErrorMessage is what the admin sees when "Check updates" fails.
+// A server that cannot reach GitHub (offline, DNS, firewall, timeout) gets
+// that said plainly, with the technical detail after it.
+func updateCheckErrorMessage(ctx context.Context, err error) string {
+	if errors.Is(err, procctl.ErrGitHubUnreachable) || errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		return "Can't reach GitHub to check for updates. Check this server's internet connection and try again. (" + err.Error() + ")"
+	}
+	return "Update check failed: " + err.Error()
 }
 
 // handleServerStartupLogAPI backs the restart overlay's live progress view:
