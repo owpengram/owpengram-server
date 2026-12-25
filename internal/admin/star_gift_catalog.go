@@ -542,6 +542,9 @@ func (s *Service) GiveStarGift(ctx context.Context, req GiveStarGiftRequest) (Co
 		if req.DryRun {
 			return CommandResult{Message: "dry-run completed", Details: details}, nil
 		}
+		// The store refuses a collectible grant without a date
+		// (ErrStarGiftCollectibleInvalid), so the grant is always dated here,
+		// whatever GrantUnique is wired to.
 		if _, err := s.starGifts.GrantUnique(ctx, domain.AdminStarGiftGrant{
 			SenderID:            sender,
 			Recipient:           recipient,
@@ -550,6 +553,7 @@ func (s *Service) GiveStarGift(ctx context.Context, req GiveStarGiftRequest) (Co
 			Message:             req.Message,
 			Upgrade:             req.Upgrade,
 			CommandKey:          "admin-gift:" + req.CommandID,
+			Date:                int(s.now().Unix()),
 			ModelAttributeID:    req.ModelAttributeID,
 			PatternAttributeID:  req.PatternAttributeID,
 			BackdropAttributeID: req.BackdropAttributeID,
