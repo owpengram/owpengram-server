@@ -61,10 +61,11 @@ func (s *ChannelStore) EditChannelMessage(_ context.Context, req domain.EditChan
 		}
 		s.appendChannelEventLocked(event)
 		return domain.EditChannelMessageResult{
-			Channel:    channel,
-			Message:    cloneChannelMessage(msg),
-			Event:      cloneChannelEvent(event),
-			Recipients: s.activeMemberIDsLocked(req.ChannelID, 0, 0),
+			Channel:        channel,
+			Message:        cloneChannelMessage(msg),
+			Event:          cloneChannelEvent(event),
+			Recipients:     s.activeMemberIDsLocked(req.ChannelID, 0, 0),
+			DiscussionEdit: s.cascadeDiscussionWebPageLocked(channel, msg, req),
 		}, nil
 	}
 	// WidgetData: in-place patch of a channel widget's public/chat data. Only the
@@ -266,6 +267,7 @@ func (s *ChannelStore) EditChannelMessage(_ context.Context, req domain.EditChan
 		ServiceMessage: cloneChannelMessage(serviceMsg),
 		ServiceEvent:   cloneChannelEvent(serviceEvent),
 		Recipients:     s.activeMemberIDsLocked(req.ChannelID, 0, 0),
+		DiscussionEdit: s.cascadeEditDiscussionCopyLocked(channel, msg, req),
 	}, nil
 }
 

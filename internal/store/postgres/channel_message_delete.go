@@ -56,7 +56,7 @@ func (s *ChannelStore) DeleteChannelMessages(ctx context.Context, req domain.Del
 	committed = true
 	recipients, _ := s.ListActiveChannelMemberIDs(ctx, req.UserID, req.ChannelID, 0)
 	for i := range cascades {
-		cascades[i].Recipients, _ = s.ListActiveChannelMemberIDs(ctx, 0, cascades[i].Channel.ID, 0)
+		cascades[i].Recipients, _ = s.listActiveChannelMemberIDs(ctx, s.db, cascades[i].Channel.ID, 0)
 	}
 	return domain.DeleteChannelMessagesResult{Channel: channel, Event: event, DeletedIDs: deleted, Recipients: recipients, DiscussionDeletes: cascades}, nil
 }
@@ -113,9 +113,11 @@ func (s *ChannelStore) ModerationDeleteChannelMessages(ctx context.Context, chan
 		return domain.DeleteChannelMessagesResult{}, fmt.Errorf("commit moderation delete channel messages: %w", err)
 	}
 	committed = true
-	recipients, _ := s.ListActiveChannelMemberIDs(ctx, 0, channel.ID, 0)
+	// No viewer here (moderation): ListActiveChannelMemberIDs would reject
+	// viewer 0 and return no recipients.
+	recipients, _ := s.listActiveChannelMemberIDs(ctx, s.db, channel.ID, 0)
 	for i := range cascades {
-		cascades[i].Recipients, _ = s.ListActiveChannelMemberIDs(ctx, 0, cascades[i].Channel.ID, 0)
+		cascades[i].Recipients, _ = s.listActiveChannelMemberIDs(ctx, s.db, cascades[i].Channel.ID, 0)
 	}
 	return domain.DeleteChannelMessagesResult{
 		Channel: channel, Event: event, DeletedIDs: deleted,

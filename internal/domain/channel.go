@@ -1029,6 +1029,20 @@ type ChannelDiscussionRef struct {
 	MessageID int
 }
 
+// IsLiveDiscussionCopyOf reports whether copy is the still-present automatic
+// copy of the broadcast post in the linked discussion group: the row the
+// post's Discussion ref names, forwarded from that very post. Edits of the
+// post are mirrored onto such a copy only.
+func IsLiveDiscussionCopyOf(copy, post ChannelMessage) bool {
+	if post.Discussion == nil || copy.Deleted || copy.Action != nil || copy.Forward == nil {
+		return false
+	}
+	if copy.ChannelID != post.Discussion.ChannelID || copy.ID != post.Discussion.MessageID {
+		return false
+	}
+	return copy.Forward.From == (Peer{Type: PeerTypeChannel, ID: post.ChannelID}) && copy.Forward.ChannelPost == post.ID
+}
+
 // ChannelDiscussionReadTarget is the minimal authoritative projection needed
 // by messages.readDiscussion. It intentionally excludes message/reply/reaction
 // payloads used only by messages.getDiscussionMessage.
@@ -2048,6 +2062,11 @@ type EditChannelMessageResult struct {
 	ServiceMessage ChannelMessage
 	ServiceEvent   ChannelUpdateEvent
 	Recipients     []int64
+	// DiscussionEdit is the same edit applied to the broadcast post's
+	// automatic copy in the linked discussion group (Telegram edits that copy
+	// together with the post). Nil when the post has no live copy or the
+	// edit did not touch its content.
+	DiscussionEdit *EditChannelMessageResult
 }
 
 // DeleteChannelMessagesRequest deletes a bounded set of channel/supergroup messages.

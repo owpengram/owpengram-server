@@ -134,12 +134,17 @@ WHERE channel_id = $1 AND id = $2`, req.ChannelID, req.ID, mediaJSON, pts); err 
 			return domain.EditChannelMessageResult{}, fmt.Errorf("update channel web page pts: %w", err)
 		}
 		channel.Pts = pts
+		discussionEdit, err := s.cascadeDiscussionWebPageTx(ctx, tx, channel, msg, req, mediaJSON)
+		if err != nil {
+			return domain.EditChannelMessageResult{}, err
+		}
 		if err := tx.Commit(ctx); err != nil {
 			return domain.EditChannelMessageResult{}, fmt.Errorf("commit channel web page resolve: %w", err)
 		}
 		committed = true
 		recipients, _ := s.ListActiveChannelMemberIDs(ctx, req.UserID, req.ChannelID, 0)
-		return domain.EditChannelMessageResult{Channel: channel, Message: msg, Event: event, Recipients: recipients}, nil
+		s.fillDiscussionEditRecipients(ctx, discussionEdit)
+		return domain.EditChannelMessageResult{Channel: channel, Message: msg, Event: event, Recipients: recipients, DiscussionEdit: discussionEdit}, nil
 	}
 	if req.WidgetData != nil {
 		// In-place channel widget data patch: only the media jsonb is rewritten
@@ -373,13 +378,31 @@ WHERE channel_id = $1 AND id = $2`, req.ChannelID, req.ID, mediaJSON); err != ni
 			return domain.EditChannelMessageResult{}, err
 		}
 	}
+	// A broadcast post's automatic copy in the linked discussion group is
+	// edited together with the post (Telegram behaviour); before this the
+	// copy kept the original text forever.
+	discussionEdit, err := s.cascadeEditDiscussionCopyTx(ctx, tx, channel, msg, req, entities, replyMarkupJSON, richMessageJSON)
+	if err != nil {
+		return domain.EditChannelMessageResult{}, err
+	}
 
 	if err := tx.Commit(ctx); err != nil {
 		return domain.EditChannelMessageResult{}, fmt.Errorf("commit edit channel message: %w", err)
 	}
 	committed = true
 	recipients, _ := s.ListActiveChannelMemberIDs(ctx, req.UserID, req.ChannelID, 0)
-	return domain.EditChannelMessageResult{Channel: channel, Message: msg, Event: event, ServiceMessage: serviceMsg, ServiceEvent: serviceEvent, Recipients: recipients}, nil
+	s.fillDiscussionEditRecipients(ctx, discussionEdit)
+	return domain.EditChannelMessageResult{Channel: channel, Message: msg, Event: event, ServiceMessage: serviceMsg, ServiceEvent: serviceEvent, Recipients: recipients, DiscussionEdit: discussionEdit}, nil
+}
+
+// fillDiscussionEditRecipients lists the discussion group's members for a
+// mirrored copy edit (after commit, like the delete cascade).
+func (s *ChannelStore) fillDiscussionEditRecipients(ctx context.Context, edit *domain.EditChannelMessageResult) {
+	if edit == nil || edit.Channel.ID == 0 {
+		return
+	}
+	// No viewer: the editor need not be a member of the discussion group.
+	edit.Recipients, _ = s.listActiveChannelMemberIDs(ctx, s.db, edit.Channel.ID, 0)
 }
 
 // applyRetentionPurgeChannelMessage turns msg into a real service message

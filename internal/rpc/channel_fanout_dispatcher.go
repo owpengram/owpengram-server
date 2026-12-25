@@ -1188,6 +1188,21 @@ func (r *Router) enqueueChannelEditMessageFanout(ctx context.Context, originUser
 		func(bgCtx context.Context, viewerUserID int64) *tg.Updates {
 			return r.channelEditMessageUpdatesWithPeerCacheAndUsernames(bgCtx, viewerUserID, res, fanoutCache, usernames)
 		})
+	r.enqueueDiscussionCopyEditFanout(ctx, originUserID, res.DiscussionEdit)
+}
+
+// enqueueDiscussionCopyEditFanout delivers the mirrored edit of a broadcast
+// post's automatic copy to the linked discussion group's members
+// (updateEditChannelMessage / updateChannelWebPage for the group). The
+// editing device is not excluded: its RPC result only carries the post's own
+// update, so it needs this one for the group too.
+func (r *Router) enqueueDiscussionCopyEditFanout(ctx context.Context, originUserID int64, edit *domain.EditChannelMessageResult) {
+	if edit == nil || edit.Channel.ID == 0 || edit.Event.Pts == 0 {
+		return
+	}
+	copyEdit := *edit
+	copyEdit.DiscussionEdit = nil
+	r.enqueueChannelEditMessageFanout(WithSessionID(WithRawAuthKeyID(ctx, [8]byte{}), 0), originUserID, copyEdit)
 }
 
 // enqueueChannelMessagesFanout 同 enqueueChannelMessageFanout，但把多条结果汇成一个 job（批量转发：
