@@ -58,6 +58,8 @@ export function SetupWizard({ storageConfigured }: { storageConfigured: boolean 
     setStep(next);
   }
 
+  const currentIndex = STEP_ORDER.indexOf(step);
+
   return (
     <main className="login-page setup-wizard-page">
       <AppBackground />
@@ -66,23 +68,30 @@ export function SetupWizard({ storageConfigured }: { storageConfigured: boolean 
           <div className="brand brand-elevated">
             <span>
               <strong>{"Let's set up your server"}</strong>
-              <small>{"First-run setup"}</small>
+              <small>{`First-run setup \u00b7 Step ${currentIndex + 1} of ${STEP_ORDER.length}`}</small>
             </span>
           </div>
         </div>
 
-        <div className="wizard-steps">
+        {/* A stepper: one numbered dot per step on a line, its full name under
+            it. Eight names fit the panel width without ellipses; on a phone
+            only the current step keeps its name. */}
+        <ol className="wizard-progress" aria-label={"Setup steps"}>
           {STEP_ORDER.map((id, index) => {
-            const currentIndex = STEP_ORDER.indexOf(step);
             const state = index === currentIndex ? "active" : index < currentIndex ? "done" : "";
             return (
-              <div key={id} className={`command-step ${state}`}>
-                <span>{index < currentIndex ? <Check size={12} /> : index + 1}</span>
-                <strong>{STEP_LABEL[id]}</strong>
-              </div>
+              <li
+                key={id}
+                className={`wizard-progress-step ${state}`.trim()}
+                aria-current={index === currentIndex ? "step" : undefined}
+                title={`Step ${index + 1}: ${STEP_LABEL[id]}`}
+              >
+                <span className="wizard-progress-dot">{index < currentIndex ? <Check size={13} /> : index + 1}</span>
+                <span className="wizard-progress-label">{STEP_LABEL[id]}</span>
+              </li>
             );
           })}
-        </div>
+        </ol>
 
         {step === "welcome" && <WelcomeStep onNext={() => goTo("storage")} />}
         {step === "storage" && <StorageStep />}
@@ -390,12 +399,14 @@ function SignInStep({ onNext }: { onNext: () => void }) {
       <p className="wizard-step-hint">{"How people create an account. You can change it later under Settings, Sign-in method."}</p>
       {error && <Alert>{error}</Alert>}
       {form ? <SignInMethodForm form={form} onChange={setForm} /> : !error && <p className="wizard-step-hint">{"Loading..."}</p>}
-      {problems.length > 0 && (
-        <ul className="signin-problems">
-          {problems.map((p) => <li key={p}>{p}</li>)}
-        </ul>
-      )}
       <WizardActions>
+        {/* Beside Continue rather than above it: the row has the room, and
+            the step then fits a laptop screen without scrolling. */}
+        {problems.length > 0 && (
+          <ul className="signin-problems wizard-actions-note">
+            {problems.map((p) => <li key={p}>{p}</li>)}
+          </ul>
+        )}
         <button className="btn primary icon-text" type="button" disabled={busy || !form || problems.length > 0} onClick={() => void submit()}>
           {busy ? <Loader2 className="spin" size={15} /> : <ArrowRight size={15} />}
           {"Continue"}

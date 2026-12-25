@@ -1,4 +1,4 @@
-import { ChevronDown } from "@gravity-ui/icons";
+import { ChevronDown, CircleInfo } from "@gravity-ui/icons";
 import type { ReactNode } from "react";
 
 // Small building blocks shared by the settings-style pages (Sign-in method,
@@ -6,16 +6,30 @@ import type { ReactNode } from "react";
 // key/value facts and a collapsible section. Styles are in 06-refresh.css.
 
 // FieldRow: the setting's name and explanation on the left, its control on
-// the right -- the same row the .env editor draws.
-export function FieldRow({ title, hint, children }: { title: string; hint?: ReactNode; children: ReactNode }) {
+// the right -- the same row the .env editor draws. `tip` puts a longer
+// explanation behind an info icon next to the name instead of under it.
+export function FieldRow({ title, hint, tip, children }: { title: string; hint?: ReactNode; tip?: string; children: ReactNode }) {
   return (
     <div className="settings-field">
       <div className="settings-field-text">
-        <span className="storage-row-title">{title}</span>
+        <span className="storage-row-title">
+          {title}
+          {tip && <InfoTip text={tip} />}
+        </span>
         {hint && <span className="settings-field-desc">{hint}</span>}
       </div>
       <div className="settings-field-control">{children}</div>
     </div>
+  );
+}
+
+// InfoTip: an info icon that shows `text` on hover or keyboard focus.
+export function InfoTip({ text }: { text: string }) {
+  return (
+    <span className="info-tip" tabIndex={0} role="note" aria-label={text}>
+      <CircleInfo aria-hidden="true" />
+      <span className="info-tip-bubble" aria-hidden="true">{text}</span>
+    </span>
   );
 }
 

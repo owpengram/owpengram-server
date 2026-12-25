@@ -2593,18 +2593,125 @@
   margin-top: 16px;
 }
 
-/* The wizard is narrow: settings rows stack, the presets sit one per row. */
-.setup-wizard-panel .choice-grid {
-  grid-template-columns: minmax(0, 1fr);
+/* The sign-in form is laid out to fit the first-run wizard on a laptop
+   screen without scrolling, and Settings draws the same form: the two methods
+   side by side as small cards, one tight row per setting, explanations
+   behind an info icon. */
+.signin-form {
+  gap: 12px;
 }
 
+.signin-methods {
+  margin-bottom: 0;
+}
+
+.signin-methods .choice-card {
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+}
+
+.signin-methods .choice-card-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+}
+
+.signin-form .settings-field {
+  gap: 16px;
+  padding: 8px 0;
+}
+
+.signin-form .settings-field-text .storage-row-title {
+  display: inline-flex;
+  align-items: center;
+}
+
+.signin-form .unit-input input.signin-sender-name {
+  flex-grow: 0.6;
+}
+
+.signin-form .signin-note {
+  margin-top: 6px;
+  padding: 8px 12px;
+}
+
+/* In the wizard the control column is narrower than on the Settings page. */
 .setup-wizard-panel .settings-field {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
 }
 
-.setup-wizard-panel .settings-field-control {
-  justify-content: flex-start;
+.setup-wizard-panel .choice-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 600px) {
+  .setup-wizard-panel .settings-field {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .setup-wizard-panel .settings-field-control {
+    justify-content: flex-start;
+  }
+
+  .setup-wizard-panel .choice-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* InfoTip (settingsUi.tsx): an info icon that shows its text on hover/focus. */
+.info-tip {
+  position: relative;
+  display: inline-grid;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  place-items: center;
+  margin-left: 6px;
+  color: var(--muted-2);
+  border-radius: 50%;
+  cursor: help;
+}
+
+.info-tip svg {
+  width: 14px;
+  height: 14px;
+}
+
+.info-tip:hover,
+.info-tip:focus-visible {
+  color: var(--brand);
+  outline: none;
+}
+
+.info-tip-bubble {
+  position: absolute;
+  z-index: 30;
+  bottom: calc(100% + 6px);
+  left: -10px;
+  width: max-content;
+  max-width: min(300px, calc(100vw - 96px));
+  padding: 8px 10px;
+  color: var(--text-soft);
+  background: var(--panel-strong);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow);
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.45;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: normal;
+  pointer-events: none;
+  /* display, not opacity: a hidden bubble must not widen the scroll area. */
+  display: none;
+}
+
+.info-tip:hover .info-tip-bubble,
+.info-tip:focus-visible .info-tip-bubble {
+  display: block;
 }
 
 /* --- Payments (PaymentsPage, PaymentsPricing, NowPaymentsSettings) ------------------- */

@@ -36,7 +36,7 @@ export function SignInMethodForm({
 
   return (
     <div className="signin-form">
-      <div className="choice-grid">
+      <div className="choice-grid signin-methods">
         {SIGN_IN_PRESETS.map((preset) => (
           <ChoiceCard
             key={preset.id}
@@ -56,7 +56,7 @@ export function SignInMethodForm({
           <div className="settings-fields">
             <FieldRow
               title={"Code delivery"}
-              hint={form.phoneDelivery === "development"
+              tip={form.phoneDelivery === "development"
                 ? "No SMS is sent: every number accepts the same fixed code. For testing only."
                 : "A random code for every sign-in, handed to your SMS gateway through a signed webhook (docs/otp-delivery.md)."}
             >
@@ -71,22 +71,22 @@ export function SignInMethodForm({
               />
             </FieldRow>
             {form.phoneDelivery === "development" ? (
-              <FieldRow title={"Test code"} hint={"Accepted for every phone number."}>
+              <FieldRow title={"Test code"} tip={"Accepted for every phone number."}>
                 <input className="mono" value={form.devCode} onChange={(e) => set({ devCode: e.target.value })} placeholder={"12345"} inputMode="numeric" aria-label={"Test code"} name="signin-dev-code" {...noAutofill} />
               </FieldRow>
             ) : (
               <>
-                <FieldRow title={"Webhook URL"} hint={"Where the server POSTs each code for your gateway to send."}>
+                <FieldRow title={"Webhook URL"} tip={"Where the server POSTs each code for your gateway to send."}>
                   <input value={form.webhookURL} onChange={(e) => set({ webhookURL: e.target.value })} placeholder={"https://sms.example.com/otp"} aria-label={"Webhook URL"} name="signin-webhook-url" {...noAutofill} />
                 </FieldRow>
-                <FieldRow title={"Signing secret"} hint={"Shared with the gateway; every request is signed with it."}>
+                <FieldRow title={"Signing secret"} tip={"Shared with the gateway; every request is signed with it."}>
                   <input type="password" value={form.webhookSecret} onChange={(e) => set({ webhookSecret: e.target.value })} placeholder={"Shared secret"} aria-label={"Signing secret"} name="signin-webhook-secret" {...noAutofill} autoComplete="new-password" />
                 </FieldRow>
               </>
             )}
             <FieldRow
               title={"Require an email at sign-up"}
-              hint={"New accounts, and accounts signing in without one, must add and confirm a login email. Their sign-in codes then go to that email."}
+              tip={"New accounts, and accounts signing in without one, must add and confirm a login email. Their sign-in codes then go to that email."}
             >
               <Toggle checked={form.requireEmail} onChange={(v) => set({ requireEmail: v })} label={"Require an email at sign-up"} />
             </FieldRow>
@@ -109,13 +109,13 @@ export function SignInMethodForm({
           <h3 className="signin-group-title">{"Mail server"}</h3>
           {needsSmtp(form) ? (
             <div className="settings-fields">
-              <FieldRow title={"SMTP server"} hint={"Host name and port of the outgoing mail server."}>
+              <FieldRow title={"SMTP server"} tip={"Host name and port of the outgoing mail server."}>
                 <span className="unit-input">
                   <input value={form.smtp.host} onChange={(e) => setSmtp({ host: e.target.value })} placeholder={"smtp.example.com"} aria-label={"SMTP host"} name="signin-smtp-host" {...noAutofill} />
                   <input className="signin-port" value={form.smtp.port} onChange={(e) => setSmtp({ port: e.target.value })} placeholder={"587"} inputMode="numeric" aria-label={"SMTP port"} name="signin-smtp-port" {...noAutofill} />
                 </span>
               </FieldRow>
-              <FieldRow title={"Encryption"} hint={"STARTTLS for port 587, TLS for 465. None only for a local test server."}>
+              <FieldRow title={"Encryption"} tip={"STARTTLS for port 587, TLS for 465. None only for a local test server."}>
                 <Segmented<SmtpTLS>
                   label={"Encryption"}
                   value={form.smtp.tls}
@@ -127,16 +127,16 @@ export function SignInMethodForm({
                   onChange={(v) => setSmtp({ tls: v })}
                 />
               </FieldRow>
-              <FieldRow title={"Username"}>
-                <input value={form.smtp.username} onChange={(e) => setSmtp({ username: e.target.value })} placeholder={"login@example.com"} aria-label={"SMTP username"} name="signin-smtp-user" {...noAutofill} />
+              <FieldRow title={"Username and password"} tip={"The mailbox the server signs in to on the SMTP server."}>
+                <span className="unit-input">
+                  <input value={form.smtp.username} onChange={(e) => setSmtp({ username: e.target.value })} placeholder={"login@example.com"} aria-label={"SMTP username"} name="signin-smtp-user" {...noAutofill} />
+                  <input type="password" value={form.smtp.password} onChange={(e) => setSmtp({ password: e.target.value })} placeholder={"Mailbox password"} aria-label={"SMTP password"} name="signin-smtp-password" {...noAutofill} autoComplete="new-password" />
+                </span>
               </FieldRow>
-              <FieldRow title={"Password"}>
-                <input type="password" value={form.smtp.password} onChange={(e) => setSmtp({ password: e.target.value })} placeholder={"Mailbox password"} aria-label={"SMTP password"} name="signin-smtp-password" {...noAutofill} autoComplete="new-password" />
-              </FieldRow>
-              <FieldRow title={"Sender"} hint={"The address and name the codes come from. Empty address = the username."}>
+              <FieldRow title={"Sender"} tip={"The address and name the codes come from. Empty address = the username."}>
                 <span className="unit-input">
                   <input value={form.smtp.from} onChange={(e) => setSmtp({ from: e.target.value })} placeholder={"noreply@example.com"} aria-label={"Sender address"} name="signin-smtp-from" {...noAutofill} />
-                  <input value={form.smtp.fromName} onChange={(e) => setSmtp({ fromName: e.target.value })} placeholder={"Name"} aria-label={"Sender name"} name="signin-smtp-from-name" {...noAutofill} />
+                  <input className="signin-sender-name" value={form.smtp.fromName} onChange={(e) => setSmtp({ fromName: e.target.value })} placeholder={"Name"} aria-label={"Sender name"} name="signin-smtp-from-name" {...noAutofill} />
                 </span>
               </FieldRow>
             </div>
