@@ -1073,7 +1073,7 @@ const LIVE_POLL_MS = 4000;
 // else's commits and relaunching the deployment deserves the same recorded
 // reason as every other action here. Auto-checks once on mount so the button
 // reflects reality without an operator having to click twice.
-function UpdateButton({ onUpdateStarted }: { onUpdateStarted: () => void }) {
+function UpdateButton({ onUpdateStarted, onError }: { onUpdateStarted: () => void; onError: (message: string) => void }) {
   const [behind, setBehind] = useState<number | null>(null);
   // An install made from a release archive has no commits to pull; it
   // updates to the newest published release instead.
@@ -1085,6 +1085,7 @@ function UpdateButton({ onUpdateStarted }: { onUpdateStarted: () => void }) {
   const check = useCallback(async () => {
     setBusy(true);
     setError("");
+    onError("");
     setMessage("");
     try {
       const result = await api.checkServerUpdates();
@@ -1099,10 +1100,11 @@ function UpdateButton({ onUpdateStarted }: { onUpdateStarted: () => void }) {
       }
     } catch (err) {
       setError(errorMessage(err));
+      onError(errorMessage(err));
     } finally {
       setBusy(false);
     }
-  }, []);
+  }, [onError]);
 
   useEffect(() => { void check(); }, [check]);
 
@@ -1140,6 +1142,8 @@ function UpdateButton({ onUpdateStarted }: { onUpdateStarted: () => void }) {
 function ServicesTab() {
   const [status, setStatus] = useState<ServerStatus | null>(null);
   const [statusError, setStatusError] = useState("");
+  // "Check updates" failures (e.g. no internet): shown, not just a tooltip.
+  const [updateCheckError, setUpdateCheckError] = useState("");
   const [host, setHost] = useState<DashboardResponse | null>(null);
   const restartWatcher = useAdminRestartWatcher();
   const { update } = useServerUpdate();
@@ -1186,6 +1190,7 @@ function ServicesTab() {
   return (
     <>
       {statusError && <Alert>{statusError}</Alert>}
+      {updateCheckError && <Alert>{updateCheckError}</Alert>}
       {loading ? (
         <LoadingSurface label={"Loading service status..."} />
       ) : (
@@ -1197,7 +1202,7 @@ function ServicesTab() {
               {releaseUpdate && <span>{`${releaseUpdate} is available`}</span>}
             </div>
             <div className="status-hero-actions">
-              <UpdateButton onUpdateStarted={() => void restartWatcher.watch()} />
+              <UpdateButton onUpdateStarted={() => void restartWatcher.watch()} onError={setUpdateCheckError} />
               <ActionButton
                 compact
                 tone="primary"
