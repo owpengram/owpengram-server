@@ -121,6 +121,10 @@ func main() {
 	defer func() { _ = logger.Sync() }()
 
 	if err := run(logger); err != nil {
+		if errors.Is(err, errStoppedDuringStartup) {
+			logger.Info("telesrv stopped before startup finished", zap.String("step", err.Error()))
+			return
+		}
 		logger.Error("telesrv exiting", zap.Error(err))
 		_ = logger.Sync() // os.Exit skips defer; flush buffered log writes explicitly
 		os.Exit(1)
@@ -1282,7 +1286,9 @@ func run(logger *zap.Logger) error {
 			zap.Int("uploaded", res.Uploaded), zap.Int("reused", res.Reused), zap.Int("skipped_sets", len(res.Skipped)))
 	}
 	if results, err := stickerPackImporter.ImportDir(ctx, cfg.StickerPacksDir, false); err != nil {
-		return fmt.Errorf("import sticker packs: %w", err)
+		if err := decorativeSeedFailed(ctx, logger, "import sticker packs", err, zap.String("dir", cfg.StickerPacksDir)); err != nil {
+			return err
+		}
 	} else {
 		for _, r := range results {
 			if r.Error == "" && r.Status != stickerpack.StatusUpToDate {
@@ -1293,15 +1299,24 @@ func run(logger *zap.Logger) error {
 	}
 	// With a system pack installed the old sticker seed is not read at all:
 	// the pack owns the system sets, reactions and effects.
+	// Every step below seeds decorative content: a failure is a WARN and the
+	// server starts without it (decorativeSeedFailed); only a stop request
+	// in the middle of it ends startup.
 	systemPackInstalled, err := stickerPackImporter.LoadSystemEffects(ctx)
 	if err != nil {
-		return fmt.Errorf("load system pack effects: %w", err)
-	}
-	if systemPackInstalled {
+		if err := decorativeSeedFailed(ctx, logger, "load system pack effects", err); err != nil {
+			return err
+		}
+		// Unknown whether the pack is there: leave the old seed alone rather
+		// than import it over an installed pack.
+		logger.Warn("old sticker seed skipped this start", zap.String("seed_dir", cfg.StickerSeedDir))
+	} else if systemPackInstalled {
 		logger.Info("system pack installed; old sticker seed not read", zap.String("seed_dir", cfg.StickerSeedDir),
 			zap.Duration("sticker_packs_elapsed", time.Since(stickerPacksStarted)))
 	} else if stats, err := filesService.SeedMedia(ctx, cfg.StickerSeedDir, cfg.StickerSeedMaxSets); err != nil {
-		return fmt.Errorf("seed media: %w", err)
+		if err := decorativeSeedFailed(ctx, logger, "seed media", err, zap.String("dir", cfg.StickerSeedDir)); err != nil {
+			return err
+		}
 	} else if !stats.Skipped {
 		logger.Info("media seed import complete",
 			zap.String("dir", cfg.StickerSeedDir),
@@ -1317,7 +1332,9 @@ func run(logger *zap.Logger) error {
 	// logged and skipped, never fatal.
 	gifPackImporter := gifpack.NewImporter(gifCatalogStore, filesService, logger.Named("gifpack"))
 	if results, err := gifPackImporter.ImportDir(ctx, cfg.GifPacksDir, false); err != nil {
-		return fmt.Errorf("import gif packs: %w", err)
+		if err := decorativeSeedFailed(ctx, logger, "import gif packs", err, zap.String("dir", cfg.GifPacksDir)); err != nil {
+			return err
+		}
 	} else {
 		for _, r := range results {
 			if r.Error == "" && r.Status != gifpack.StatusUpToDate {
@@ -1327,7 +1344,9 @@ func run(logger *zap.Logger) error {
 		}
 	}
 	if stats, err := filesService.SeedPremiumPromo(ctx, cfg.PremiumPromoSeedDir); err != nil {
-		return fmt.Errorf("seed premium promo: %w", err)
+		if err := decorativeSeedFailed(ctx, logger, "seed premium promo", err, zap.String("dir", cfg.PremiumPromoSeedDir)); err != nil {
+			return err
+		}
 	} else if !stats.Skipped {
 		logger.Info("Premium promo video seed import complete",
 			zap.String("dir", cfg.PremiumPromoSeedDir),
@@ -1352,12 +1371,16 @@ func run(logger *zap.Logger) error {
 	// Category icons of the emoji/sticker/GIF/status/profile-photo pickers:
 	// embedded, so seeded whatever the sticker seed directory holds.
 	if n, err := filesService.SeedCategoryIcons(ctx); err != nil {
-		return fmt.Errorf("seed category icons: %w", err)
+		if err := decorativeSeedFailed(ctx, logger, "seed category icons", err); err != nil {
+			return err
+		}
 	} else if n > 0 {
 		logger.Info("category icons seeded", zap.Int("documents", n))
 	}
 	if stats, err := filesService.SeedAppearance(ctx); err != nil {
-		return fmt.Errorf("seed appearance: %w", err)
+		if err := decorativeSeedFailed(ctx, logger, "seed appearance", err); err != nil {
+			return err
+		}
 	} else if !stats.Skipped {
 		logger.Info("appearance seed import complete",
 			zap.String("source", "default-seed"),
@@ -1405,47 +1428,65 @@ func run(logger *zap.Logger) error {
 		customSystemIcon = iconData
 	}
 	if usingCustom, err := filesService.SeedOfficialSystemAvatar(ctx, customSystemIcon); err != nil {
-		return fmt.Errorf("seed official system avatar: %w", err)
+		if err := decorativeSeedFailed(ctx, logger, "seed official system avatar", err); err != nil {
+			return err
+		}
 	} else if usingCustom {
 		logger.Info("official system account avatar seed import complete (custom Server identity icon)", zap.Int64("photo_id", domain.OfficialSystemUserPhotoID))
 	}
 	if seeded, err := filesService.SeedBotFatherAvatar(ctx); err != nil {
-		return fmt.Errorf("seed botfather avatar: %w", err)
+		if err := decorativeSeedFailed(ctx, logger, "seed botfather avatar", err); err != nil {
+			return err
+		}
 	} else if seeded {
 		logger.Info("BotFather avatar seed import complete", zap.Int64("photo_id", domain.BotFatherUserPhotoID))
 	}
 	if seeded, err := filesService.SeedStickersBotAvatar(ctx); err != nil {
-		return fmt.Errorf("seed stickers bot avatar: %w", err)
+		if err := decorativeSeedFailed(ctx, logger, "seed stickers bot avatar", err); err != nil {
+			return err
+		}
 	} else if seeded {
 		logger.Info("@Stickers avatar seed import complete", zap.Int64("photo_id", domain.StickersBotUserPhotoID))
 	}
 	if seeded, err := filesService.SeedChatBotAvatar(ctx); err != nil {
-		return fmt.Errorf("seed chatbot avatar: %w", err)
+		if err := decorativeSeedFailed(ctx, logger, "seed chatbot avatar", err); err != nil {
+			return err
+		}
 	} else if seeded {
 		logger.Info("@ChatBot avatar seed import complete", zap.Int64("photo_id", domain.ChatBotUserPhotoID))
 	}
 	if seeded, err := filesService.SeedVerifyBotAvatar(ctx); err != nil {
-		return fmt.Errorf("seed verifybot avatar: %w", err)
+		if err := decorativeSeedFailed(ctx, logger, "seed verifybot avatar", err); err != nil {
+			return err
+		}
 	} else if seeded {
 		logger.Info("@verifybot avatar seed import complete", zap.Int64("photo_id", domain.VerifyBotUserPhotoID))
 	}
 	if seeded, err := filesService.SeedGifBotAvatar(ctx); err != nil {
-		return fmt.Errorf("seed gif bot avatar: %w", err)
+		if err := decorativeSeedFailed(ctx, logger, "seed gif bot avatar", err); err != nil {
+			return err
+		}
 	} else if seeded {
 		logger.Info("@gif avatar seed import complete", zap.Int64("photo_id", domain.GifBotUserPhotoID))
 	}
 	if seeded, err := filesService.SeedPremiumBotAvatar(ctx); err != nil {
-		return fmt.Errorf("seed premium bot avatar: %w", err)
+		if err := decorativeSeedFailed(ctx, logger, "seed premium bot avatar", err); err != nil {
+			return err
+		}
 	} else if seeded {
 		logger.Info("@premiumbot avatar seed import complete", zap.Int64("photo_id", domain.PremiumBotUserPhotoID))
 	}
 	if seeded, err := filesService.SeedVenueBotAvatar(ctx); err != nil {
-		return fmt.Errorf("seed venue bot avatar: %w", err)
+		if err := decorativeSeedFailed(ctx, logger, "seed venue bot avatar", err); err != nil {
+			return err
+		}
 	} else if seeded {
 		logger.Info("@geo avatar seed import complete", zap.Int64("photo_id", domain.VenueBotUserPhotoID))
 	}
 	if stats, err := filesService.SeedFreezeEmoji(ctx); err != nil {
-		return fmt.Errorf("seed freeze emoji: %w", err)
+		if err := decorativeSeedFailed(ctx, logger, "seed freeze emoji", err); err != nil {
+			return err
+		}
 	} else if stats.Imported {
 		logger.Info("built-in freeze emoji seed import complete",
 			zap.Int64("document_id", freezeseed.DocumentID),
