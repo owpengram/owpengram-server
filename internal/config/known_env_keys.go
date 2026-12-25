@@ -228,6 +228,7 @@ var knownEnvKeys = map[string]struct{}{
 	"TELESRV_MAP_TILE_PUBLIC_URL":                       {},
 	"TELESRV_MAP_TILE_UPSTREAM":                         {},
 	"TELESRV_MEMBER_ADD_LIMIT_PER_DAY":                  {},
+	"TELESRV_MONETIZATION_ENABLED":                      {},
 	"TELESRV_MTPROTO_INBOUND_FRAME_GLOBAL_MAX_BYTES":    {},
 	"TELESRV_MTPROTO_MAX_CONCURRENT_HANDSHAKES":         {},
 	"TELESRV_MTPROTO_MAX_CONNECTIONS":                   {},

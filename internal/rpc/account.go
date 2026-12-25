@@ -1034,7 +1034,7 @@ func (r *Router) onAccountGetGlobalPrivacySettings(ctx context.Context) (*tg.Glo
 	if err != nil {
 		return nil, internalErr()
 	}
-	return tgGlobalPrivacySettings(settings.GlobalPrivacy), nil
+	return tgGlobalPrivacySettings(r.monetizationGlobalPrivacy(settings.GlobalPrivacy)), nil
 }
 
 func (r *Router) onAccountSetGlobalPrivacySettings(ctx context.Context, settings tg.GlobalPrivacySettings) (*tg.GlobalPrivacySettings, error) {
@@ -1044,6 +1044,16 @@ func (r *Router) onAccountSetGlobalPrivacySettings(ctx context.Context, settings
 	}
 	if svc, ok := r.accountSettingsSvc(); ok {
 		next := domainGlobalPrivacy(settings)
+		if r.monetizationOff() {
+			// The paid-message price and the gift button are hidden while
+			// monetization is off: keep what the account had stored.
+			current, err := r.cachedAccountSettings(ctx, userID)
+			if err != nil {
+				return nil, internalErr()
+			}
+			next.NoncontactPeersPaidStars = current.GlobalPrivacy.NoncontactPeersPaidStars
+			next.DisplayGiftsButton = current.GlobalPrivacy.DisplayGiftsButton
+		}
 		if next.ArchiveAndMuteNewNoncontactPeers {
 			// Turning archive-and-mute on is a Premium feature unless the
 			// server offers it to everyone (autoarchive_setting_available);
@@ -1062,7 +1072,7 @@ func (r *Router) onAccountSetGlobalPrivacySettings(ctx context.Context, settings
 		}
 		r.accountSettings.Store(userID, saved)
 		r.invalidateRPCProjectionForUser(userID)
-		return tgGlobalPrivacySettings(saved.GlobalPrivacy), nil
+		return tgGlobalPrivacySettings(r.monetizationGlobalPrivacy(saved.GlobalPrivacy)), nil
 	}
 	return &settings, nil
 }

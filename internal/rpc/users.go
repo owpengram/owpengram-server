@@ -699,7 +699,7 @@ func (r *Router) onUsersGetRequirementsToContact(ctx context.Context, ids []tg.I
 		}
 		global := settingsByUser[input.userID].GlobalPrivacy
 		switch {
-		case global.NoncontactPeersPaidStars > 0:
+		case global.NoncontactPeersPaidStars > 0 && !r.monetizationOff():
 			out[i] = &tg.RequirementToContactPaidMessages{StarsAmount: global.NoncontactPeersPaidStars}
 		case global.NewNoncontactPeersRequirePremium:
 			out[i] = &tg.RequirementToContactPremium{}

@@ -344,6 +344,9 @@ func (r *Router) onChannelsUpdatePaidMessagesPrice(ctx context.Context, req *tg.
 	if err := validateChannelPaidMessagesPriceRequest(req, view.Channel); err != nil {
 		return nil, err
 	}
+	if err := r.monetizationPriceErr(req.SendPaidMessagesStars); err != nil {
+		return nil, err
+	}
 	stars := req.SendPaidMessagesStars
 	if stars < 0 {
 		stars = 0

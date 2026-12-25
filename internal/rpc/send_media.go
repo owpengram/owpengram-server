@@ -434,6 +434,9 @@ func (r *Router) onMessagesSendMedia(ctx context.Context, req *tg.MessagesSendMe
 		return nil, err
 	}
 	if paid, ok := req.Media.(*tg.InputMediaPaidMedia); ok { // wave3-paidmedia
+		if r.monetizationOff() {
+			return nil, monetizationDisabledErr()
+		}
 		return r.sendPaidMediaMessage(ctx, userID, peer, req, paid, entities, idempotencyFingerprint, replay.checked)
 	}
 	voiceOrRound, err := r.preflightVoiceOrRound(ctx, []tg.InputMediaClass{req.Media})

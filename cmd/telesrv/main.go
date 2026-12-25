@@ -1952,7 +1952,11 @@ func run(logger *zap.Logger) error {
 	cryptoPayService.SetCheckoutBaseURL(cryptoCheckoutBase)
 	_ = cryptoPayService.LoadOverride(ctx)
 	cryptoPayService.AddNotifier(botsService)
-	botsService.SetCryptoPay(cryptoPayService)
+	if cfg.MonetizationEnabled {
+		// Off: @premiumbot offers no crypto Top Up. Payments already
+		// started still complete (IPN, poller, /pay/ page).
+		botsService.SetCryptoPay(cryptoPayService)
+	}
 	// Passkey:凭据持久化走 postgres;一次性挑战走进程内内存(短 TTL,与 QR 登录 token
 	// 同属进程内一次性凭据,不跨实例)。
 	passkeyStore := postgres.NewPasskeyStore(pool)
@@ -2307,6 +2311,7 @@ func run(logger *zap.Logger) error {
 		StarsTermsURL:            termsPublicURLs(cfg).Stars,
 		StarsPaidOnlyBotPayments: cfg.StarsPaidOnlyBotPayments, // wave3-money
 		StarRefDisabled:          !cfg.StarRefEnabled,          // wave4-misc
+		MonetizationDisabled:     !cfg.MonetizationEnabled,
 		PremiumTermsURL:          termsPublicURLs(cfg).Premium,
 		UpdatePublicURL:          cfg.UpdatePublicURL,
 		PublicSiteURL:            cfg.PublicSiteURL,
@@ -2343,6 +2348,7 @@ func run(logger *zap.Logger) error {
 			help.WithEmailSignupPhonePrefixes(cfg.EmailSignupPhonePrefixes),
 			help.WithClientFeatures(cfg.NewsEnabled, cfg.WalletEnabled),
 			help.WithStarRefEnabled(cfg.StarRefEnabled), // wave4-misc
+			help.WithMonetizationEnabled(cfg.MonetizationEnabled),
 			help.WithPremiumLimits(cfg.PremiumLimits),
 			help.WithPremiumGating(cfg.PremiumGating),
 			help.WithTranscribeTrialProvider(transcriptionapp.NewTrialCooldown(userStore, transcribeTrialStore, cfg.PremiumGating)),
@@ -2616,7 +2622,7 @@ func run(logger *zap.Logger) error {
 	go router.RunInlineBotPushSubscriber(ctx)
 	go router.RunBotCallbackAnswerSubscriber(ctx)
 	go router.RunEphemeralPushSubscriber(ctx)
-	if _, err := botapi.Start(ctx, cfg.BotAPIAddr, botsService, usersService, router, router, logger.Named("botapi"), botapi.WithPrivateWebhookNetworks(cfg.BotAPIWebhookAllowPrivateNetworks), botapi.WithFloodLimits(cfg.BotAPIFloodLimits), botapi.WithRequestStats(postgres.NewBotAPIRequestStatsStore(pool))); err != nil {
+	if _, err := botapi.Start(ctx, cfg.BotAPIAddr, botsService, usersService, router, router, logger.Named("botapi"), botapi.WithPrivateWebhookNetworks(cfg.BotAPIWebhookAllowPrivateNetworks), botapi.WithFloodLimits(cfg.BotAPIFloodLimits), botapi.WithRequestStats(postgres.NewBotAPIRequestStatsStore(pool)), botapi.WithMonetizationEnabled(cfg.MonetizationEnabled)); err != nil {
 		return fmt.Errorf("start bot api: %w", err)
 	}
 	// Scoped tokens carry a bounded permission set; the master token stays

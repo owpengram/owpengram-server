@@ -1083,6 +1083,18 @@ type Config struct {
 	// Keep it off until the server's wallet is backed by a real chain.
 	WalletEnabled bool
 
+	// MonetizationEnabled (TELESRV_MONETIZATION_ENABLED, default true) is the
+	// one switch for every commercial feature. false makes this a
+	// messaging-only server: the app config tells the clients to hide Stars,
+	// gifts, Premium purchase, paid reactions/media/messages, revenue,
+	// affiliate programs and the wallet; the server refuses the payment RPCs
+	// (MONETIZATION_DISABLED) and the Bot API money methods; and
+	// applyMonetizationSwitch forces the free Stars grants, @PremiumBot's
+	// /claim, collectible username sales, affiliate programs and the wallet
+	// off whatever their own settings say. Existing balances, gifts and
+	// payment records are kept untouched.
+	MonetizationEnabled bool
+
 	// CollectibleUsernameURLTemplate is the landing URL recorded on a minted
 	// collectible username when the mint request carries no explicit URL.
 	// Empty derives <TELESRV_PUBLIC_BASE_URL>/nft/username/<username>; a template
@@ -1756,6 +1768,7 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		HideThirdPartyVerification:       envBoolOr("TELESRV_HIDE_THIRD_PARTY_VERIFICATION", true),
 		NewsEnabled:                      envBoolOr("TELESRV_NEWS_ENABLED", false),
 		WalletEnabled:                    envBoolOr("TELESRV_WALLET_ENABLED", false),
+		MonetizationEnabled:              envBoolOr("TELESRV_MONETIZATION_ENABLED", true),
 
 		GroupCallCheckTTL:        envDurationOr("TELESRV_GROUPCALL_CHECK_TTL", 45*time.Second),
 		GroupCallSweepInterval:   envDurationOr("TELESRV_GROUPCALL_SWEEP_INTERVAL", 10*time.Second),
@@ -2030,6 +2043,7 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 	if cfg.BanEvasion, err = loadBanEvasionConfig(fileEnv); err != nil {
 		return Config{}, err
 	}
+	applyMonetizationSwitch(&cfg)
 	cfg.UnknownEnvKeys = unknownEnvKeys(fileEnv)
 	return cfg, nil
 }
@@ -3281,4 +3295,19 @@ func validateSpeechModelsConfig(cfg Config) error {
 		return fmt.Errorf("TELESRV_SPEECH_MODELS_BASE_URL must be an absolute http(s) URL without userinfo, query or fragment")
 	}
 	return nil
+}
+
+// applyMonetizationSwitch makes TELESRV_MONETIZATION_ENABLED=false win over
+// the settings of the single features it covers, so every consumer that
+// already honours them (Stars service, @PremiumBot, affiliate programs, the
+// app config) turns its part off without knowing about the switch.
+func applyMonetizationSwitch(cfg *Config) {
+	if cfg == nil || cfg.MonetizationEnabled {
+		return
+	}
+	cfg.StarsStartingGrant = 0
+	cfg.StarsMonthlyClaimAmount = 0
+	cfg.CollectibleUsernameSalesEnabled = false
+	cfg.StarRefEnabled = false
+	cfg.WalletEnabled = false
 }

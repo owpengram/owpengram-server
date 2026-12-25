@@ -30,6 +30,9 @@ func (r *Router) onPaymentsGetPremiumGiftCodeOptions(
 	if !authorized || userID == 0 {
 		return nil, authKeyUnregisteredErr()
 	}
+	if r.monetizationOff() {
+		return []tg.PremiumGiftCodeOption{}, nil
+	}
 	if r.userIsBot(ctx, userID) {
 		return nil, botMethodInvalidErr()
 	}

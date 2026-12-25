@@ -84,6 +84,9 @@ func validateSubscriptionPricing(pricing tg.StarsSubscriptionPricing) error {
 
 // exportSubscriptionChatInvite creates a paid invite link.
 func (r *Router) exportSubscriptionChatInvite(ctx context.Context, req *tg.MessagesExportChatInviteRequest, pricing tg.StarsSubscriptionPricing) (tg.ExportedChatInviteClass, error) {
+	if r.monetizationOff() {
+		return nil, monetizationDisabledErr()
+	}
 	subs := r.starsSubscriptions()
 	if subs == nil {
 		return nil, notImplementedErr()

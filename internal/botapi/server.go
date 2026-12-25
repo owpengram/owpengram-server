@@ -190,6 +190,9 @@ type handler struct {
 	stats *requestStats
 	// lifecycle times close (wave3-small).
 	lifecycle botAPILifecycle
+	// monetizationDisabled is TELESRV_MONETIZATION_ENABLED=false
+	// (monetization_switch.go).
+	monetizationDisabled bool
 }
 
 const (
@@ -257,6 +260,9 @@ func (h *handler) dispatch(w http.ResponseWriter, r *http.Request, botID int64, 
 	h.lifecycle.noteServed(botID) // wave3-small
 	r, allowed := h.checkFloodLimit(w, r, botID, method)
 	if !allowed {
+		return
+	}
+	if h.refuseMonetization(w, method) {
 		return
 	}
 	// wave4-business

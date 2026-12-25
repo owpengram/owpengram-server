@@ -110,6 +110,10 @@ type Config struct {
 	// wave4-misc: StarRefDisabled is TELESRV_STARREF_ENABLED=false: affiliate
 	// programs are hidden and refused (rpc/star_ref_switch_misc.go).
 	StarRefDisabled bool
+	// MonetizationDisabled is TELESRV_MONETIZATION_ENABLED=false: the payment
+	// RPCs are refused and the paid capabilities are left out of peers
+	// (rpc/monetization_switch.go).
+	MonetizationDisabled bool
 	// UpdatePublicURL is advertised as help.getConfig.autoupdate_url_prefix.
 	// Empty keeps the native desktop updater disabled.
 	UpdatePublicURL string
@@ -872,6 +876,9 @@ func (r *Router) dispatch(ctx context.Context, b *bin.Buffer, depth int, meta *r
 			return nil, err
 		}
 		if err := r.checkFrozenRPC(ctx, tlTypeName(id)); err != nil {
+			return nil, err
+		}
+		if err := r.checkMonetizationRPC(tlTypeName(id)); err != nil {
 			return nil, err
 		}
 		if err := r.checkSensitiveRPCRateLimit(ctx, id); err != nil {

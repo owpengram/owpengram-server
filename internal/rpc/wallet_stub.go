@@ -21,4 +21,9 @@ func (r *Router) registerWalletStub(d *tlprofile.Dispatcher) {
 	registerRPC[*tg.PaymentsGetCurrencyRatesRequest](d, tlprofile.SemanticMethodPaymentsGetCurrencyRates, func(ctx context.Context, _ *tg.PaymentsGetCurrencyRatesRequest) (any, error) {
 		return &tg.PaymentsCurrencyRates{Rates: []tg.CurrencyRate{}}, nil
 	})
+	// tdesktop and Android ask this once per wallet opening; with no legacy
+	// wallet here the answer is "no balance" (issue #12 saw NOT_IMPLEMENTED).
+	registerRPC[*tg.WalletGetExistingWaltBalanceRequest](d, tlprofile.SemanticMethodWalletGetExistingWaltBalance, func(ctx context.Context, _ *tg.WalletGetExistingWaltBalanceRequest) (any, error) {
+		return &tg.WalletExistingBalance{}, nil
+	})
 }

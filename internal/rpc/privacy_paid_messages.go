@@ -74,7 +74,9 @@ func (r *Router) privateContactRestrictionFor(
 		return privateContactRequirement{}, internalErr()
 	}
 	global := settings.GlobalPrivacy
-	if global.NoncontactPeersPaidStars > 0 {
+	// While monetization is off a stored price is not charged: the message
+	// is free (the Premium requirement below still applies).
+	if global.NoncontactPeersPaidStars > 0 && !r.monetizationOff() {
 		return privateContactRequirement{paidStars: global.NoncontactPeersPaidStars}, nil
 	}
 	return privateContactRequirement{requirePremium: global.NewNoncontactPeersRequirePremium}, nil

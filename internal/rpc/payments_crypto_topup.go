@@ -95,6 +95,9 @@ func (r *Router) onPaymentsGetStarsTopupOptions(ctx context.Context) ([]tg.Stars
 	if _, _, err := r.currentUserID(ctx); err != nil {
 		return nil, internalErr()
 	}
+	if r.monetizationOff() {
+		return []tg.StarsTopupOption{}, nil
+	}
 	if svc := r.cryptoTopup(); svc != nil {
 		return cryptoTopupOptions(svc), nil
 	}

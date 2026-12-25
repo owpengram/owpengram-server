@@ -1390,6 +1390,7 @@ func TestTDesktopStartupRPCsEncode(t *testing.T) {
 		{name: "wallet.getState", req: &tg.WalletGetStateRequest{}},
 		{name: "wallet.tonConnectGetSessions", req: &tg.WalletTonConnectGetSessionsRequest{}},
 		{name: "payments.getCurrencyRates", req: &tg.PaymentsGetCurrencyRatesRequest{}},
+		{name: "wallet.getExistingWaltBalance", req: &tg.WalletGetExistingWaltBalanceRequest{}},
 	}
 
 	for _, tt := range tests {

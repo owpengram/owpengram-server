@@ -96,6 +96,9 @@ func (r *Router) onPaymentsGetStarsGiveawayOptions(ctx context.Context) ([]tg.St
 	if _, _, err := r.currentUserID(ctx); err != nil {
 		return nil, internalErr()
 	}
+	if r.monetizationOff() {
+		return []tg.StarsGiveawayOption{}, nil
+	}
 	return devStarsGiveawayOptions(), nil
 }
 
@@ -159,6 +162,9 @@ func (r *Router) onPaymentsGetStarsGiftOptions(ctx context.Context, req *tg.Paym
 	userID, _, err := r.currentUserID(ctx)
 	if err != nil {
 		return nil, internalErr()
+	}
+	if r.monetizationOff() {
+		return []tg.StarsGiftOption{}, nil
 	}
 	if req != nil {
 		if input, ok := req.GetUserID(); ok {
@@ -338,6 +344,11 @@ func (r *Router) starsGiveawayPaymentForm(ctx context.Context, buyerUserID int64
 
 // onPaymentsGetStarGifts 返回可购买礼物目录（hash 命中返回 NotModified）。
 func (r *Router) onPaymentsGetStarGifts(ctx context.Context, hash int) (tg.PaymentsStarGiftsClass, error) {
+	if r.monetizationOff() {
+		// An empty catalog under its own hash: iOS keeps a cached catalog on
+		// an error, so it must be replaced, not refused.
+		return &tg.PaymentsStarGifts{Hash: monetizationOffGiftCatalogHash, Gifts: []tg.StarGiftClass{}, Chats: []tg.ChatClass{}, Users: []tg.UserClass{}}, nil
+	}
 	if r.deps.Gifts == nil {
 		return &tg.PaymentsStarGifts{Gifts: []tg.StarGiftClass{}, Chats: []tg.ChatClass{}, Users: []tg.UserClass{}}, nil
 	}

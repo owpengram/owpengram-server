@@ -487,6 +487,9 @@ func (r *Router) onPaymentsGetUniqueStarGiftValueInfo(ctx context.Context, req *
 }
 
 func (r *Router) onPaymentsGetResaleStarGifts(ctx context.Context, req *tg.PaymentsGetResaleStarGiftsRequest) (*tg.PaymentsResaleStarGifts, error) {
+	if r.monetizationOff() {
+		return &tg.PaymentsResaleStarGifts{Gifts: []tg.StarGiftClass{}, Chats: []tg.ChatClass{}, Users: []tg.UserClass{}}, nil
+	}
 	if req == nil || r.deps.Gifts == nil {
 		return nil, starGiftInvalidErr()
 	}
@@ -789,6 +792,11 @@ func (r *Router) onPaymentsSendStarGiftOffer(ctx context.Context, req *tg.Paymen
 func (r *Router) onPaymentsResolveStarGiftOffer(ctx context.Context, req *tg.PaymentsResolveStarGiftOfferRequest) (tg.UpdatesClass, error) {
 	if req == nil || r.deps.Gifts == nil {
 		return nil, starGiftInvalidErr()
+	}
+	// Declining an offer gives the buyer's Stars back, so it stays available
+	// while monetization is off; accepting one sells the gift.
+	if !req.Decline && r.monetizationOff() {
+		return nil, monetizationDisabledErr()
 	}
 	userID, _, err := r.currentUserID(ctx)
 	if err != nil {
