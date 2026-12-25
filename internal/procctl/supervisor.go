@@ -99,6 +99,10 @@ func (m *Manager) Run(ctx context.Context, logf func(format string, args ...any)
 	if st.CtlPID != os.Getpid() && pidAlive(st.CtlPID) {
 		return fmt.Errorf("owpengram-ctl is already running (pid %d) -- stop it first with `owpengram-ctl stop`", st.CtlPID)
 	}
+	// On Windows: nothing started from here on can outlive this process.
+	if err := bindChildrenToCtl(); err != nil {
+		logf("warning: could not tie the server's processes to owpengram-ctl (%v) -- if it is ended by force, run `owpengram-ctl stop` to stop what is left", err)
+	}
 	// Left over from a version that started both detached, or from a ctl that
 	// was killed: they would hold the ports the new ones need.
 	for _, pid := range []int{st.ServerPID, st.AdminPID} {
@@ -412,17 +416,8 @@ func (p *postgresOwner) ensure(ctx context.Context) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 
-	fileValues, _ := p.m.readEnvFile()
-	// The process environment wins over .env, the same as in config.Load, so
-	// the processes started here and this agree on the port and the folder.
-	value := func(key string) string {
-		if v := os.Getenv(key); v != "" {
-			return v
-		}
-		return fileValues[key]
-	}
-	mode := config.ResolvePostgresMode(value("TELESRV_POSTGRES_MODE"), value("TELESRV_EDITION"), value("TELESRV_POSTGRES_DSN"))
-	if mode != config.PostgresModeEmbedded {
+	embedded, dir, port, err := p.m.embeddedPostgres()
+	if !embedded {
 		p.stopLocked()
 		return nil
 	}
@@ -432,21 +427,8 @@ func (p *postgresOwner) ensure(ctx context.Context) error {
 	if p.srv != nil {
 		return nil
 	}
-
-	dir := value("TELESRV_EMBEDDED_POSTGRES_DIR")
-	if dir == "" {
-		dir = "data/postgres"
-	}
-	if !filepath.IsAbs(dir) {
-		dir = filepath.Join(p.m.Root, dir)
-	}
-	port := embeddedpg.DefaultPort
-	if v := value("TELESRV_EMBEDDED_POSTGRES_PORT"); v != "" {
-		n, err := strconv.Atoi(v)
-		if err != nil || n <= 0 || n > 65535 {
-			return fmt.Errorf("TELESRV_EMBEDDED_POSTGRES_PORT %q is not a port", v)
-		}
-		port = n
+	if err != nil {
+		return err
 	}
 
 	if err := os.MkdirAll(filepath.Join(p.m.Root, "logs"), 0o755); err != nil {
@@ -466,6 +448,55 @@ func (p *postgresOwner) ensure(ctx context.Context) error {
 	p.srv, p.logFile = srv, logFile
 	p.logf("embedded PostgreSQL is ready")
 	return nil
+}
+
+// embeddedPostgres reports whether .env asks for the embedded PostgreSQL,
+// and where its folder is and which port it listens on. The process
+// environment wins over .env, the same as in config.Load, so the processes
+// started here and this agree on the port and the folder.
+func (m *Manager) embeddedPostgres() (embedded bool, dir string, port int, err error) {
+	fileValues, _ := m.readEnvFile()
+	value := func(key string) string {
+		if v := os.Getenv(key); v != "" {
+			return v
+		}
+		return fileValues[key]
+	}
+	mode := config.ResolvePostgresMode(value("TELESRV_POSTGRES_MODE"), value("TELESRV_EDITION"), value("TELESRV_POSTGRES_DSN"))
+	if mode != config.PostgresModeEmbedded {
+		return false, "", 0, nil
+	}
+	dir = value("TELESRV_EMBEDDED_POSTGRES_DIR")
+	if dir == "" {
+		dir = "data/postgres"
+	}
+	if !filepath.IsAbs(dir) {
+		dir = filepath.Join(m.Root, dir)
+	}
+	port = embeddedpg.DefaultPort
+	if v := value("TELESRV_EMBEDDED_POSTGRES_PORT"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n <= 0 || n > 65535 {
+			return true, dir, 0, fmt.Errorf("TELESRV_EMBEDDED_POSTGRES_PORT %q is not a port", v)
+		}
+		port = n
+	}
+	return true, dir, port, nil
+}
+
+// StopLeftoverPostgres stops this install's embedded PostgreSQL when no
+// owpengram-ctl is running to own it -- one that was ended by force (on
+// Unix the database server outlives it). It reports whether there was
+// anything to stop.
+func (m *Manager) StopLeftoverPostgres() bool {
+	if pidAlive(m.loadState().CtlPID) {
+		return false
+	}
+	embedded, dir, _, _ := m.embeddedPostgres()
+	if !embedded || dir == "" {
+		return false
+	}
+	return embeddedpg.StopStale(dir)
 }
 
 // hold stops PostgreSQL and keeps ensure from starting it until release.

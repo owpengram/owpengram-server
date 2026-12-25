@@ -13,6 +13,7 @@ package embeddedpg
 import (
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -48,9 +49,27 @@ func DSN(port int) string {
 
 // Server is a running embedded PostgreSQL instance.
 type Server struct {
-	db  *embeddedpostgres.EmbeddedPostgres
-	dsn string
+	// db is set when the library started the server (every platform but
+	// Windows), pgCtl when Start ran pg_ctl itself (Windows, see
+	// startDetached).
+	db      *embeddedpostgres.EmbeddedPostgres
+	pgCtl   string
+	dataDir string
+	dsn     string
 }
+
+// detachedStart makes Start run pg_ctl itself, in a console of its own,
+// instead of through the library. On Windows every process attached to a
+// console gets that console's Ctrl+C and close events, and the library starts
+// PostgreSQL in owpengram-ctl's console: closing that window then terminated
+// the postmaster and its backends at random moments of their own shutdown
+// (PostgreSQL answers a close event by starting a shutdown, and Windows ends
+// the process the moment it has answered) -- a backend the postmaster had
+// just created and not yet resumed was left behind for good, holding the data
+// folder, the shared memory and the port. In a console of its own PostgreSQL
+// sees none of these events: owpengram-ctl stops it with pg_ctl, cleanly. On
+// Unix pg_ctl already starts the postmaster in a session of its own.
+var detachedStart = runtime.GOOS == "windows"
 
 // Start launches an embedded PostgreSQL server rooted at dataDir
 // (typically Config.EmbeddedPostgresDataDir), listening on port
@@ -62,22 +81,26 @@ func Start(dataDir string, port int, logger io.Writer) (*Server, error) {
 	if port <= 0 {
 		port = DefaultPort
 	}
+	// Absolute, so the leftover-process check (killOrphans) can compare it
+	// with the paths of running executables.
+	if abs, err := filepath.Abs(dataDir); err == nil {
+		dataDir = abs
+	}
 	// A previous run's embedded server can still be alive and holding this
 	// exact port -- not from a clean Stop() (that always precedes releasing
-	// it), but from owpengram-ctl itself being killed or crashing: Postgres is a
-	// real child process of telesrv on every platform, and nothing here
-	// sets up the OS-level linkage (a Windows Job Object, a process group
-	// on Unix) that would make it die automatically alongside its parent --
-	// see internal/procctl.killPID's own "/T" doc comment for the Windows
-	// half of that story. The library's own Start() only ever *detects*
-	// "something is already listening on this port" and refuses outright;
-	// it never asks whether that something is a stale instance of itself
-	// it could just clean up and take over from -- so every start
-	// pre-empts that by trying to gracefully stop whatever's already
-	// running against this exact data directory first. A clean prior
-	// shutdown leaves no postmaster.pid, so this is a fast no-op in the
-	// overwhelmingly common case.
-	stopStaleInstance(dataDir)
+	// it), but from owpengram-ctl itself being killed or crashing: on Unix
+	// the postmaster runs in a session of its own and outlives it; on
+	// Windows owpengram-ctl's Job Object (internal/procctl) normally takes it
+	// down, but an owpengram-ctl older than that, or one started some other
+	// way, leaves it -- or a lone backend whose postmaster is gone -- behind.
+	// The library's own Start() only ever *detects* "something is already
+	// listening on this port" and refuses outright; it never asks whether
+	// that something is a stale instance of itself it could just clean up
+	// and take over from -- so every start pre-empts that by stopping
+	// whatever's already running against this exact data directory first. A
+	// clean prior shutdown leaves no postmaster.pid and no process, so this
+	// is a fast no-op in the overwhelmingly common case.
+	StopStale(dataDir)
 
 	// The binaries live outside the runtime directory, which the library
 	// wipes on every Start: kept there, every start re-extracted the whole
@@ -122,14 +145,84 @@ func Start(dataDir string, port int, logger io.Writer) (*Server, error) {
 	}
 
 	db := embeddedpostgres.NewDatabase(cfg)
-	if err := db.Start(); err != nil {
+	dataPath := filepath.Join(dataDir, "data")
+	if !detachedStart || !keptBinaries || !dataDirReady(dataPath) {
+		// The library extracts the binaries, runs initdb and creates the
+		// database when they are not there yet.
+		if err := db.Start(); err != nil {
+			return nil, fmt.Errorf("start embedded postgres: %w", annotateStartError(err))
+		}
+		if !keptBinaries {
+			// Best effort: without the marker the next start just extracts again.
+			_ = markBinariesReady(binDir)
+		}
+		if !detachedStart {
+			return &Server{db: db, dataDir: dataDir, dsn: DSN(port)}, nil
+		}
+		// First start on Windows: everything is in place now; start it
+		// again away from this console (see detachedStart).
+		if err := db.Stop(); err != nil {
+			killOrphans(dataDir)
+			return nil, fmt.Errorf("restart embedded postgres after the first-time setup: %w", err)
+		}
+	}
+
+	pgCtl := filepath.Join(binDir, "bin", executableName("pg_ctl"))
+	if err := startDetached(pgCtl, dataPath, port, logger); err != nil {
+		killOrphans(dataDir)
 		return nil, fmt.Errorf("start embedded postgres: %w", annotateStartError(err))
 	}
-	if !keptBinaries {
-		// Best effort: without the marker the next start just extracts again.
-		_ = markBinariesReady(binDir)
+	return &Server{pgCtl: pgCtl, dataDir: dataDir, dsn: DSN(port)}, nil
+}
+
+// dataDirReady mirrors the library's own check for a data directory it can
+// start from without initdb: PG_VERSION names this major version.
+func dataDirReady(dataPath string) bool {
+	data, err := os.ReadFile(filepath.Join(dataPath, "PG_VERSION"))
+	if err != nil {
+		return false
 	}
-	return &Server{db: db, dsn: DSN(port)}, nil
+	v := strings.TrimSpace(string(data))
+	return v != "" && strings.HasPrefix(string(pgVersion), v)
+}
+
+// startDetached runs `pg_ctl start` in a console of its own and waits until
+// the server accepts connections. PostgreSQL writes its output to logger when
+// that is a file; to nowhere otherwise (a pipe would never be closed while
+// the server runs, so waiting for pg_ctl would never end).
+func startDetached(pgCtl, dataPath string, port int, logger io.Writer) error {
+	ln, err := net.Listen("tcp", fmt.Sprintf("localhost:%d", port))
+	if err != nil {
+		return fmt.Errorf("process already listening on port %d", port)
+	}
+	_ = ln.Close()
+
+	out, ok := logger.(*os.File)
+	if !ok {
+		devNull, err := os.OpenFile(os.DevNull, os.O_WRONLY, 0)
+		if err != nil {
+			return err
+		}
+		defer devNull.Close()
+		out = devNull
+	}
+	cmd := exec.Command(pgCtl, "start", "-w", "-t", "60", "-D", dataPath, "-o", fmt.Sprintf("-p %d", port))
+	cmd.Stdout = out
+	cmd.Stderr = out
+	ownConsole(cmd)
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("%s: %w (details in the PostgreSQL log)", cmd.String(), err)
+	}
+	return nil
+}
+
+// runPgCtl runs pg_ctl in a console of its own: a stop that runs while
+// owpengram-ctl's window is being closed must not be ended by that window's
+// close event.
+func runPgCtl(pgCtl string, args ...string) error {
+	cmd := exec.Command(pgCtl, args...)
+	ownConsole(cmd)
+	return cmd.Run()
 }
 
 // binariesReadyMarker is written into the binaries directory once a server
@@ -180,38 +273,53 @@ func executableName(name string) string {
 // Redistributable that a bare Windows install often lacks. Other errors (and
 // every error on non-Windows) pass through unchanged.
 func annotateStartError(err error) error {
-	if runtime.GOOS != "windows" || err == nil || !strings.Contains(err.Error(), "0xc0000135") {
+	if runtime.GOOS != "windows" || err == nil || !isDLLNotFound(err.Error()) {
 		return err
 	}
 	return fmt.Errorf("%w\n\n    the built-in PostgreSQL needs the Microsoft Visual C++ Redistributable\n    (2015-2022, x64) -- install vc_redist.x64.exe from\n    https://aka.ms/vs/17/release/vc_redist.x64.exe and start again", err)
 }
 
+// isDLLNotFound spots STATUS_DLL_NOT_FOUND in the library's log text (hex)
+// or in pg_ctl's own exit status (decimal).
+func isDLLNotFound(msg string) bool {
+	msg = strings.ToLower(msg)
+	return strings.Contains(msg, "0xc0000135") || strings.Contains(msg, "3221225781")
+}
+
 // DSN is this running server's connection string.
 func (s *Server) DSN() string { return s.dsn }
 
-// stopStaleInstance best-effort-stops whatever embedded PostgreSQL is
-// already running against dataDir, via a graceful `pg_ctl stop -m fast` --
-// never a hard kill, so a shutdown mid-checkpoint can't corrupt data on the
-// way to (usually) being reused by the fresh Start() that follows. Silent
-// and harmless when there's nothing to stop: no postmaster.pid at all (the
-// overwhelmingly common case -- a clean prior Stop() always removes it),
-// no runtime downloaded yet (the very first run ever), or a postmaster.pid
-// left over from a process that's already gone (pg_ctl's own stale-lock
-// handling reports that as an error, which is discarded here exactly like
-// every other outcome -- Start() right after this call is what actually
-// surfaces a real, still-unavailable port as an error worth the caller
-// seeing).
-func stopStaleInstance(dataDir string) {
-	if _, err := os.Stat(filepath.Join(dataDir, "data", "postmaster.pid")); err != nil {
-		return
+// StopStale best-effort-stops whatever embedded PostgreSQL is still running
+// against dataDir without an owner: first a graceful `pg_ctl stop -m fast`,
+// so a shutdown mid-checkpoint can't corrupt data; then, on Windows, it ends
+// every process still running from this install's PostgreSQL binaries -- a
+// backend whose postmaster is gone never exits by itself there, and it keeps
+// the shared memory (the next start fails with "pre-existing shared memory
+// block is still in use"), the port and the folder (Windows refuses to delete
+// it). Silent and harmless when there's nothing to stop: no postmaster.pid at
+// all (the overwhelmingly common case -- a clean prior Stop() always removes
+// it), no runtime downloaded yet (the very first run ever), or a
+// postmaster.pid left over from a process that's already gone (pg_ctl's own
+// stale-lock handling reports that as an error, which is discarded here
+// exactly like every other outcome -- Start() right after this call is what
+// actually surfaces a real, still-unavailable port as an error worth the
+// caller seeing). It reports whether there was anything to stop.
+func StopStale(dataDir string) bool {
+	if abs, err := filepath.Abs(dataDir); err == nil {
+		dataDir = abs
 	}
-	pgCtl := pgCtlPath(dataDir)
-	if _, err := os.Stat(pgCtl); err != nil {
-		return
+	found := false
+	if _, err := os.Stat(filepath.Join(dataDir, "data", "postmaster.pid")); err == nil {
+		pgCtl := pgCtlPath(dataDir)
+		if _, err := os.Stat(pgCtl); err == nil {
+			// Exit status 0 only when a server was running and is stopped now.
+			found = runPgCtl(pgCtl, "stop", "-D", filepath.Join(dataDir, "data"), "-m", "fast", "-w", "-t", "60") == nil
+		}
 	}
-	cmd := exec.Command(pgCtl, "stop", "-D", filepath.Join(dataDir, "data"), "-m", "fast")
-	hideWindow(cmd)
-	_ = cmd.Run()
+	if killOrphans(dataDir) > 0 {
+		found = true
+	}
+	return found
 }
 
 // pgCtlPath finds the pg_ctl of whatever server may still be running:
@@ -229,10 +337,29 @@ func pgCtlPath(dataDir string) string {
 // finished with it (e.g. after a pgx pool's own Close()) -- embedded
 // Postgres has no other client to hand off to once this returns. A nil
 // receiver is a no-op, so a deferred Stop() is safe even when Start never
-// ran (an external PostgreSQL).
+// ran (an external PostgreSQL). Nothing of the server outlives it: on
+// Windows any process still running from its binaries afterwards is ended.
 func (s *Server) Stop() error {
-	if s == nil || s.db == nil {
+	if s == nil {
 		return nil
 	}
-	return s.db.Stop()
+	var err error
+	switch {
+	case s.pgCtl != "":
+		dataPath := filepath.Join(s.dataDir, "data")
+		err = runPgCtl(s.pgCtl, "stop", "-D", dataPath, "-m", "fast", "-w", "-t", "60")
+		if err != nil {
+			// Still not down after a minute of a fast shutdown: stop it at
+			// once (crash-safe, it recovers from WAL on the next start).
+			if runPgCtl(s.pgCtl, "stop", "-D", dataPath, "-m", "immediate", "-w", "-t", "15") == nil {
+				err = nil
+			}
+		}
+	case s.db != nil:
+		err = s.db.Stop()
+	default:
+		return nil
+	}
+	killOrphans(s.dataDir)
+	return err
 }

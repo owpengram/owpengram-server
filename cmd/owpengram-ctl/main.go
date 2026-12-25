@@ -48,7 +48,7 @@ func main() {
 	}
 	m := procctl.NewManager(absRoot)
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	ctx, stop := signal.NotifyContext(context.Background(), stopSignals()...)
 	defer stop()
 
 	switch command {
@@ -79,6 +79,21 @@ func main() {
 		fmt.Fprintln(os.Stderr, "owpengram-ctl:", err)
 		os.Exit(1)
 	}
+}
+
+// stopSignals are the signals that stop owpengram-ctl cleanly: Ctrl+C, a
+// polite kill, and SIGHUP -- what a Unix terminal sends when its window is
+// closed. Go's default for SIGHUP is to exit on the spot, which skipped
+// stopping PostgreSQL (it runs in a session of its own, so it got no SIGHUP
+// and kept running). When SIGHUP is ignored (started under nohup) it stays
+// ignored: handling it would make ctl stop when the operator logs out. On
+// Windows closing the window arrives as SIGTERM.
+func stopSignals() []os.Signal {
+	signals := []os.Signal{os.Interrupt, syscall.SIGTERM}
+	if !signal.Ignored(syscall.SIGHUP) {
+		signals = append(signals, syscall.SIGHUP)
+	}
+	return signals
 }
 
 func usage() {
@@ -192,6 +207,11 @@ func cmdStop(m *procctl.Manager) error {
 		return err
 	}
 	if !wasRunning {
+		// One that was ended by force can leave its PostgreSQL running.
+		if m.StopLeftoverPostgres() {
+			fmt.Println("owpengram-ctl is not running; stopped the PostgreSQL it left running.")
+			return nil
+		}
 		fmt.Println("owpengram-ctl is not running.")
 		return nil
 	}
