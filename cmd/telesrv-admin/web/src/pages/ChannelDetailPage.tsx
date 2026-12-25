@@ -16,6 +16,7 @@ import { privateView, type ChatMessage } from "../lib/privateView";
 import type { Navigate } from "../routing";
 import type { ChannelDetail } from "../types";
 import { StarsWalletPanel } from "../components/StarsWalletPanel";
+import { ChannelNameHistorySection } from "../components/evasion";
 import { Star } from "../components/icons";
 import { permissionStarsRead, useCan } from "../permissions";
 
@@ -170,6 +171,7 @@ export function ChannelDetailPage({ id, navigate, initialTab }: { id: number; na
             <SectionHead title={"Recent Admin Actions"} text={"Last 30 audit rows, including every private-content view"} action={<ScrollText size={16} />} />
             <AuditTable rows={detail.AuditLogs} />
           </section>
+          <ChannelNameHistorySection channelID={ch.ID} />
           <section className="section-block">
             <SectionHead title={"Channel Raw Row"} text={"Database read-only snapshot"} />
             <JsonBlock value={detail.ChannelJSON} />

@@ -71,7 +71,14 @@ import type {
   AttachMenuBotsResponse,
   VerificationApplicationDetail,
   VerificationApplicationListResponse,
-  VerificationCountsResponse
+  VerificationCountsResponse,
+  AccountEvasion,
+  EvasionCaseGroup,
+  EvasionIPBan,
+  EvasionLink,
+  EvasionProfileChange,
+  EvasionRestrictionView,
+  EvasionSettings
 } from "./types";
 import { withBase } from "./lib/base";
 
@@ -413,6 +420,17 @@ export const api = {
   serverStartupLog: () => request<ServerStartupLog>("/api/server/startup-log"),
   serverStorage: () => request<StorageSettings>("/api/server/storage"),
   checkServerUpdates: () => request<{ commits_behind: number; release_latest?: string; release_available?: boolean }>("/api/server/check-updates"),
+  // Ban evasion. live=false skips the on-demand scan for linked accounts.
+  accountEvasion: (id: number | string, live: boolean) =>
+    request<AccountEvasion>(`/api/evasion/accounts/${id}${live ? "" : "?live=0"}`),
+  channelNameHistory: (id: number | string) =>
+    request<{ changes: EvasionProfileChange[] | null }>(`/api/evasion/channels/${id}/name-history`),
+  evasionSettings: () => request<EvasionSettings>("/api/evasion/settings"),
+  evasionLinks: (params: URLSearchParams) => request<{ links: EvasionLink[] | null }>(`/api/evasion/links?${params.toString()}`),
+  evasionRestrictions: (all: boolean) =>
+    request<{ restrictions: EvasionRestrictionView[] | null }>(`/api/evasion/restrictions${all ? "?all=1" : ""}`),
+  evasionIPBans: (all: boolean) => request<{ bans: EvasionIPBan[] | null }>(`/api/evasion/ip-bans${all ? "?all=1" : ""}`),
+  evasionCaseGroups: () => request<{ groups: EvasionCaseGroup[] | null }>("/api/evasion/case-groups"),
   action: (path: string, payload: Record<string, unknown>) => request<CommandResult>(path, {
     method: "POST",
     body: JSON.stringify(payload)

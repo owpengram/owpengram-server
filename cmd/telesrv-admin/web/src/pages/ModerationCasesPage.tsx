@@ -6,7 +6,34 @@ import { Alert, Badge, Metric, PageFrame } from "../components/ui";
 import { formatDate, formatRelative } from "../lib/format";
 import { useDebounced } from "../lib/useDebounced";
 import type { Navigate } from "../routing";
-import type { ModerationCaseRow } from "../types";
+import type { EvasionCaseGroup, ModerationCaseRow } from "../types";
+
+// Linked-account networks are labelled A, B, C... in the order the server
+// returns them; the colour class cycles through six tints.
+type CaseNetwork = { label: string; tone: number; cases: number; accounts: number };
+
+function networkLabel(index: number): string {
+  let label = "";
+  let n = index;
+  do {
+    label = String.fromCharCode(65 + (n % 26)) + label;
+    n = Math.floor(n / 26) - 1;
+  } while (n >= 0);
+  return label;
+}
+
+function caseNetworks(groups: EvasionCaseGroup[]): Map<string, CaseNetwork> {
+  const out = new Map<string, CaseNetwork>();
+  let index = 0;
+  for (const group of groups) {
+    // A network matters here only when it ties two or more cases together.
+    if ((group.case_ids?.length ?? 0) < 2) continue;
+    const network = { label: networkLabel(index), tone: index % 6, cases: group.case_ids.length, accounts: group.user_ids?.length ?? 0 };
+    for (const id of group.case_ids) out.set(id, network);
+    index++;
+  }
+  return out;
+}
 
 const defaultStatuses = "open,in_review,action_pending,action_failed,appeal_review";
 const allStatuses = "open,in_review,action_pending,action_failed,resolved,dismissed,appeal_review";
@@ -24,6 +51,7 @@ export function ModerationCasesPage({ navigate }: { navigate: Navigate }) {
   const [assignedTo, setAssignedTo] = useState("");
   const reviewer = useDebounced(assignedTo.trim());
   const [rows, setRows] = useState<ModerationCaseRow[]>([]);
+  const [networks, setNetworks] = useState<Map<string, CaseNetwork>>(new Map());
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -34,7 +62,14 @@ export function ModerationCasesPage({ navigate }: { navigate: Navigate }) {
     try {
       const params = new URLSearchParams({ statuses, limit: "100" });
       if (reviewer) params.set("assigned_to", reviewer);
-      setRows((await api.moderationCases(params)).cases);
+      // Linked-account grouping is a hint on top of the queue: a server
+      // without ban-evasion support (or a failed read) just shows no groups.
+      const [cases, groups] = await Promise.all([
+        api.moderationCases(params),
+        api.evasionCaseGroups().catch(() => ({ groups: [] as EvasionCaseGroup[] }))
+      ]);
+      setRows(cases.cases);
+      setNetworks(caseNetworks(groups.groups ?? []));
       setLoaded(true);
     } catch (err) {
       setError(errorMessage(err));
@@ -50,6 +85,7 @@ export function ModerationCasesPage({ navigate }: { navigate: Navigate }) {
 
   const pendingActions = rows.filter((row) => row.Status === "action_pending" || row.Status === "action_failed").length;
   const critical = rows.filter((row) => row.Severity === 4).length;
+  const linkedCases = rows.filter((row) => networks.has(String(row.ID))).length;
 
   const columns: Column<ModerationCaseRow>[] = [
     { key: "id", label: "Case", className: "mono", sortValue: (row) => row.ID, firstDir: "desc", render: (row) => `#${row.ID}` },
@@ -58,6 +94,23 @@ export function ModerationCasesPage({ navigate }: { navigate: Navigate }) {
       label: "Target",
       sortValue: (row) => moderationTargetLabel(row.Target.Type, row.Target.ID),
       render: (row) => moderationTargetLabel(row.Target.Type, row.Target.ID)
+    },
+    {
+      key: "network",
+      label: "Linked",
+      sortValue: (row) => networks.get(String(row.ID))?.label ?? "",
+      render: (row) => {
+        const network = networks.get(String(row.ID));
+        if (!network) return null;
+        return (
+          <span
+            className={`evasion-network tone-${network.tone}`}
+            title={`Network ${network.label}: ${network.cases} open cases against ${network.accounts} linked accounts`}
+          >
+            {`Network ${network.label}`}
+          </span>
+        );
+      }
     },
     { key: "status", label: "Status", sortValue: (row) => row.Status, render: (row) => <CaseStatus status={row.Status} /> },
     { key: "severity", label: "Severity", firstDir: "desc", sortValue: (row) => row.Severity, render: (row) => <CaseSeverity value={row.Severity} /> },
@@ -98,7 +151,13 @@ export function ModerationCasesPage({ navigate }: { navigate: Navigate }) {
         <Metric label={"In this view"} value={String(rows.length)} loading={!loaded} />
         <Metric label={"Critical"} value={String(critical)} tone={critical ? "danger" : "neutral"} loading={!loaded} />
         <Metric label={"Needs action"} value={String(pendingActions)} tone={pendingActions ? "warn" : "good"} loading={!loaded} />
+        {linkedCases > 0 && <Metric label={"From linked accounts"} value={String(linkedCases)} tone="warn" />}
       </div>
+      {linkedCases > 0 && (
+        <p className="about-text">
+          {"Cases marked with the same network are against accounts the ban-evasion engine links together, likely one person. Sort by Linked to see them side by side."}
+        </p>
+      )}
       <div className="list-controls">
         {statusViews.map((view) => (
           <FilterChip key={view.value} label={view.label} active={statuses === view.value} onToggle={() => setStatuses(view.value)} />

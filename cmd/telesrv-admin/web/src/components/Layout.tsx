@@ -24,6 +24,7 @@ import {
   Passport,
   Person,
   PersonGear,
+  PersonXmark,
   Picture,
   Persons,
   PlugConnection,
@@ -351,9 +352,12 @@ export function Shell({
 
           {(canReviewModeration || canReviewVerification || (canReviewBotVerification && !thirdPartyVerificationHidden)) && (
             <NavSection title={"Moderation"} icon={<Shield />} route={route} collapsed={navCollapsed}
-              paths={["/moderation", "/verification", "/bot-verification"]}>
+              paths={["/moderation", "/ban-evasion", "/verification", "/bot-verification"]}>
               {canReviewModeration && (
                 <NavLink icon={<ShieldExclamation />} href="/moderation" route={route} navigate={navigate}>{"Reports"}</NavLink>
+              )}
+              {canReviewModeration && (
+                <NavLink icon={<PersonXmark />} href="/ban-evasion" route={route} navigate={navigate}>{"Ban evasion"}</NavLink>
               )}
               {canReviewVerification && (
                 <NavLink icon={<SealCheck />} href="/verification" route={route} navigate={navigate}>{"Verification"}</NavLink>

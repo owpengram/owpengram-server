@@ -24,6 +24,7 @@ export const ROUTES: { prefix: string; title: string; section: string }[] = [
   { prefix: "/bot-verification", title: "Third-party marks", section: "Moderation" },
   { prefix: "/verification", title: "Verification", section: "Moderation" },
   { prefix: "/moderation", title: "Reports", section: "Moderation" },
+  { prefix: "/ban-evasion", title: "Ban evasion", section: "Moderation" },
   { prefix: "/accounts/shared-devices", title: "Shared devices", section: "Users and chats" },
   { prefix: "/accounts", title: "Accounts", section: "Users and chats" },
   { prefix: "/channels", title: "Groups and channels", section: "Users and chats" },

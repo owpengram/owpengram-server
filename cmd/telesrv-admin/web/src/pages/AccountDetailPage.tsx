@@ -1,5 +1,5 @@
 import { ArrowLeft, BadgeCheck, CircleAlert, History, ImagePlus, ScrollText, Sparkles, Star, Trash2 } from "../components/icons";
-import { Comments, Display, Gear, Gift, Lock, Person, Picture, SquareListUl } from "@gravity-ui/icons";
+import { Comments, Display, Gear, Gift, Lock, NodesRight, Person, Picture, SquareListUl } from "@gravity-ui/icons";
 import { useEffect, useState, type ReactNode } from "react";
 import { api, errorMessage } from "../api";
 import { AvatarModal } from "../components/AvatarModal";
@@ -13,16 +13,17 @@ import { displayName, displayPhone, displayUsername, formatDate, formatUnix, toI
 import { useAccountIdentity } from "../permissions";
 import { PrivateGate } from "../components/PrivateGate";
 import { AccountChats } from "../components/chat/AccountChats";
+import { AccountEvasionPanel, RestrictedBanner } from "../components/AccountEvasion";
 import { AccountMediaGallery, GiftsGallery, PhotosGallery, StoriesGallery, useProfileContent } from "../components/chat/ProfileGalleries";
 import type { Navigate } from "../routing";
-import type { AccountDetail } from "../types";
+import type { AccountDetail, AccountEvasion, EvasionPeer } from "../types";
 
-type Tab = "info" | "chats" | "media" | "posts" | "photos" | "gifts" | "devices" | "manage";
+type Tab = "info" | "chats" | "media" | "posts" | "photos" | "gifts" | "devices" | "evasion" | "manage";
 
 // Tabs behind the password re-check. They share one PrivateGate for the
 // whole visit to this page, so switching between them does not ask again.
 const PRIVATE_TABS: Tab[] = ["chats", "media", "posts", "photos", "gifts"];
-const TABS: Tab[] = ["info", "chats", "media", "posts", "photos", "gifts", "devices", "manage"];
+const TABS: Tab[] = ["info", "chats", "media", "posts", "photos", "gifts", "devices", "evasion", "manage"];
 
 function tabFrom(value: string | null | undefined): Tab {
   return TABS.includes(value as Tab) ? (value as Tab) : "info";
@@ -40,6 +41,18 @@ export function AccountDetailPage({ id, navigate, initialTab }: { id: number; na
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
   const [avatarVersion, setAvatarVersion] = useState(0);
   const emailServer = useAccountIdentity() === "email";
+  // Ban-evasion summary without the live scan: drives the restricted-mode
+  // banner and the link count on the tab. The tab itself runs the scan.
+  const [evasion, setEvasion] = useState<AccountEvasion | null>(null);
+
+  async function loadEvasion() {
+    try {
+      setEvasion(await api.accountEvasion(id, false));
+    } catch {
+      // Older servers have no /v1/evasion; the page works without it.
+      setEvasion(null);
+    }
+  }
 
   async function load() {
     setBusy(true);
@@ -62,6 +75,8 @@ export function AccountDetailPage({ id, navigate, initialTab }: { id: number; na
 
   useEffect(() => {
     void load();
+    setEvasion(null);
+    void loadEvasion();
     setTabState(tabFrom(initialTab));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
@@ -93,10 +108,21 @@ export function AccountDetailPage({ id, navigate, initialTab }: { id: number; na
     { key: "photos", label: "Photos", icon: <Picture /> },
     { key: "gifts", label: "Gifts", icon: <Gift /> },
     { key: "devices", label: "Devices", icon: <Display /> },
+    { key: "evasion", label: evasion?.links?.length ? `Linked & history (${evasion.links.length})` : "Linked & history", icon: <NodesRight /> },
     { key: "manage", label: "Manage", icon: <Gear /> }
   ];
   const isPrivate = PRIVATE_TABS.includes(tab);
   const lastSeen = formatUnix(detail.LastSeenAt);
+  const subjectPeer: EvasionPeer = {
+    user_id: String(account.ID),
+    name: displayName(account),
+    username: account.Username,
+    bot: detail.Bot,
+    deleted: Boolean(detail.Deleted),
+    frozen: account.Frozen,
+    restricted: Boolean(evasion?.restriction && !evasion.restriction.cleared_at),
+    found: true
+  };
 
   return (
     <PageFrame
@@ -119,6 +145,7 @@ export function AccountDetailPage({ id, navigate, initialTab }: { id: number; na
           <div className="profile-hero-status">{lastSeen ? `last seen ${lastSeen}` : "last seen a long time ago"}</div>
           <div className="profile-hero-badges">
             {account.Frozen && <Badge tone="danger">{"Frozen"}</Badge>}
+            {subjectPeer.restricted && <Badge tone="warn">{"Restricted"}</Badge>}
             <ScamFakeBadges scam={detail.Scam} fake={detail.Fake} />
             {detail.Support && <Badge tone="good">{"Support"}</Badge>}
             {detail.Bot && <Badge>{"Bot"}</Badge>}
@@ -155,6 +182,10 @@ export function AccountDetailPage({ id, navigate, initialTab }: { id: number; na
           )}
         </dl>
       </section>
+
+      {evasion?.restriction && !evasion.restriction.cleared_at && (
+        <RestrictedBanner restriction={evasion.restriction} navigate={navigate} onDone={() => void loadEvasion()} />
+      )}
 
       <nav className="profile-tabs" aria-label={"Account sections"}>
         {tabs.map((item) => (
@@ -199,6 +230,18 @@ export function AccountDetailPage({ id, navigate, initialTab }: { id: number; na
           <SectionHead title={"Authorized Devices"} text={`${detail.Authorizations.length} authorizations`} />
           <AuthorizationTable rows={detail.Authorizations} userID={account.ID} onDone={load} />
         </section>
+      )}
+
+      {tab === "evasion" && (
+        <AccountEvasionPanel
+          userID={account.ID}
+          subject={subjectPeer}
+          navigate={navigate}
+          onChanged={() => {
+            void load();
+            void loadEvasion();
+          }}
+        />
       )}
 
       {tab === "manage" && (
