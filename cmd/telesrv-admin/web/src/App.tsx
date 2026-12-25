@@ -73,6 +73,7 @@ export function App() {
     <PermissionsProvider
       permissions={session.permissions ?? []}
       hideThirdPartyVerification={session.hide_third_party_verification ?? true}
+      monetizationEnabled={session.monetization_enabled ?? true}
       accountIdentity={session.account_identity === "email" ? "email" : "phone"}
     >
       <Shell actor={session.actor} apiLayers={session.api_layers} build={session.build} version={session.version} update={session.update} route={route} navigate={navigate} onLogout={() => setSession(null)}>

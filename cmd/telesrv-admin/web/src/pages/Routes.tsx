@@ -36,6 +36,7 @@ import { BotVerificationRequestPage } from "./BotVerificationRequestPage";
 import { VerificationDetailPage } from "./VerificationDetailPage";
 import { VerificationPage } from "./VerificationPage";
 import {
+  MonetizationOffGate,
   PermissionGate,
   ThirdPartyVerificationHiddenGate,
   permissionAccountsRead,
@@ -67,6 +68,11 @@ export function Routes({ route, navigate }: { route: RouteState; navigate: Navig
   // belongs. Gating here means the request is never made either.
   const gate = (permission: string, node: ReactNode) => (
     <PermissionGate navigate={navigate} permission={permission}>{node}</PermissionGate>
+  );
+  // Premium, Stars, Payments, gift and username pages: hidden from the menu
+  // while TELESRV_MONETIZATION_ENABLED=false; a direct URL explains why.
+  const moneyGate = (permission: string, node: ReactNode) => (
+    <MonetizationOffGate navigate={navigate}>{gate(permission, node)}</MonetizationOffGate>
   );
   const accountID = route.path.match(/^\/accounts\/(\d+)$/)?.[1];
   const channelID = route.path.match(/^\/channels\/(\d+)$/)?.[1];
@@ -116,10 +122,10 @@ export function Routes({ route, navigate }: { route: RouteState; navigate: Navig
     );
   }
   if (collectibleUsernameID) {
-    return gate(permissionUsernamesRead, <CollectibleUsernameDetailPage id={collectibleUsernameID} navigate={navigate} />);
+    return moneyGate(permissionUsernamesRead, <CollectibleUsernameDetailPage id={collectibleUsernameID} navigate={navigate} />);
   }
   if (route.path === "/collectible-usernames") {
-    return gate(permissionUsernamesRead, <CollectibleUsernamesPage navigate={navigate} />);
+    return moneyGate(permissionUsernamesRead, <CollectibleUsernamesPage navigate={navigate} />);
   }
   if (route.path === "/storage") {
     return gate(permissionStorageRead, <StoragePage navigate={navigate} />);
@@ -183,17 +189,17 @@ export function Routes({ route, navigate }: { route: RouteState; navigate: Navig
     return gate(permissionAuditRead, <AuditLogPage />);
   }
   if (route.path === "/premium") {
-    return gate(permissionPremiumManage, <PremiumPlansPage />);
+    return moneyGate(permissionPremiumManage, <PremiumPlansPage />);
   }
   if (starsUserID) {
-    return gate(permissionStarsRead, <StarsDetailPage userID={starsUserID} navigate={navigate} />);
+    return moneyGate(permissionStarsRead, <StarsDetailPage userID={starsUserID} navigate={navigate} />);
   }
   if (route.path === "/stars") {
-    return gate(permissionStarsRead, <StarsPage navigate={navigate} />);
+    return moneyGate(permissionStarsRead, <StarsPage navigate={navigate} />);
   }
   // /crypto-payments is the section's old address (bookmarks).
   if (route.path === "/payments" || route.path === "/crypto-payments") {
-    return gate(permissionStarsRead, <PaymentsPage navigate={navigate} />);
+    return moneyGate(permissionStarsRead, <PaymentsPage navigate={navigate} />);
   }
   if (accountRatingUserID) {
     return gate(permissionRatingsRead, <AccountRatingDetailPage userID={accountRatingUserID} navigate={navigate} />);
@@ -202,10 +208,10 @@ export function Routes({ route, navigate }: { route: RouteState; navigate: Navig
     return gate(permissionRatingsRead, <AccountRatingsPage navigate={navigate} />);
   }
   if (route.path === "/star-gift-catalog") {
-    return gate(permissionStarGiftsRead, <StarGiftCatalogPage />);
+    return moneyGate(permissionStarGiftsRead, <StarGiftCatalogPage />);
   }
   if (route.path === "/give-gifts") {
-    return gate(permissionStarGiftsManage, <GiveGiftsPage />);
+    return moneyGate(permissionStarGiftsManage, <GiveGiftsPage />);
   }
   if (route.path === "/server-settings") {
     return (

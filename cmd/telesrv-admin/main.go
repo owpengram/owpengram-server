@@ -130,6 +130,11 @@ type uiConfig struct {
 	// permissions, and the session/login response tells the frontend to hide
 	// the "Third-party marks" nav entry and its routes.
 	HideThirdPartyVerification bool
+	// MonetizationEnabled mirrors config.MonetizationEnabled
+	// (TELESRV_MONETIZATION_ENABLED, default true). Off, the session tells
+	// the frontend to hide the Premium, Stars, Payments, gift and username
+	// pages of the Economy section; their data stays untouched.
+	MonetizationEnabled bool
 	// UpdateCheckEnabled mirrors config.UpdateCheckEnabled
 	// (TELESRV_UPDATE_CHECK, default true): whether the panel asks GitHub
 	// for a newer server release and shows the "update available" banner.
@@ -280,6 +285,7 @@ func loadConfig() (uiConfig, error) {
 		BlobBackendKind:            appCfg.BlobBackendKind,
 		Permissions:                appCfg.AdminUIPermissions,
 		HideThirdPartyVerification: appCfg.HideThirdPartyVerification,
+		MonetizationEnabled:        appCfg.MonetizationEnabled,
 		UpdateCheckEnabled:         appCfg.UpdateCheckEnabled,
 		IdentityDir:                appCfg.IdentityDir,
 		WelcomeMessagePhoneDefault: appCfg.WelcomeMessagePhoneTemplate,

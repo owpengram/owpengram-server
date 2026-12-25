@@ -193,7 +193,7 @@ const ENV_GROUP_ICONS: [RegExp, React.ReactNode][] = [
   [/\bai\b/i, <MagicWand />],
   [/moderation|verification/i, <ShieldCheck />],
   [/storage|media/i, <HardDrive />],
-  [/premium|stars/i, <Star />],
+  [/premium|stars|monetization/i, <Star />],
   [/update/i, <ArrowsRotateRight />]
 ];
 

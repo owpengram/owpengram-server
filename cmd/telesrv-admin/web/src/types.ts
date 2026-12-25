@@ -842,6 +842,10 @@ export type AdminSession = {
   // 404, so this is a UI convenience on top of a real enforcement, not the
   // enforcement itself.
   hide_third_party_verification?: boolean;
+  // Mirrors the server's TELESRV_MONETIZATION_ENABLED (default true). False
+  // hides the Premium, Stars, Payments, gift and username pages of the
+  // Economy section. Missing reads as true (an older admin binary).
+  monetization_enabled?: boolean;
   // "email" when accounts on this server sign up and sign in with an email
   // (TELESRV_EMAIL_SIGNUP_ENABLE), "phone" otherwise. Missing reads as phone.
   account_identity?: AccountIdentity;

@@ -55,7 +55,7 @@ import { permissionBotVerificationReview, permissionServerManage, permissionAdmi
   permissionStorageRead,
   permissionContentRead,
   permissionUsernamesRead,
-  permissionVerificationReview, useCan, useThirdPartyVerificationHidden } from "../permissions";
+  permissionVerificationReview, useCan, useMonetizationEnabled, useThirdPartyVerificationHidden } from "../permissions";
 import { type Navigate, type RouteState, routeSection, routeTitle } from "../routing";
 import { AddServerLinkModal } from "./AddServerLinkModal";
 import { AppBackground } from "./AppBackground";
@@ -295,6 +295,13 @@ export function Shell({
   // Third-party verification is additionally hidden by default (not fully
   // finished) regardless of what the session was granted -- see permissions.tsx.
   const thirdPartyVerificationHidden = useThirdPartyVerificationHidden();
+  // TELESRV_MONETIZATION_ENABLED=false: Economy keeps only Ratings.
+  const monetizationEnabled = useMonetizationEnabled();
+  const showPremium = canManagePremium && monetizationEnabled;
+  const showStars = canReadStars && monetizationEnabled;
+  const showStarGifts = canReadStarGifts && monetizationEnabled;
+  const showGiveGifts = canManageStarGifts && monetizationEnabled;
+  const showUsernames = canReadUsernames && monetizationEnabled;
   async function logout() {
     await api.logout().catch(() => undefined);
     // Drop the cached figures with the session. Without this the next operator
@@ -378,28 +385,28 @@ export function Shell({
             </NavSection>
           )}
 
-          {(canManagePremium || canReadStars || canReadRatings || canReadStarGifts || canManageStarGifts || canReadUsernames) && (
+          {(showPremium || showStars || canReadRatings || showStarGifts || showGiveGifts || showUsernames) && (
             <NavSection title={"Economy"} icon={<Gem />} route={route} collapsed={navCollapsed}
               paths={["/premium", "/stars", "/payments", "/crypto-payments", "/account-ratings", "/star-gift-catalog", "/give-gifts", "/collectible-usernames"]}>
-              {canManagePremium && (
+              {showPremium && (
                 <NavLink icon={<Sparkles />} href="/premium" route={route} navigate={navigate}>{"Premium"}</NavLink>
               )}
-              {canReadStars && (
+              {showStars && (
                 <NavLink icon={<Star />} href="/stars" route={route} navigate={navigate}>{"Stars"}</NavLink>
               )}
-              {canReadStars && (
+              {showStars && (
                 <NavLink icon={<CircleDollar />} href="/payments" activeWhen={(path) => path.startsWith("/payments") || path.startsWith("/crypto-payments")} route={route} navigate={navigate}>{"Payments"}</NavLink>
               )}
               {canReadRatings && (
                 <NavLink icon={<Medal />} href="/account-ratings" route={route} navigate={navigate}>{"Ratings"}</NavLink>
               )}
-              {canReadStarGifts && (
+              {showStarGifts && (
                 <NavLink icon={<Gift />} href="/star-gift-catalog" route={route} navigate={navigate}>{"Gift catalog"}</NavLink>
               )}
-              {canManageStarGifts && (
+              {showGiveGifts && (
                 <NavLink icon={<Heart />} href="/give-gifts" route={route} navigate={navigate}>{"Give gifts"}</NavLink>
               )}
-              {canReadUsernames && (
+              {showUsernames && (
                 <NavLink icon={<At />} href="/collectible-usernames" route={route} navigate={navigate}>{"Usernames"}</NavLink>
               )}
             </NavSection>

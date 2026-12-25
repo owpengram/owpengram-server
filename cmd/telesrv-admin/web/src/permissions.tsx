@@ -60,6 +60,11 @@ type SessionFlags = {
   // granted (even "*"), because the feature is not fully finished rather than
   // merely restricted.
   hideThirdPartyVerification: boolean;
+  // Mirrors AdminSession.monetization_enabled (TELESRV_MONETIZATION_ENABLED,
+  // default true). A server setting, not a permission: while it is off the
+  // Economy pages about Stars, payments, gifts, Premium sales and usernames
+  // are hidden for every session.
+  monetizationEnabled: boolean;
   // Mirrors AdminSession.account_identity: what accounts on this server sign
   // in with. Not a permission either -- it decides whether the panel shows an
   // account's email or its phone, and whether a phone can be set.
@@ -69,23 +74,26 @@ type SessionFlags = {
 const PermissionsContext = createContext<SessionFlags>({
   permissions: [],
   hideThirdPartyVerification: true,
+  monetizationEnabled: true,
   accountIdentity: "phone"
 });
 
 export function PermissionsProvider({
   permissions,
   hideThirdPartyVerification = true,
+  monetizationEnabled = true,
   accountIdentity = "phone",
   children
 }: {
   permissions: readonly string[];
   hideThirdPartyVerification?: boolean;
+  monetizationEnabled?: boolean;
   accountIdentity?: AccountIdentity;
   children: ReactNode;
 }) {
   const value = useMemo(
-    () => ({ permissions, hideThirdPartyVerification, accountIdentity }),
-    [permissions, hideThirdPartyVerification, accountIdentity]
+    () => ({ permissions, hideThirdPartyVerification, monetizationEnabled, accountIdentity }),
+    [permissions, hideThirdPartyVerification, monetizationEnabled, accountIdentity]
   );
   return <PermissionsContext.Provider value={value}>{children}</PermissionsContext.Provider>;
 }
@@ -110,6 +118,13 @@ export function useCan(permission: string): boolean {
 // useCan, this is never overridden by a "*" session -- see SessionFlags.
 export function useThirdPartyVerificationHidden(): boolean {
   return useContext(PermissionsContext).hideThirdPartyVerification;
+}
+
+// useMonetizationEnabled reports the server's TELESRV_MONETIZATION_ENABLED
+// setting (default true). Like useThirdPartyVerificationHidden, no permission
+// overrides it.
+export function useMonetizationEnabled(): boolean {
+  return useContext(PermissionsContext).monetizationEnabled;
 }
 
 // useAccountIdentity reports whether accounts on this server sign in with an
@@ -177,6 +192,31 @@ export function ThirdPartyVerificationHiddenGate({
       navigate={navigate}
     >
       {"Third-party bot verification is not finished and is hidden on this server. It is a server setting, not a permission -- no account can see it while it is off."}
+    </StatusScreen>
+  );
+}
+
+// MonetizationOffGate is what a direct URL to a Premium, Stars, Payments,
+// gift or username page hits while monetization is switched off.
+export function MonetizationOffGate({
+  navigate,
+  children
+}: {
+  navigate?: Navigate;
+  children: ReactNode;
+}) {
+  if (useMonetizationEnabled()) {
+    return <>{children}</>;
+  }
+  return (
+    <StatusScreen
+      code="404"
+      icon={EyeOff}
+      title={"Monetization is switched off"}
+      detail="TELESRV_MONETIZATION_ENABLED=false"
+      navigate={navigate}
+    >
+      {"This server runs without Stars, payments, gifts and Premium sales, so this page is hidden. Balances, gifts and payment records are kept as they are. Turn Monetization on in Settings to manage them here again."}
     </StatusScreen>
   );
 }

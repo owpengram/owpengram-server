@@ -432,6 +432,7 @@ func (s *server) handleAPILogin(w http.ResponseWriter, r *http.Request) {
 		"permissions":                   permissions.List(),
 		"csrf_token":                    csrfToken,
 		"hide_third_party_verification": s.cfg.HideThirdPartyVerification,
+		"monetization_enabled":          s.cfg.MonetizationEnabled,
 	})
 }
 
@@ -485,6 +486,7 @@ func (s *server) handleSession(w http.ResponseWriter, r *http.Request) {
 		"actor":                         actorFromContext(r.Context()),
 		"permissions":                   permissionsFromContext(r.Context()).List(),
 		"hide_third_party_verification": s.cfg.HideThirdPartyVerification,
+		"monetization_enabled":          s.cfg.MonetizationEnabled,
 		// account_identity is "email" on a server where accounts sign up and
 		// sign in with an email (their phone is a stand-in number, so the
 		// panel shows the email instead) and "phone" otherwise; see signin.go.
