@@ -574,6 +574,9 @@ func (r *Router) onAuthSendCode(ctx context.Context, req *tg.AuthSendCodeRequest
 		if errors.Is(err, auth.ErrAccountBanned) {
 			return nil, phoneNumberBannedErr()
 		}
+		if errors.Is(err, auth.ErrSignupRateLimited) {
+			return nil, floodWaitErr(signupRateLimitWaitSeconds)
+		}
 		if errors.Is(err, auth.ErrPhoneNumberInvalid) ||
 			errors.Is(err, auth.ErrSystemUserLoginForbidden) {
 			return nil, phoneNumberInvalidErr()

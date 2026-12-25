@@ -478,6 +478,9 @@ type Config struct {
 	// authorization, and every existing session gets 401 USER_DEACTIVATED_BAN;
 	// "readonly" keeps Telegram's read-only frozen-account semantics.
 	FrozenAccountPolicy string
+	// BanEvasion: login history, account linking, restricted mode, sign-up and
+	// member-add limits, real client IP behind proxies (ban_evasion.go).
+	BanEvasion BanEvasionConfig
 	// StorageEncryptedContainerPolicy (TELESRV_STORAGE_ENCRYPTED_CONTAINER_POLICY):
 	// password-protected zip/7z/rar, openssl/age/OpenPGP encrypted files --
 	// "flag" (default: allowed, logged, reported to moderation), "block", "off".
@@ -2023,6 +2026,9 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 	}
 	if cfg.PresenceLastSeenDrainTimeout <= 0 || cfg.PresenceLastSeenDrainTimeout > time.Minute {
 		return Config{}, fmt.Errorf("TELESRV_PRESENCE_LAST_SEEN_DRAIN_TIMEOUT must be greater than zero and at most 1m")
+	}
+	if cfg.BanEvasion, err = loadBanEvasionConfig(fileEnv); err != nil {
+		return Config{}, err
 	}
 	cfg.UnknownEnvKeys = unknownEnvKeys(fileEnv)
 	return cfg, nil

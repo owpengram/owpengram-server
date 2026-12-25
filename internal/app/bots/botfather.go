@@ -583,6 +583,9 @@ func (s *Service) handleNewBotUsername(ctx context.Context, state domain.BotChat
 		return botReply{Text: "Sorry, this username is invalid. A bot username must be 5-32 characters long, start with a letter, contain only Latin letters, digits and underscores, and end in 'bot' (e.g. tetris_bot)."}
 	case errors.Is(err, domain.ErrUsernameOccupied):
 		return botReply{Text: "Sorry, this username is already taken. Please try something different."}
+	case errors.Is(err, domain.ErrAccountRestricted):
+		_ = s.bots.DeleteBotChatState(ctx, domain.BotFatherUserID, state.UserID)
+		return botReply{Text: "Sorry, your account cannot create bots right now. If you think this is a mistake, contact support."}
 	case errors.Is(err, domain.ErrBotsTooMany):
 		_ = s.bots.DeleteBotChatState(ctx, domain.BotFatherUserID, state.UserID)
 		return botReply{Text: fmt.Sprintf("That I cannot do. You have reached the limit of %d bots per account.", domain.MaxBotsPerOwner)}

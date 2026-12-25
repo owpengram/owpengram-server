@@ -338,6 +338,7 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("POST /v1/wallpaper-gallery/delete", s.authenticated(s.handleDeleteGalleryWallpaper))
 	mux.HandleFunc("POST /v1/wallpaper-gallery/reorder", s.authenticated(s.handleReorderGalleryWallpapers))
 	mux.HandleFunc("POST /v1/wallpaper-gallery/reset", s.authenticated(s.handleResetWallpaperGallery))
+	s.registerEvasionRoutes(mux)
 	mux.HandleFunc("GET /v1/attach-menu-bots", s.authenticated(s.handleAttachMenuBots))
 	mux.HandleFunc("POST /v1/attach-menu-bots/review", s.authenticated(s.handleSetAttachMenuBotReview))
 	mux.HandleFunc("GET /v1/private-media", s.authenticated(s.handlePrivateMediaFile))

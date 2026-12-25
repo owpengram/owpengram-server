@@ -181,6 +181,8 @@ type Service struct {
 	// configured channels (best effort). nil or empty disables it.
 	autoSubscribeJoiner AutoSubscribeJoiner
 	autoSubscribeIDs    []int64
+	// loginGuard is the ban-evasion hook (WithLoginGuard); nil disables it.
+	loginGuard LoginGuard
 }
 
 type loginEmailStore interface {
@@ -604,6 +606,9 @@ func (s *Service) SendCode(ctx context.Context, phone string) (string, error) {
 		if err := s.checkLoginNotFrozen(ctx, existing.ID); err != nil {
 			return "", err
 		}
+	}
+	if err := s.checkLoginGuard(ctx, "", !found); err != nil {
+		return "", err
 	}
 	issuedUserID := int64(0)
 	if found {
@@ -1577,6 +1582,9 @@ func (s *Service) SignUp(ctx context.Context, auth domain.Authorization, phone, 
 			}
 		}
 	}
+	if err := s.checkLoginGuard(ctx, auth.IP, true); err != nil {
+		return domain.User{}, domain.Message{}, err
+	}
 	u, err := s.users.Create(ctx, newUser)
 	if err != nil {
 		return domain.User{}, domain.Message{}, err
@@ -1588,7 +1596,7 @@ func (s *Service) SignUp(ctx context.Context, auth domain.Authorization, phone, 
 		// account taking the same address since the check above gets here.
 		_ = s.loginEmails.SetLoginEmail(ctx, u.ID, loginEmail)
 	}
-	if err := s.bind(ctx, auth, u.ID); err != nil {
+	if err := s.bindKind(ctx, auth, u.ID, true); err != nil {
 		return domain.User{}, domain.Message{}, err
 	}
 	// Anti-farming: withhold the Stars starting grant if this exact
@@ -1792,7 +1800,13 @@ func (s *Service) UpdateAuthKeyClientInfo(ctx context.Context, authKeyID [8]byte
 		authorizationInfo := info
 		authorizationInfo.Layer = 0
 		authorizationInfo.LayerObservationID = 0
-		return s.auths.UpdateClientInfo(ctx, authKeyID, authorizationInfo)
+		if err := s.auths.UpdateClientInfo(ctx, authKeyID, authorizationInfo); err != nil {
+			return err
+		}
+		if s.loginGuard != nil {
+			// Login history: a new address of an existing session.
+			s.loginGuard.ObserveClientInfo(ctx, authKeyID, info)
+		}
 	}
 	return nil
 }
@@ -1856,6 +1870,12 @@ func (s *Service) ResetAuthorizations(ctx context.Context, userID int64, keepAut
 }
 
 func (s *Service) bind(ctx context.Context, auth domain.Authorization, userID int64) error {
+	return s.bindKind(ctx, auth, userID, false)
+}
+
+// bindKind is bind; signup marks the first login of a just-created account
+// for the login history.
+func (s *Service) bindKind(ctx context.Context, auth domain.Authorization, userID int64, signup bool) error {
 	if s == nil || s.users == nil || s.auths == nil || userID == 0 {
 		return ErrSystemUserLoginForbidden
 	}
@@ -1867,6 +1887,11 @@ func (s *Service) bind(ctx context.Context, auth domain.Authorization, userID in
 		return ErrSystemUserLoginForbidden
 	}
 	if err := s.checkLoginNotFrozen(ctx, userID); err != nil {
+		return err
+	}
+	// Manual IP/subnet bans refuse every login method (the sign-up limit
+	// was already checked before the account was created).
+	if err := s.checkLoginGuard(ctx, auth.IP, false); err != nil {
 		return err
 	}
 	if s.authKeys != nil {
@@ -1893,6 +1918,9 @@ func (s *Service) bind(ctx context.Context, auth domain.Authorization, userID in
 			return ErrSystemUserLoginForbidden
 		}
 		return err
+	}
+	if !u.Bot {
+		s.observeBind(ctx, auth, userID, signup)
 	}
 	return nil
 }

@@ -15,6 +15,7 @@ func (r *Router) authzFromCtx(ctx context.Context) domain.Authorization {
 		a.SystemVersion = ci.SystemVersion
 		a.AppVersion = ci.AppVersion
 		a.APIID = ci.APIID
+		a.LangCode = ci.LangCode
 	}
 	if ip, ok := ClientIPFrom(ctx); ok {
 		a.IP = ip

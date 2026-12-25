@@ -207,6 +207,9 @@ type ContentPolicyHit struct {
 	Blocked bool
 	Size    int64
 	At      time.Time
+	// Urgent files a moderation report on the first hit although the
+	// message was not blocked (doxxing threats).
+	Urgent bool
 }
 
 // ContentPolicyReporter receives content-policy hits (e.g. to file automatic

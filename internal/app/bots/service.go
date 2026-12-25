@@ -6,6 +6,7 @@ package bots
 import (
 	"context"
 	"crypto/rand"
+	"errors"
 	"fmt"
 	"net/url"
 	"strings"
@@ -133,11 +134,13 @@ const replyLockStripes = 256
 
 // Service 提供 bot 账号业务。
 type Service struct {
-	starRefDisabled    bool // wave4-misc: TELESRV_STARREF_ENABLED=false
-	users              store.UserStore
-	bots               store.BotStore
-	messages           store.MessageStore
-	blocker            blockChecker
+	starRefDisabled bool // wave4-misc: TELESRV_STARREF_ENABLED=false
+	users           store.UserStore
+	bots            store.BotStore
+	messages        store.MessageStore
+	blocker         blockChecker
+	// createGuard is the ban-evasion restricted-mode check (WithCreateGuard).
+	createGuard        createGuard
 	channels           publicChannelUsernameResolver
 	stickers           stickerSetCreator
 	installer          userStickerSetInstaller
@@ -226,6 +229,17 @@ func WithLogger(log *zap.Logger) Option {
 			s.log = log
 		}
 	}
+}
+
+type createGuard interface {
+	CheckCreate(ctx context.Context, userID int64) error
+}
+
+// WithCreateGuard refuses bot creation by an account in ban-evasion
+// restricted mode (domain.ErrAccountRestricted). Operator-created bots
+// (AdminCreateBot) are not checked.
+func WithCreateGuard(g createGuard) Option {
+	return func(s *Service) { s.createGuard = g }
 }
 
 // WithNow 注入时钟（测试用）。
@@ -706,6 +720,11 @@ func (s *Service) createBotManagedBy(ctx context.Context, ownerUserID int64, nam
 	username = strings.TrimSpace(strings.TrimPrefix(username, "@"))
 	if !domain.ValidBotUsername(username) {
 		return domain.User{}, "", domain.ErrBotUsernameInvalid
+	}
+	if enforceReserved && s.createGuard != nil {
+		if err := s.createGuard.CheckCreate(ctx, ownerUserID); errors.Is(err, domain.ErrAccountRestricted) {
+			return domain.User{}, "", err
+		}
 	}
 	ok, err := s.checkUsername(ctx, ownerUserID, username, enforceReserved)
 	if err != nil {

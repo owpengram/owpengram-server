@@ -82,3 +82,17 @@ func TestAutoFlaggerFilesRateLimitedReports(t *testing.T) {
 		t.Fatalf("comment = %q", rep.reports[1])
 	}
 }
+
+func TestAutoFlaggerFilesDoxxingThreatOnFirstHit(t *testing.T) {
+	rep := &recordingReporter{done: make(chan struct{}, 4)}
+	a := NewAutoFlagger(rep, domain.OfficialSystemUserID, nil)
+	a.ReportContentPolicyHit(context.Background(), domain.ContentPolicyHit{
+		UserID: 700, Source: "message", Kind: "doxxing_threat", Format: "задокшу", Urgent: true,
+	})
+	rep.wait(t, 1)
+	rep.mu.Lock()
+	defer rep.mu.Unlock()
+	if rep.targets[0] != 700 || !strings.Contains(rep.reports[0], "message:doxxing_threat(задокшу) x1") {
+		t.Fatalf("report = %v %v", rep.targets, rep.reports)
+	}
+}

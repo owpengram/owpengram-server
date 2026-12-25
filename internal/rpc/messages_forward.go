@@ -823,6 +823,8 @@ func (r *Router) applyForwardAuthorPrivacy(ctx context.Context, forwarderUserID 
 
 func messageForwardErr(err error) error {
 	switch {
+	case errors.Is(err, domain.ErrPeerFlood):
+		return peerFloodErr()
 	case errors.Is(err, domain.ErrMessageIDInvalid):
 		return messageIDInvalidErr()
 	case errors.Is(err, domain.ErrChatForwardsRestricted):

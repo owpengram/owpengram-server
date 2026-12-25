@@ -1568,6 +1568,13 @@ func run(logger *zap.Logger) error {
 		Commands:     adminStore,
 		Restrictions: adminStore,
 	})
+	// Ban evasion (docs/ban-evasion.md): login history, account linking,
+	// restricted mode, IP bans. Automatic freezes go through the admin
+	// service so they are audited like manual ones.
+	evasionService := newEvasionService(cfg, pool, logger.Named("evasion"))
+	evasionService.SetFreezer(adminService)
+	adminService.SetEvasion(evasionService)
+	go evasionService.Run(ctx)
 	userProjectionFacts := userprojection.NewDurableUserProjectionFacts(
 		adminService,
 		readModelVersionStore,
@@ -1768,6 +1775,7 @@ func run(logger *zap.Logger) error {
 		botsapp.WithLogger(logger.Named("bots")),
 		botsapp.WithStarRefEnabled(cfg.StarRefEnabled), // wave4-misc
 		botsapp.WithBlockChecker(contactStore),
+		botsapp.WithCreateGuard(evasionService),
 		botsapp.WithPublicChannelUsernameResolver(channelStore),
 		botsapp.WithUserCache(userCache),
 		botsapp.WithStickerSetCreator(filesService),
@@ -2043,6 +2051,7 @@ func run(logger *zap.Logger) error {
 		messageapp.WithReadModelVersions(readModelVersionStore),
 		messageapp.WithBotResponder(botsService),
 		messageapp.WithSendPermissionChecker(adminService),
+		messageapp.WithPrivateMessageGuard(evasionService),
 		// The recipient probe only needs the unprojected row, so the users
 		// service reads the tombstone without viewer projection.
 		messageapp.WithRecipientUserReader(userStore),
@@ -2155,6 +2164,7 @@ func run(logger *zap.Logger) error {
 		auth.WithCodeMaxAttempts(cfg.AuthCodeMaxAttempts),
 		auth.WithPhoneCodeDelivery(phoneCodeSender, cfg.PhoneCodeLength),
 		frozenLoginBlockOption(cfg, userProjectionFacts),
+		auth.WithLoginGuard(evasionService),
 		auth.WithOTPDeliveryFailureObserver(func(_ context.Context, request otpdelivery.Request, err error) {
 			logger.Named("otp").Warn("supplementary OTP provider delivery failed, 777000 app-code login remains valid",
 				zap.String("delivery_id", request.DeliveryID),
@@ -2346,6 +2356,7 @@ func run(logger *zap.Logger) error {
 		AccountFreeze:                userProjectionFacts,
 		FrozenAccountsBanned:         cfg.FrozenAccountsBanned(),
 		ContentPolicyReporter:        contentPolicyReporter,
+		Evasion:                      evasionService,
 		AccountFreezeNotifications:   adminService,
 		AccountDeletionNotifications: accountLifecycleStore,
 		AICompose:                    aiComposeService,
@@ -2708,6 +2719,8 @@ func run(logger *zap.Logger) error {
 		ObfuscatedTCP:                 true,
 		WebSocket:                     cfg.WebSocketEnable,
 		WebSocketAllowedOrigins:       cfg.WebSocketAllowedOrigins,
+		WebSocketTrustedProxies:       cfg.BanEvasion.WebSocketTrustedProxies,
+		ProxyProtocolTrusted:          cfg.BanEvasion.ProxyProtocolTrusted,
 		WebClient:                     embeddedWebClient(cfg, logger),
 		MapTiles:                      mapTileHandler,
 		MiniApps:                      miniAppsHandler,

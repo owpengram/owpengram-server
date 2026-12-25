@@ -18,6 +18,9 @@ type Authorization struct {
 	APIID         int
 	AppVersion    string
 	IP            string
+	// LangCode is the client's initConnection language. It is not stored in
+	// authorizations; only the login history (ban evasion) keeps it.
+	LangCode string
 	// PasswordPending 表示该 auth_key 已通过短信验证码、但账号开启了两步验证且尚未通过
 	// auth.checkPassword。此状态下业务鉴权须视其为未登录，仅允许继续完成两步验证。
 	PasswordPending bool
@@ -46,4 +49,6 @@ type AuthKeyClientInfo struct {
 	// IP 是最近一次会话建立的客户端对端地址（host-only）。只做 metadata 级别的
 	// 合并刷新，绝不当作登录/绑定的身份证据，也不会触碰 created_at。
 	IP string
+	// LangCode is the initConnection language, kept only in login history.
+	LangCode string
 }

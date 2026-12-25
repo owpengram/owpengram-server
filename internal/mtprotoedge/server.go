@@ -9,6 +9,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/netip"
 	"sync"
 	"time"
 
@@ -261,6 +262,14 @@ type Options struct {
 	// WebSocketAllowedOrigins 是允许浏览器发起 WebSocket upgrade 的页面 origin。
 	// 空列表表示只接受无 Origin 的非浏览器客户端；"*" 表示允许所有来源（仅调试）。
 	WebSocketAllowedOrigins []string
+	// WebSocketTrustedProxies are the reverse proxies (NPM/nginx) whose
+	// X-Real-IP / X-Forwarded-For is believed on the WebSocket upgrade. Empty:
+	// the TCP peer address is the client address (default).
+	WebSocketTrustedProxies []netip.Prefix
+	// ProxyProtocolTrusted are the TCP forwarders allowed to prepend a PROXY
+	// protocol v1/v2 header with the client address. Empty: PROXY protocol is
+	// off (default).
+	ProxyProtocolTrusted []netip.Prefix
 	// WebClient, when set, serves the embedded web client for every HTTP path
 	// that is not a WebSocket route, on the same port. Needs WebSocket: the
 	// client reaches the server over it.
@@ -530,6 +539,8 @@ type Server struct {
 	obfuscated               bool
 	websocket                bool
 	websocketOrigins         []string
+	websocketTrustedProxies  []netip.Prefix
+	proxyProtocolTrusted     []netip.Prefix
 	webClient                http.Handler
 	mapTiles                 http.Handler
 	miniApps                 http.Handler
@@ -606,6 +617,8 @@ func New(opts Options) *Server {
 		obfuscated:               opts.ObfuscatedTCP,
 		websocket:                opts.WebSocket,
 		websocketOrigins:         append([]string(nil), opts.WebSocketAllowedOrigins...),
+		websocketTrustedProxies:  append([]netip.Prefix(nil), opts.WebSocketTrustedProxies...),
+		proxyProtocolTrusted:     append([]netip.Prefix(nil), opts.ProxyProtocolTrusted...),
 		webClient:                opts.WebClient,
 		mapTiles:                 opts.MapTiles,
 		miniApps:                 opts.MiniApps,
@@ -757,7 +770,10 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 	defer s.bulkRPCScheduler.close()
 	// 只在最外层 listener 包一次，确保 same-port mux 的 sniff/HTTP upgrade 也计入
 	// raw admission，而不是等连接已经分流后才计数。
-	ln = s.observeRawAccepts(s.admission.wrapListener(ln))
+	// PROXY protocol (off by default) sits innermost: admission and the raw
+	// accept log still see the forwarder's address, the MTProto session the
+	// client's (serveDetectedConn re-reads RemoteAddr after promotion).
+	ln = s.observeRawAccepts(s.admission.wrapListener(s.wrapProxyProtocol(ln)))
 	if s.websocket {
 		return s.serveMixed(ctx, ln)
 	}
@@ -799,7 +815,7 @@ func (s *Server) serveMixed(ctx context.Context, ln net.Listener) error {
 
 	httpServer := &http.Server{
 		Handler: cryptoCheckoutRouteHandler(miniAppsRouteHandler(mapTilesRouteHandler(publicStatsRouteHandler(serverInfoHTTPHandler(
-			webClientRouteHandler(websocketRouteHandler(wsHandler, s.websocketOrigins), s.webClient),
+			webClientRouteHandler(trustedProxyHandler(websocketRouteHandler(wsHandler, s.websocketOrigins), s.websocketTrustedProxies), s.webClient),
 			s.dc,
 			s.pubKeyPEM,
 			s.identityStore,
@@ -998,6 +1014,9 @@ func (s *Server) serveDetectedConn(ctx context.Context, raw net.Conn, obfuscated
 		local:     local,
 		duration:  time.Since(started),
 	})
+	// A PROXY protocol header (if any) was consumed during promotion: the
+	// client address is known only now.
+	remote = connRemote(raw)
 	// 探测完成，撤掉握手读超时；后续每帧读写由 serveConn / 传输层各自管理超时。
 	if err := raw.SetReadDeadline(time.Time{}); err != nil {
 		_ = conn.Close()

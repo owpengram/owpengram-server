@@ -1851,6 +1851,7 @@ func domainAuthKeyClientInfo(info clientSessionInfo) domain.AuthKeyClientInfo {
 		out.SystemVersion = info.clientInfo.SystemVersion
 		out.AppVersion = info.clientInfo.AppVersion
 		out.Platform = string(info.clientInfo.ClientType())
+		out.LangCode = info.clientInfo.LangCode
 	}
 	return out
 }

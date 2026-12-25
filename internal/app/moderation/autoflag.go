@@ -112,7 +112,7 @@ func (a *AutoFlagger) record(hit domain.ContentPolicyHit, now time.Time) (string
 	if !st.lastReport.IsZero() && now.Sub(st.lastReport) < autoFlagWindow {
 		return "", false
 	}
-	if !hit.Blocked && total < autoFlagSoftThreshold {
+	if !hit.Blocked && !hit.Urgent && total < autoFlagSoftThreshold {
 		return "", false
 	}
 	st.lastReport = now

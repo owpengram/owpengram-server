@@ -691,6 +691,7 @@ type Service struct {
 	accountDeletion        AccountDeletionService
 	accountDeletionNotify  AccountDeletionNotifier
 	channelJoiner          ChannelJoiner
+	evasion                EvasionService
 	autoSubscribeUsers     AutoSubscribeCandidates
 	autoSubscribeChannels  []int64
 	now                    func() time.Time
