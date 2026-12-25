@@ -10,9 +10,9 @@ import { ChannelsPage } from "./ChannelsPage";
 import { BotDetailPage } from "./BotDetailPage";
 import { BotsPage } from "./BotsPage";
 import { AttachMenuBotsPage } from "./AttachMenuBotsPage";
-import { BanEvasionPage } from "./BanEvasionPage";
 import { BroadcastsPage } from "./BroadcastsPage";
 import { Dashboard } from "./Dashboard";
+import { IPBansPage } from "./IPBansPage";
 import { MessagesPage } from "./MessagesPage";
 import { StickerSetsPage } from "./StickerSetsPage";
 import { GifCatalogPage } from "./GifCatalogPage";
@@ -157,8 +157,8 @@ export function Routes({ route, navigate }: { route: RouteState; navigate: Navig
   if (route.path === "/attach-menu") {
     return gate(permissionBotsRead, <AttachMenuBotsPage navigate={navigate} />);
   }
-  if (route.path === "/ban-evasion") {
-    return gate(permissionModerationReview, <BanEvasionPage navigate={navigate} initialTab={route.search.get("tab")} />);
+  if (route.path === "/ip-bans") {
+    return gate(permissionModerationReview, <IPBansPage />);
   }
   if (route.path === "/moderation") {
     return gate(permissionModerationReview, <ModerationCasesPage navigate={navigate} />);

@@ -1,20 +1,18 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { APIError, api, errorMessage } from "../api";
 import { formatDate, formatRelative } from "../lib/format";
-import { permissionModerationReview, useCan } from "../permissions";
 import type { Navigate } from "../routing";
-import type { CommandResult, EvasionLink, EvasionLinkReason, EvasionLoginRecord, EvasionPeer, EvasionProfileChange } from "../types";
-import { ActionButton } from "./ActionButton";
+import type { CommandResult, EvasionLinkReason, EvasionLoginRecord, EvasionPeer, EvasionProfileChange } from "../types";
 import { AppLink } from "./AppLink";
 import { DataTable, type Column } from "./DataTable";
 import { Snowflake } from "@gravity-ui/icons";
-import { CheckCircle2, CircleAlert, Loader2, Play, X, XCircle } from "./icons";
+import { CheckCircle2, CircleAlert, Loader2, Play, X } from "./icons";
 import { Alert, Badge, SectionHead } from "./ui";
 
-// Shared pieces of the ban-evasion screens: the account page's "Linked
-// accounts" block, the Ban evasion page and the moderation queue all draw the
-// same peer cells, score badges and reason chips.
+// Shared pieces of the account trace screens: the account page's "Linked &
+// history" tab and the channel name history. The linked-accounts score is a
+// hint for a moderator; nothing here acts on its own.
 
 export const permissionAccountsManage = "accounts.manage";
 
@@ -60,20 +58,6 @@ export function ScoreBadge({ score }: { score: number }) {
   return <span className={`evasion-score ${tone}`} title={"Link score, 0-100"}>{score}</span>;
 }
 
-const actionLabels: Record<string, string> = { flag: "Flagged", restrict: "Restricted", freeze: "Frozen" };
-
-export function LinkActionBadge({ action }: { action: string }) {
-  if (!action) return null;
-  const tone = action === "freeze" ? "danger" : action === "restrict" ? "warn" : "neutral";
-  return <Badge tone={tone}>{actionLabels[action] ?? action}</Badge>;
-}
-
-export function ReviewBadge({ review }: { review: string }) {
-  if (review === "confirmed") return <Badge tone="danger">{"Confirmed"}</Badge>;
-  if (review === "dismissed") return <Badge tone="good">{"Dismissed"}</Badge>;
-  return <Badge>{"Open"}</Badge>;
-}
-
 export function PeerMarkers({ peer }: { peer: EvasionPeer }) {
   return (
     <>
@@ -83,7 +67,6 @@ export function PeerMarkers({ peer }: { peer: EvasionPeer }) {
           <Badge tone="danger">{"Frozen"}</Badge>
         </span>
       )}
-      {peer.restricted && <Badge tone="warn">{"Restricted"}</Badge>}
       {peer.bot && <Badge>{"Bot"}</Badge>}
     </>
   );
@@ -99,24 +82,6 @@ export function PeerCell({ peer, navigate }: { peer: EvasionPeer; navigate: Navi
         {peer.user_id}
       </span>
       <span className="evasion-peer-markers"><PeerMarkers peer={peer} /></span>
-    </span>
-  );
-}
-
-// LinkReviewButtons confirms or dismisses a stored link through the usual
-// reason + dry-run + confirm flow.
-export function LinkReviewButtons({ link, onDone }: { link: EvasionLink; onDone: () => void }) {
-  const canReview = useCan(permissionModerationReview);
-  if (!canReview) return null;
-  const payload = (review: string) => () => ({ user_id: link.user_id, linked_user_id: link.linked_user_id, review });
-  return (
-    <span className="evasion-row-actions">
-      {link.review !== "confirmed" && (
-        <ActionButton label={"Confirm"} compact tone="warn" icon={<CheckCircle2 size={14} />} path="/api/actions/evasion-review-link" payload={payload("confirmed")} onDone={onDone} />
-      )}
-      {link.review !== "dismissed" && (
-        <ActionButton label={"Dismiss"} compact tone="neutral" icon={<XCircle size={14} />} path="/api/actions/evasion-review-link" payload={payload("dismissed")} onDone={onDone} />
-      )}
     </span>
   );
 }
@@ -443,10 +408,6 @@ export function FreezeNetworkModal({
     </div>,
     document.body
   );
-}
-
-export function SettingsStrip({ children }: { children: ReactNode }) {
-  return <div className="evasion-settings">{children}</div>;
 }
 
 // ChannelNameHistorySection lists a channel's or group's title and username

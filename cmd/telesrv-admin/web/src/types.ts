@@ -1814,7 +1814,7 @@ export type CryptoProviderTestResult = {
   coins_sample?: string[];
 };
 
-// Ban evasion (/api/evasion/*). Every int64 id arrives as a string.
+// Account trace and IP bans (/api/evasion/*). Every int64 id arrives as a string.
 export type EvasionPeer = {
   user_id: string;
   name: string;
@@ -1823,7 +1823,6 @@ export type EvasionPeer = {
   deleted: boolean;
   frozen: boolean;
   frozen_until?: string;
-  restricted: boolean;
   found: boolean;
 };
 
@@ -1834,12 +1833,6 @@ export type EvasionLink = {
   linked_user_id: string;
   score: number;
   reasons: EvasionLinkReason[] | null;
-  action: "flag" | "restrict" | "freeze" | string;
-  review: "" | "confirmed" | "dismissed" | string;
-  reviewed_by?: string;
-  reviewed_at?: string;
-  first_seen_at: string;
-  last_seen_at: string;
   user: EvasionPeer;
   linked: EvasionPeer;
 };
@@ -1872,42 +1865,13 @@ export type EvasionProfileChange = {
   changed_at: string;
 };
 
-export type EvasionRestriction = {
-  user_id: string;
-  linked_user_id: string;
-  score: number;
-  reason: string;
-  created_by: string;
-  created_at: string;
-  cleared_by?: string;
-  cleared_at?: string;
-};
-
-export type EvasionRestrictionView = EvasionRestriction & { user: EvasionPeer };
-
 export type AccountEvasion = {
   user_id: string;
   login_history: EvasionLoginRecord[] | null;
   name_history: EvasionProfileChange[] | null;
-  restriction: EvasionRestriction | null;
-  links: EvasionLink[] | null;
   live: EvasionLink[] | null;
   live_error?: string;
   retention_days: number;
-};
-
-export type EvasionSettings = {
-  history_enabled: boolean;
-  retention_days: number;
-  linking_enabled: boolean;
-  flag_score: number;
-  restrict_score: number;
-  freeze_score: number;
-  shared_ip_max_accounts: number;
-  ignore_networks: string[] | null;
-  signup_limit_per_ip: number;
-  signup_limit_per_subnet: number;
-  member_add_limit_per_day: number;
 };
 
 export type EvasionIPBan = {
@@ -1921,5 +1885,3 @@ export type EvasionIPBan = {
   lifted_at?: string;
   active: boolean;
 };
-
-export type EvasionCaseGroup = { user_ids: string[]; case_ids: string[] };

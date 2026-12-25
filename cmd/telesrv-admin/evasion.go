@@ -11,29 +11,25 @@ import (
 	"telesrv/internal/admin"
 )
 
-// Ban evasion (docs/ban-evasion.md): login and name history, linked accounts,
-// restricted mode, IP bans and "Freeze network". Reads are proxied to the
-// server's /v1/evasion/* admin API; writes go through the usual
-// reason + dry-run + confirm command flow.
+// Account trace and manual moderation tools
+// (docs/login-history-and-ip-bans.md): login and
+// name history, the linked-accounts hint, IP bans and "Freeze network".
+// Nothing here acts on its own: reads are proxied to the server's
+// /v1/evasion/* admin API; writes go through the usual reason + dry-run +
+// confirm command flow.
 //
 // Rights:
-//   - the account trace (login history, IPs, devices, links) is account data:
-//     accounts.read, like the rest of the account page;
+//   - the account trace (login history, IPs, devices, linked accounts) is
+//     account data: accounts.read, like the rest of the account page;
 //   - a channel's name history: channels.read;
-//   - the review queues (flags, restricted, IP bans, case groups, settings) and
-//     their actions: moderation.review;
+//   - IP bans and the settings: moderation.review;
 //   - "Freeze network" freezes accounts, so it needs accounts.manage, the same
 //     right as the single-account freeze.
 func (s *server) registerEvasionRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /api/evasion/settings", s.scopedRoute(permissionModerationReview, http.HandlerFunc(s.handleEvasionSettingsAPI)))
 	mux.Handle("GET /api/evasion/accounts/{id}", s.scopedRoute(permissionAccountsRead, http.HandlerFunc(s.handleAccountEvasionAPI)))
 	mux.Handle("GET /api/evasion/channels/{id}/name-history", s.scopedRoute(permissionChannelsRead, http.HandlerFunc(s.handleChannelNameHistoryAPI)))
-	mux.Handle("GET /api/evasion/links", s.scopedRoute(permissionModerationReview, http.HandlerFunc(s.handleEvasionLinksAPI)))
-	mux.Handle("GET /api/evasion/restrictions", s.scopedRoute(permissionModerationReview, http.HandlerFunc(s.handleEvasionRestrictionsAPI)))
 	mux.Handle("GET /api/evasion/ip-bans", s.scopedRoute(permissionModerationReview, http.HandlerFunc(s.handleEvasionIPBansAPI)))
-	mux.Handle("GET /api/evasion/case-groups", s.scopedRoute(permissionModerationReview, http.HandlerFunc(s.handleEvasionCaseGroupsAPI)))
-	mux.Handle("POST /api/actions/evasion-review-link", s.scopedRoute(permissionModerationReview, http.HandlerFunc(s.handleReviewEvasionLinkAPI)))
-	mux.Handle("POST /api/actions/evasion-clear-restriction", s.scopedRoute(permissionModerationReview, http.HandlerFunc(s.handleClearEvasionRestrictionAPI)))
 	mux.Handle("POST /api/actions/evasion-ip-ban", s.scopedRoute(permissionModerationReview, http.HandlerFunc(s.handleAddIPBanAPI)))
 	mux.Handle("POST /api/actions/evasion-ip-ban-lift", s.scopedRoute(permissionModerationReview, http.HandlerFunc(s.handleLiftIPBanAPI)))
 	mux.Handle("POST /api/actions/evasion-freeze-network", s.scopedRoute(permissionAccountsManage, http.HandlerFunc(s.handleFreezeNetworkAPI)))
@@ -82,64 +78,8 @@ func (s *server) handleChannelNameHistoryAPI(w http.ResponseWriter, r *http.Requ
 	s.proxyAdminJSONNoStore(w, r, fmt.Sprintf("/v1/evasion/channels/%d/name-history", id), 4<<20)
 }
 
-func (s *server) handleEvasionLinksAPI(w http.ResponseWriter, r *http.Request) {
-	s.proxyAdminJSONNoStore(w, r, "/v1/evasion/links"+evasionQuery(r, "status", "min_score", "limit"), 8<<20)
-}
-
-func (s *server) handleEvasionRestrictionsAPI(w http.ResponseWriter, r *http.Request) {
-	s.proxyAdminJSONNoStore(w, r, "/v1/evasion/restrictions"+evasionQuery(r, "all"), 4<<20)
-}
-
 func (s *server) handleEvasionIPBansAPI(w http.ResponseWriter, r *http.Request) {
 	s.proxyAdminJSONNoStore(w, r, "/v1/evasion/ip-bans"+evasionQuery(r, "all"), 4<<20)
-}
-
-func (s *server) handleEvasionCaseGroupsAPI(w http.ResponseWriter, r *http.Request) {
-	s.proxyAdminJSONNoStore(w, r, "/v1/evasion/case-groups", 4<<20)
-}
-
-type reviewEvasionLinkAPIRequest struct {
-	CommandID    string `json:"command_id"`
-	Reason       string `json:"reason"`
-	Confirm      bool   `json:"confirm"`
-	UserID       int64  `json:"user_id,string"`
-	LinkedUserID int64  `json:"linked_user_id,string"`
-	Review       string `json:"review"`
-}
-
-func (s *server) handleReviewEvasionLinkAPI(w http.ResponseWriter, r *http.Request) {
-	var body reviewEvasionLinkAPIRequest
-	if !decodeAction(w, r, &body) {
-		return
-	}
-	req := admin.ReviewEvasionLinkRequest{
-		CommandMeta:  s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "evasion-review-link"),
-		UserID:       body.UserID,
-		LinkedUserID: body.LinkedUserID,
-		Review:       body.Review,
-	}
-	result, err := s.callAdminAPI(r.Context(), "/v1/evasion/links/review", req)
-	writeCommandResultAPI(w, result, err)
-}
-
-type clearEvasionRestrictionAPIRequest struct {
-	CommandID string `json:"command_id"`
-	Reason    string `json:"reason"`
-	Confirm   bool   `json:"confirm"`
-	UserID    int64  `json:"user_id,string"`
-}
-
-func (s *server) handleClearEvasionRestrictionAPI(w http.ResponseWriter, r *http.Request) {
-	var body clearEvasionRestrictionAPIRequest
-	if !decodeAction(w, r, &body) {
-		return
-	}
-	req := admin.ClearEvasionRestrictionRequest{
-		CommandMeta: s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "evasion-clear-restriction"),
-		UserID:      body.UserID,
-	}
-	result, err := s.callAdminAPI(r.Context(), "/v1/evasion/restrictions/clear", req)
-	writeCommandResultAPI(w, result, err)
 }
 
 type addIPBanAPIRequest struct {
