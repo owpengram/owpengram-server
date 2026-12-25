@@ -402,8 +402,12 @@ function SignInMethodSection({ groups, onSaved }: { groups: EnvGroup[]; onSaved:
                 : "Saved to .env; changes apply on the next restart."}
           </span>
           {changedCount > 0 && <button className="btn" type="button" onClick={() => setForm(initial)}>{"Discard"}</button>}
+          {/* Distinct keys: without them React reuses the save button's
+              instance for Restart now, and the still-open save dialog turns
+              into a "Restart now" dialog showing the save's result. */}
           {changedCount === 0 && savedPending ? (
             <ActionButton
+              key="restart"
               tone="primary"
               label={"Restart now"}
               icon={<RefreshCw size={15} />}
@@ -413,6 +417,7 @@ function SignInMethodSection({ groups, onSaved }: { groups: EnvGroup[]; onSaved:
             />
           ) : (
             <ActionButton
+              key="save"
               tone="warn"
               label={changedCount > 0 ? `Save sign-in method` : "Save"}
               path="/api/actions/update-server-env"
