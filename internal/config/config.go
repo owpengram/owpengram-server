@@ -868,6 +868,11 @@ type Config struct {
 	// or <dir>/<file>, used when its sha256 matches the manifest.
 	SpeechModelsDir string
 
+	// CacheWarmupEnabled: after startup, read the reactions' and sticker sets'
+	// small files from blob storage into the in-memory byte cache, in the
+	// background. Off, they are cached on first request instead.
+	CacheWarmupEnabled bool
+
 	// DefaultStickerSetID 是新注册账号自动安装的默认贴纸集 id；<=0 关闭（默认关闭）。
 	// 曾经默认指向 UtyaDuck（Telegram 版权素材），迁移 20260721202007 backfill 过存量账号；
 	// 迁移 20260723150000 已撤销该 backfill。
@@ -1700,6 +1705,7 @@ func loadFromEnv(fileEnv envSource) (Config, error) {
 		SpeechModelsFetch:           envBoolOr("TELESRV_SPEECH_MODELS_FETCH", true),
 		SpeechModelsBaseURL:         strings.TrimSpace(envOr("TELESRV_SPEECH_MODELS_BASE_URL", "")),
 		SpeechModelsDir:             strings.TrimSpace(envOr("TELESRV_SPEECH_MODELS_DIR", "")),
+		CacheWarmupEnabled:          envBoolOr("TELESRV_CACHE_WARMUP_ENABLE", true),
 		DefaultStickerSetID:         envInt64Or("TELESRV_DEFAULT_STICKER_SET_ID", 0),
 		PasskeyRPID:                 envOr("TELESRV_PASSKEY_RP_ID", "owpengram.org"),
 		PasskeyAllowedOrigins:       envListOr("TELESRV_PASSKEY_ALLOWED_ORIGINS", nil),

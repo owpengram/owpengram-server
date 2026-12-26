@@ -7,7 +7,10 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
+	"strconv"
+	"strings"
 
 	minio "github.com/minio/minio-go/v7"
 	"github.com/minio/minio-go/v7/pkg/credentials"
@@ -128,36 +131,93 @@ func (s *S3FS) Get(ctx context.Context, objectKey string) ([]byte, error) {
 
 // GetRange 语义与 LocalFS.GetRange 一致：只读 [offset, offset+limit) 段，limit<=0 读到末尾，
 // total 取自对象实际大小。
+//
+// One request per call: a ranged GET whose Content-Range ("bytes a-b/total")
+// carries the object size, so no StatObject round trip first. Only when the
+// store can't answer that way (416 for an offset past the end or an empty
+// object, or a Content-Range without a total) does it fall back to a stat.
+// A store that ignores Range and answers 200 with the whole object is
+// handled too: the requested window is cut out of the body.
 func (s *S3FS) GetRange(ctx context.Context, objectKey string, offset, limit int64) ([]byte, int64, error) {
-	info, err := s.client.StatObject(ctx, s.bucket, objectKey, minio.StatObjectOptions{})
-	if err != nil {
-		return nil, 0, fmt.Errorf("stat s3 blob: %w", err)
-	}
-	total := info.Size
 	if offset < 0 {
 		offset = 0
 	}
+	opts := minio.GetObjectOptions{}
+	switch {
+	case limit > 0:
+		if err := opts.SetRange(offset, offset+limit-1); err != nil {
+			return nil, 0, fmt.Errorf("set s3 range: %w", err)
+		}
+	case offset > 0:
+		if err := opts.SetRange(offset, 0); err != nil {
+			return nil, 0, fmt.Errorf("set s3 range: %w", err)
+		}
+	}
+	body, info, header, err := minio.Core{Client: s.client}.GetObject(ctx, s.bucket, objectKey, opts)
+	if err != nil {
+		if minio.ToErrorResponse(err).StatusCode == http.StatusRequestedRangeNotSatisfiable {
+			return s.getRangeAfterStat(ctx, objectKey)
+		}
+		return nil, 0, fmt.Errorf("get s3 blob range: %w", err)
+	}
+	defer body.Close()
+
+	if cr := header.Get("Content-Range"); cr != "" {
+		total, ok := contentRangeTotal(cr)
+		if !ok {
+			return s.getRangeAfterStat(ctx, objectKey)
+		}
+		data, err := io.ReadAll(body)
+		if err != nil {
+			return nil, 0, fmt.Errorf("read s3 blob range: %w", err)
+		}
+		return data, total, nil
+	}
+
+	// 200 with the whole object: no Range sent, or the store ignored it.
+	total := info.Size
 	if offset >= total {
 		return []byte{}, total, nil
 	}
-	opts := minio.GetObjectOptions{}
-	end := total - 1
-	if limit > 0 && offset+limit-1 < end {
-		end = offset + limit - 1
+	if offset > 0 {
+		if _, err := io.CopyN(io.Discard, body, offset); err != nil {
+			return nil, 0, fmt.Errorf("read s3 blob range: %w", err)
+		}
 	}
-	if err := opts.SetRange(offset, end); err != nil {
-		return nil, 0, fmt.Errorf("set s3 range: %w", err)
+	var r io.Reader = body
+	if limit > 0 {
+		r = io.LimitReader(body, limit)
 	}
-	obj, err := s.client.GetObject(ctx, s.bucket, objectKey, opts)
-	if err != nil {
-		return nil, 0, fmt.Errorf("get s3 blob range: %w", err)
-	}
-	defer obj.Close()
-	data, err := io.ReadAll(obj)
+	data, err := io.ReadAll(r)
 	if err != nil {
 		return nil, 0, fmt.Errorf("read s3 blob range: %w", err)
 	}
 	return data, total, nil
+}
+
+// getRangeAfterStat answers GetRange for an offset at or past the end of the
+// object (the ranged GET said 416), or when the total is unknown: only the
+// size is needed, the window itself is empty.
+func (s *S3FS) getRangeAfterStat(ctx context.Context, objectKey string) ([]byte, int64, error) {
+	info, err := s.client.StatObject(ctx, s.bucket, objectKey, minio.StatObjectOptions{})
+	if err != nil {
+		return nil, 0, fmt.Errorf("stat s3 blob: %w", err)
+	}
+	return []byte{}, info.Size, nil
+}
+
+// contentRangeTotal reads the complete length from a Content-Range header
+// ("bytes 0-99/1234"); false when it's missing or "*".
+func contentRangeTotal(v string) (int64, bool) {
+	i := strings.LastIndexByte(v, '/')
+	if i < 0 {
+		return 0, false
+	}
+	total, err := strconv.ParseInt(strings.TrimSpace(v[i+1:]), 10, 64)
+	if err != nil || total < 0 {
+		return 0, false
+	}
+	return total, true
 }
 
 // Delete removes the object at objectKey. A missing object is not an error

@@ -206,6 +206,16 @@ func (c *blobBytesCache) has(key string) bool {
 	return false
 }
 
+// free reports the bytes still unused before put starts evicting.
+func (c *blobBytesCache) free() int64 {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.used >= c.maxBytes {
+		return 0
+	}
+	return int64(c.maxBytes - c.used)
+}
+
 func (c *blobBytesCache) put(key string, bytes []byte) {
 	if len(bytes) > c.maxBytes {
 		return

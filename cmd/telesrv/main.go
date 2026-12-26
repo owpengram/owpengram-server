@@ -1534,14 +1534,42 @@ func run(logger *zap.Logger) error {
 			logger.Info("speech model seed finished", fields...)
 		}
 	}()
-	if stats, err := filesService.WarmCaches(ctx); err != nil {
+	// Media cache warm-up, in two halves. The sticker-set and blob metadata
+	// caches are filled here from Postgres (fast, and done before clients can
+	// edit a set). The small blobs of reactions and sets are read from blob
+	// storage in the background: on a remote S3 that is ~1,000 round trips,
+	// and startup used to wait minutes for them. Until a blob is warmed,
+	// requests read it from the backend as usual.
+	if warmup, err := filesService.PrepareWarmup(ctx); err != nil {
 		logger.Warn("media resource cache warmup failed", zap.Error(err))
-	} else if stats.StickerSets > 0 || stats.Documents > 0 || stats.Blobs > 0 {
-		logger.Info("media resource cache warmup complete",
-			zap.Int("sticker_sets", stats.StickerSets),
-			zap.Int("documents", stats.Documents),
-			zap.Int("blobs", stats.Blobs),
+	} else if !cfg.CacheWarmupEnabled {
+		logger.Info("media blob cache warmup disabled (TELESRV_CACHE_WARMUP_ENABLE=false)",
+			zap.Int("sticker_sets", warmup.Stats().StickerSets),
+			zap.Int("documents", warmup.Stats().Documents),
 		)
+	} else {
+		go func() {
+			started := time.Now()
+			stats, err := warmup.WarmBlobs(ctx)
+			fields := []zap.Field{
+				zap.Int("sticker_sets", stats.StickerSets),
+				zap.Int("documents", stats.Documents),
+				zap.Int("blobs", stats.Blobs),
+				zap.Int64("bytes", stats.Bytes),
+				zap.Int("over_budget", stats.OverBudget),
+				zap.Int("failed", stats.Failed),
+				zap.Duration("took", time.Since(started)),
+			}
+			switch {
+			case err != nil:
+				// Only a stop request ends it early.
+				logger.Info("media resource cache warmup stopped", append(fields, zap.Error(err))...)
+			case stats.Failed > 0:
+				logger.Warn("media resource cache warmup complete, some blobs failed to read", fields...)
+			default:
+				logger.Info("media resource cache warmup complete", fields...)
+			}
+		}()
 	}
 	// Default emoji status system set: curated from animated_emoji (idempotent —
 	// an already-seeded install picks this back up automatically after restart);
@@ -2245,8 +2273,12 @@ func run(logger *zap.Logger) error {
 	// @marksbot files applications with the operator and reports decisions back.
 	botsService.SetCustomVerification(botVerificationService)
 	botVerificationService.SetApplicantNotifier(botsService)
+	// Decorative too: without it @marksbot just answers "not activated" until
+	// an operator grants it (or a later start finds the bundled icon).
 	if granted, err := botVerificationService.SeedDefaultVerifier(ctx); err != nil {
-		return fmt.Errorf("seed default verifier: %w", err)
+		if err := decorativeSeedFailed(ctx, logger, "seed default verifier", err, zap.Int64("bot_id", domain.VerifierBotUserID)); err != nil {
+			return err
+		}
 	} else if granted {
 		logger.Info("default verifier seed complete", zap.Int64("bot_id", domain.VerifierBotUserID))
 	}

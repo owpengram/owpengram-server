@@ -3,6 +3,7 @@ package files
 import (
 	"bytes"
 	"context"
+	"sync"
 	"testing"
 
 	"telesrv/internal/domain"
@@ -50,11 +51,16 @@ func (c *countingMediaStore) GetStickerSetByID(ctx context.Context, id int64) (d
 
 type countingBlobBackend struct {
 	BlobBackend
+	// mu: the warm-up reads blobs from several goroutines. Tests read the
+	// counter only after the calls returned.
+	mu            sync.Mutex
 	getRangeCalls int
 }
 
 func (c *countingBlobBackend) GetRange(ctx context.Context, objectKey string, offset, limit int64) ([]byte, int64, error) {
+	c.mu.Lock()
 	c.getRangeCalls++
+	c.mu.Unlock()
 	return c.BlobBackend.GetRange(ctx, objectKey, offset, limit)
 }
 
