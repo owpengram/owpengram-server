@@ -1,4 +1,4 @@
-import { ArrowShapeTurnUpRight, Megaphone, Person, Persons } from "@gravity-ui/icons";
+import { ArrowShapeTurnUpRight, Megaphone, Person, Persons, TrashBin } from "@gravity-ui/icons";
 import { useEffect, useState } from "react";
 import { errorMessage } from "../../api";
 import { withBase } from "../../lib/base";
@@ -88,7 +88,7 @@ export function ReportEvidence({ reportID, navigate }: { reportID: number; navig
               {m.id > 0 && <span className="evidence-id">{`#${m.id}`}</span>}
             </div>
             <div className="chat-row in">
-              <div className={`chat-bubble ${m.media && !m.text ? "media-only" : ""}`}>
+              <div className={`chat-bubble ${m.deleted ? "deleted" : ""} ${m.media && !m.text ? "media-only" : ""}`}>
                 {showSender && (
                   <button
                     type="button"
@@ -109,6 +109,11 @@ export function ReportEvidence({ reportID, navigate }: { reportID: number; navig
                 {m.media && <MediaView media={m.media} grant="" urlFor={urlFor} onOpen={setOpen} />}
                 {m.text && <div className="chat-text">{m.text}</div>}
                 <div className="chat-meta">
+                  {m.deleted && (
+                    <span className="chat-flag danger" title={"Deleted in the chat before the report arrived; this is the copy the server kept"}>
+                      <TrashBin /> {"deleted"}
+                    </span>
+                  )}
                   {m.edit_date ? <span>{"edited"}</span> : null}
                   {m.date > 0 && <span>{new Date(m.date * 1000).toLocaleString()}</span>}
                 </div>

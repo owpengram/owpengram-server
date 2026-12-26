@@ -392,6 +392,39 @@ func (s *ChannelStore) GetChannelMessages(_ context.Context, viewerUserID, chann
 	return domain.ChannelHistory{Channel: channel, Self: member, Messages: messages, Count: len(messages)}, nil
 }
 
+// GetDeletedChannelMessagesForReport mirrors the Postgres store: soft-deleted
+// rows of this channel for a spam report by an active creator/admin.
+func (s *ChannelStore) GetDeletedChannelMessagesForReport(_ context.Context, viewerUserID, channelID int64, ids []int) (domain.ChannelHistory, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	channel, member, err := s.channelAndMemberLocked(viewerUserID, channelID)
+	if err != nil {
+		return domain.ChannelHistory{}, err
+	}
+	if member.Role != domain.ChannelRoleCreator && member.Role != domain.ChannelRoleAdmin {
+		return domain.ChannelHistory{}, domain.ErrChannelAdminRequired
+	}
+	if len(ids) > domain.MaxGetMessageIDs {
+		return domain.ChannelHistory{}, domain.ErrChannelInvalid
+	}
+	wanted := make(map[int]struct{}, len(ids))
+	for _, id := range ids {
+		if id <= 0 || id > domain.MaxMessageBoxID {
+			return domain.ChannelHistory{}, domain.ErrMessageIDInvalid
+		}
+		wanted[id] = struct{}{}
+	}
+	messages := make([]domain.ChannelMessage, 0, len(wanted))
+	for _, msg := range s.messages[channelID] {
+		if _, ok := wanted[msg.ID]; !ok || !msg.Deleted || msg.ID <= member.AvailableMinID {
+			continue
+		}
+		messages = append(messages, cloneChannelMessage(msg))
+	}
+	sort.Slice(messages, func(i, j int) bool { return messages[i].ID > messages[j].ID })
+	return domain.ChannelHistory{Channel: channel, Self: member, Messages: messages, Count: len(messages)}, nil
+}
+
 func projectMemoryChannelHistoryClearMessages(channelID int64, member domain.ChannelMember, messages []domain.ChannelMessage) {
 	if member.HistoryClearAnchorID <= 0 ||
 		member.HistoryClearAnchorID != member.AvailableMinID {

@@ -71,6 +71,7 @@ type evidenceMessage struct {
 	Forward      *domain.MessageForward `json:"forward"`
 	Media        json.RawMessage        `json:"media"`
 	Action       json.RawMessage        `json:"action"`
+	Deleted      bool                   `json:"deleted"`
 	// Story snapshot fields.
 	StoryID int         `json:"story_id"`
 	Caption string      `json:"caption"`
@@ -90,7 +91,7 @@ func evidenceToChat(item domain.ModerationReportItem) ReportEvidenceItem {
 	if ev.Message != nil {
 		ev = *ev.Message
 	}
-	m := &ChatMessage{ID: ev.MessageID, Date: ev.Date, EditDate: ev.EditDate, Post: ev.Post, Text: ev.Body}
+	m := &ChatMessage{ID: ev.MessageID, Date: ev.Date, EditDate: ev.EditDate, Post: ev.Post, Text: ev.Body, Deleted: ev.Deleted}
 	switch item.Kind {
 	case domain.ModerationItemStory:
 		m.ID = ev.StoryID

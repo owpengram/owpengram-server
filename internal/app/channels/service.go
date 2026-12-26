@@ -2301,6 +2301,33 @@ func (s *Service) GetMessages(ctx context.Context, userID, channelID int64, ids 
 	return s.filterBotChannelHistory(ctx, userID, history), nil
 }
 
+type reportChannelMessageStore interface {
+	GetDeletedChannelMessagesForReport(ctx context.Context, viewerUserID, channelID int64, ids []int) (domain.ChannelHistory, error)
+}
+
+// GetDeletedMessagesForReport returns already soft-deleted messages for a spam
+// report by an admin/creator of the chat (the "delete + report spam" flow of
+// the official clients deletes first and reports right after). The store
+// enforces the admin role; a store without support yields no messages.
+func (s *Service) GetDeletedMessagesForReport(ctx context.Context, userID, channelID int64, ids []int) (domain.ChannelHistory, error) {
+	if s == nil || s.channels == nil || userID == 0 || channelID == 0 {
+		return domain.ChannelHistory{}, domain.ErrChannelInvalid
+	}
+	if len(ids) > domain.MaxGetMessageIDs {
+		return domain.ChannelHistory{}, domain.ErrChannelInvalid
+	}
+	for _, id := range ids {
+		if id <= 0 || id > domain.MaxMessageBoxID {
+			return domain.ChannelHistory{}, domain.ErrMessageIDInvalid
+		}
+	}
+	store, ok := s.channels.(reportChannelMessageStore)
+	if !ok {
+		return domain.ChannelHistory{}, nil
+	}
+	return store.GetDeletedChannelMessagesForReport(ctx, userID, channelID, append([]int(nil), ids...))
+}
+
 // ChannelPollFanoutViews 批量为一组 viewer 返回频道 poll 消息的 per-viewer enrich（fan-out 模板化，
 // 消除逐 viewer GetMessages 的 N+1）。store 负责成员/AvailableMinID 可见性 + 模板聚合；此处叠加
 // bot 历史可见性过滤（复刻 filterBotChannelHistory：无 ChatHistory 的 bot 看不到该消息→置 nil）。

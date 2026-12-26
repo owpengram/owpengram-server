@@ -22,6 +22,13 @@ type channelMessageReader interface {
 	FindMessageReaction(ctx context.Context, userID int64, req domain.ChannelMessageReactionLookupRequest) (domain.ChannelMessageReactionLookup, bool, error)
 }
 
+// deletedChannelMessageReader is the optional channel reader extension used
+// by channels.reportSpam: it returns messages an admin/creator already
+// deleted, because official clients delete first and report right after.
+type deletedChannelMessageReader interface {
+	GetDeletedMessagesForReport(ctx context.Context, userID, channelID int64, ids []int) (domain.ChannelHistory, error)
+}
+
 type storyReader interface {
 	GetStoriesByID(ctx context.Context, viewerUserID int64, peer domain.Peer, ids []int, now int) (domain.StoryList, error)
 }
@@ -243,6 +250,29 @@ func (s *Service) ReportChannelSpam(ctx context.Context, req domain.ModerationCh
 			byID[message.ID] = message
 		}
 	}
+	// The delete + "report spam" flow of the official clients deletes the
+	// messages before channels.reportSpam arrives. An admin/creator may still
+	// report them: the soft-deleted rows keep sender, text, media and date, so
+	// the snapshot below is as complete as for a live message.
+	missing := make([]int, 0)
+	for _, id := range ids {
+		if _, found := byID[id]; !found {
+			missing = append(missing, id)
+		}
+	}
+	if len(missing) > 0 && channelMemberMayReportDeleted(history.Self) {
+		if reader, ok := s.channelMessages.(deletedChannelMessageReader); ok {
+			deleted, err := reader.GetDeletedMessagesForReport(ctx, req.ReporterUserID, req.ChannelID, missing)
+			if err != nil {
+				return domain.ModerationReport{}, false, err
+			}
+			for _, message := range deleted.Messages {
+				if message.ChannelID == req.ChannelID && message.Deleted {
+					byID[message.ID] = message
+				}
+			}
+		}
+	}
 	items := make([]domain.ModerationReportItem, 0, len(ids))
 	holds := make([]domain.ModerationMediaHold, 0)
 	target := domain.Peer{Type: domain.PeerTypeChannel, ID: req.ChannelID}
@@ -267,6 +297,13 @@ func (s *Service) ReportChannelSpam(ctx context.Context, req domain.ModerationCh
 		Target: target, Reason: domain.ModerationReasonSpam, Option: "spam",
 		Items: items, MediaHolds: dedupeMediaHolds(holds), CreatedAt: req.CreatedAt,
 	})
+}
+
+// channelMemberMayReportDeleted: only an active creator/admin of the chat may
+// report messages that are already deleted (the store checks this again).
+func channelMemberMayReportDeleted(member domain.ChannelMember) bool {
+	return member.Status == domain.ChannelMemberActive &&
+		(member.Role == domain.ChannelRoleCreator || member.Role == domain.ChannelRoleAdmin)
 }
 
 func (s *Service) ReportReaction(ctx context.Context, req domain.ModerationReactionReportRequest) (domain.ModerationReport, bool, error) {
@@ -555,6 +592,9 @@ type channelMessageEvidenceV1 struct {
 	Media         *domain.MessageMedia            `json:"media,omitempty"`
 	RichMessage   *domain.MessageRichMessage      `json:"rich_message,omitempty"`
 	GroupedID     int64                           `json:"grouped_id,omitempty"`
+	// Deleted marks a message that was already deleted when the report
+	// arrived (an admin's "delete + report spam"); the snapshot is the kept row.
+	Deleted bool `json:"deleted,omitempty"`
 }
 
 type storyEvidenceV1 struct {
@@ -599,6 +639,7 @@ func channelMessageEvidence(message domain.ChannelMessage) channelMessageEvidenc
 		Forward: message.Forward, Reactions: message.Reactions,
 		Action: message.Action, Media: message.Media,
 		RichMessage: message.RichMessage, GroupedID: message.GroupedID,
+		Deleted: message.Deleted,
 	}
 }
 

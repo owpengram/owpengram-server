@@ -33,9 +33,12 @@ func (r *Router) onChannelsReportSpam(ctx context.Context, req *tg.ChannelsRepor
 			return false, messageIDInvalidErr()
 		}
 	}
-	userID, view, err := r.channelChangeInfoView(ctx, req.Channel)
+	userID, view, err := r.channelView(ctx, req.Channel)
 	if err != nil {
 		return false, err
+	}
+	if !channelMemberMayReportSpam(view.Self) {
+		return false, tgerr400("CHAT_ADMIN_REQUIRED")
 	}
 	if !view.Channel.Megagroup {
 		return false, channelInvalidErr(domain.ErrChannelInvalid)
@@ -58,6 +61,21 @@ func (r *Router) onChannelsReportSpam(ctx context.Context, req *tg.ChannelsRepor
 		return false, moderationReportError(err)
 	}
 	return true, nil
+}
+
+// channelMemberMayReportSpam: channels.reportSpam is an admin tool. The
+// official clients offer "Report spam" next to "Delete" for an admin who can
+// delete or ban members, so those rights qualify as well as change-info.
+func channelMemberMayReportSpam(member domain.ChannelMember) bool {
+	if member.Status != domain.ChannelMemberActive {
+		return false
+	}
+	if member.Role == domain.ChannelRoleCreator {
+		return true
+	}
+	rights := member.AdminRights
+	return member.Role == domain.ChannelRoleAdmin &&
+		(rights.ChangeInfo || rights.DeleteMessages || rights.BanUsers)
 }
 
 func (r *Router) publicRecommendationSourceChannel(ctx context.Context, userID int64, input tg.InputChannelClass) (int64, error) {

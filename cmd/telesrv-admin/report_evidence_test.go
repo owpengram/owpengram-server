@@ -23,6 +23,19 @@ func TestEvidenceToChatDrawsReportedMessages(t *testing.T) {
 		t.Fatalf("channel post = %+v / %+v", got, got.Message)
 	}
 
+	if got.Message.Deleted {
+		t.Fatalf("live channel post marked deleted: %+v", got.Message)
+	}
+	deletedGroupMessage := domain.ModerationReportItem{
+		Kind: domain.ModerationItemMessage,
+		Peer: domain.Peer{Type: domain.PeerTypeChannel, ID: 61},
+		Evidence: json.RawMessage(`{"schema_version":1,"channel_id":61,"message_id":31,"sender_user_id":7,
+			"from":{"Type":"user","ID":7},"date":1700000002,"body":"spam","deleted":true}`),
+	}
+	if got = evidenceToChat(deletedGroupMessage); got.Message == nil || !got.Message.Deleted || got.Message.FromID != 7 || got.Message.Text != "spam" {
+		t.Fatalf("deleted group message = %+v", got.Message)
+	}
+
 	private := domain.ModerationReportItem{
 		Kind: domain.ModerationItemMessage,
 		Peer: domain.Peer{Type: domain.PeerTypeUser, ID: 5},

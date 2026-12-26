@@ -490,6 +490,59 @@ func (s *ChannelStore) GetChannelMessages(ctx context.Context, viewerUserID, cha
 	return s.getChannelMessagesForMember(ctx, viewerUserID, channel, member, ids)
 }
 
+// GetDeletedChannelMessagesForReport returns soft-deleted messages of a
+// channel/supergroup for a spam report filed by one of its admins. Official
+// clients delete first and send channels.reportSpam right after, so the
+// reported rows are already deleted when the report arrives. Only an active
+// creator/admin gets them (they moderate the chat and see deletions in the
+// admin log anyway), only rows of this channel, and only ids above the admin's
+// own cleared-history boundary. Live rows are not returned here: they go
+// through GetChannelMessages and its ordinary visibility rules.
+func (s *ChannelStore) GetDeletedChannelMessagesForReport(ctx context.Context, viewerUserID, channelID int64, ids []int) (domain.ChannelHistory, error) {
+	channel, member, err := s.getChannelForMember(ctx, s.db, viewerUserID, channelID)
+	if err != nil {
+		return domain.ChannelHistory{}, err
+	}
+	if member.Role != domain.ChannelRoleCreator && member.Role != domain.ChannelRoleAdmin {
+		return domain.ChannelHistory{}, domain.ErrChannelAdminRequired
+	}
+	out := domain.ChannelHistory{Channel: channel, Self: member}
+	if len(ids) == 0 {
+		return out, nil
+	}
+	if len(ids) > domain.MaxGetMessageIDs {
+		return domain.ChannelHistory{}, domain.ErrChannelInvalid
+	}
+	id32, _, err := validUniqueChannelMessageIDs(ids)
+	if err != nil {
+		return domain.ChannelHistory{}, err
+	}
+	rows, err := s.db.Query(ctx, `
+SELECT `+channelMessageColumns+`
+FROM channel_messages
+WHERE channel_id = $1
+AND id = ANY($2::int[])
+AND deleted
+AND ($3 <= 0 OR id > $3)
+ORDER BY id DESC`, channel.ID, id32, member.AvailableMinID)
+	if err != nil {
+		return domain.ChannelHistory{}, fmt.Errorf("get deleted channel messages for report: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		msg, err := scanChannelMessage(rows)
+		if err != nil {
+			return domain.ChannelHistory{}, err
+		}
+		out.Messages = append(out.Messages, msg)
+	}
+	if err := rows.Err(); err != nil {
+		return domain.ChannelHistory{}, err
+	}
+	out.Count = len(out.Messages)
+	return out, nil
+}
+
 func (s *ChannelStore) getChannelMessagesForMember(ctx context.Context, viewerUserID int64, channel domain.Channel, member domain.ChannelMember, ids []int) (domain.ChannelHistory, error) {
 	if len(ids) == 0 {
 		return domain.ChannelHistory{Channel: channel, Self: member}, nil
