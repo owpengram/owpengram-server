@@ -9,6 +9,10 @@ import (
 	"telesrv/internal/domain"
 )
 
+// ErrDefaultVerifierIconMissing is SeedDefaultVerifier's error when the
+// bundled custom emoji it uses as the icon isn't in the media store.
+var ErrDefaultVerifierIconMissing = errors.New("seed default verifier icon: bundled custom emoji is missing; @marksbot is not granted verifier status until it is seeded")
+
 // SeedDefaultVerifier idempotently grants @marksbot (domain.VerifierBotUserID)
 // verifier status on first boot, using a custom-emoji icon the ordinary
 // sticker-seed import already writes (domain.VerifierBotDefaultIconDocumentID)
@@ -36,6 +40,13 @@ func (s *Service) SeedDefaultVerifier(ctx context.Context) (bool, error) {
 		Name:       "Default (bundled)",
 		Active:     true,
 	})
+	if errors.Is(err, domain.ErrVerificationIconInvalid) {
+		// The bundled emoji isn't in the media store (no seed files, or the
+		// seed import failed). Nothing is written, so the next start tries
+		// again; until then @marksbot answers "not activated" and an operator
+		// can still grant it with an icon of their own.
+		return false, fmt.Errorf("%w (document %d)", ErrDefaultVerifierIconMissing, domain.VerifierBotDefaultIconDocumentID)
+	}
 	if err != nil {
 		return false, fmt.Errorf("seed default verifier icon: %w", err)
 	}
