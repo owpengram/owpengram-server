@@ -1021,3 +1021,147 @@ input[type="radio"] {
     transform: none;
   }
 }
+
+/* --- Sign-in header: the animal's scene (LoginScenes.tsx) ----------------- */
+
+/* The scene fills the band behind the animal and is cut at the ledge, so on
+   the password step the animal ducks "into" it. */
+.login-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Slow, small motion only: leaves and grass sway, stars and windows twinkle,
+   the windmill turns, a leaf drifts down. */
+.scene-sway {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: scene-sway 7s ease-in-out infinite alternate;
+}
+
+.scene-sway--slow {
+  animation-duration: 11s;
+}
+
+@keyframes scene-sway {
+  from { transform: rotate(-1.2deg); }
+  to { transform: rotate(1.2deg); }
+}
+
+.scene-twinkle {
+  animation: scene-twinkle 4s ease-in-out infinite;
+}
+
+.scene-twinkle-slow {
+  animation: scene-twinkle 9s ease-in-out infinite;
+}
+
+@keyframes scene-twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+.scene-spin {
+  animation: scene-spin 40s linear infinite;
+}
+
+@keyframes scene-spin {
+  to { transform: rotate(360deg); }
+}
+
+.scene-drift {
+  animation: scene-drift 9s ease-in-out infinite alternate;
+}
+
+@keyframes scene-drift {
+  from { transform: translateX(-6px); }
+  to { transform: translateX(6px); }
+}
+
+.scene-fall {
+  animation: scene-fall 14s linear infinite;
+  opacity: 0;
+}
+
+.scene-fall--late {
+  animation-delay: 7s;
+}
+
+@keyframes scene-fall {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+  8% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translate(-24px, 118px) rotate(160deg); opacity: 0; }
+}
+
+/* --- Sign-in header illustration (LoginArt.tsx, ?art=1) ------------------- */
+
+/* The band gets the site's hero grid, fading out toward the edges. */
+.login-hero--art {
+  padding: 0;
+  overflow: hidden;
+}
+
+.login-hero--art::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--hero-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--hero-grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  -webkit-mask-image: radial-gradient(ellipse 60% 80% at 50% 50%, #000 20%, transparent 80%);
+  mask-image: radial-gradient(ellipse 60% 80% at 50% 50%, #000 20%, transparent 80%);
+  pointer-events: none;
+}
+
+/* Nothing stands on the ledge here, so no shadow on it. */
+.login-hero--art::after {
+  display: none;
+}
+
+.login-art {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 176px;
+}
+
+@media (max-width: 480px) {
+  .login-art {
+    height: 150px;
+  }
+}
+
+/* A ring going out from the inner one and fading, every few seconds. */
+.login-art-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: login-art-pulse 5.5s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+
+@keyframes login-art-pulse {
+  0% { transform: scale(1); opacity: 0.9; }
+  70%, 100% { transform: scale(2.2); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-art-pulse,
+  .scene-sway,
+  .scene-twinkle,
+  .scene-twinkle-slow,
+  .scene-spin,
+  .scene-drift,
+  .scene-fall {
+    animation: none;
+  }
+
+  .login-art-pulse,
+  .scene-fall {
+    opacity: 0;
+  }
+}

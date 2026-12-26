@@ -37,7 +37,7 @@ import {
   Star,
   Sticker
 } from "@gravity-ui/icons";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api, errorMessage } from "../api";
 import { clearAdminCache } from "../lib/cache";
 import { permissionBotVerificationReview, permissionServerManage, permissionAdminsManage,
@@ -64,6 +64,7 @@ import { AppLink } from "./AppLink";
 import { ConfigIssuesBanner, ConfigIssuesProvider } from "./ConfigIssues";
 import { PageHeaderContext, ServerUpdateContext } from "./pageHeader";
 import { withBase } from "../lib/base";
+import { useBrowserTab, useIdentityChanged } from "../lib/browserTab";
 
 // Compresses a sorted (or unsorted) list of layer numbers into run-length
 // ranges for the compact sidebar label, e.g. [225,226,227,228,229] -> "225-229",
@@ -247,78 +248,42 @@ export function Shell({
   // Server identity, and takes over the sidebar branding when set -- the
   // operator's own server should look like their server, not like the
   // "OwpenGram" reference build, once they've bothered to configure it.
-  // Only fetched for sessions that can even see Server Settings; a session
-  // without that permission just gets the default branding.
-  const [identity, setIdentity] = useState<{ name: string; iconExt?: string } | null>(null);
-  useEffect(() => {
-    if (!canManageServer) return;
-    api.serverIdentity()
-      .then((info) => setIdentity({ name: info.name, iconExt: info.icon_ext }))
-      .catch(() => undefined);
-  }, [canManageServer]);
+  // Sessions that can see Server Settings read it from there; any other session
+  // reads the public branding the sign-in page uses (name and whether there is
+  // an icon -- nothing else), so every operator sees which server this is.
+  // Read again after the identity is changed in Settings (IDENTITY_CHANGED_EVENT).
+  const [identity, setIdentity] = useState<{ name: string; hasIcon: boolean; publicIcon: boolean } | null>(null);
+  const [identityVersion, setIdentityVersion] = useState(0);
   const [brandIconFailed, setBrandIconFailed] = useState(false);
-  const brandName = identity?.name?.trim() || "OwpenGram";
-  const brandIconSrc = identity?.iconExt && !brandIconFailed ? api.serverIconURL() : withBase("/logo.png");
-
-  // The browser tab (title + favicon) follows the same custom-identity
-  // override as the sidebar brand above, so a re-labeled server actually
-  // looks like itself in the tab strip too, not just inside the app.
+  const reloadIdentity = useCallback(() => setIdentityVersion((v) => v + 1), []);
+  useIdentityChanged(reloadIdentity);
   useEffect(() => {
-    document.title = `${brandName} Admin`;
-  }, [brandName]);
-  useEffect(() => {
-    let link = document.querySelector<HTMLLinkElement>("link[rel='icon']");
-    if (!link) {
-      link = document.createElement("link");
-      link.rel = "icon";
-      document.head.appendChild(link);
-    }
-    const linkEl = link;
-    const src = identity?.iconExt && !brandIconFailed ? api.serverIconURL() : withBase("/logo.png");
-    // Browsers render the favicon file as-is -- they don't apply the
-    // sidebar's CSS border-radius to it, so a square-cornered source image
-    // (the default logo, or whatever shape an operator's uploaded icon
-    // happens to be) shows up square in the tab strip. Bake the circular
-    // mask into the actual pixels instead, the same way an app icon export
-    // would, so the tab matches the round mark everywhere else in the UI.
     let cancelled = false;
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => {
-      if (cancelled) {
-        return;
-      }
-      const size = 64;
-      const canvas = document.createElement("canvas");
-      canvas.width = size;
-      canvas.height = size;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) {
-        linkEl.href = src;
-        return;
-      }
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
-      ctx.closePath();
-      ctx.clip();
-      ctx.drawImage(img, 0, 0, size, size);
-      ctx.restore();
-      linkEl.href = canvas.toDataURL("image/png");
-    };
-    img.onerror = () => {
-      // Cross-origin or load failure: fall back to the raw image rather
-      // than leaving the tab with no favicon at all.
-      if (!cancelled) {
-        linkEl.href = src;
-      }
-    };
-    img.src = src;
+    const load = canManageServer
+      ? api.serverIdentity().then((info) => ({ name: info.name, hasIcon: Boolean(info.icon_ext), publicIcon: false }))
+      : api.publicBranding().then((info) => ({ name: info.name, hasIcon: info.has_icon, publicIcon: true }));
+    load
+      .then((next) => {
+        if (!cancelled) {
+          setIdentity(next);
+          setBrandIconFailed(false);
+        }
+      })
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [identity?.iconExt, brandIconFailed]);
+  }, [canManageServer, identityVersion]);
+  const brandName = identity?.name?.trim() || "OwpenGram";
+  // One URL per identity answer: the icon URLs carry a cache-buster, so a new
+  // URL per render would reload the image and the tab icon on every render.
+  const brandIconSrc = useMemo(() => {
+    if (!identity?.hasIcon || brandIconFailed) return withBase("/logo.png");
+    return identity.publicIcon ? api.publicIconURL() : api.serverIconURL();
+  }, [identity, brandIconFailed]);
+  // The browser tab (title + favicon) follows the same identity, so a
+  // re-labeled server looks like itself in the tab strip too.
+  useBrowserTab(brandName, brandIconSrc);
   // Third-party verification is additionally hidden by default (not fully
   // finished) regardless of what the session was granted -- see permissions.tsx.
   const thirdPartyVerificationHidden = useThirdPartyVerificationHidden();

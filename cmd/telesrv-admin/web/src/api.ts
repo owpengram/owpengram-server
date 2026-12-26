@@ -1,3 +1,4 @@
+import { announceIdentityChange } from "./lib/browserTab";
 import type {
   PublicBranding,
   AdminConsoleUserList,
@@ -187,6 +188,7 @@ async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
     const message = data?.error || data?.Error || data?.message || response.statusText;
     throw new APIError(response.status, message);
   }
+  if (mutatingMethod(init.method)) announceIdentityChange(url);
   return data as T;
 }
 

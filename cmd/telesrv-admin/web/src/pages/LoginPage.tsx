@@ -1,12 +1,15 @@
 import { ArrowLeft, Loader2 } from "../components/icons";
 import type { FormEvent } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api, errorMessage } from "../api";
 import { AppBackground } from "../components/AppBackground";
-import { LoginHeroFoliage } from "../components/LoginHeroFoliage";
-import { LoginMascot, caretLook } from "../components/LoginMascot";
+import { LoginArt, loginArtVariant } from "../components/LoginArt";
+import { LoginMascot } from "../components/LoginMascot";
+import { LoginScene } from "../components/LoginScenes";
 import { Alert } from "../components/ui";
 import { withBase } from "../lib/base";
+import { useBrowserTab } from "../lib/browserTab";
+import { pickAnimal } from "../lib/loginAnimals";
 import type { AdminSession, PublicBranding } from "../types";
 
 export function LoginPage({ onLogin }: { onLogin: (session: AdminSession) => void }) {
@@ -26,18 +29,10 @@ export function LoginPage({ onLogin }: { onLogin: (session: AdminSession) => voi
   // failure so the panel simply keeps its own branding.
   const [branding, setBranding] = useState<PublicBranding | null>(null);
   const [iconFailed, setIconFailed] = useState(false);
-  // Where the animal on the card looks: the caret's place along the username
-  // field (see LoginMascot). Measured after render, so the field's real width
-  // and font are used; re-measured when the step or the window changes.
-  const [look, setLook] = useState<number | null>(null);
-  useEffect(() => {
-    function measure() {
-      setLook(step === 0 ? caretLook(usernameRef.current, username) : null);
-    }
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, [username, step]);
+  // The header shows a random animal in its own little scene, or with ?art=1
+  // the illustration offered instead of it (LoginArt). Picked once per visit.
+  const [art] = useState(() => loginArtVariant(window.location.search));
+  const [animal] = useState(() => (art ? "" : pickAnimal(window.location.search)));
 
   useEffect(() => {
     api.publicBranding().then(setBranding).catch(() => undefined);
@@ -57,7 +52,12 @@ export function LoginPage({ onLogin }: { onLogin: (session: AdminSession) => voi
   }, [step]);
 
   const serverName = branding?.name?.trim() || "OwpenGram";
-  const iconSrc = branding?.has_icon && !iconFailed ? api.publicIconURL() : withBase("/logo.png");
+  // Built once per answer: publicIconURL carries a cache-buster, and a new URL
+  // on every render would reload the image (and the tab icon) per keystroke.
+  const hasIcon = Boolean(branding?.has_icon) && !iconFailed;
+  const iconSrc = useMemo(() => (hasIcon ? api.publicIconURL() : withBase("/logo.png")), [hasIcon]);
+  // The tab shows the server too: "<name> · Admin" and its icon.
+  useBrowserTab(serverName, iconSrc);
 
   function goToPassword() {
     if (!username.trim()) return;
@@ -109,9 +109,15 @@ export function LoginPage({ onLogin }: { onLogin: (session: AdminSession) => voi
     <main className="login-page">
       <AppBackground />
       <section className="login-panel login-signin">
-        <div className="login-hero">
-          <LoginHeroFoliage />
-          <LoginMascot hiding={step === 1} lookX={look} />
+        <div className={`login-hero${art ? " login-hero--art" : ""}`}>
+          {art ? (
+            <LoginArt variant={art} />
+          ) : (
+            <>
+              <LoginScene animal={animal} />
+              <LoginMascot animal={animal} hiding={step === 1} />
+            </>
+          )}
         </div>
         <div className="login-identity">
           <span className="brand-mark">
