@@ -689,8 +689,11 @@
     radial-gradient(135% 110% at 50% 8%, var(--brand-tint) 0%, transparent 68%),
     linear-gradient(180deg, var(--panel-strong) 0%, var(--panel) 100%);
   border-bottom: 1px solid var(--line);
+  /* Everything in the band -- the scene and the animal ducking into it on the
+     password step -- is cut at its bottom line: nothing may show below the
+     divider, over the card body. */
+  overflow: hidden;
 }
-
 
 
 /* The light the animal stands in, and its shadow on the ledge -- both drawn
@@ -715,9 +718,8 @@
   z-index: 1;
   width: 150px;
   height: 150px;
-  /* Overlaps the ledge line by a couple of pixels so it reads as standing on
-     it rather than floating above it. */
-  margin-bottom: -4px;
+  /* Stands right on the band's bottom line; the band clips at that line. */
+  margin-bottom: 0;
   overflow: hidden;
 }
 
