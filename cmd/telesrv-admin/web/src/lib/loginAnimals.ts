@@ -5,11 +5,8 @@ export const ANIMALS = [
   "bear",
   "cow-face",
   "fox",
-  "frog",
   "hamster",
-  "koala",
   "lion",
-  "owl",
   "panda",
   "pig-face",
   "rabbit-face",
@@ -20,17 +17,13 @@ export const ANIMALS = [
 // clip's height from the top -- the highest point over every frame (the heads
 // bob and blink). On the password step the animal sinks until this line is
 // just below the ledge, so its eyes are hidden and the head above them stays
-// in sight. The frog's eyes are on top of its head, so only the tops of its
-// eye bumps stay; the owl keeps its ear tufts.
+// in sight.
 export const EYE_LINE: Record<(typeof ANIMALS)[number], number> = {
   bear: 0.32,
   "cow-face": 0.34,
   fox: 0.52,
-  frog: 0.17,
   hamster: 0.45,
-  koala: 0.36,
   lion: 0.29,
-  owl: 0.12,
   panda: 0.43,
   "pig-face": 0.39,
   "rabbit-face": 0.45,
@@ -55,8 +48,10 @@ function browserStore(): Store | null {
 }
 
 // A different animal from the one shown last time in this browser, so a
-// reload always brings someone new. ?animal=<name> on the sign-in URL shows
-// that one instead (to look at a particular animal and its scene).
+// reload always brings someone new. A remembered name that is no longer in
+// the list (the frog, owl and koala were taken out) excludes nothing and is
+// overwritten. ?animal=<name> on the sign-in URL shows that one instead (to
+// look at a particular animal and its scene); a removed name is ignored.
 export function pickAnimal(search = "", store: Store | null = browserStore(), random: () => number = Math.random): string {
   const asked = new URLSearchParams(search).get("animal") ?? "";
   if ((ANIMALS as readonly string[]).includes(asked)) return asked;

@@ -26,8 +26,22 @@ describe("pickAnimal", () => {
   });
 
   it("shows the animal named in ?animal= and ignores unknown names", () => {
-    expect(pickAnimal("?animal=owl", memoryStore({ [LAST_ANIMAL_KEY]: "owl" }))).toBe("owl");
+    expect(pickAnimal("?animal=lion", memoryStore({ [LAST_ANIMAL_KEY]: "lion" }))).toBe("lion");
     expect(ANIMALS).toContain(pickAnimal("?animal=dragon", memoryStore()));
+  });
+
+  it("drops the frog, owl and koala, even when asked for or remembered", () => {
+    expect(ANIMALS).toHaveLength(9);
+    for (const removed of ["frog", "owl", "koala"]) {
+      expect(ANIMALS).not.toContain(removed);
+      expect(ANIMALS).toContain(pickAnimal(`?animal=${removed}`, memoryStore()));
+      for (const roll of [0, 0.5, 0.999]) {
+        const store = memoryStore({ [LAST_ANIMAL_KEY]: removed });
+        const animal = pickAnimal("", store, () => roll);
+        expect(ANIMALS).toContain(animal);
+        expect(store.data.get(LAST_ANIMAL_KEY)).toBe(animal);
+      }
+    }
   });
 
   it("works without storage", () => {

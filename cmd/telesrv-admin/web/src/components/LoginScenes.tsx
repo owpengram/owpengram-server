@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 
 // The backdrop behind each animal on the sign-in card: a small night scene of
-// its own (panda in bamboo, koala on a eucalyptus branch, frog in a swamp...).
+// its own (panda in bamboo, bear under the pines, raccoon in the city...).
 //
 // Drawn in the site's language rather than as a picture book: everything is
 // the brand blue at different strengths on the dark card -- far things faint,
 // near things darker with a thin rim of light -- so the colourful 3D animal in
 // front stays the only loud thing. Inline SVG: sharp at any DPI, no requests,
-// a few KB for all twelve. Motion is slow and small (a sway, a twinkle, a
+// a few KB for all nine. Motion is slow and small (a sway, a twinkle, a
 // turning windmill) and stops for prefers-reduced-motion (09-site.css).
 
 export const SCENE_W = 480;
@@ -116,7 +116,7 @@ function Grass({ seed, from, to, y, height = 12, color = NEAR }: { seed: number;
   return <path d={d} fill="none" stroke={color} strokeWidth="1.6" strokeLinecap="round" />;
 }
 
-// --- The twelve scenes -------------------------------------------------------
+// --- The nine scenes ---------------------------------------------------------
 
 // Panda: a bamboo grove, stalks thick and dark at the edges, faint far back.
 function Bamboo() {
@@ -159,137 +159,6 @@ function Bamboo() {
       })}
       <path d={hill(GROUND, 3, 3)} fill={DEEP} />
       <Grass seed={4} from={0} to={480} y={GROUND + 1} height={9} />
-    </>
-  );
-}
-
-// Koala: on a eucalyptus branch across the band, long thin leaves hanging.
-function Eucalyptus() {
-  const leaf = "M0 0 C4 10 4 22 0 34 C-4 22 -4 10 0 0 Z";
-  const leaves = [
-    [26, 112, 14], [48, 104, -8], [70, 116, 22], [104, 108, -14], [136, 124, 10],
-    [344, 122, -12], [372, 110, 16], [404, 104, -6], [432, 116, 12], [458, 106, -18],
-    [92, 60, 8], [118, 52, -12], [380, 50, 10], [404, 62, -10]
-  ];
-  return (
-    <>
-      <Sky id="ls-euca-sky" />
-      <Moon id="ls-euca-moon" cx={404} cy={34} r={13} />
-      <Stars seed={21} count={14} top={60} />
-      {/* Far branches in the back. */}
-      <path d="M-10 70 C60 60 90 40 140 30 M480 64 C420 56 390 40 350 30" fill="none" stroke={MID} strokeWidth="5" strokeLinecap="round" />
-      {leaves.slice(10).map(([x, y, r]) => (
-        <path key={`${x}-${y}`} d={leaf} transform={`translate(${x} ${y}) rotate(${r}) scale(0.8)`} fill={MID} />
-      ))}
-      {/* The branch the koala holds on to. */}
-      <path d="M-12 150 C80 134 150 140 240 150 C330 160 400 134 492 126" fill="none" stroke={NEAR} strokeWidth="15" strokeLinecap="round" />
-      <path d="M-12 144 C80 128 150 134 240 144 C330 154 400 128 492 120" fill="none" stroke={RIM} strokeWidth="1.2" strokeLinecap="round" />
-      <path d="M96 140 C110 124 118 116 132 108 M372 140 C392 124 410 118 430 112" fill="none" stroke={NEAR} strokeWidth="6" strokeLinecap="round" />
-      <g className="scene-sway" fill="#1b3359">
-        {leaves.slice(0, 10).map(([x, y, r]) => (
-          <path key={`${x}-${y}`} d={leaf} transform={`translate(${x} ${y}) rotate(${r})`} />
-        ))}
-      </g>
-    </>
-  );
-}
-
-// Frog: a swamp at night -- water, lily pads, reeds and cattails, fireflies.
-function Swamp() {
-  const pad = (cx: number, cy: number, rx: number, fill: string) =>
-    `M${cx} ${cy} L${cx + rx * 0.9} ${cy - rx * 0.06} A${rx} ${rx * 0.24} 0 1 1 ${cx + rx * 0.86} ${cy + rx * 0.08} Z`;
-  const reeds: Array<[number, number, number]> = [
-    [24, 58, -4], [38, 40, 3], [54, 66, -2], [72, 50, 5], [118, 76, -3],
-    [362, 70, 3], [404, 48, -4], [420, 62, 2], [444, 38, -3], [462, 56, 4]
-  ];
-  return (
-    <>
-      <Sky id="ls-swamp-sky" />
-      <Moon id="ls-swamp-moon" cx={86} cy={30} r={12} />
-      <Stars seed={31} count={12} top={50} />
-      <path d={hill(124, 6, 5)} fill={FAR} />
-      {/* Water. */}
-      <rect x="0" y="134" width={SCENE_W} height={SCENE_H - 134} fill="#0e1a30" />
-      <rect x="0" y="134" width={SCENE_W} height="1.2" fill={RIM} />
-      <g className="scene-drift" stroke="rgba(125,180,255,0.25)" strokeWidth="1.2" strokeLinecap="round">
-        <path d="M30 146h26M120 152h18M330 148h30M420 156h22M200 162h14" />
-      </g>
-      <path d="M80 140h12M84 146h6" stroke="rgba(207,226,255,0.4)" strokeWidth="1.2" strokeLinecap="round" />
-      {/* Reeds and cattails. */}
-      <g fill="none" stroke={NEAR} strokeWidth="2.4" strokeLinecap="round">
-        {reeds.map(([x, top, lean]) => (
-          <path key={x} d={`M${x} 140 Q${x + lean} ${(140 + top) / 2} ${x + lean * 2} ${top}`} />
-        ))}
-      </g>
-      <g fill="#1d3760">
-        {reeds.filter((_, i) => i % 2 === 0).map(([x, top, lean]) => (
-          <rect key={x} x={x + lean * 2 - 3} y={top - 2} width="6" height="20" rx="3" />
-        ))}
-      </g>
-      {/* Lily pads; the big one is where the frog sits. */}
-      <path d={pad(130, 146, 26, NEAR)} fill="#1a3358" />
-      <path d={pad(370, 150, 30, NEAR)} fill="#1a3358" />
-      <path d={pad(440, 140, 16, NEAR)} fill={MID} />
-      <path d={pad(240, 158, 86, NEAR)} fill="#182f52" />
-      <path d={pad(240, 158, 86, NEAR)} fill="none" stroke={RIM} strokeWidth="1" />
-      {/* Fireflies. */}
-      <g fill="#e6f0ff">
-        {[[96, 92], [150, 70], [344, 86], [396, 104], [440, 80], [60, 110]].map(([x, y], i) => (
-          <circle key={x} className="scene-twinkle" style={{ animationDelay: `${i * 0.8}s` }} cx={x} cy={y} r="1.6" />
-        ))}
-      </g>
-    </>
-  );
-}
-
-// Owl: a library -- shelves of books on both sides, an arched window with
-// the moon behind the owl.
-function Library() {
-  const shelf = (x0: number, x1: number, seed: number) => {
-    const rnd = seeded(seed);
-    const out: ReactNode[] = [];
-    [44, 92, 140].forEach((y, row) => {
-      out.push(<rect key={`p${row}`} x={x0} y={y} width={x1 - x0} height="4" fill="#1d3760" />);
-      let x = x0 + 4;
-      while (x < x1 - 10) {
-        const w = 6 + rnd() * 8;
-        const h = 22 + rnd() * 18;
-        const tone = rnd();
-        const fill = tone < 0.33 ? "#1a3358" : tone < 0.66 ? "#203f6b" : "rgba(79,148,255,0.28)";
-        if (rnd() < 0.08 && x < x1 - 30) {
-          out.push(<rect key={`${row}-${x}`} x={x} y={y - h} width={w} height={h} rx="1.5" fill={fill} transform={`rotate(14 ${x + w} ${y})`} />);
-          x += w + 8;
-          continue;
-        }
-        out.push(<rect key={`${row}-${x}`} x={x} y={y - h} width={w} height={h} rx="1.5" fill={fill} />);
-        if (rnd() < 0.5) out.push(<rect key={`b${row}-${x}`} x={x} y={y - h + 5} width={w} height="1.4" fill="rgba(207,226,255,0.22)" />);
-        x += w + 1.5;
-      }
-    });
-    return out;
-  };
-  return (
-    <>
-      <Sky id="ls-lib-sky" strength={0.22} />
-      {/* The window. */}
-      <path d="M186 160 V70 A54 54 0 0 1 294 70 V160 Z" fill="#0f2140" />
-      <Moon id="ls-lib-moon" cx={262} cy={58} r={11} />
-      <g fill={LIGHT} fillOpacity="0.5">
-        <circle cx="210" cy="44" r="1" /><circle cx="226" cy="78" r="0.8" /><circle cx="280" cy="96" r="0.9" />
-      </g>
-      <path d="M186 160 V70 A54 54 0 0 1 294 70 V160 M240 16 V160 M186 92 H294" fill="none" stroke={NEAR} strokeWidth="5" />
-      <path d="M186 160 V70 A54 54 0 0 1 294 70 V160" fill="none" stroke={RIM} strokeWidth="1" />
-      {/* Shelves. */}
-      <rect x="0" y="0" width="160" height={GROUND} fill="#0d1729" />
-      <rect x="320" y="0" width="160" height={GROUND} fill="#0d1729" />
-      {shelf(4, 156, 7)}
-      {shelf(324, 476, 9)}
-      <rect x="156" y="0" width="5" height={GROUND} fill="#1d3760" />
-      <rect x="319" y="0" width="5" height={GROUND} fill="#1d3760" />
-      {/* A reading lamp's light on the right shelf. */}
-      <circle className="scene-twinkle-slow" cx="400" cy="40" r="46" fill="rgba(125,180,255,0.08)" />
-      <rect x="0" y={GROUND} width={SCENE_W} height={SCENE_H - GROUND} fill={DEEP} />
-      <rect x="0" y={GROUND} width={SCENE_W} height="1" fill={RIM} />
     </>
   );
 }
@@ -606,9 +475,6 @@ function City() {
 
 const SCENES: Record<string, () => ReactNode> = {
   panda: Bamboo,
-  koala: Eucalyptus,
-  frog: Swamp,
-  owl: Library,
   bear: Pines,
   "cow-face": Meadow,
   fox: Forest,
