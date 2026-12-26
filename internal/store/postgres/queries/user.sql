@@ -11,7 +11,15 @@ ORDER BY id;
 SELECT * FROM users WHERE phone = $1 AND deleted_at IS NULL;
 
 -- name: GetUserBySignupEmail :one
-SELECT * FROM users WHERE lower(signup_email) = lower($1) AND signup_email <> '';
+-- One inbox is one identity: any address of the same inbox matches
+-- (owpg_email_canonical, migration 20261231000000). Inboxes that already
+-- hold several accounts resolve to the exact address first, then the oldest
+-- live account, then the oldest deleted one.
+SELECT * FROM users
+WHERE signup_email <> ''
+  AND owpg_email_canonical(signup_email) = owpg_email_canonical(sqlc.arg(email)::text)
+ORDER BY (lower(signup_email) = lower(sqlc.arg(email)::text)) DESC, (deleted_at IS NULL) DESC, id
+LIMIT 1;
 
 -- name: GetUsersByPhones :many
 SELECT *

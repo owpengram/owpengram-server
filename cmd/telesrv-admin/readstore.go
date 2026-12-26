@@ -568,6 +568,13 @@ func (s *readStore) SearchAccounts(ctx context.Context, q string, f AccountFilte
 	phonePrefix := strings.TrimPrefix(strings.ReplaceAll(q, " ", ""), "+") + "%"
 	term := strings.ToLower(strings.TrimPrefix(q, "@"))
 	substring := "%" + term + "%"
+	// An email query also lists every account whose signup or login email is
+	// the same inbox (Gmail dots, "+tag": domain.CanonicalEmail), so the
+	// accounts one person made from a single inbox show up together.
+	inbox := ""
+	if strings.Contains(q, "@") && !strings.HasPrefix(q, "@") {
+		inbox = q
+	}
 	rows, err := s.pool.Query(ctx, `
 WITH auth AS (
 	SELECT user_id, max(active_at) AS last_active_at, count(*)::int AS device_count
@@ -595,6 +602,10 @@ WHERE NOT u.is_bot
 		OR lower(TRIM(BOTH FROM ((u.first_name)::text || ' '::text || (u.last_name)::text))) LIKE $3
 		OR lower(COALESCE(ap.login_email, '')) LIKE $3
 		OR lower(COALESCE(u.signup_email, '')) LIKE $3
+		OR ($13::text <> '' AND u.signup_email <> ''
+			AND owpg_email_canonical(u.signup_email) = owpg_email_canonical($13::text))
+		OR ($13::text <> '' AND COALESCE(ap.login_email, '') <> ''
+			AND owpg_email_canonical(ap.login_email) = owpg_email_canonical($13::text))
 	)
 	AND (NOT $9::bool OR u.premium_expires_at > now())
 	AND (NOT $10::bool OR u.verified)
@@ -603,7 +614,7 @@ WHERE NOT u.is_bot
 	AND ($5::bigint = 0 OR (COALESCE(a.last_active_at, '0001-01-01 00:00:00+00'::timestamptz), u.id) < (to_timestamp(($5::double precision) / 1000000.0), $6::bigint))
 ORDER BY COALESCE(a.last_active_at, '0001-01-01 00:00:00+00'::timestamptz) DESC, u.id DESC
 LIMIT $7`, id, phonePrefix, substring, term, beforeActiveUS, beforeID, limit+1, domain.SystemUserIDs(),
-		f.Premium, f.Verified, f.Frozen, f.HasEmail)
+		f.Premium, f.Verified, f.Frozen, f.HasEmail, inbox)
 	if err != nil {
 		return nil, false, fmt.Errorf("search accounts: %w", err)
 	}

@@ -92,14 +92,29 @@ func (s *UserStore) ByEmail(_ context.Context, email string) (domain.User, bool,
 	if email == "" {
 		return domain.User{}, false, nil
 	}
+	canonical := domain.CanonicalEmail(email)
 	s.mu.RLock()
 	defer s.mu.RUnlock()
+	// Same order as the postgres query: exact address, then the oldest live
+	// account of the same inbox, then the oldest deleted one.
+	var best domain.User
+	bestRank := -1
 	for _, u := range s.byID {
-		if u.SignupEmail != "" && strings.ToLower(u.SignupEmail) == email {
-			return u, true, nil
+		if u.SignupEmail == "" || domain.CanonicalEmail(u.SignupEmail) != canonical {
+			continue
+		}
+		rank := 0
+		if strings.ToLower(u.SignupEmail) == email {
+			rank += 2
+		}
+		if !u.Deleted {
+			rank++
+		}
+		if rank > bestRank || (rank == bestRank && u.ID < best.ID) {
+			best, bestRank = u, rank
 		}
 	}
-	return domain.User{}, false, nil
+	return best, bestRank >= 0, nil
 }
 
 func (s *UserStore) ByPhones(_ context.Context, phones []string) ([]domain.User, error) {

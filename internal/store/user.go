@@ -14,7 +14,9 @@ type UserStore interface {
 	ByPhones(ctx context.Context, phones []string) ([]domain.User, error)
 	// ByEmail looks up an email-signup account by its signup_email (see
 	// domain.NewEmailSignupDisplayPhone). Ordinary phone accounts never
-	// match: signup_email is empty for them.
+	// match: signup_email is empty for them. Any address of the same inbox
+	// matches (domain.CanonicalEmail); several accounts in one inbox resolve
+	// to the exact address, then the oldest live account, then a deleted one.
 	ByEmail(ctx context.Context, email string) (domain.User, bool, error)
 	ByUsername(ctx context.Context, username string) (domain.User, bool, error)
 	Search(ctx context.Context, currentUserID int64, query, phoneQuery string, limit int) (domain.UserSearchResult, error)

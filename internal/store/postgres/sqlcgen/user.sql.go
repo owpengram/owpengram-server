@@ -193,11 +193,19 @@ func (q *Queries) GetUserByPhone(ctx context.Context, phone string) (User, error
 }
 
 const getUserBySignupEmail = `-- name: GetUserBySignupEmail :one
-SELECT id, access_hash, phone, first_name, last_name, username, country_code, created_at, updated_at, verified, support, about, last_seen_at, default_history_ttl_period, is_bot, bot_info_version, premium_expires_at, emoji_status_document_id, emoji_status_until, color_set, color, color_background_emoji_id, profile_color_set, profile_color, profile_color_background_emoji_id, birthday_day, birthday_month, birthday_year, personal_channel_id, signup_email, deleted_at, deletion_source, deletion_reason, account_delete_at, emoji_status_collectible_id, emoji_status_collectible, linked_community_id, scam, fake, premium_updated_at, color_collectible FROM users WHERE lower(signup_email) = lower($1) AND signup_email <> ''
+SELECT id, access_hash, phone, first_name, last_name, username, country_code, created_at, updated_at, verified, support, about, last_seen_at, default_history_ttl_period, is_bot, bot_info_version, premium_expires_at, emoji_status_document_id, emoji_status_until, color_set, color, color_background_emoji_id, profile_color_set, profile_color, profile_color_background_emoji_id, birthday_day, birthday_month, birthday_year, personal_channel_id, signup_email, deleted_at, deletion_source, deletion_reason, account_delete_at, emoji_status_collectible_id, emoji_status_collectible, linked_community_id, scam, fake, premium_updated_at, color_collectible FROM users
+WHERE signup_email <> ''
+  AND owpg_email_canonical(signup_email) = owpg_email_canonical($1::text)
+ORDER BY (lower(signup_email) = lower($1::text)) DESC, (deleted_at IS NULL) DESC, id
+LIMIT 1
 `
 
-func (q *Queries) GetUserBySignupEmail(ctx context.Context, lower string) (User, error) {
-	row := q.db.QueryRow(ctx, getUserBySignupEmail, lower)
+// One inbox is one identity: any address of the same inbox matches
+// (owpg_email_canonical, migration 20261231000000). Inboxes that already
+// hold several accounts resolve to the exact address first, then the oldest
+// live account, then the oldest deleted one.
+func (q *Queries) GetUserBySignupEmail(ctx context.Context, email string) (User, error) {
+	row := q.db.QueryRow(ctx, getUserBySignupEmail, email)
 	var i User
 	err := row.Scan(
 		&i.ID,

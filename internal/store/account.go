@@ -9,6 +9,9 @@ import (
 // PasswordStore 持久化账号 2FA/SRP 配置。
 type PasswordStore interface {
 	GetByUser(ctx context.Context, userID int64) (domain.PasswordSettings, bool, error)
+	// LoginEmailOwner finds the account whose login email is email's inbox
+	// (domain.CanonicalEmail): the exact address first, then the oldest
+	// account of the same inbox.
 	LoginEmailOwner(ctx context.Context, email string) (int64, bool, error)
 	Save(ctx context.Context, userID int64, settings domain.PasswordSettings) error
 }

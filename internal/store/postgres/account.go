@@ -75,10 +75,16 @@ func (s *PasswordStore) LoginEmailOwner(ctx context.Context, email string) (int6
 	if email == "" {
 		return 0, false, nil
 	}
+	// Any address of the same inbox matches (owpg_email_canonical, see
+	// domain.CanonicalEmail). An inbox that already holds several accounts
+	// resolves to the exact address first, then the oldest live account.
 	row := s.db.QueryRow(ctx, `
-SELECT user_id
-FROM account_passwords
-WHERE login_email <> '' AND lower(login_email) = $1
+SELECT ap.user_id
+FROM account_passwords ap
+LEFT JOIN users u ON u.id = ap.user_id
+WHERE ap.login_email <> ''
+  AND owpg_email_canonical(ap.login_email) = owpg_email_canonical($1::text)
+ORDER BY (lower(ap.login_email) = $1::text) DESC, (u.deleted_at IS NULL) DESC, ap.user_id
 LIMIT 1`, email)
 	var userID int64
 	if err := row.Scan(&userID); err != nil {

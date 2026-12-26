@@ -714,24 +714,70 @@ func (s *Service) currentPhoneOwner(ctx context.Context, phone string) (domain.U
 // login email (the code channel) it is. Those accounts used to be reachable
 // only by typing their number, and their numbers are anonymous placeholders
 // that may change, so the address they verified must reach them too.
+//
+// One inbox is one identity: both lookups also match any other address of
+// the same inbox (domain.CanonicalEmail -- Gmail dots, "+tag"), so moving
+// the dots of an existing address signs in to that account instead of
+// creating a new one. Inboxes that already hold several accounts (made
+// before this rule) resolve in this order: the exact address as a signup
+// email, the exact address as a login email, then the same inbox as a signup
+// email (oldest live account first), then as a login email; a deleted
+// account only when nothing live matches (its address stays burned).
 func (s *Service) accountByEmail(ctx context.Context, email string) (domain.User, bool, error) {
 	u, found, err := s.users.ByEmail(ctx, email)
-	if err != nil || found {
-		return u, found, err
+	if err != nil {
+		return domain.User{}, false, err
 	}
+	if found && strings.EqualFold(strings.TrimSpace(u.SignupEmail), strings.TrimSpace(email)) {
+		return u, true, nil
+	}
+	owner, ownerFound, ownerExact, err := s.loginEmailOwnerAccount(ctx, email)
+	if err != nil {
+		return domain.User{}, false, err
+	}
+	switch {
+	case ownerFound && ownerExact:
+		return owner, true, nil
+	case found && !u.Deleted:
+		return u, true, nil
+	case ownerFound:
+		return owner, true, nil
+	case found:
+		return u, true, nil
+	}
+	return domain.User{}, false, nil
+}
+
+// loginEmailOf is the optional loginEmailStore capability (account.Service)
+// that returns an account's own login email.
+type loginEmailOf interface {
+	LoginEmail(ctx context.Context, userID int64) (string, bool, error)
+}
+
+// loginEmailOwnerAccount finds the live account whose login email is email's
+// inbox; exact reports whether its login email is email itself.
+func (s *Service) loginEmailOwnerAccount(ctx context.Context, email string) (domain.User, bool, bool, error) {
 	lookup, ok := s.loginEmails.(loginEmailOwnerLookup)
 	if !ok || s.loginEmails == nil {
-		return domain.User{}, false, nil
+		return domain.User{}, false, false, nil
 	}
 	userID, found, err := lookup.LoginEmailOwner(ctx, email)
 	if err != nil || !found || userID == 0 {
-		return domain.User{}, false, err
+		return domain.User{}, false, false, err
 	}
-	u, found, err = s.users.ByID(ctx, userID)
+	u, found, err := s.users.ByID(ctx, userID)
 	if err != nil || !found || u.Deleted || u.Bot {
-		return domain.User{}, false, err
+		return domain.User{}, false, false, err
 	}
-	return u, true, nil
+	exact := false
+	if of, ok := s.loginEmails.(loginEmailOf); ok {
+		current, has, err := of.LoginEmail(ctx, userID)
+		if err != nil {
+			return domain.User{}, false, false, err
+		}
+		exact = has && strings.EqualFold(strings.TrimSpace(current), strings.TrimSpace(email))
+	}
+	return u, true, exact, nil
 }
 
 func (s *Service) issuedOwnerMatches(ctx context.Context, phone string, issuedUserID int64) (bool, error) {

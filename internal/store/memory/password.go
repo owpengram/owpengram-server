@@ -96,14 +96,24 @@ func (s *PasswordStore) LoginEmailOwner(_ context.Context, email string) (int64,
 	if email == "" {
 		return 0, false, nil
 	}
+	canonical := domain.CanonicalEmail(email)
 	s.mu.RLock()
 	defer s.mu.RUnlock()
+	// Same order as the postgres query: exact address, then the oldest
+	// account of the same inbox.
+	var bestID int64
+	bestExact := false
+	found := false
 	for userID, settings := range s.m {
-		if strings.EqualFold(settings.LoginEmail, email) {
-			return userID, true, nil
+		if settings.LoginEmail == "" || domain.CanonicalEmail(settings.LoginEmail) != canonical {
+			continue
+		}
+		exact := strings.EqualFold(settings.LoginEmail, email)
+		if !found || (exact && !bestExact) || (exact == bestExact && userID < bestID) {
+			bestID, bestExact, found = userID, exact, true
 		}
 	}
-	return 0, false, nil
+	return bestID, found, nil
 }
 
 func normalizeLoginEmail(email string) string {
