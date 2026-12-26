@@ -88,6 +88,7 @@ WHERE ($1::timestamptz IS NULL OR p.created_at < $1::timestamptz)
     WHERE fb.location_key = 'photo:' || p.id::text
        OR (fb.location_key ~>=~ ('photo:' || p.id::text || ':') AND fb.location_key ~<~ ('photo:' || p.id::text || ';'))
   )
+  AND NOT public.media_report_hold_exists('photo', p.id)
 `
 
 // Exact-count counterpart of ListAvatarPhotoIDsForHardRetentionOlderThan.
@@ -107,6 +108,7 @@ WHERE ($1::timestamptz IS NULL OR d.created_at < $1::timestamptz)
     WHERE fb.location_key = 'doc:' || d.id::text
        OR (fb.location_key ~>=~ ('doc:' || d.id::text || ':') AND fb.location_key ~<~ ('doc:' || d.id::text || ';'))
   )
+  AND NOT public.media_report_hold_exists('document', d.id)
 `
 
 type CountDocumentsForHardRetentionParams struct {
@@ -149,6 +151,7 @@ WHERE ($1::timestamptz IS NULL OR p.created_at < $1::timestamptz)
     WHERE fb.location_key = 'photo:' || p.id::text
        OR (fb.location_key ~>=~ ('photo:' || p.id::text || ':') AND fb.location_key ~<~ ('photo:' || p.id::text || ';'))
   )
+  AND NOT public.media_report_hold_exists('photo', p.id)
 `
 
 // Exact-count counterpart of ListPhotoIDsForHardRetentionOlderThan -- see
@@ -942,6 +945,7 @@ WHERE ($1::timestamptz IS NULL OR p.created_at < $1::timestamptz)
     WHERE fb.location_key = 'photo:' || p.id::text
        OR (fb.location_key ~>=~ ('photo:' || p.id::text || ':') AND fb.location_key ~<~ ('photo:' || p.id::text || ';'))
   )
+  AND NOT public.media_report_hold_exists('photo', p.id)
 ORDER BY p.created_at ASC
 LIMIT $2::int
 `
@@ -984,6 +988,7 @@ WHERE ($1::timestamptz IS NULL OR d.created_at < $1::timestamptz)
     WHERE fb.location_key = 'doc:' || d.id::text
        OR (fb.location_key ~>=~ ('doc:' || d.id::text || ':') AND fb.location_key ~<~ ('doc:' || d.id::text || ';'))
   )
+  AND NOT public.media_report_hold_exists('document', d.id)
 ORDER BY d.created_at ASC
 LIMIT $3::int
 `
@@ -1016,6 +1021,11 @@ type ListDocumentIDsForHardRetentionOlderThanParams struct {
 // count on prod, 2026-12-20). The range is answered by
 // file_blobs_location_key_pattern_idx (text_pattern_ops), ~0.1 s. Same in
 // every query below.
+//
+// The one exception to "a reference does not exempt it": media a moderation
+// report keeps as evidence (media_report_hold_exists, migration
+// 20261231100000). Every hard-retention, manual-purge and eviction query below
+// skips it, and DeleteFileBlobsForDocument/Photo refuse it.
 func (q *Queries) ListDocumentIDsForHardRetentionOlderThan(ctx context.Context, arg ListDocumentIDsForHardRetentionOlderThanParams) ([]int64, error) {
 	rows, err := q.db.Query(ctx, listDocumentIDsForHardRetentionOlderThan, arg.Cutoff, arg.Category, arg.BatchLimit)
 	if err != nil {
@@ -1139,6 +1149,7 @@ WHERE EXISTS (
     WHERE fb.location_key = 'doc:' || d.id::text
        OR (fb.location_key ~>=~ ('doc:' || d.id::text || ':') AND fb.location_key ~<~ ('doc:' || d.id::text || ';'))
   )
+  AND NOT public.media_report_hold_exists('document', d.id)
 ORDER BY d.created_at ASC
 LIMIT $1::int
 `
@@ -1182,6 +1193,7 @@ WHERE EXISTS (
     WHERE fb.location_key = 'photo:' || p.id::text
        OR (fb.location_key ~>=~ ('photo:' || p.id::text || ':') AND fb.location_key ~<~ ('photo:' || p.id::text || ';'))
   )
+  AND NOT public.media_report_hold_exists('photo', p.id)
 ORDER BY p.created_at ASC
 LIMIT $1::int
 `
@@ -1303,6 +1315,7 @@ WHERE ($1::timestamptz IS NULL OR p.created_at < $1::timestamptz)
     WHERE fb.location_key = 'photo:' || p.id::text
        OR (fb.location_key ~>=~ ('photo:' || p.id::text || ':') AND fb.location_key ~<~ ('photo:' || p.id::text || ';'))
   )
+  AND NOT public.media_report_hold_exists('photo', p.id)
 ORDER BY p.created_at ASC
 LIMIT $2::int
 `

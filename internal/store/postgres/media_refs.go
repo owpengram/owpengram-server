@@ -278,6 +278,22 @@ FOR UPDATE OF m`, id, string(kind)).Scan(&orphaned, &referenced, &held)
 	return false, nil
 }
 
+// refuseReportHeldMediaTx returns domain.ErrMediaInUse when a moderation
+// report holds the document/photo as evidence (media_report_hold_exists). The
+// blob purges that otherwise ignore every reference -- "hard" retention, the
+// manual purge, eviction -- run it first: their candidate queries already skip
+// held media, this catches a report filed after the candidate list was read.
+func refuseReportHeldMediaTx(ctx context.Context, tx pgx.Tx, kind domain.MediaKind, id int64) error {
+	var held bool
+	if err := tx.QueryRow(ctx, `SELECT public.media_report_hold_exists($1, $2)`, string(kind), id).Scan(&held); err != nil {
+		return fmt.Errorf("check moderation report hold of %s %d: %w", kind, id, err)
+	}
+	if held {
+		return domain.ErrMediaInUse
+	}
+	return nil
+}
+
 // DeleteDocumentAndBlobs deletes a document row and every file_blobs row it
 // owns (main body + thumbnail variants), returning what was deleted so the
 // caller can physically remove each object from its backend once confirming
@@ -420,10 +436,14 @@ func (s *MediaStore) CountAvatarPhotosForHardRetention(ctx context.Context, cuto
 // type, filename) so a message can still render "this document is no longer
 // available" instead of disappearing outright. A subsequent
 // upload.getFile/GetFileBlob lookup for a location key this call removed
-// correctly finds nothing and reports not-found.
+// correctly finds nothing and reports not-found. Refuses
+// (domain.ErrMediaInUse) media a moderation report holds as evidence.
 func (s *MediaStore) DeleteFileBlobsForDocument(ctx context.Context, id int64) ([]domain.FileBlob, error) {
 	var blobs []domain.FileBlob
 	err := withTx(ctx, s.db, "delete document blob bytes (hard retention)", func(tx pgx.Tx) error {
+		if err := refuseReportHeldMediaTx(ctx, tx, domain.MediaKindDocument, id); err != nil {
+			return err
+		}
 		qtx := s.q.WithTx(tx)
 		rows, err := qtx.ListFileBlobsByLocationPrefix(ctx, sqlcgen.ListFileBlobsByLocationPrefixParams{
 			ExactKey:      fmt.Sprintf("doc:%d", id),
@@ -469,6 +489,9 @@ func (s *MediaStore) DeleteFileBlobsForDocument(ctx context.Context, id int64) (
 func (s *MediaStore) DeleteFileBlobsForPhoto(ctx context.Context, id int64) ([]domain.FileBlob, error) {
 	var blobs []domain.FileBlob
 	err := withTx(ctx, s.db, "delete photo blob bytes (hard retention)", func(tx pgx.Tx) error {
+		if err := refuseReportHeldMediaTx(ctx, tx, domain.MediaKindPhoto, id); err != nil {
+			return err
+		}
 		qtx := s.q.WithTx(tx)
 		rows, err := qtx.ListFileBlobsByLocationPrefix(ctx, sqlcgen.ListFileBlobsByLocationPrefixParams{
 			ExactKey:      fmt.Sprintf("photo:%d", id),

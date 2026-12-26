@@ -308,6 +308,11 @@ LIMIT sqlc.arg(batch_limit)::int;
 -- count on prod, 2026-12-20). The range is answered by
 -- file_blobs_location_key_pattern_idx (text_pattern_ops), ~0.1 s. Same in
 -- every query below.
+--
+-- The one exception to "a reference does not exempt it": media a moderation
+-- report keeps as evidence (media_report_hold_exists, migration
+-- 20261231100000). Every hard-retention, manual-purge and eviction query below
+-- skips it, and DeleteFileBlobsForDocument/Photo refuse it.
 SELECT d.id FROM documents d
 WHERE (sqlc.narg(cutoff)::timestamptz IS NULL OR d.created_at < sqlc.narg(cutoff)::timestamptz)
   AND d.category = sqlc.arg(category)::smallint
@@ -316,6 +321,7 @@ WHERE (sqlc.narg(cutoff)::timestamptz IS NULL OR d.created_at < sqlc.narg(cutoff
     WHERE fb.location_key = 'doc:' || d.id::text
        OR (fb.location_key ~>=~ ('doc:' || d.id::text || ':') AND fb.location_key ~<~ ('doc:' || d.id::text || ';'))
   )
+  AND NOT public.media_report_hold_exists('document', d.id)
 ORDER BY d.created_at ASC
 LIMIT sqlc.arg(batch_limit)::int;
 
@@ -330,7 +336,8 @@ WHERE (sqlc.narg(cutoff)::timestamptz IS NULL OR d.created_at < sqlc.narg(cutoff
     SELECT 1 FROM file_blobs fb
     WHERE fb.location_key = 'doc:' || d.id::text
        OR (fb.location_key ~>=~ ('doc:' || d.id::text || ':') AND fb.location_key ~<~ ('doc:' || d.id::text || ';'))
-  );
+  )
+  AND NOT public.media_report_hold_exists('document', d.id);
 
 -- name: ListPhotoIDsForHardRetentionOlderThan :many
 -- See ListDocumentIDsForHardRetentionOlderThan -- same "hard" retention
@@ -345,6 +352,7 @@ WHERE (sqlc.narg(cutoff)::timestamptz IS NULL OR p.created_at < sqlc.narg(cutoff
     WHERE fb.location_key = 'photo:' || p.id::text
        OR (fb.location_key ~>=~ ('photo:' || p.id::text || ':') AND fb.location_key ~<~ ('photo:' || p.id::text || ';'))
   )
+  AND NOT public.media_report_hold_exists('photo', p.id)
 ORDER BY p.created_at ASC
 LIMIT sqlc.arg(batch_limit)::int;
 
@@ -358,7 +366,8 @@ WHERE (sqlc.narg(cutoff)::timestamptz IS NULL OR p.created_at < sqlc.narg(cutoff
     SELECT 1 FROM file_blobs fb
     WHERE fb.location_key = 'photo:' || p.id::text
        OR (fb.location_key ~>=~ ('photo:' || p.id::text || ':') AND fb.location_key ~<~ ('photo:' || p.id::text || ';'))
-  );
+  )
+  AND NOT public.media_report_hold_exists('photo', p.id);
 
 -- name: ListAvatarPhotoIDsForHardRetentionOlderThan :many
 -- Same as ListPhotoIDsForHardRetentionOlderThan but only photos currently
@@ -373,6 +382,7 @@ WHERE (sqlc.narg(cutoff)::timestamptz IS NULL OR p.created_at < sqlc.narg(cutoff
     WHERE fb.location_key = 'photo:' || p.id::text
        OR (fb.location_key ~>=~ ('photo:' || p.id::text || ':') AND fb.location_key ~<~ ('photo:' || p.id::text || ';'))
   )
+  AND NOT public.media_report_hold_exists('photo', p.id)
 ORDER BY p.created_at ASC
 LIMIT sqlc.arg(batch_limit)::int;
 
@@ -385,7 +395,8 @@ WHERE (sqlc.narg(cutoff)::timestamptz IS NULL OR p.created_at < sqlc.narg(cutoff
     SELECT 1 FROM file_blobs fb
     WHERE fb.location_key = 'photo:' || p.id::text
        OR (fb.location_key ~>=~ ('photo:' || p.id::text || ':') AND fb.location_key ~<~ ('photo:' || p.id::text || ';'))
-  );
+  )
+  AND NOT public.media_report_hold_exists('photo', p.id);
 
 -- name: ListOldestDocumentsForEviction :many
 -- Active eviction (TELESRV_STORAGE_EVICTION_ENABLE): candidates are every
@@ -401,6 +412,7 @@ WHERE EXISTS (
     WHERE fb.location_key = 'doc:' || d.id::text
        OR (fb.location_key ~>=~ ('doc:' || d.id::text || ':') AND fb.location_key ~<~ ('doc:' || d.id::text || ';'))
   )
+  AND NOT public.media_report_hold_exists('document', d.id)
 ORDER BY d.created_at ASC
 LIMIT sqlc.arg(batch_limit)::int;
 
@@ -414,6 +426,7 @@ WHERE EXISTS (
     WHERE fb.location_key = 'photo:' || p.id::text
        OR (fb.location_key ~>=~ ('photo:' || p.id::text || ':') AND fb.location_key ~<~ ('photo:' || p.id::text || ';'))
   )
+  AND NOT public.media_report_hold_exists('photo', p.id)
 ORDER BY p.created_at ASC
 LIMIT sqlc.arg(batch_limit)::int;
 

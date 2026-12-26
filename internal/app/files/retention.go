@@ -71,8 +71,10 @@ type mediaRetentionStore interface {
 	// -- "hard" retention mode (TELESRV_STORAGE_RETENTION_MODE=hard) --
 	// Candidate selection ignores media_references entirely: a document/
 	// photo still referenced by a live message is exactly as eligible as an
-	// orphaned one once it's old enough. The delete methods physically
-	// remove only the file_blobs row(s)/bytes, never the document/photo
+	// orphaned one once it's old enough. Media a moderation report holds as
+	// evidence is the exception: never a candidate here or for eviction, and
+	// DeleteFileBlobsFor* refuse it with domain.ErrMediaInUse. The delete
+	// methods physically remove only the file_blobs row(s)/bytes, never the document/photo
 	// metadata row -- see DeleteFileBlobsForDocument's doc comment. cutoff is
 	// a *time.Time so it can be nil ("no age filter at all") -- the automatic
 	// sweep below always passes a real cutoff; the manual purge admin action
@@ -199,6 +201,19 @@ func (s *Service) logOrphanDeleteSkipped(kind domain.MediaKind, id int64, err er
 		zap.String("media_kind", string(kind)), zap.Int64("media_id", id), zap.Error(err))
 }
 
+// logBlobPurgeSkipped logs a blob purge ("hard" retention, manual purge,
+// eviction) that did not happen. domain.ErrMediaInUse there means a
+// moderation report holds the media as evidence (the store re-checks the hold
+// inside the purge): expected, not a failure.
+func (s *Service) logBlobPurgeSkipped(msg string, kind domain.MediaKind, id int64, err error) {
+	if errors.Is(err, domain.ErrMediaInUse) {
+		s.log.Info("media blob purge skipped: held by a moderation report",
+			zap.String("media_kind", string(kind)), zap.Int64("media_id", id))
+		return
+	}
+	s.log.Warn(msg, zap.String("media_kind", string(kind)), zap.Int64("media_id", id), zap.Error(err))
+}
+
 // DeleteBlobBytesForMediaOlderThan implements
 // maintenance.HardMediaRetentionStore ("hard" retention mode): for
 // documents/photos whose upload/created_at is older than the per-category
@@ -238,7 +253,7 @@ func (s *Service) DeleteBlobBytesForMediaOlderThan(ctx context.Context, now time
 		for _, id := range docIDs {
 			blobs, err := store.DeleteFileBlobsForDocument(ctx, id)
 			if err != nil {
-				s.log.Warn("hard-delete document blob bytes failed", zap.Int64("document_id", id), zap.Error(err))
+				s.logBlobPurgeSkipped("hard-delete document blob bytes failed", domain.MediaKindDocument, id, err)
 				continue
 			}
 			if len(blobs) == 0 {
@@ -258,7 +273,7 @@ func (s *Service) DeleteBlobBytesForMediaOlderThan(ctx context.Context, now time
 		for _, id := range photoIDs {
 			blobs, err := store.DeleteFileBlobsForPhoto(ctx, id)
 			if err != nil {
-				s.log.Warn("hard-delete photo blob bytes failed", zap.Int64("photo_id", id), zap.Error(err))
+				s.logBlobPurgeSkipped("hard-delete photo blob bytes failed", domain.MediaKindPhoto, id, err)
 				continue
 			}
 			if len(blobs) == 0 {
@@ -278,7 +293,7 @@ func (s *Service) DeleteBlobBytesForMediaOlderThan(ctx context.Context, now time
 		for _, id := range avatarIDs {
 			blobs, err := store.DeleteFileBlobsForPhoto(ctx, id)
 			if err != nil {
-				s.log.Warn("hard-delete avatar photo blob bytes failed", zap.Int64("photo_id", id), zap.Error(err))
+				s.logBlobPurgeSkipped("hard-delete avatar photo blob bytes failed", domain.MediaKindPhoto, id, err)
 				continue
 			}
 			if len(blobs) == 0 {
@@ -394,7 +409,7 @@ func (s *Service) ManualPurge(ctx context.Context, categories []domain.MediaCate
 			for _, id := range photoIDs {
 				blobs, err := store.DeleteFileBlobsForPhoto(ctx, id)
 				if err != nil {
-					s.log.Warn("manual purge photo blob delete failed", zap.Int64("photo_id", id), zap.Error(err))
+					s.logBlobPurgeSkipped("manual purge photo blob delete failed", domain.MediaKindPhoto, id, err)
 					continue
 				}
 				if len(blobs) == 0 {
@@ -416,7 +431,7 @@ func (s *Service) ManualPurge(ctx context.Context, categories []domain.MediaCate
 		for _, id := range docIDs {
 			blobs, err := store.DeleteFileBlobsForDocument(ctx, id)
 			if err != nil {
-				s.log.Warn("manual purge document blob delete failed", zap.Int64("document_id", id), zap.Error(err))
+				s.logBlobPurgeSkipped("manual purge document blob delete failed", domain.MediaKindDocument, id, err)
 				continue
 			}
 			if len(blobs) == 0 {
@@ -438,7 +453,7 @@ func (s *Service) ManualPurge(ctx context.Context, categories []domain.MediaCate
 		for _, id := range avatarIDs {
 			blobs, err := store.DeleteFileBlobsForPhoto(ctx, id)
 			if err != nil {
-				s.log.Warn("manual purge avatar photo blob delete failed", zap.Int64("photo_id", id), zap.Error(err))
+				s.logBlobPurgeSkipped("manual purge avatar photo blob delete failed", domain.MediaKindPhoto, id, err)
 				continue
 			}
 			if len(blobs) == 0 {
@@ -498,8 +513,7 @@ func (s *Service) EvictOldestMediaOverBudget(ctx context.Context, limit int) (in
 			continue
 		}
 		if delErr != nil {
-			s.log.Warn("active storage eviction blob purge failed",
-				zap.String("media_kind", string(c.Kind)), zap.Int64("media_id", c.MediaID), zap.Error(delErr))
+			s.logBlobPurgeSkipped("active storage eviction blob purge failed", c.Kind, c.MediaID, delErr)
 			continue
 		}
 		if len(blobs) == 0 {
