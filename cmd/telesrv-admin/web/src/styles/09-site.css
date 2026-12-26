@@ -62,8 +62,7 @@ pre {
 /* --- Background ---------------------------------------------------------- */
 
 /* The site's hero: one soft light from the top and a faint grid that fades
-   out, nothing that moves. The orbs keep their places but become a still,
-   low glow in the brand blue; the icon field stays, much quieter. */
+   out, nothing that moves (AppBackground.tsx). */
 .app-background {
   background:
     radial-gradient(1200px 620px at 50% -12%, rgba(47, 116, 240, 0.2), rgba(47, 116, 240, 0.05) 55%, transparent 75%);
@@ -80,21 +79,6 @@ pre {
   -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 30%, transparent 75%);
   mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 30%, transparent 75%);
 }
-
-.bg-orb {
-  filter: blur(140px);
-  animation: none;
-}
-
-.bg-orb--1 { background: rgba(47, 116, 240, 0.22); }
-.bg-orb--2 { background: rgba(79, 148, 255, 0.1); }
-.bg-orb--3 { background: rgba(47, 116, 240, 0.08); }
-
-.app-background--workspace .bg-orb { opacity: 0.5; }
-
-.bg-icons { color: var(--accent-bright); }
-.bg-icons { opacity: 0.55; }
-.app-background--workspace .bg-icons { opacity: 0.28; }
 
 .login-page {
   background: var(--bg);
@@ -428,6 +412,24 @@ select {
   padding-right: 32px;
   font-weight: 600;
   background-position: right 12px center;
+}
+
+/* Small inline selects next to a search box ("Per page", "Status"): as wide
+   as their longest option, not the 220px of a form select. */
+.gift-page-size {
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.gift-page-size select {
+  width: auto;
+  min-width: 0;
+  height: 34px;
+  padding: 0 30px 0 12px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  background-position: right 11px center;
 }
 
 select option {

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, errorMessage } from "../api";
 import { AppBackground } from "../components/AppBackground";
 import { LoginHeroFoliage } from "../components/LoginHeroFoliage";
-import { LoginMonkey } from "../components/LoginMonkey";
+import { LoginMascot, caretLook } from "../components/LoginMascot";
 import { Alert } from "../components/ui";
 import { withBase } from "../lib/base";
 import type { AdminSession, PublicBranding } from "../types";
@@ -26,6 +26,18 @@ export function LoginPage({ onLogin }: { onLogin: (session: AdminSession) => voi
   // failure so the panel simply keeps its own branding.
   const [branding, setBranding] = useState<PublicBranding | null>(null);
   const [iconFailed, setIconFailed] = useState(false);
+  // Where the animal on the card looks: the caret's place along the username
+  // field (see LoginMascot). Measured after render, so the field's real width
+  // and font are used; re-measured when the step or the window changes.
+  const [look, setLook] = useState<number | null>(null);
+  useEffect(() => {
+    function measure() {
+      setLook(step === 0 ? caretLook(usernameRef.current, username) : null);
+    }
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [username, step]);
 
   useEffect(() => {
     api.publicBranding().then(setBranding).catch(() => undefined);
@@ -99,7 +111,7 @@ export function LoginPage({ onLogin }: { onLogin: (session: AdminSession) => voi
       <section className="login-panel login-signin">
         <div className="login-hero">
           <LoginHeroFoliage />
-          <LoginMonkey covered={step === 1} textLength={step === 0 ? username.length : 0} />
+          <LoginMascot hiding={step === 1} lookX={look} />
         </div>
         <div className="login-identity">
           <span className="brand-mark">

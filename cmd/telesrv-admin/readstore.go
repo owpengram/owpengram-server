@@ -1508,15 +1508,19 @@ LIMIT 30`, userID)
 // above: it walks the whole table instead of one target's slice of it, for
 // permissionAuditRead holders who need to see the console's whole action
 // trail rather than one account/channel/bot's own history. Filters are
-// optional and combined; empty means "any".
+// optional and combined; empty means "any". Actor and action match any part
+// of the value, case-insensitively, because the page searches as the
+// operator types ("gift" finds every gift action); status stays exact, it
+// comes from a fixed select. strpos rather than LIKE, so % and _ typed into
+// the box are plain characters.
 func (s *readStore) auditLogsGlobal(ctx context.Context, actor, action, status string, limit int) ([]AuditLogRow, error) {
 	rows, err := s.pool.Query(ctx, `
 SELECT id, command_id, actor, action, dry_run, reason, status, error, result, created_at,
 	CASE WHEN target_user_id <> 0 THEN 'user' ELSE NULLIF(target_peer_type, '') END,
 	CASE WHEN target_user_id <> 0 THEN target_user_id ELSE target_peer_id END
 FROM admin_audit_logs
-WHERE ($1 = '' OR actor = $1)
-  AND ($2 = '' OR action = $2)
+WHERE ($1 = '' OR strpos(lower(actor), lower($1)) > 0)
+  AND ($2 = '' OR strpos(lower(action), lower($2)) > 0)
   AND ($3 = '' OR status = $3)
 ORDER BY id DESC
 LIMIT $4`, actor, action, status, limit)

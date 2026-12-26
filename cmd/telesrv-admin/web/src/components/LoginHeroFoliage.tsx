@@ -1,5 +1,5 @@
 // Decorative palm fronds tucked into the bottom corners of the sign-in hero
-// band, behind the monkey -- a hint of jungle to go with it, not a scene of
+// band, behind the animal -- a hint of jungle to go with it, not a scene of
 // its own. Each frond is a small fan of pointed leaflet blades (plain
 // quadratic curves, generated once by hand, not an asset), two per side for
 // depth: a smaller, paler cluster set back, and a bigger one in front closer

@@ -272,79 +272,6 @@
   overflow: hidden;
 }
 
-.bg-orbs {
-  position: absolute;
-  inset: -60px;
-  z-index: 0;
-  pointer-events: none;
-  /* Eased so the pointer parallax glides instead of snapping to the cursor,
-     matching the marketing site. will-change keeps it off the main thread. */
-  transition: transform 0.3s ease-out;
-  will-change: transform;
-}
-
-.bg-orb {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(100px);
-  pointer-events: none;
-}
-
-.bg-orb--1 {
-  top: -15%;
-  left: -10%;
-  width: 700px;
-  height: 700px;
-  background: color-mix(in srgb, var(--brand-2) 40%, transparent);
-  animation: loginOrbFloat1 20s ease-in-out infinite;
-}
-
-.bg-orb--2 {
-  top: 25%;
-  right: -15%;
-  width: 600px;
-  height: 600px;
-  background: color-mix(in srgb, var(--brand) 38%, transparent);
-  animation: loginOrbFloat2 24s ease-in-out infinite;
-}
-
-.bg-orb--3 {
-  bottom: -15%;
-  left: 30%;
-  width: 500px;
-  height: 500px;
-  background: color-mix(in srgb, var(--brand-2) 30%, transparent);
-  animation: loginOrbFloat3 28s ease-in-out infinite;
-}
-
-@keyframes loginOrbFloat1 {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  33% { transform: translate(60px, -40px) scale(1.08); }
-  66% { transform: translate(-30px, 30px) scale(.92); }
-}
-@keyframes loginOrbFloat2 {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  33% { transform: translate(-50px, -35px) scale(.93); }
-  66% { transform: translate(45px, 25px) scale(1.07); }
-}
-@keyframes loginOrbFloat3 {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  33% { transform: translate(40px, 45px) scale(1.06); }
-  66% { transform: translate(-55px, -25px) scale(.94); }
-}
-
-@media (max-width: 720px) {
-  .bg-orb { filter: blur(60px); }
-  .bg-orb--1 { width: 350px; height: 350px; }
-  .bg-orb--2 { width: 300px; height: 300px; }
-  .bg-orb--3 { width: 250px; height: 250px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bg-orb { animation: none; }
-  .bg-orbs { transition: none; }
-}
-
 .login-page .login-panel {
   position: relative;
   z-index: 1;
@@ -701,31 +628,6 @@
   white-space: nowrap;
 }
 
-/* The drifting icon field behind the sign-in card. Sits above the blurred orbs
-   and below the panel, so the two background layers read as one scene.
-   Fills whichever .app-background contains it. */
-.bg-icons {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  color: var(--brand-2);
-  pointer-events: none;
-}
-
-.bg-icon {
-  position: absolute;
-  top: 0;
-  left: 0;
-  /* A safe size until the script lays the field out; an unsized inline SVG
-     would otherwise fill its container's whole width. */
-  width: 32px;
-  height: 32px;
-  opacity: 0.2;
-  will-change: transform;
-}
-
-
 /* The background wrapper. On the sign-in screen it fills that screen; behind
    the workspace it is pinned to the viewport so it does not scroll away under
    a long page, and so the icons -- which bounce off window bounds -- stay
@@ -740,16 +642,6 @@
 
 .app-background--workspace {
   position: fixed;
-}
-
-/* Quieter behind real content than behind a lone sign-in card: the panel is
-   dense with tables and numbers, and the background has to stay background. */
-.app-background--workspace .bg-icons {
-  opacity: 0.55;
-}
-
-.app-background--workspace .bg-orb {
-  opacity: 0.6;
 }
 
 /* The chrome paints over the background: the sidebar hides the part of it that
@@ -771,8 +663,8 @@
 /* ---------------------------------------------------------------------------
    Sign-in card
 
-   A stage band across the top of the card with the monkey standing on it, the
-   server's identity centred underneath, then the form. The monkey used to sit
+   A stage band across the top of the card with the animal standing on it, the
+   server's identity centred underneath, then the form. The mascot used to sit
    between the header row and the fields, which cut the card in half and left a
    hole in the middle of it. Scoped to .login-signin because .login-panel is
    also the first-run wizard's shell.
@@ -801,7 +693,7 @@
 
 
 
-/* The light the monkey stands in, and its shadow on the ledge -- both drawn
+/* The light the animal stands in, and its shadow on the ledge -- both drawn
    here rather than baked into the animation, so they follow the palette. */
 .login-hero::after {
   content: "";
@@ -815,7 +707,7 @@
   pointer-events: none;
 }
 
-/* Palm fronds tucked into the hero's corners, behind the monkey -- a hint of
+/* Palm fronds tucked into the hero's corners, behind the animal -- a hint of
    jungle rather than a scene. Two layers per side (back/front) for depth: the
    back one a touch smaller and more transparent, the front one closer to the
    edge and a little stronger, so the corner reads instead of a flat smear. */
@@ -839,7 +731,10 @@
   opacity: 0.4;
 }
 
-.login-monkey {
+/* The animal on the sign-in card (LoginMascot.tsx). It stands on the ledge
+   at the bottom of the hero band; the box clips at that ledge, which is what
+   lets it duck down out of sight on the password step. */
+.login-mascot {
   position: relative;
   z-index: 1;
   width: 150px;
@@ -847,29 +742,50 @@
   /* Overlaps the ledge line by a couple of pixels so it reads as standing on
      it rather than floating above it. */
   margin-bottom: -4px;
-}
-
-/* lottie's canvas renderer can put a scale transform on its canvas (it sets
-   transform-origin for that) while it re-measures, and for a moment the monkey
-   was drawn over the whole screen. The canvas is pinned to its box with no
-   transform, and every layer is clipped, so it cannot paint outside 150px. */
-.login-monkey canvas {
-  position: absolute;
-  inset: 0;
-  width: 100% !important;
-  height: 100% !important;
-  transform: none !important;
-}
-
-.login-monkey,
-.login-monkey > div {
   overflow: hidden;
-  contain: paint;
+  perspective: 460px;
 }
 
-.login-monkey > div {
+.login-mascot-head {
   position: absolute;
-  inset: 0;
+  inset: 6px;
+  transform-origin: 50% 80%;
+  /* A little overshoot, like the bouncy motion of the clips themselves. */
+  transition: transform 0.42s cubic-bezier(0.25, 1.3, 0.45, 1);
+  will-change: transform;
+}
+
+.login-mascot video,
+.login-mascot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Watching the username: the head turns toward the caret (--look, -1..1),
+   tips down toward the field and leans a little after it. */
+.login-mascot.is-watching .login-mascot-head {
+  transform:
+    translateX(calc(var(--look) * 12px))
+    translateY(5px)
+    rotateZ(calc(var(--look) * 7deg))
+    rotateY(calc(var(--look) * 26deg))
+    rotateX(-14deg);
+}
+
+/* Password step: down behind the ledge -- it does not watch passwords. */
+.login-mascot.is-hiding .login-mascot-head {
+  transform: translateY(78%) scale(0.94);
+  transition: transform 0.5s cubic-bezier(0.5, -0.35, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-mascot-head {
+    transition-duration: 0.01s !important;
+  }
 }
 
 /* The server's own name and icon, centred under the stage. */
@@ -922,7 +838,7 @@
     padding-top: 16px;
   }
 
-  .login-monkey {
+  .login-mascot {
     width: 118px;
     height: 118px;
   }
