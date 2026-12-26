@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { loginArtVariant } from "../src/components/LoginArt";
 import { announceIdentityChange, IDENTITY_CHANGED_EVENT, tabTitle } from "../src/lib/browserTab";
-import { ANIMALS, LAST_ANIMAL_KEY, pickAnimal } from "../src/lib/loginAnimals";
+import { ANIMALS, EYE_LINE, LAST_ANIMAL_KEY, pickAnimal } from "../src/lib/loginAnimals";
 
 function memoryStore(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));
@@ -65,5 +65,14 @@ describe("browser tab", () => {
     announceIdentityChange("/api/actions/set-welcome-message-templates");
     announceIdentityChange("/api/actions/upsert-verification-icon");
     expect(fired).toBe(3);
+  });
+});
+
+describe("EYE_LINE", () => {
+  it("has a believable eye line for every animal", () => {
+    for (const animal of ANIMALS) {
+      expect(EYE_LINE[animal]).toBeGreaterThan(0.1);
+      expect(EYE_LINE[animal]).toBeLessThan(0.6);
+    }
   });
 });

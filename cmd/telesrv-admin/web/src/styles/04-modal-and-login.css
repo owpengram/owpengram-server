@@ -742,9 +742,13 @@
   user-select: none;
 }
 
-/* Password step: down behind the ledge -- it does not watch passwords. */
+/* Password step: down until its eyes are just below the ledge -- it does not
+   watch passwords, but the top of its head stays in sight. --eye-line is
+   where the top of its eyes sits in the clip, as a fraction of its height
+   (EYE_LINE in lib/loginAnimals.ts): the head moves down by everything below
+   that line, plus its 6px inset and 2px to spare. */
 .login-mascot.is-hiding .login-mascot-head {
-  transform: translateY(78%) scale(0.94);
+  transform: translateY(calc((1 - var(--eye-line, 0.4)) * 100% + 8px));
   transition: transform 0.5s cubic-bezier(0.5, -0.35, 0.3, 1);
 }
 

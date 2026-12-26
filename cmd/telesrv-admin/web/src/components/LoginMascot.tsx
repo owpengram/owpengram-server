@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { withBase } from "../lib/base";
+import { eyeLine } from "../lib/loginAnimals";
 
 // The animal on the sign-in card: one of the heads from our own Animals
 // sticker pack (owpengram-stickerpacks, made from Microsoft Fluent Emoji, MIT
@@ -8,8 +9,8 @@ import { withBase } from "../lib/base";
 // The clip is a short looping video (VP9 with alpha, ~30 KB each, bundled in
 // the panel, no network fetch) and it simply plays -- the owner did not want
 // the head turned toward the typed text. The one reaction is on the password
-// step: the animal ducks down behind the ledge of the card so it cannot see
-// what is typed (only the tips of its ears show) and comes back up on "Back".
+// step: the animal sinks behind the ledge of the card until its eyes are just
+// below it, so it cannot see what is typed, and comes back up on "Back".
 
 // Browsers without VP9-with-alpha in WebM get the still first frame instead
 // of a clip on a black box. Safari plays VP9 WebM but drops its alpha
@@ -39,7 +40,12 @@ export function LoginMascot({ animal, hiding }: { animal: string; hiding: boolea
   const still = withBase(`/mascots/${animal}.webp`);
 
   return (
-    <div className={`login-mascot${hiding ? " is-hiding" : ""}`} aria-hidden="true" data-animal={animal}>
+    <div
+      className={`login-mascot${hiding ? " is-hiding" : ""}`}
+      style={{ "--eye-line": String(eyeLine(animal)) } as CSSProperties}
+      aria-hidden="true"
+      data-animal={animal}
+    >
       <div className="login-mascot-head">
         {video ? (
           <video
