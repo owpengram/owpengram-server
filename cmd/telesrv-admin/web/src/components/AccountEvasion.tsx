@@ -98,6 +98,7 @@ export function AccountEvasionPanel({
       render: (row: LinkRow) => (
         <input
           type="checkbox"
+          className="row-pick"
           aria-label={`Select account ${row.other.user_id}`}
           checked={selected.has(row.other.user_id)}
           onChange={() => toggle(row.other.user_id)}

@@ -973,6 +973,21 @@ textarea:focus {
 /* Explicit box size: the generic "input" rule gives fields a text-input's
    padding and .form-stack stretches them to 100%, neither of which suits a
    checkbox. */
+/* Row-select checkbox in tables (Linked accounts): same small box, not a
+   full-size text field. */
+input[type="checkbox"].row-pick {
+  width: 16px;
+  height: 16px;
+  min-width: 0;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0;
+  border-radius: 4px;
+  accent-color: var(--brand);
+  cursor: pointer;
+  vertical-align: middle;
+}
+
 .form-stack .permission-item input[type="checkbox"],
 .permission-item input[type="checkbox"] {
   width: 15px;
