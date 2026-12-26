@@ -1,0 +1,1021 @@
+/* --- Site design language ---------------------------------------------------
+   Loaded last. Restyles the shared components on the tokens in
+   01-foundation.css so the console reads like owpengram.org: one near-black
+   ground, one blue, translucent hairlines, pill buttons with the site's blue
+   gradient, 800-weight headings with tight tracking, small uppercase labels,
+   calm surfaces with no drop shadows. Layout and behaviour stay where they
+   are (01-08); this file only changes how things look. */
+
+body {
+  letter-spacing: -0.005em;
+}
+
+::selection {
+  color: #fff;
+  background: rgba(79, 148, 255, 0.45);
+}
+
+/* The site's thin scrollbars. */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.22); }
+
+/* Keyboard focus: a ring in the accent, never on mouse clicks. */
+:where(a, button, [tabindex], summary):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.mono,
+code,
+kbd,
+pre {
+  font-family: var(--font-mono);
+}
+
+/* Headings inside pages: the site's ink, weight and tracking. */
+.content h1,
+.content h2,
+.content h3,
+.modal h2,
+.modal h3 {
+  color: var(--heading);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* Small uppercase label above a heading -- plain text in the accent. */
+.eyebrow {
+  color: var(--accent-icon);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+}
+
+/* --- Background ---------------------------------------------------------- */
+
+/* The site's hero: one soft light from the top and a faint grid that fades
+   out, nothing that moves. The orbs keep their places but become a still,
+   low glow in the brand blue; the icon field stays, much quieter. */
+.app-background {
+  background:
+    radial-gradient(1200px 620px at 50% -12%, rgba(47, 116, 240, 0.2), rgba(47, 116, 240, 0.05) 55%, transparent 75%);
+}
+
+.app-background::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--hero-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--hero-grid) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 30%, transparent 75%);
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 30%, transparent 75%);
+}
+
+.bg-orb {
+  filter: blur(140px);
+  animation: none;
+}
+
+.bg-orb--1 { background: rgba(47, 116, 240, 0.22); }
+.bg-orb--2 { background: rgba(79, 148, 255, 0.1); }
+.bg-orb--3 { background: rgba(47, 116, 240, 0.08); }
+
+.app-background--workspace .bg-orb { opacity: 0.5; }
+
+.bg-icons { color: var(--accent-bright); }
+.bg-icons { opacity: 0.55; }
+.app-background--workspace .bg-icons { opacity: 0.28; }
+
+.login-page {
+  background: var(--bg);
+}
+
+/* --- Sidebar ------------------------------------------------------------- */
+
+.sidebar {
+  gap: 14px;
+  padding: 16px 12px;
+  background: var(--sidebar);
+  border-right: 1px solid var(--line);
+}
+
+.brand {
+  gap: 11px;
+  padding: 4px 8px 10px;
+}
+
+.brand-mark {
+  width: 32px;
+  height: 32px;
+}
+
+.brand strong {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.brand small {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.nav-section {
+  margin-top: 12px;
+}
+
+.nav-section-toggle,
+.nav-section-toggle:hover,
+.nav-section.active .nav-section-toggle {
+  min-height: 34px;
+  border-radius: 10px;
+  color: var(--sidebar-text);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
+}
+
+.nav-section-toggle:hover {
+  color: var(--ink);
+  background: var(--sidebar-row);
+}
+
+.nav-section.active .nav-section-toggle {
+  color: var(--ink);
+}
+
+.nav-section-toggle svg:first-child {
+  color: var(--muted);
+}
+
+.nav-section.active .nav-section-toggle svg:first-child {
+  color: var(--accent-icon);
+}
+
+.nav-children {
+  border-left-color: var(--line);
+}
+
+.nav-item {
+  min-height: 34px;
+  border-radius: 10px;
+  color: var(--sidebar-muted);
+  font-weight: 600;
+  transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
+}
+
+.nav-item:hover {
+  color: var(--ink);
+  background: var(--sidebar-row);
+}
+
+.nav-item.active {
+  color: var(--ink);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px rgba(79, 148, 255, 0.18);
+}
+
+.nav-item.active svg {
+  color: var(--accent-bright);
+}
+
+.sidebar-label {
+  color: var(--sidebar-faint);
+  font-size: 10.5px;
+  letter-spacing: var(--tracking-label);
+}
+
+.sidebar-api-layer,
+.sidebar-build {
+  font-family: var(--font-mono);
+  letter-spacing: 0;
+}
+
+.sidebar-update {
+  color: var(--accent-bright);
+}
+
+.sidebar-server-action {
+  min-height: 36px;
+  color: var(--ink);
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.sidebar-server-action:hover:not(:disabled) {
+  background: var(--field-hover);
+  border-color: var(--line-strong);
+}
+
+/* --- Top bar --------------------------------------------------------------- */
+
+/* The site's navigation bar once scrolled: elevated ground, frosted. */
+.topbar {
+  min-height: 64px;
+  padding: 0 28px;
+  background: var(--topbar-bg);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 12px 40px -28px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(18px) saturate(160%);
+}
+
+.topbar-section {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.topbar-section::after {
+  color: var(--muted-2);
+}
+
+.topbar-title {
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.actor-pill {
+  min-height: 36px;
+  padding: 0 14px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.actor-pill svg {
+  color: var(--accent-icon);
+}
+
+.icon-btn {
+  width: 36px;
+  height: 36px;
+  color: var(--body);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+
+.icon-btn:hover {
+  color: var(--ink);
+  background: var(--field);
+  border-color: var(--line);
+}
+
+/* --- Page ------------------------------------------------------------------ */
+
+.content {
+  gap: 20px;
+  padding: 24px 28px 48px;
+}
+
+.page-frame {
+  gap: 20px;
+}
+
+/* A wide table scrolls inside its own frame instead of stretching the page
+   sideways (grid items default to min-width: auto). */
+.content,
+.page-frame {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.content > *,
+.page-frame > * {
+  min-width: 0;
+}
+
+/* --- Buttons --------------------------------------------------------------- */
+
+/* Pills, like every button on the site. The plain one is the site's ghost
+   button; primary carries its blue gradient. */
+.btn {
+  min-height: 36px;
+  gap: 7px;
+  padding: 0 16px;
+  color: var(--ink);
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  line-height: 1;
+  transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease), background var(--dur) var(--ease),
+    border-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--field-hover);
+  border-color: var(--line-strong);
+}
+
+.btn.ghost {
+  background: transparent;
+}
+
+.btn.ghost:hover:not(:disabled) {
+  background: var(--field);
+}
+
+.btn.primary {
+  color: #fff;
+  background: var(--grad-btn);
+  border-color: transparent;
+  box-shadow: var(--shadow-brand);
+}
+
+.btn.primary:hover:not(:disabled) {
+  background: var(--grad-btn);
+  border-color: transparent;
+  box-shadow: var(--shadow-brand-hover);
+  transform: translateY(-1px);
+}
+
+.btn.danger {
+  color: var(--danger-text);
+  background: var(--danger-tint);
+  border-color: var(--danger-border);
+}
+
+.btn.danger:hover:not(:disabled) {
+  color: #fff;
+  background: rgba(255, 107, 94, 0.22);
+  border-color: var(--danger);
+}
+
+.btn.warn {
+  color: var(--warn);
+  background: var(--warn-tint);
+  border-color: var(--warn-border);
+}
+
+.btn.warn:hover:not(:disabled) {
+  background: rgba(242, 184, 75, 0.2);
+  border-color: var(--warn);
+}
+
+.btn:disabled,
+.btn.primary:disabled,
+.btn.warn:disabled,
+.btn.danger:disabled {
+  color: var(--muted-2);
+  background: rgba(255, 255, 255, 0.03);
+  border-color: var(--line);
+  box-shadow: none;
+  transform: none;
+}
+
+.compact-btn,
+.btn.compact-btn {
+  min-height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+.row-link,
+.link-button,
+.link-btn {
+  color: var(--accent-bright);
+  font-weight: 600;
+}
+
+/* --- Inputs ---------------------------------------------------------------- */
+
+input,
+select,
+textarea {
+  color: var(--ink);
+  background-color: var(--input-bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
+}
+
+/* :where() keeps this as weak as the old bare "input" rule, so the many
+   page-specific sizes (small inputs, inline editors) still win; checkboxes and
+   radios keep their own box. */
+input:where(:not([type="checkbox"]):not([type="radio"])),
+select {
+  height: 38px;
+  padding: 0 12px;
+}
+
+select {
+  padding-right: 32px;
+  font-weight: 600;
+  background-position: right 12px center;
+}
+
+select option {
+  color: var(--ink);
+  background: var(--surface);
+}
+
+textarea {
+  padding: 10px 12px;
+}
+
+input:hover:not(:disabled):not(:focus),
+select:hover:not(:disabled):not(:focus),
+textarea:hover:not(:disabled):not(:focus) {
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--focus);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted-2);
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--accent);
+}
+
+/* Search: a pill, like the chips that sit next to it. */
+.searchbox {
+  height: 38px;
+  padding: 0 14px;
+  color: var(--muted);
+  background: var(--input-bg);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+
+.searchbox:focus-within {
+  color: var(--ink);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--focus);
+}
+
+.searchbox input,
+.searchbox input:focus,
+.searchbox input:hover:not(:disabled):not(:focus) {
+  height: 34px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+/* --- Chips, badges, tags -------------------------------------------------- */
+
+/* The site's jump links: outlined pills that fill in when chosen. */
+.filter-chip {
+  height: 34px;
+  padding: 0 14px;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.filter-chip:hover {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--line-strong);
+}
+
+.filter-chip.active {
+  color: var(--accent-bright);
+  background: var(--accent-soft);
+  border-color: var(--brand-tint-border);
+}
+
+.filter-chip-count {
+  color: var(--muted);
+}
+
+/* Status tags: the site's small rounded tag -- tinted fill, no outline. */
+.badge,
+.pill,
+.chip {
+  min-height: 22px;
+  padding: 2px 9px;
+  color: var(--text-soft);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.badge.good,
+.pill.good {
+  color: var(--good);
+  background: var(--good-tint);
+  border-color: transparent;
+}
+
+.badge.warn {
+  color: var(--warn);
+  background: var(--warn-tint);
+  border-color: transparent;
+}
+
+.badge.danger {
+  color: var(--danger-text);
+  background: var(--danger-tint);
+  border-color: transparent;
+}
+
+/* --- Surfaces -------------------------------------------------------------- */
+
+/* The site's card: one surface, one hairline, a generous radius, no shadow. */
+.section-block,
+.action-dock,
+.surface,
+.overview-card,
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: none;
+}
+
+.section-block {
+  padding: 20px;
+}
+
+.section-head {
+  margin-bottom: 14px;
+}
+
+.section-head h2 {
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+
+.section-head p {
+  color: var(--muted);
+}
+
+.overview-card.clickable:hover,
+.inventory-item.clickable:hover {
+  border-color: var(--line-strong);
+}
+
+.alert {
+  border-radius: var(--radius-sm);
+}
+
+/* Fact tiles (profile "Info", case summaries): the site's fact list --
+   uppercase label over the value, on the card surface. */
+.status-item,
+.metric,
+.summary-item {
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.status-item span,
+.metric span,
+.summary-item span {
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.status-item strong,
+.metric strong,
+.summary-item strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* --- Stats strip ------------------------------------------------------------ */
+
+.metric-row {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+.metric-row .metric {
+  padding: 16px 20px;
+  box-shadow: inset -1px 0 var(--line), inset 0 -1px var(--line);
+}
+
+/* Labels as on the site's fact lists: small, uppercase, spaced. */
+.metric-row .metric span {
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.metric-row .metric strong {
+  color: var(--ink);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.metric-row .metric.good strong { color: var(--good); }
+.metric-row .metric.warn strong { color: var(--warn); }
+.metric-row .metric.danger strong { color: var(--danger); }
+
+/* --- Tabs ------------------------------------------------------------------- */
+
+/* A solid pill track; the chosen tab fills in with the accent. Same look for
+   section tabs and for the profile tabs of an account or a channel. */
+.tab-bar,
+.profile-tabs {
+  display: flex;
+  gap: 4px;
+  min-height: 0;
+  align-items: center;
+  padding: 5px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tab-btn,
+.profile-tabs button {
+  position: relative;
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 16px;
+  color: var(--body);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+}
+
+.tab-btn:hover,
+.profile-tabs button:hover {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.tab-btn.active,
+.profile-tabs button.active {
+  color: var(--ink);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px rgba(79, 148, 255, 0.28);
+}
+
+.tab-btn.active svg,
+.profile-tabs button.active svg {
+  color: var(--accent-bright);
+}
+
+.tab-btn.active::after {
+  display: none;
+}
+
+/* --- Tables ----------------------------------------------------------------- */
+
+.table-wrap {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.data-table {
+  font-size: 13px;
+}
+
+.data-table th,
+.data-table td {
+  height: 46px;
+  padding: 9px 14px;
+  border-bottom-color: var(--line);
+}
+
+/* Column heads like the site's fact labels. */
+.data-table th {
+  height: 40px;
+  color: var(--muted);
+  background: var(--surface);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.data-table th .sort-header,
+.sort-header {
+  font-weight: 700;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+
+.sort-header:hover,
+.sort-header.active {
+  color: var(--ink);
+}
+
+.data-table tbody tr {
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.data-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.data-table td.mono,
+.data-table .mono {
+  color: var(--text-soft);
+  font-size: 12px;
+}
+
+.table-footer {
+  margin-top: -8px;
+  padding: 0 4px;
+}
+
+.cell-bar {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.cell-bar > i {
+  background: var(--grad-btn);
+}
+
+/* --- Overview ---------------------------------------------------------------- */
+
+.kpi-label {
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.kpi-value {
+  color: var(--ink);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+.kpi-value.good {
+  color: var(--good);
+}
+
+.overview-card-head h2 {
+  font-size: 15px;
+}
+
+.overview-card-head h2 svg {
+  color: var(--accent-icon);
+}
+
+.attention-icon,
+.quick-action-icon {
+  color: var(--accent-icon);
+  background: var(--accent-soft);
+  border-color: transparent;
+  border-radius: 10px;
+}
+
+.attention-row,
+.quick-action {
+  border-radius: var(--radius-sm);
+}
+
+.attention-row:hover,
+.quick-action:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.live-dot {
+  background: var(--online);
+  box-shadow: 0 0 0 4px rgba(62, 207, 142, 0.15);
+}
+
+/* --- Profile pages ----------------------------------------------------------- */
+
+.profile-hero-facts dt {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+}
+
+/* --- Modals ------------------------------------------------------------------ */
+
+.modal-backdrop {
+  background: var(--overlay);
+  backdrop-filter: blur(8px);
+}
+
+.modal {
+  background: var(--bg-elevated);
+  border: 1px solid var(--line-strong);
+  border-radius: 24px;
+  box-shadow: 0 40px 100px -40px rgba(0, 0, 0, 0.9);
+}
+
+.modal-head {
+  padding: 20px 24px 14px;
+  border-bottom-color: var(--line);
+}
+
+.modal-head h2 {
+  font-size: 18px;
+  letter-spacing: -0.03em;
+}
+
+.modal-actions {
+  background: transparent;
+  border-top-color: var(--line);
+}
+
+/* --- Sign-in ------------------------------------------------------------------ */
+
+.login-panel {
+  background: var(--bg-elevated);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 40px 100px -40px rgba(0, 0, 0, 0.9);
+}
+
+.login-panel .btn {
+  min-height: 44px;
+  font-size: 14px;
+}
+
+.login-panel .form-stack input {
+  height: 44px;
+}
+
+/* --- Narrow window: navigation as a sheet --------------------------------------- */
+
+/* One toggle in the top bar: chevrons collapse the sidebar on a wide screen,
+   a menu glyph opens the navigation sheet in a narrow one (Layout.tsx). */
+.nav-toggle > span {
+  display: grid;
+  place-items: center;
+}
+
+.nav-toggle-narrow {
+  display: none !important;
+}
+
+.nav-sheet-backdrop {
+  display: none;
+}
+
+@media (max-width: 1120px) {
+  .nav-toggle-wide {
+    display: none !important;
+  }
+
+  .nav-toggle-narrow {
+    display: grid !important;
+  }
+
+  /* The site's mobile menu: a full-height panel instead of a strip stacked
+     above the page. Kept in the tree when closed so it can slide;
+     visibility keeps it out of the tab order meanwhile. */
+  .shell > .sidebar {
+    position: fixed;
+    z-index: 70;
+    inset: 0 auto 0 0;
+    width: min(300px, 86vw);
+    height: 100vh;
+    height: 100dvh;
+    padding: 16px 12px;
+    border-right: 1px solid var(--line);
+    box-shadow: 0 40px 100px -20px rgba(0, 0, 0, 0.9);
+    transform: translateX(-102%);
+    visibility: hidden;
+    transition: transform 0.22s var(--ease), visibility 0s linear 0.22s;
+  }
+
+  .shell--nav-sheet-open > .sidebar {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.22s var(--ease), visibility 0s;
+  }
+
+  .shell .nav-list {
+    grid-template-columns: 1fr;
+  }
+
+  .shell .sidebar-status {
+    display: grid;
+  }
+
+  .nav-sheet-backdrop {
+    position: fixed;
+    z-index: 65;
+    inset: 0;
+    display: block;
+    background: var(--overlay);
+    backdrop-filter: blur(4px);
+  }
+
+  /* The top bar keeps one row: title on the left, actions wrap under it only
+     when they truly do not fit. */
+  .topbar {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: 8px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+
+  .topbar-lead {
+    flex: 1 1 auto;
+  }
+
+  .topbar-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell > .sidebar {
+    transition: none !important;
+  }
+}
+
+/* --- Small screens -------------------------------------------------------------- */
+
+@media (max-width: 720px) {
+  .content {
+    padding: 16px 16px 40px;
+  }
+
+  .topbar {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .topbar-section {
+    font-size: 13px;
+  }
+
+  /* A long operator name shortens instead of pushing the bar wider. */
+  .actor-pill {
+    max-width: 44vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .metric-row .metric strong {
+    font-size: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn.primary:hover:not(:disabled) {
+    transform: none;
+  }
+}

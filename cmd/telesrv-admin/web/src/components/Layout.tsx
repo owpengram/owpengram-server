@@ -1,6 +1,7 @@
 import {
   ArrowRightFromSquare,
   At,
+  Bars,
   ChevronDown,
   ChevronsLeft,
   ChevronsRight,
@@ -170,6 +171,32 @@ export function Shell({
     });
   }
 
+  // In a narrow window (the width where 05-responsive.css used to stack the
+  // sidebar above the page) the navigation is a sheet that slides in over the
+  // page, like the site's mobile menu. Its open state is separate from the
+  // remembered desktop collapse: a sheet left open would cover the page on
+  // the next visit. It closes on navigation, on the backdrop and on Escape.
+  const [navSheetOpen, setNavSheetOpen] = useState(false);
+  useEffect(() => {
+    setNavSheetOpen(false);
+  }, [route.path]);
+  useEffect(() => {
+    if (!navSheetOpen) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setNavSheetOpen(false);
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [navSheetOpen]);
+
+  function onNavToggle() {
+    if (window.matchMedia?.("(max-width: 1120px)").matches) {
+      setNavSheetOpen((open) => !open);
+      return;
+    }
+    toggleNav();
+  }
+
   // The page heading lives in the top bar; pages portal their title and
   // actions into these two elements (see pageHeader.tsx).
   const [titleSlot, setTitleSlot] = useState<HTMLElement | null>(null);
@@ -313,7 +340,7 @@ export function Shell({
   }
 
   return (
-    <div className={`shell ${navCollapsed ? "shell--nav-collapsed" : ""}`.trim()}>
+    <div className={`shell ${navCollapsed ? "shell--nav-collapsed" : ""} ${navSheetOpen ? "shell--nav-sheet-open" : ""}`.trim()}>
       <aside className="sidebar">
         <AppLink className="brand" href="/" navigate={navigate}>
           <span className="brand-mark"><img src={brandIconSrc} alt={brandName} onError={() => setBrandIconFailed(true)} /></span>
@@ -478,18 +505,22 @@ export function Shell({
         {connectError && <div className="sidebar-server-action-error">{connectError}</div>}
         {addServerLinkOpen && <AddServerLinkModal onClose={() => setAddServerLinkOpen(false)} />}
       </aside>
+      {navSheetOpen && <div className="nav-sheet-backdrop" aria-hidden="true" onClick={() => setNavSheetOpen(false)} />}
       <div className="workspace">
         <header className="topbar">
           <div className="topbar-lead">
             <button
               className="icon-btn nav-toggle"
               type="button"
-              onClick={toggleNav}
+              onClick={onNavToggle}
               aria-expanded={!navCollapsed}
               aria-label={navCollapsed ? "Expand navigation" : "Collapse navigation"}
               title={navCollapsed ? "Expand navigation" : "Collapse navigation"}
             >
-              {navCollapsed ? <ChevronsRight /> : <ChevronsLeft />}
+              {/* Chevrons for the desktop collapse, a menu glyph for the
+                  narrow-window sheet; CSS shows the one that applies. */}
+              <span className="nav-toggle-wide">{navCollapsed ? <ChevronsRight /> : <ChevronsLeft />}</span>
+              <span className="nav-toggle-narrow"><Bars /></span>
             </button>
             {section && <span className="topbar-section">{section}</span>}
             <h1 className="topbar-title" ref={setTitleSlot}>
