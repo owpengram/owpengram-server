@@ -1466,7 +1466,7 @@ func (s *server) handleSetAccountFrozenAPI(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	req := admin.SetAccountFrozenRequest{
-		CommandMeta: s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "set-frozen"),
+		CommandMeta: s.commandMetaFromAPITier(r, body.CommandID, body.Reason, body.Confirm, "set-frozen", !body.Frozen),
 		UserID:      body.UserID,
 		Frozen:      body.Frozen,
 		Until:       body.Until,
@@ -1631,7 +1631,7 @@ func (s *server) handleSetUserFlagsAPI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	req := admin.SetUserFlagsRequest{
-		CommandMeta: s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "set-account-flags"),
+		CommandMeta: s.commandMetaFromAPITier(r, body.CommandID, body.Reason, body.Confirm, "set-account-flags", !body.Scam && !body.Fake),
 		UserID:      body.UserID,
 		Scam:        body.Scam,
 		Fake:        body.Fake,
@@ -1677,7 +1677,7 @@ func (s *server) handleSetChannelFlagsAPI(w http.ResponseWriter, r *http.Request
 		return
 	}
 	req := admin.SetChannelFlagsRequest{
-		CommandMeta: s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "set-channel-flags"),
+		CommandMeta: s.commandMetaFromAPITier(r, body.CommandID, body.Reason, body.Confirm, "set-channel-flags", !body.Scam && !body.Fake),
 		ChannelID:   body.ChannelID,
 		Scam:        body.Scam,
 		Fake:        body.Fake,
@@ -3004,6 +3004,14 @@ func (s *server) handleStorageAccountsAPI(w http.ResponseWriter, r *http.Request
 }
 
 func (s *server) commandMetaFromAPI(r *http.Request, commandID, reason string, confirm bool, prefix string) admin.CommandMeta {
+	return s.commandMetaFromAPITier(r, commandID, reason, confirm, prefix, isRoutineCommand(prefix))
+}
+
+// commandMetaFromAPITier is commandMetaFromAPI for a command whose tier depends
+// on the request (see command_tier.go): routine lets an empty reason through as
+// the routine placeholder.
+func (s *server) commandMetaFromAPITier(r *http.Request, commandID, reason string, confirm bool, prefix string, routine bool) admin.CommandMeta {
+	reason = routineReason(reason, routine)
 	commandID = strings.TrimSpace(commandID)
 	if confirm && strings.HasPrefix(commandID, "dry-") {
 		commandID = ""

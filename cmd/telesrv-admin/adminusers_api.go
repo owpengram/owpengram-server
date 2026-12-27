@@ -239,7 +239,7 @@ func (s *server) handleListAdminUsersAPI(w http.ResponseWriter, r *http.Request)
 // handleCreateAdminUserAPI runs as a dry run unless confirmed.
 func (s *server) handleCreateAdminUserAPI(w http.ResponseWriter, r *http.Request) {
 	var body adminUserActionRequest
-	if !s.decodeAdminUserAction(w, r, &body) {
+	if !s.decodeAdminUserAction(w, r, &body, true) {
 		return
 	}
 	meta := s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "admin-operator-create")
@@ -297,7 +297,7 @@ func (s *server) handleCreateAdminUserAPI(w http.ResponseWriter, r *http.Request
 // handleUpdateAdminUserAPI changes rights and/or enabled state, dry run first.
 func (s *server) handleUpdateAdminUserAPI(w http.ResponseWriter, r *http.Request) {
 	var body adminUserActionRequest
-	if !s.decodeAdminUserAction(w, r, &body) {
+	if !s.decodeAdminUserAction(w, r, &body, true) {
 		return
 	}
 	meta := s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "admin-operator-access")
@@ -356,7 +356,7 @@ func (s *server) handleUpdateAdminUserAPI(w http.ResponseWriter, r *http.Request
 // handleSetAdminUserPasswordAPI resets a password, dry run first.
 func (s *server) handleSetAdminUserPasswordAPI(w http.ResponseWriter, r *http.Request) {
 	var body adminUserActionRequest
-	if !s.decodeAdminUserAction(w, r, &body) {
+	if !s.decodeAdminUserAction(w, r, &body, true) {
 		return
 	}
 	meta := s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "admin-operator-password")
@@ -428,7 +428,7 @@ func guardFullAccessTarget(ctx context.Context, tx pgx.Tx, id int64, actorIsMain
 // when it was created -- so the trail still says who that name belonged to.
 func (s *server) handleDeleteAdminUserAPI(w http.ResponseWriter, r *http.Request) {
 	var body adminUserActionRequest
-	if !s.decodeAdminUserAction(w, r, &body) {
+	if !s.decodeAdminUserAction(w, r, &body, false) {
 		return
 	}
 	if !sessionIsMainAdmin(r.Context()) {
@@ -492,7 +492,7 @@ func (s *server) handleDeleteAdminUserAPI(w http.ResponseWriter, r *http.Request
 
 // decodeAdminUserAction shares the store check, body decode and reason
 // requirement across the operator mutations.
-func (s *server) decodeAdminUserAction(w http.ResponseWriter, r *http.Request, body *adminUserActionRequest) bool {
+func (s *server) decodeAdminUserAction(w http.ResponseWriter, r *http.Request, body *adminUserActionRequest, routine bool) bool {
 	if s.read == nil {
 		writeAPIError(w, http.StatusServiceUnavailable, "read store is not configured")
 		return false
@@ -501,7 +501,9 @@ func (s *server) decodeAdminUserAction(w http.ResponseWriter, r *http.Request, b
 		writeAPIError(w, http.StatusBadRequest, err.Error())
 		return false
 	}
-	if strings.TrimSpace(body.Reason) == "" {
+	// Creating an operator and editing access or a password are routine edits
+	// (command_tier.go); deleting one still needs a reason.
+	if !routine && strings.TrimSpace(body.Reason) == "" {
 		writeAPIError(w, http.StatusBadRequest, "a reason is required")
 		return false
 	}
