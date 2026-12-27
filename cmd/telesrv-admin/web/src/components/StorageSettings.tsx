@@ -13,6 +13,7 @@ import type { EnvGroup, StorageStatsResponse } from "../types";
 import { cleanEnvDescription, envKeyLabel } from "../lib/envLabels";
 import { SaveBar, plural } from "./kit";
 import { useRoutineSave } from "./settingsUi";
+import { useEnvDraft, useSaveSource } from "./settingsSave";
 import { Alert } from "./ui";
 
 // StorageSettings is the "Storage & Media" .env group drawn as what it is --
@@ -187,14 +188,36 @@ const noAutofill = {
   "data-bwignore": "true"
 } as const;
 
+// On the Settings page the panel edits the page's .env draft and saves through
+// the page's one save bar; on its own (the Storage page's tab) it keeps its
+// own values and draws its own bar.
 export function StorageSettings({ group, onSaved }: { group: EnvGroup; onSaved: () => void }) {
   // What .env holds; a key that is not written yet shows its default.
   const initial = useMemo(
     () => Object.fromEntries(group.fields.map((f) => [f.key, f.value || f.default_value || ""])),
     [group]
   );
-  const [values, setValues] = useState<Record<string, string>>(initial);
-  useEffect(() => setValues(initial), [initial]);
+  const [ownValues, setOwnValues] = useState<Record<string, string>>(initial);
+  useEffect(() => setOwnValues(initial), [initial]);
+  const draft = useEnvDraft();
+  // In the page draft a key keeps its default on screen until it is edited;
+  // setting it back to what is shown untouched drops the edit.
+  const values = useMemo(() => {
+    if (!draft) return ownValues;
+    const out: Record<string, string> = { ...initial };
+    for (const f of group.fields) {
+      if (f.key in draft.edits) out[f.key] = draft.edits[f.key];
+    }
+    return out;
+  }, [draft, ownValues, initial, group]);
+  const setKey = (key: string, value: string) => {
+    if (!draft) {
+      setOwnValues((prev) => ({ ...prev, [key]: value }));
+      return;
+    }
+    if (value !== "" && value === initial[key]) draft.unset(key);
+    else draft.set(key, value);
+  };
   const [stats, setStats] = useState<StorageStatsResponse | null>(null);
   const [purgeOpen, setPurgeOpen] = useState(false);
   const { busy, save } = useRoutineSave();
@@ -204,7 +227,7 @@ export function StorageSettings({ group, onSaved }: { group: EnvGroup; onSaved: 
   }, []);
 
   const get = (key: string) => values[key] ?? "";
-  const set = (key: string) => (v: string) => setValues((prev) => ({ ...prev, [key]: v }));
+  const set = (key: string) => (v: string) => setKey(key, v);
   const on = (key: string) => get(key).trim().toLowerCase() === "true";
   const flip = (key: string) => (v: boolean) => set(key)(v ? "true" : "false");
 
@@ -226,6 +249,14 @@ export function StorageSettings({ group, onSaved }: { group: EnvGroup; onSaved: 
   const usedPct = budget > 0 ? Math.min(100, (used / budget) * 100) : 0;
   const uploadError = uploadLimitError(Number(get(K.maxFile) || "0"), Number(get(K.maxFilePremium) || "0"));
   const others = group.fields.filter((f) => !drawn().has(f.key));
+  // The page's draft counts and saves these edits; this only keeps Save off
+  // while the upload sizes contradict each other.
+  const onPage = useSaveSource("storage-check", {
+    count: 0,
+    blocking: draft !== null && uploadError !== "",
+    save: async () => true,
+    discard: () => undefined
+  });
 
   return (
     <div className="storage-settings">
@@ -377,15 +408,15 @@ export function StorageSettings({ group, onSaved }: { group: EnvGroup; onSaved: 
         </section>
       )}
 
-      <SaveBar
+      {!onPage && <SaveBar
         dirty={changedCount > 0}
         busy={busy}
         onSave={() => void save("/api/actions/update-server-env", { values: changed }, "Saved. Restart the server to apply it.").then((ok) => { if (ok) onSaved(); })}
-        onDiscard={() => setValues(initial)}
+        onDiscard={() => setOwnValues(initial)}
         saveLabel={`Save ${plural(changedCount, "change")}`}
         message={`${plural(changedCount, "unsaved change")} · applies on the next restart`}
         disabled={uploadError !== ""}
-      />
+      />}
 
       {purgeOpen && <ManualPurgeStorageModal onClose={() => setPurgeOpen(false)} />}
     </div>

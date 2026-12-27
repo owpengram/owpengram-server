@@ -1,30 +1,20 @@
 import {
   ArrowsRotateRight,
-  BroadcastSignal,
-  CircleDollar,
   Database,
   Envelope,
   FaceRobot,
-  Fingerprint,
   Gear,
   Globe,
   Handset,
   HardDrive,
-  Key,
-  Link as LinkIcon,
-  Lock,
   MagicWand,
   Magnifier,
   MapPin,
-  PaperPlane,
   Person,
   PersonGear,
-  Pulse,
   Server,
-  ShieldCheck,
   Sliders,
   Smartphone,
-  Speedometer,
   Star,
   TriangleExclamation
 } from "@gravity-ui/icons";
@@ -60,7 +50,22 @@ import { Alert, LoadingSurface, Metric, PageFrame, SectionHead } from "../compon
 import { issueForKey, useConfigIssues } from "../components/ConfigIssues";
 import { envKeyLabel, cleanEnvDescription, fieldDescriptions } from "../lib/envLabels";
 import { formatBytes } from "../lib/format";
-import { useUrlParam } from "../lib/useUrlParam";
+import {
+  BUILT_IN_PARTS,
+  DEFAULT_SECTION,
+  OTHER_SECTION,
+  SETTINGS_SECTIONS,
+  groupSlug,
+  isBuiltInPart,
+  partDomId,
+  resolvePlace,
+  sectionById,
+  sectionOfPart,
+  type BuiltInPart,
+  type SettingsPlace,
+  type SettingsSection
+} from "../lib/settingsSections";
+import { EnvDraftContext, PageSave, draftChanges, draftValue, useEnvDraft, useSaveSource, type EnvDraft } from "../components/settingsSave";
 import type { Navigate } from "../routing";
 import type { DashboardResponse, EnvGroup, ServerIdentity, ServerStatus, ServiceStatus, SignInOverview } from "../types";
 import { withBase } from "../lib/base";
@@ -69,11 +74,15 @@ import { withBase } from "../lib/base";
 // status/restart/update controls. See cmd/telesrv-admin/serversettings.go for
 // the backend.
 //
-// Laid out like a settings app: a list of sections on the left, one section
-// on the right. Each .env group is its own section with its own save bar,
-// which sends only the fields that changed. The open section is in the URL
-// (?section=), so a reload or a shared link lands on it; ?key= opens the
-// search on one setting (the "Fix" link of an invalid setting).
+// Laid out like a settings app: seven sections on the left
+// (lib/settingsSections.ts), one section on the right as a page of
+// sub-headings -- the built-in parts (status, identity, sign-in method, login
+// messages) and the .env groups. A page has one save bar (components/
+// settingsSave.tsx) that saves every form on it; .env edits go out in one
+// call with only the keys that changed. The open section and sub-heading are
+// in the URL (?section=...#part), so a reload or a shared link lands on them
+// and an old ?section=<former section> is moved to its new place; ?key=
+// opens the search on one setting (the "Fix" link of an invalid setting).
 
 // What a restart or an update means for people using the server, said in the
 // confirmation before either runs.
@@ -81,12 +90,6 @@ export const RESTART_CONSEQUENCE =
   "Clients disconnect for about 10–30 seconds while the server restarts, then reconnect by themselves. This console reloads when the server is back.";
 const UPDATE_CONSEQUENCE =
   "The server downloads and installs the update, then restarts: clients disconnect for about 10–30 seconds (longer if database migrations run) and reconnect by themselves.";
-
-// groupSlug is a .env group's section id in the URL ("Storage & Media" ->
-// "storage-and-media").
-export function groupSlug(title: string): string {
-  return title.toLowerCase().replace(/&/g, " and ").replace(/\([^)]*\)/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-}
 
 // Short, sentence-case names for the .env groups in the section list (the
 // file's own titles are long and title-cased).
@@ -122,7 +125,7 @@ const GROUP_PAGES: Record<string, { label: string; href: string }[]> = {
   "storage-and-media": [{ label: "Storage", href: "/storage" }],
   "premium-and-stars": [{ label: "Premium", href: "/premium" }, { label: "Stars", href: "/stars" }],
   "crypto-payments": [{ label: "Payments", href: "/payments" }],
-  "updates": [{ label: "Status", href: "/server-settings?section=status" }]
+  "updates": [{ label: "Status", href: "/server-settings#status" }]
 };
 
 function PageLink({ href, navigate, children }: { href: string; navigate?: Navigate; children: ReactNode }) {
@@ -138,16 +141,87 @@ function dropKeyParam() {
   window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
 }
 
-export function ServerSettingsPage({ focusKey = "", navigate }: { focusKey?: string; navigate?: Navigate }) {
-  // Status first: it is what the overview's "Update now" links to.
-  const [section, setSection] = useUrlParam<string>("section", "status");
+function readPlace(): SettingsPlace {
+  let hash = window.location.hash;
+  try {
+    hash = decodeURIComponent(hash);
+  } catch {
+    // A malformed escape: use the hash as written.
+  }
+  return resolvePlace(new URLSearchParams(window.location.search).get("section"), hash);
+}
+
+// writePlace puts the open section and sub-heading in the address bar
+// (replaceState, like the tabs elsewhere), which also rewrites an old link
+// (?section=calls) to its new place (?section=calls-and-features#calls).
+function writePlace(place: SettingsPlace) {
+  const url = new URL(window.location.href);
+  if (place.section === DEFAULT_SECTION) url.searchParams.delete("section");
+  else url.searchParams.set("section", place.section);
+  url.hash = place.anchor ? `#${place.anchor}` : "";
+  const next = url.pathname + url.search + url.hash;
+  if (next !== window.location.pathname + window.location.search + window.location.hash) {
+    window.history.replaceState(window.history.state, "", next);
+  }
+}
+
+const SECTION_ICONS: Record<string, ReactNode> = {
+  general: <Sliders />,
+  "sign-in": <Person />,
+  "calls-and-features": <Handset />,
+  "ai-and-speech": <MagicWand />,
+  "premium-and-payments": <Star />,
+  "storage-and-data": <HardDrive />,
+  "admin-and-integrations": <PersonGear />,
+  other: <Gear />
+};
+
+// Words a search matches for the sub-headings the page draws itself (they
+// have no .env fields to match on).
+const BUILT_IN_SEARCH: Record<BuiltInPart, string> = {
+  status: "status services processes restart update upgrade version cpu memory disk health",
+  identity: "identity server name description icon avatar",
+  signin: "sign-in sign in signin login method phone email smtp code sign-up signup register",
+  messages: "login messages welcome notification template login code"
+};
+
+// The section a .env group is drawn on. The phone, email and SMTP groups sit
+// under Sign-in method's Advanced part.
+function sectionOfGroup(group: EnvGroup): string {
+  return isSignInGroup(group) ? "sign-in" : sectionOfPart(groupSlug(group.title));
+}
+
+function partLabel(part: string, bySlug: Map<string, EnvGroup>): string {
+  if (isBuiltInPart(part)) return BUILT_IN_PARTS[part];
+  const group = bySlug.get(part);
+  return group ? groupName(group.title) : part;
+}
+
+export function ServerSettingsPage({ focusKey = "", navigate, routeKey }: { focusKey?: string; navigate?: Navigate; routeKey?: unknown }) {
+  // General first: its Status is what the overview's "Update now" links to.
+  const [place, setPlace] = useState<SettingsPlace>(readPlace);
+  // Bumped to scroll again to the same place (the same sub-heading clicked twice).
+  const [scrollTick, setScrollTick] = useState(0);
   const [groups, setGroups] = useState<EnvGroup[]>([]);
   const [envError, setEnvError] = useState("");
   // "Fix" on the invalid-setting banner opens this page with ?key=: the
   // search then shows exactly that field, marked with its problem.
   const [search, setSearch] = useState(focusKey);
-  useEffect(() => { if (focusKey) setSearch(focusKey); }, [focusKey]);
   const { refresh: refreshIssues } = useConfigIssues();
+
+  // A link followed while the page is open (a "Fix", the sidebar's
+  // Settings), and Back/Forward. A link without ?key= leaves the search.
+  useEffect(() => {
+    setPlace(readPlace());
+    setScrollTick((n) => n + 1);
+    setSearch(new URLSearchParams(window.location.search).get("key") ?? "");
+  }, [routeKey]);
+  useEffect(() => {
+    const onPop = () => { setPlace(readPlace()); setScrollTick((n) => n + 1); };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  useEffect(() => { writePlace(place); }, [place]);
 
   const loadEnv = useCallback(async () => {
     setEnvError("");
@@ -162,33 +236,199 @@ export function ServerSettingsPage({ focusKey = "", navigate }: { focusKey?: str
 
   useEffect(() => { void loadEnv(); }, [loadEnv]);
 
+  // --- The page's .env draft: every .env field on the page edits it, and the
+  // one save bar sends the keys that differ in one update-server-env call.
+  const initialEnv = useMemo(() => Object.fromEntries(groups.flatMap((g) => g.fields.map((f) => [f.key, f.value]))), [groups]);
+  const [edits, setEdits] = useState<Record<string, string>>({});
+  useEffect(() => setEdits({}), [initialEnv]);
+  const changes = useMemo(() => draftChanges({ edits, initial: initialEnv }), [edits, initialEnv]);
+  const changedCount = Object.keys(changes).length;
+
+  // The save-time check, run as the operator types: a value the server would
+  // refuse is pointed out at its field and Save stays off until it is fixed.
+  const [check, setCheck] = useState<{ key?: string; error?: string } | null>(null);
+  const changesJSON = JSON.stringify(changes);
+  useEffect(() => {
+    if (changedCount === 0) {
+      setCheck(null);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      api.validateServerEnv(changes)
+        .then((result) => { if (!cancelled) setCheck(result.ok ? null : { key: result.key, error: result.error }); })
+        .catch(() => { if (!cancelled) setCheck(null); });
+    }, 400);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+    // changesJSON stands for changes: a new object every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [changesJSON, changedCount]);
+
+  const draft = useMemo<EnvDraft>(() => ({
+    edits,
+    initial: initialEnv,
+    check,
+    set: (key, value) => setEdits((prev) => ({ ...prev, [key]: value })),
+    unset: (key) => setEdits((prev) => {
+      if (!(key in prev)) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    })
+  }), [edits, initialEnv, check]);
+
+  const bySlug = useMemo(() => new Map(groups.map((g) => [groupSlug(g.title), g])), [groups]);
+  const otherParts = useMemo(
+    () => groups.filter((g) => !isSignInGroup(g) && sectionOfPart(groupSlug(g.title)) === OTHER_SECTION.id).map((g) => groupSlug(g.title)),
+    [groups]
+  );
+  const sections: SettingsSection[] = otherParts.length > 0 ? [...SETTINGS_SECTIONS, { ...OTHER_SECTION, parts: otherParts }] : SETTINGS_SECTIONS;
+  // A part is listed once its .env group has loaded (built-in parts always).
+  const partsOf = (section: SettingsSection) => section.parts.filter((part) => isBuiltInPart(part) || bySlug.has(part));
+  const countOf = (section: SettingsSection) =>
+    groups.filter((g) => sectionOfGroup(g) === section.id).reduce((sum, g) => sum + g.fields.length, 0);
+  // .env edits stay pending when another section is opened; the sections
+  // that hold them are marked, so the save bar's count is never a mystery.
+  const unsavedSections = useMemo(() => {
+    const out = new Set<string>();
+    for (const g of groups) {
+      if (g.fields.some((f) => f.key in changes)) out.add(sectionOfGroup(g));
+    }
+    return out;
+  }, [groups, changes]);
+
+  // An address naming a .env group this list does not place (the phone,
+  // email and SMTP groups, or an unknown id) is moved to where it is drawn.
+  useEffect(() => {
+    if (place.section !== OTHER_SECTION.id || !place.anchor || groups.length === 0) return;
+    const group = bySlug.get(place.anchor);
+    if (group && sectionOfGroup(group) !== OTHER_SECTION.id) setPlace({ section: sectionOfGroup(group), anchor: place.anchor });
+  }, [place, groups, bySlug]);
+
   const needle = search.trim().toLowerCase();
-  // A search looks through every .env field (name, key, description) and
-  // shows the matches together, whatever group they live in.
+  // A search looks through every .env field (name, key, description) and the
+  // sub-headings, and shows the matches together, each under the section it
+  // lives in.
   const matches = useMemo(() => {
     if (!needle) return [];
     return groups
-      .map((group) => ({
-        ...group,
-        fields: group.fields.filter(
-          (f) =>
-            f.key.toLowerCase().includes(needle) ||
-            envKeyLabel(f.key).toLowerCase().includes(needle) ||
-            f.description.toLowerCase().includes(needle) ||
-            groupName(group.title).toLowerCase().includes(needle)
-        )
-      }))
+      .map((group) => {
+        // Placed by the whole group: the sign-in groups are told apart by keys
+        // the search may filter out.
+        const sectionId = sectionOfGroup(group);
+        const section = sectionById(sectionId);
+        const inTitle = groupName(group.title).toLowerCase().includes(needle) || (section?.label.toLowerCase().includes(needle) ?? false);
+        return {
+          ...group,
+          sectionId,
+          fields: inTitle ? group.fields : group.fields.filter(
+            (f) =>
+              f.key.toLowerCase().includes(needle) ||
+              envKeyLabel(f.key).toLowerCase().includes(needle) ||
+              f.description.toLowerCase().includes(needle)
+          )
+        };
+      })
       .filter((group) => group.fields.length > 0);
   }, [groups, needle]);
+  const builtInMatches = needle
+    ? (Object.keys(BUILT_IN_PARTS) as BuiltInPart[]).filter((part) => `${BUILT_IN_PARTS[part]} ${BUILT_IN_SEARCH[part]}`.toLowerCase().includes(needle))
+    : [];
 
-  const activeGroup = groups.find((g) => groupSlug(g.title) === section);
-  // The phone, email and SMTP groups live under Sign-in method (its Advanced
-  // part), not as sections of their own; a search still finds their keys.
-  const navGroups = groups.filter((g) => !isSignInGroup(g));
-  const open = (next: string) => {
+  // Scroll to the sub-heading in the address once it is on the page (a .env
+  // group appears only after the groups load). One inside a closed
+  // <details> (the sign-in Advanced part) opens it first. The parts above it
+  // load on their own (Status, Identity) and push it down, so the scroll is
+  // repeated a few times while they settle -- until the operator scrolls.
+  const loaded = groups.length > 0;
+  useEffect(() => {
+    if (needle) return;
+    if (!place.anchor) {
+      if (scrollTick > 0) window.scrollTo({ top: 0 });
+      return;
+    }
+    const go = () => {
+      const el = document.getElementById(partDomId(place.anchor));
+      if (!el) return;
+      const details = el.closest("details");
+      if (details && !details.open) details.open = true;
+      el.scrollIntoView({ block: "start" });
+    };
+    go();
+    let moved = false;
+    const stop = () => { moved = true; };
+    const events = ["wheel", "touchstart", "keydown", "mousedown"] as const;
+    events.forEach((name) => window.addEventListener(name, stop, { passive: true }));
+    const timers = [250, 700, 1500].map((ms) => window.setTimeout(() => { if (!moved) go(); }, ms));
+    return () => {
+      timers.forEach((id) => window.clearTimeout(id));
+      events.forEach((name) => window.removeEventListener(name, stop));
+    };
+  }, [place, scrollTick, loaded, needle]);
+
+  const leaveSearch = () => {
     setSearch("");
     dropKeyParam();
-    setSection(next);
+  };
+  const openSection = (section: string) => {
+    leaveSearch();
+    setPlace({ section, anchor: "" });
+    setScrollTick((n) => n + 1);
+  };
+  const openPart = (section: string, anchor: string) => {
+    leaveSearch();
+    setPlace({ section, anchor });
+    setScrollTick((n) => n + 1);
+  };
+
+  const active = sectionById(place.section);
+  const activeParts = active ? partsOf(active.id === OTHER_SECTION.id ? { ...active, parts: otherParts } : active) : [];
+  // The fields drawn right now; a refused key not among them is named above the save bar.
+  const shownGroups = needle ? matches : groups.filter((g) => activeParts.includes(groupSlug(g.title)) || (isSignInGroup(g) && activeParts.includes("signin")));
+  const refusedElsewhere = Boolean(check?.error) && !shownGroups.some((g) => g.fields.some((f) => f.key === check?.key));
+
+  const renderPart = (part: string) => {
+    if (part === "status") {
+      return (
+        <SettingsPart key={part} id={part} title={BUILT_IN_PARTS.status}>
+          <ServicesTab />
+        </SettingsPart>
+      );
+    }
+    if (part === "identity") {
+      return (
+        <SettingsPart key={part} id={part} title={BUILT_IN_PARTS.identity} text={"The name, description and icon the apps show for this server."}>
+          <IdentitySection />
+        </SettingsPart>
+      );
+    }
+    if (part === "signin") {
+      return (
+        <SettingsPart key={part} id={part} title={BUILT_IN_PARTS.signin} text={"How people create an account and sign in on this server. The apps follow this setting."}>
+          {loaded ? <SignInMethodSection groups={groups} navigate={navigate} /> : !envError && <LoadingSurface label={"Loading settings..."} />}
+        </SettingsPart>
+      );
+    }
+    if (part === "messages") {
+      return (
+        <SettingsPart key={part} id={part} title={BUILT_IN_PARTS.messages}>
+          <LoginNotificationsSection />
+        </SettingsPart>
+      );
+    }
+    const group = bySlug.get(part);
+    if (!group) return null;
+    return (
+      <SettingsPart
+        key={part}
+        id={part}
+        title={groupName(group.title)}
+        text={cleanEnvDescription(group.description) || undefined}
+        links={<ManagedLinks slug={part} navigate={navigate} />}
+      >
+        {isStorageGroup(group) ? <StorageSettings group={group} onSaved={loadEnv} /> : <EnvGroupPanel group={group} />}
+      </SettingsPart>
+    );
   };
 
   return (
@@ -204,170 +444,209 @@ export function ServerSettingsPage({ focusKey = "", navigate }: { focusKey?: str
               aria-label={"Search settings"}
             />
           </label>
-          <SettingsNavItem icon={<Pulse />} label={"Status"} active={!needle && section === "status"} onClick={() => open("status")} />
-          <SettingsNavItem icon={<Server />} label={"Identity"} active={!needle && section === "identity"} onClick={() => open("identity")} />
-          <SettingsNavItem icon={<Person />} label={"Sign-in method"} active={!needle && section === "signin"} onClick={() => open("signin")} />
-          <SettingsNavItem icon={<Envelope />} label={"Login messages"} active={!needle && section === "messages"} onClick={() => open("messages")} />
-          {navGroups.length > 0 && <div className="settings-nav-label">{"Configuration"}</div>}
-          {navGroups.map((group) => (
-            <SettingsNavItem
-              key={group.title}
-              icon={envGroupIcon(group.title)}
-              label={groupName(group.title)}
-              count={group.fields.length}
-              active={!needle && section === groupSlug(group.title)}
-              onClick={() => open(groupSlug(group.title))}
-            />
-          ))}
+          {sections.map((section) => {
+            const isActive = !needle && place.section === section.id;
+            const count = countOf(section);
+            return (
+              <div key={section.id} className="settings-nav-group">
+                <SettingsNavItem
+                  icon={SECTION_ICONS[section.id] ?? <Gear />}
+                  label={section.label}
+                  count={count > 0 ? count : undefined}
+                  unsaved={unsavedSections.has(section.id)}
+                  active={isActive}
+                  onClick={() => openSection(section.id)}
+                />
+                {isActive && (
+                  <ul className="settings-nav-sub" aria-label={`${section.label}: sub-headings`}>
+                    {partsOf(section).map((part) => (
+                      <li key={part}>
+                        <button
+                          type="button"
+                          className={`settings-nav-subitem ${place.anchor === part ? "current" : ""}`.trim()}
+                          aria-current={place.anchor === part ? "location" : undefined}
+                          onClick={() => openPart(section.id, part)}
+                        >
+                          {partLabel(part, bySlug)}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
         </nav>
 
         <div className="settings-content">
           {envError && <Alert>{envError}</Alert>}
-          {needle ? (
-            matches.length === 0 ? (
-              <p className="about-text">{`Nothing in the configuration matches "${search.trim()}".`}</p>
-            ) : (
-              matches.map((group) => <EnvGroupPanel key={group.title} group={group} onSaved={loadEnv} showTitle navigate={navigate} />)
-            )
-          ) : section === "status" ? (
-            <ServicesTab />
-          ) : section === "identity" ? (
-            <IdentitySection />
-          ) : section === "signin" ? (
-            groups.length > 0 ? <SignInMethodSection groups={groups} onSaved={loadEnv} /> : !envError && <LoadingSurface label={"Loading settings..."} />
-          ) : section === "messages" ? (
-            <LoginNotificationsSection />
-          ) : activeGroup && isStorageGroup(activeGroup) ? (
-            <StorageSettings group={activeGroup} onSaved={loadEnv} />
-          ) : activeGroup ? (
-            <EnvGroupPanel key={activeGroup.title} group={activeGroup} onSaved={loadEnv} showTitle navigate={navigate} />
-          ) : groups.length > 0 ? (
-            <p className="about-text">{"This section does not exist. Pick one from the list."}</p>
-          ) : (
-            !envError && <LoadingSurface label={"Loading settings..."} />
-          )}
+          <EnvDraftContext.Provider value={draft}>
+            <PageSave
+              key={needle ? "search" : place.section}
+              onSaved={loadEnv}
+              footer={
+                <>
+                  {refusedElsewhere && <Alert>{check?.error}</Alert>}
+                  {(needle ? matches.length > 0 : shownGroups.length > 0) && changedCount === 0 && (
+                    <p className="settings-save-note">{"Settings are saved to the server's .env file and apply on the next restart."}</p>
+                  )}
+                </>
+              }
+            >
+              <EnvDraftSaver changes={changes} check={check} onDiscard={() => setEdits({})} />
+              {needle ? (
+                builtInMatches.length === 0 && matches.length === 0 ? (
+                  loaded || envError
+                    ? <p className="about-text empty-centered">{`Nothing in the settings matches "${search.trim()}".`}</p>
+                    : <LoadingSurface label={"Loading settings..."} />
+                ) : (
+                  <>
+                    {builtInMatches.map((part) => {
+                      const section = sectionById(sectionOfPart(part));
+                      return (
+                        <div key={part} className="settings-search-hit">
+                          <span className="settings-search-hit-text">
+                            <span className="settings-part-crumb">{section?.label}</span>
+                            {" "}
+                            <strong>{BUILT_IN_PARTS[part]}</strong>
+                          </span>
+                          <button type="button" className="btn compact" onClick={() => openPart(sectionOfPart(part), part)}>{"Open"}</button>
+                        </div>
+                      );
+                    })}
+                    {matches.map((group) => {
+                      const slug = groupSlug(group.title);
+                      const sectionId = group.sectionId;
+                      return (
+                        <SettingsPart
+                          key={group.title}
+                          title={groupName(group.title)}
+                          crumb={sectionById(sectionId)?.label ?? OTHER_SECTION.label}
+                          text={cleanEnvDescription(group.description) || undefined}
+                          links={<ManagedLinks slug={slug} navigate={navigate} />}
+                          onOpen={() => openPart(sectionId, slug)}
+                        >
+                          <EnvGroupPanel group={group} />
+                        </SettingsPart>
+                      );
+                    })}
+                  </>
+                )
+              ) : !active || (active.id === OTHER_SECTION.id && otherParts.length === 0) ? (
+                loaded || envError
+                  ? <p className="about-text empty-centered">{"This section does not exist. Pick one from the list."}</p>
+                  : <LoadingSurface label={"Loading settings..."} />
+              ) : (
+                <>
+                  {activeParts.map(renderPart)}
+                  {!loaded && !envError && activeParts.every(isBuiltInPart) && active.parts.some((p) => !isBuiltInPart(p)) && (
+                    <LoadingSurface label={"Loading settings..."} />
+                  )}
+                </>
+              )}
+            </PageSave>
+          </EnvDraftContext.Provider>
         </div>
       </div>
     </PageFrame>
   );
 }
 
-function SettingsNavItem({ icon, label, count, active, onClick }: { icon?: React.ReactNode; label: string; count?: number; active: boolean; onClick: () => void }) {
+// EnvDraftSaver hands the page's .env draft to the page's save bar.
+function EnvDraftSaver({ changes, check, onDiscard }: { changes: Record<string, string>; check: { key?: string; error?: string } | null; onDiscard: () => void }) {
+  const { save } = useRoutineSave();
+  useSaveSource("env", {
+    count: Object.keys(changes).length,
+    disabled: Boolean(check?.error),
+    restart: true,
+    save: () => save("/api/actions/update-server-env", { values: changes }, "Saved. Restart the server to apply it."),
+    discard: onDiscard
+  });
+  return null;
+}
+
+// SettingsPart is one sub-heading of a section page: the heading, what it is
+// about, links to the pages that manage the same thing, then its controls.
+// In search results it names its section and offers to open it there.
+function SettingsPart({ id, title, text, crumb, links, onOpen, children }: {
+  id?: string;
+  title: string;
+  text?: string;
+  crumb?: string;
+  links?: ReactNode;
+  onOpen?: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <section className="settings-part" id={id ? partDomId(id) : undefined} aria-labelledby={id ? `${partDomId(id)}-title` : undefined}>
+      <header className="settings-part-head">
+        <div className="settings-part-titles">
+          {crumb && <span className="settings-part-crumb">{crumb}</span>}
+          <h2 id={id ? `${partDomId(id)}-title` : undefined}>{title}</h2>
+        </div>
+        {onOpen && <button type="button" className="btn compact" onClick={onOpen}>{"Show in section"}</button>}
+      </header>
+      {text && <p className="settings-part-text">{text}</p>}
+      {links}
+      {children}
+    </section>
+  );
+}
+
+function ManagedLinks({ slug, navigate }: { slug: string; navigate?: Navigate }) {
+  const pages = GROUP_PAGES[slug] ?? [];
+  if (pages.length === 0) return null;
+  return (
+    <p className="settings-managed">
+      {pages.map((page, index) => (
+        <span key={page.href}>
+          {index > 0 && " · "}
+          <PageLink href={page.href} navigate={navigate}>{`Managed in ${page.label} →`}</PageLink>
+        </span>
+      ))}
+    </p>
+  );
+}
+
+function SettingsNavItem({ icon, label, count, unsaved, active, onClick }: { icon?: React.ReactNode; label: string; count?: number; unsaved?: boolean; active: boolean; onClick: () => void }) {
   return (
     <button type="button" className={`settings-nav-item ${active ? "active" : ""}`.trim()} onClick={onClick} aria-current={active ? "page" : undefined}>
       {icon && <span className="settings-nav-icon">{icon}</span>}
-      <span className="settings-nav-text">{label}</span>
+      <span className="settings-nav-text">
+        {label}
+        {unsaved && <span className="settings-nav-unsaved" title={"Unsaved changes"}><span className="visually-hidden">{" (unsaved changes)"}</span></span>}
+      </span>
       {count !== undefined && <span className="settings-nav-count" aria-label={plural(count, "setting")}>{count}</span>}
     </button>
   );
 }
 
-// An icon per .env group, matched on its title (the titles come from the
-// server's .env.example sections). First match wins; unknown groups get a
-// gear.
-const ENV_GROUP_ICONS: [RegExp, React.ReactNode][] = [
-  [/premium limits/i, <Speedometer />],
-  [/monetization/i, <CircleDollar />],
-  [/premium|stars/i, <Star />],
-  [/crypto/i, <CreditCard />],
-  [/server|network/i, <Server />],
-  [/phone|sms/i, <Smartphone />],
-  [/smtp|outgoing email/i, <PaperPlane />],
-  [/email/i, <Envelope />],
-  [/link|branding/i, <LinkIcon />],
-  [/admin/i, <PersonGear />],
-  [/bot/i, <FaceRobot />],
-  [/database|postgres/i, <Database />],
-  [/web listener|public web/i, <Display />],
-  [/geoip/i, <Globe />],
-  [/openid|telegram login/i, <Key />],
-  [/passkey|webauthn/i, <Fingerprint />],
-  [/call/i, <Handset />],
-  [/stream/i, <BroadcastSignal />],
-  [/map/i, <MapPin />],
-  [/\bai\b/i, <MagicWand />],
-  [/moderation|verification/i, <ShieldCheck />],
-  [/accounts|security/i, <Lock />],
-  [/storage|media/i, <HardDrive />],
-  [/speech models/i, <ArrowDownToLine />],
-  [/transcription/i, <Microphone />],
-  [/client features/i, <Sliders />],
-  [/update/i, <ArrowsRotateRight />]
-];
-
-function envGroupIcon(title: string): React.ReactNode {
-  return ENV_GROUP_ICONS.find(([re]) => re.test(title))?.[1] ?? <Gear />;
-}
-
 const isBoolValue = (v: string) => v === "true" || v === "false";
 
-// EnvGroupPanel edits one .env group. Its save bar sends only the keys whose
-// value differs from what was loaded, so saving one group never rewrites
-// another.
-function EnvGroupPanel({ group, onSaved, showTitle, navigate }: { group: EnvGroup; onSaved: () => void; showTitle?: boolean; navigate?: Navigate }) {
-  const initial = useMemo(() => Object.fromEntries(group.fields.map((f) => [f.key, f.value])), [group]);
-  const [values, setValues] = useState<Record<string, string>>(initial);
-  useEffect(() => setValues(initial), [initial]);
-  const { busy, save } = useRoutineSave();
+// EnvGroupPanel draws one .env group's fields. It edits the page's .env draft
+// (EnvDraftContext); the page's save bar sends only the keys that changed, so
+// saving never rewrites a key nobody touched.
+function EnvGroupPanel({ group }: { group: EnvGroup }) {
+  const draft = useEnvDraft();
   const descriptions = useMemo(() => fieldDescriptions(group.fields), [group]);
-
-  const changed = useMemo(() => {
-    const out: Record<string, string> = {};
-    for (const f of group.fields) {
-      if ((values[f.key] ?? "") !== (initial[f.key] ?? "")) out[f.key] = values[f.key] ?? "";
-    }
-    return out;
-  }, [values, initial, group]);
-  const changedCount = Object.keys(changed).length;
-
-  // The save-time check, run as the operator types: a value the server would
-  // refuse is pointed out at its field and Save stays off until it is fixed.
   const { issues } = useConfigIssues();
-  const [check, setCheck] = useState<{ key?: string; error?: string } | null>(null);
-  const changedJSON = JSON.stringify(changed);
-  useEffect(() => {
-    if (changedCount === 0) {
-      setCheck(null);
-      return;
-    }
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      api.validateServerEnv(changed)
-        .then((result) => { if (!cancelled) setCheck(result.ok ? null : { key: result.key, error: result.error }); })
-        .catch(() => { if (!cancelled) setCheck(null); });
-    }, 400);
-    return () => { cancelled = true; window.clearTimeout(timer); };
-    // changedJSON stands for changed: a new object every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [changedJSON, changedCount]);
-  const checkOnField = check?.key ? group.fields.some((f) => f.key === check.key) : false;
-  const pages = GROUP_PAGES[groupSlug(group.title)] ?? [];
-
-  async function onSave() {
-    if (await save("/api/actions/update-server-env", { values: changed }, "Saved. Restart the server to apply it.")) onSaved();
-  }
+  if (!draft) return null;
+  const check = draft.check;
 
   return (
-    <section className="section-block settings-panel">
-      {showTitle && <SectionHead title={groupName(group.title)} text={cleanEnvDescription(group.description) || undefined} />}
-      {pages.length > 0 && (
-        <p className="settings-managed">
-          {pages.map((page, index) => (
-            <span key={page.href}>
-              {index > 0 && " · "}
-              <PageLink href={page.href} navigate={navigate}>{`Managed in ${page.label} →`}</PageLink>
-            </span>
-          ))}
-        </p>
-      )}
+    <div className="section-block settings-panel">
       <div className="settings-fields">
         {group.fields.map((field, index) => {
-          const value = values[field.key] ?? "";
+          const value = draftValue(draft, field.key);
           const effective = value || field.default_value;
           const toggle = isBoolValue(effective) && (isBoolValue(field.default_value) || isBoolValue(value));
-          const dirty = field.key in changed;
+          const dirty = value !== (draft.initial[field.key] ?? "");
           const label = envKeyLabel(field.key);
           const description = descriptions[index];
+          const setValue = (next: string) => {
+            if (next === (draft.initial[field.key] ?? "")) draft.unset(field.key);
+            else draft.set(field.key, next);
+          };
           // What is wrong with this field: the live check of the edit, else
           // (while untouched) what the server reported about the saved value.
           const problem = check?.key === field.key
@@ -387,7 +666,7 @@ function EnvGroupPanel({ group, onSaved, showTitle, navigate }: { group: EnvGrou
                     <input
                       type="checkbox"
                       checked={effective === "true"}
-                      onChange={(event) => setValues((prev) => ({ ...prev, [field.key]: event.target.checked ? "true" : "false" }))}
+                      onChange={(event) => setValue(event.target.checked ? "true" : "false")}
                       aria-label={label}
                     />
                     <span className="switch-track" aria-hidden="true" />
@@ -406,7 +685,7 @@ function EnvGroupPanel({ group, onSaved, showTitle, navigate }: { group: EnvGrou
                     name={`env-${field.key}`}
                     value={value}
                     placeholder={field.default_value || "not set"}
-                    onChange={(event) => setValues((prev) => ({ ...prev, [field.key]: event.target.value }))}
+                    onChange={(event) => draft.set(field.key, event.target.value)}
                     aria-label={label}
                     autoComplete={field.sensitive ? "new-password" : "off"}
                     autoCorrect="off"
@@ -422,18 +701,7 @@ function EnvGroupPanel({ group, onSaved, showTitle, navigate }: { group: EnvGrou
           );
         })}
       </div>
-      {check?.error && !checkOnField && <Alert>{check.error}</Alert>}
-      {changedCount === 0 && <p className="settings-save-note">{"Saved to .env; changes apply on the next restart."}</p>}
-      <SaveBar
-        dirty={changedCount > 0}
-        busy={busy}
-        onSave={() => void onSave()}
-        onDiscard={() => setValues(initial)}
-        saveLabel={`Save ${plural(changedCount, "change")}`}
-        message={`${plural(changedCount, "unsaved change")} · applies on the next restart`}
-        disabled={Boolean(check?.error)}
-      />
-    </section>
+    </div>
   );
 }
 
@@ -461,8 +729,9 @@ function RestartButton({ label = "Restart", compact, onStarted }: { label?: stri
 // SignInMethodSection: how people sign up and sign in, as a choice of presets
 // (lib/signInPresets.ts) over the phone, email and SMTP .env keys. Saving
 // writes only the keys the preset changes, through the same update-server-env
-// action as every other section; the raw groups stay under Advanced.
-function SignInMethodSection({ groups, onSaved }: { groups: EnvGroup[]; onSaved: () => void }) {
+// action as every other section; the raw groups stay under Advanced. It
+// saves through the page's save bar; the page reloads the groups after.
+function SignInMethodSection({ groups }: { groups: EnvGroup[]; navigate?: Navigate }) {
   const values = useMemo(() => envValues(groups), [groups]);
   const initial = useMemo(() => formFromEnv(values), [values]);
   const [form, setForm] = useState(initial);
@@ -471,7 +740,7 @@ function SignInMethodSection({ groups, onSaved }: { groups: EnvGroup[]; onSaved:
   const [acknowledged, setAcknowledged] = useState(false);
   const [savedPending, setSavedPending] = useState(false);
   const restartWatcher = useAdminRestartWatcher();
-  const { busy, save } = useRoutineSave();
+  const { save } = useRoutineSave();
 
   const loadOverview = useCallback(() => {
     api.signInOverview().then(setOverview).catch(() => undefined);
@@ -487,18 +756,25 @@ function SignInMethodSection({ groups, onSaved }: { groups: EnvGroup[]; onSaved:
   const counts = overview?.accounts;
   const advancedGroups = groups.filter(isSignInGroup);
 
-  async function onSave() {
-    if (await save("/api/actions/update-server-env", { values: changes }, "Sign-in method saved")) {
+  async function onSave(): Promise<boolean> {
+    const ok = await save("/api/actions/update-server-env", { values: changes }, "Sign-in method saved");
+    if (ok) {
       setSavedPending(true);
-      onSaved();
       loadOverview();
     }
+    return ok;
   }
+  useSaveSource("signin", {
+    count: changedCount,
+    disabled: problems.length > 0 || (impact.ack && !acknowledged),
+    restart: true,
+    save: onSave,
+    discard: () => setForm(initial)
+  });
 
   return (
     <div className="signin-settings">
       <section className="section-block settings-panel">
-        <SectionHead title={"Sign-in method"} text={"How people create an account and sign in on this server. The apps follow this setting."} />
         <div className="metric-row signin-metrics">
           <Metric label={"In use"} value={presetLabel(current)} tone="good" />
           <Metric label={"Accounts"} value={counts ? counts.accounts.toLocaleString("en-US") : "…"} loading={!overview} />
@@ -536,19 +812,8 @@ function SignInMethodSection({ groups, onSaved }: { groups: EnvGroup[]; onSaved:
               <span>{"Saved. Restart the server to apply it."}</span>
               <RestartButton label={"Restart now"} onStarted={() => void restartWatcher.watch()} />
             </div>
-          ) : (
-            <p className="settings-save-note">{"Saved to .env; changes apply on the next restart."}</p>
-          )
+          ) : null
         )}
-        <SaveBar
-          dirty={changedCount > 0}
-          busy={busy}
-          onSave={() => void onSave()}
-          onDiscard={() => setForm(initial)}
-          saveLabel={"Save sign-in method"}
-          message={`${plural(changedCount, "setting")} to change · applies on the next restart`}
-          disabled={problems.length > 0 || (impact.ack && !acknowledged)}
-        />
       </section>
 
       <details className="signin-advanced">
@@ -558,7 +823,14 @@ function SignInMethodSection({ groups, onSaved }: { groups: EnvGroup[]; onSaved:
           <ChevronDown size={16} className="signin-advanced-chevron" />
         </summary>
         <div className="signin-advanced-body">
-          {advancedGroups.map((group) => <EnvGroupPanel key={group.title} group={group} onSaved={onSaved} showTitle />)}
+          {advancedGroups.map((group) => {
+            const slug = groupSlug(group.title);
+            return (
+              <SettingsPart key={group.title} id={slug} title={groupName(group.title)} text={cleanEnvDescription(group.description) || undefined}>
+                <EnvGroupPanel group={group} />
+              </SettingsPart>
+            );
+          })}
         </div>
       </details>
       {restartWatcher.waiting && <RestartOverlay timedOut={false} onDismiss={restartWatcher.dismiss} logLines={restartWatcher.logLines} />}
@@ -594,15 +866,22 @@ function IdentitySection() {
 
   useEffect(() => { void load(); }, []);
 
-  const dirty = identity !== null && (name !== identity.name || description !== identity.description);
+  const changedFields = identity === null ? 0 : Number(name !== identity.name) + Number(description !== identity.description);
 
-  async function onSave() {
-    if (await save("/api/actions/set-server-identity", { name, description })) void load();
+  async function onSave(): Promise<boolean> {
+    const ok = await save("/api/actions/set-server-identity", { name, description });
+    if (ok) void load();
+    return ok;
   }
+  const onPage = useSaveSource("identity", {
+    count: changedFields,
+    disabled: !name.trim(),
+    save: onSave,
+    discard: () => { if (identity) { setName(identity.name); setDescription(identity.description); } }
+  });
 
   return (
     <section className="section-block">
-      <SectionHead title={"Server identity"} />
       {error && <Alert>{error}</Alert>}
       {!identity ? (
         <LoadingSurface label={"Loading identity..."} />
@@ -638,14 +917,16 @@ function IdentitySection() {
               <label className="form-field"><span>{"Description"}</span><textarea rows={4} value={description} maxLength={512} onChange={(event) => setDescription(event.target.value)} /></label>
             </div>
           </div>
-          <SaveBar
-            dirty={dirty}
-            busy={busy}
-            onSave={() => void onSave()}
-            onDiscard={() => { setName(identity.name); setDescription(identity.description); }}
-            saveLabel={"Save identity"}
-            disabled={!name.trim()}
-          />
+          {!onPage && (
+            <SaveBar
+              dirty={changedFields > 0}
+              busy={busy}
+              onSave={() => void onSave()}
+              onDiscard={() => { setName(identity.name); setDescription(identity.description); }}
+              saveLabel={"Save identity"}
+              disabled={!name.trim()}
+            />
+          )}
         </div>
       )}
       {iconModalOpen && (
@@ -702,7 +983,7 @@ function LoginNotificationsSection() {
   const welcomeDirty = identity !== null && (phoneTemplate !== (identity.welcome_message_phone_template ?? "") || emailTemplate !== (identity.welcome_message_email_template ?? ""));
   const codeDirty = identity !== null && codeTemplate !== (identity.login_code_message_template ?? "");
 
-  async function onSave() {
+  async function onSave(): Promise<boolean> {
     let ok = true;
     if (welcomeDirty) {
       ok = await save("/api/actions/set-welcome-message-templates", { phone_template: phoneTemplate, email_template: emailTemplate });
@@ -711,6 +992,7 @@ function LoginNotificationsSection() {
       ok = await save("/api/actions/set-login-code-message-template", { template: codeTemplate });
     }
     if (ok) void load();
+    return ok;
   }
 
   function discard() {
@@ -719,10 +1001,19 @@ function LoginNotificationsSection() {
     setEmailTemplate(identity.welcome_message_email_template ?? "");
     setCodeTemplate(identity.login_code_message_template ?? "");
   }
+  const changedTemplates = identity === null ? 0
+    : Number(phoneTemplate !== (identity.welcome_message_phone_template ?? ""))
+      + Number(emailTemplate !== (identity.welcome_message_email_template ?? ""))
+      + Number(codeDirty);
+  const onPage = useSaveSource("messages", {
+    count: changedTemplates,
+    disabled: codeTemplateInvalid,
+    save: onSave,
+    discard
+  });
 
   return (
     <section className="section-block">
-      <SectionHead title={"Login messages"} />
       {error && <Alert>{error}</Alert>}
       {!identity ? (
         <LoadingSurface label={"Loading login notification templates..."} />
@@ -774,14 +1065,16 @@ function LoginNotificationsSection() {
                 : `Must contain {{code}} exactly once — it currently appears ${codeOccurrences} times.`
               : undefined}
           />
-          <SaveBar
-            dirty={welcomeDirty || codeDirty}
-            busy={busy}
-            onSave={() => void onSave()}
-            onDiscard={discard}
-            saveLabel={"Save templates"}
-            disabled={codeTemplateInvalid}
-          />
+          {!onPage && (
+            <SaveBar
+              dirty={welcomeDirty || codeDirty}
+              busy={busy}
+              onSave={() => void onSave()}
+              onDiscard={discard}
+              saveLabel={"Save templates"}
+              disabled={codeTemplateInvalid}
+            />
+          )}
         </div>
       )}
     </section>

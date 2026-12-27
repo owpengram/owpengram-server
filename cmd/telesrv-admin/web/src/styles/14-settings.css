@@ -343,3 +343,147 @@
 .share-modal .modal-head {
   text-align: left;
 }
+
+/* --- Settings sections: one page per section, sub-headings inside ------------- */
+
+/* The open section lists its sub-headings under it; a click scrolls there. */
+.settings-nav {
+  max-height: calc(100vh - 88px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+@media (max-width: 1100px) {
+  .settings-nav {
+    max-height: none;
+  }
+}
+
+.settings-nav-group {
+  display: grid;
+  gap: 2px;
+}
+
+.settings-nav-sub {
+  display: grid;
+  gap: 1px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-nav-subitem {
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  padding: 5px 10px 5px 38px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1.3;
+  text-align: left;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .settings-nav-subitem:hover {
+    color: var(--heading);
+    background: var(--panel-subtle);
+  }
+}
+
+.settings-nav-subitem.current {
+  color: var(--heading);
+}
+
+/* A sub-heading block: more room above it than inside it. */
+.settings-part {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  scroll-margin-top: 80px;
+}
+
+.settings-content > .settings-part + .settings-part {
+  margin-top: 20px;
+}
+
+.settings-part-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.settings-part-titles {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.settings-part-head h2 {
+  margin: 0;
+  color: var(--heading);
+  font-size: 16px;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.settings-part-crumb {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.settings-part-text {
+  max-width: 75ch;
+  margin: -4px 0 0;
+  color: var(--text-soft);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.settings-part .settings-managed {
+  margin: -2px 0 0;
+}
+
+/* Inside the sign-in Advanced part the groups are already one level down. */
+.signin-advanced-body .settings-part-head h2 {
+  font-size: 14px;
+}
+
+/* A search hit on a sub-heading drawn by the page itself (Status, Identity...). */
+.settings-search-hit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px 10px 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.settings-search-hit-text {
+  display: grid;
+  gap: 2px;
+}
+
+.settings-search-hit-text strong {
+  color: var(--heading);
+  font-weight: 600;
+}
+
+/* A section holding .env edits that are not saved yet. */
+.settings-nav-unsaved {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 7px;
+  vertical-align: 1px;
+  background: var(--brand);
+  border-radius: 50%;
+}

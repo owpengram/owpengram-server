@@ -216,7 +216,7 @@ export function Routes({ route, navigate }: { route: RouteState; navigate: Navig
   if (route.path === "/server-settings") {
     return (
       <PermissionGate navigate={navigate} permission={permissionServerManage}>
-        <ServerSettingsPage focusKey={route.search.get("key") ?? ""} navigate={navigate} />
+        <ServerSettingsPage focusKey={route.search.get("key") ?? ""} navigate={navigate} routeKey={route} />
       </PermissionGate>
     );
   }

@@ -52,7 +52,7 @@ func attentionItems(in attentionInputs) []attentionItem {
 			ID:    "signin-test-code",
 			Title: "Sign-in uses a fixed test code",
 			Text:  "Every phone number signs in with the same development code, so anyone who knows it can open any account. Switch to real codes before people use this server.",
-			Href:  "/server-settings?section=signin",
+			Href:  "/server-settings?section=sign-in#signin",
 			Key:   "TELESRV_PHONE_CODE_DELIVERY_PROVIDER",
 		})
 	}
@@ -65,7 +65,7 @@ func attentionItems(in attentionInputs) []attentionItem {
 			ID:    "email-no-transport",
 			Title: "Email sign-in has no mail server",
 			Text:  "Sign-in codes are sent by email, but no mail server (SMTP) is set, so nobody receives them.",
-			Href:  "/server-settings?section=signin",
+			Href:  "/server-settings?section=sign-in#signin",
 			Key:   "TELESRV_SMTP_HOST",
 		})
 	}

@@ -68,3 +68,23 @@ func TestAttentionPremiumWithoutPayments(t *testing.T) {
 		t.Fatal("monetization off: Premium is not sold")
 	}
 }
+
+// The sign-in items open the Settings section that holds Sign-in method
+// (web/src/lib/settingsSections.ts: section "sign-in", part "signin").
+func TestAttentionSignInItemsOpenSignInSection(t *testing.T) {
+	items := attentionItems(attentionInputs{EmailSignup: true})
+	items = append(items, attentionItems(attentionInputs{})...)
+	found := 0
+	for _, it := range items {
+		if it.ID != "signin-test-code" && it.ID != "email-no-transport" {
+			continue
+		}
+		found++
+		if it.Href != "/server-settings?section=sign-in#signin" {
+			t.Fatalf("%s links to %q", it.ID, it.Href)
+		}
+	}
+	if found != 2 {
+		t.Fatalf("expected both sign-in items, got %d", found)
+	}
+}
