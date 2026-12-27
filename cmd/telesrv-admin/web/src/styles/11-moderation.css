@@ -282,9 +282,3 @@
   width: auto;
   height: 30px;
 }
-
-.empty-teach {
-  display: inline-block;
-  max-width: 65ch;
-  line-height: 1.5;
-}

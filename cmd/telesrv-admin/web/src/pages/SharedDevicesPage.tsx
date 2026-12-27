@@ -134,7 +134,7 @@ export function SharedDevicesPage({ navigate }: { navigate: Navigate }) {
             />
           </section>
         ))}
-        {groups.length === 0 && !busy && <p className="about-text">{"No device is shared by more than one account."}</p>}
+        {groups.length === 0 && !busy && <p className="about-text empty-centered">{"No device is shared by more than one account."}</p>}
       </div>
 
       <Pager

@@ -63,6 +63,54 @@
   gap: 8px;
 }
 
+/* --- Every empty state sits in the middle of its container ---------------------- */
+
+/* `.data-table td` (left, nowrap) outranks a bare `.empty-cell`, which pushed every
+   table's "nothing here" message to the left edge. The cell spans all columns, so
+   centring it centres the message across the whole table; long copy wraps instead
+   of widening the table. */
+.data-table td.empty-cell {
+  padding-top: 20px;
+  padding-bottom: 20px;
+  text-align: center;
+  white-space: normal;
+}
+
+.empty-teach {
+  width: 100%;
+  line-height: 1.5;
+}
+
+.wallpaper-empty {
+  justify-content: center;
+  text-align: center;
+}
+
+.attach-menu-empty {
+  justify-items: center;
+  text-align: center;
+}
+
+.collectible-empty {
+  justify-content: center;
+  text-align: center;
+}
+
+.collectible-empty div {
+  justify-items: center;
+}
+
+.plans-empty,
+.attention-empty,
+.empty-centered {
+  text-align: center;
+}
+
+/* Inside a grid of tiles the message takes the whole row, not the first tile. */
+.empty-centered {
+  grid-column: 1 / -1;
+}
+
 /* --- Gift pack preview dialog --------------------------------------------------- */
 
 /* The pack's cover sits left of the shared dialog head; the row keeps the head's

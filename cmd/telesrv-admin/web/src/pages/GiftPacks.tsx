@@ -252,7 +252,7 @@ function PackPreviewModal({ pack, onClose, onImported }: { pack: GiftPack; onClo
                   )}
                 </button>
               ))}
-              {shown.length === 0 && <p className="gift-pack-desc">{"No gift matches that filter."}</p>}
+              {shown.length === 0 && <p className="gift-pack-desc empty-centered">{"No gift matches that filter."}</p>}
             </div>
           </>}
         </div>
