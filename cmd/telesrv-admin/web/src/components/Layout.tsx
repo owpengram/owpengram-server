@@ -3,6 +3,7 @@ import {
   At,
   Bars,
   ChevronDown,
+  Ellipsis,
   ChevronsLeft,
   ChevronsRight,
   CircleDollar,
@@ -65,6 +66,7 @@ import { ConfigIssuesBanner, ConfigIssuesProvider } from "./ConfigIssues";
 import { PageHeaderContext, ServerUpdateContext } from "./pageHeader";
 import { withBase } from "../lib/base";
 import { useBrowserTab, useIdentityChanged } from "../lib/browserTab";
+import { ToastHost } from "../lib/toast";
 
 // Compresses a sorted (or unsorted) list of layer numbers into run-length
 // ranges for the compact sidebar label, e.g. [225,226,227,228,229] -> "225-229",
@@ -178,9 +180,29 @@ export function Shell({
   // remembered desktop collapse: a sheet left open would cover the page on
   // the next visit. It closes on navigation, on the backdrop and on Escape.
   const [navSheetOpen, setNavSheetOpen] = useState(false);
+  // On a phone the page's own actions fold into a "..." panel under the bar.
+  const [pageActionsOpen, setPageActionsOpen] = useState(false);
   useEffect(() => {
     setNavSheetOpen(false);
+    setPageActionsOpen(false);
   }, [route.path]);
+  useEffect(() => {
+    if (!pageActionsOpen) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setPageActionsOpen(false);
+    }
+    function onDown(event: MouseEvent) {
+      const t = event.target as HTMLElement;
+      if (t.closest(".topbar-page-actions, .page-actions-toggle")) return;
+      setPageActionsOpen(false);
+    }
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onDown);
+    };
+  }, [pageActionsOpen]);
   useEffect(() => {
     if (!navSheetOpen) return;
     function onKey(event: KeyboardEvent) {
@@ -305,7 +327,8 @@ export function Shell({
   }
 
   return (
-    <div className={`shell ${navCollapsed ? "shell--nav-collapsed" : ""} ${navSheetOpen ? "shell--nav-sheet-open" : ""}`.trim()}>
+    <div className={`shell ${navCollapsed ? "shell--nav-collapsed" : ""} ${navSheetOpen ? "shell--nav-sheet-open" : ""} ${pageActionsOpen ? "shell--page-actions-open" : ""}`.replace(/\s+/g, " ").trim()}>
+      <a className="skip-link" href="#main-content">{"Skip to content"}</a>
       <aside className="sidebar">
         <AppLink className="brand" href="/" navigate={navigate}>
           <span className="brand-mark"><img src={brandIconSrc} alt={brandName} onError={() => setBrandIconFailed(true)} /></span>
@@ -446,6 +469,14 @@ export function Shell({
             </span>
           )}
         </div>
+        {/* On a phone the top bar keeps only the title; who is signed in
+            and Log out move here, into the navigation sheet. */}
+        <div className="sidebar-account">
+          <span title={actor}><Person /> {actor}</span>
+          <button className="btn ghost" type="button" onClick={logout}>
+            <ArrowRightFromSquare /> {"Log out"}
+          </button>
+        </div>
         {canManageServer && (
           <div className="sidebar-server-actions">
             <button
@@ -493,14 +524,27 @@ export function Shell({
             </h1>
           </div>
           <div className="topbar-actions">
-            <div className="topbar-page-actions" ref={setActionsSlot} />
+            <div className="topbar-page-actions" ref={setActionsSlot} onClick={(event) => {
+              // A chosen action closes the phone panel.
+              if ((event.target as HTMLElement).closest("button, a")) setPageActionsOpen(false);
+            }} />
+            <button
+              className="icon-btn page-actions-toggle"
+              type="button"
+              aria-label={"Page actions"}
+              title={"Page actions"}
+              aria-expanded={pageActionsOpen}
+              onClick={() => setPageActionsOpen((open) => !open)}
+            >
+              <Ellipsis />
+            </button>
             <span className="actor-pill" title={actor}><Person /> {actor}</span>
-            <button className="icon-btn" type="button" onClick={logout} aria-label={"Log out"} title={"Log out"}>
+            <button className="icon-btn topbar-logout" type="button" onClick={logout} aria-label={"Log out"} title={"Log out"}>
               <ArrowRightFromSquare />
             </button>
           </div>
         </header>
-        <main className="content">
+        <main className="content" id="main-content" tabIndex={-1}>
           <ConfigIssuesProvider enabled={canManageServer}>
             {/* An invalid .env setting, above whatever page is open: the
                 panel is often the only thing still running when it matters. */}
@@ -514,6 +558,7 @@ export function Shell({
       {/* Behind everything, fixed to the viewport. The sidebar and topbar paint
           over it, so it shows through the working area only. */}
       <AppBackground className="app-background--workspace" />
+      <ToastHost />
     </div>
   );
 }
