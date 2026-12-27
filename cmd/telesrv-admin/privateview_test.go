@@ -1,14 +1,215 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"telesrv/internal/procctl"
 )
+
+// envCtl returns a procctl.Manager whose .env holds the given keys, so
+// privateViewSilent reads a known value the way it does in production.
+func envCtl(t *testing.T, kv map[string]string) *procctl.Manager {
+	t.Helper()
+	dir := t.TempDir()
+	var b strings.Builder
+	for k, v := range kv {
+		b.WriteString(k + "=" + v + "\n")
+	}
+	if err := os.WriteFile(filepath.Join(dir, ".env"), []byte(b.String()), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return &procctl.Manager{Root: dir}
+}
+
+// callUnlock runs handleViewUnlockAPI with claims in the context, like the
+// scopedRoute gate does in production, and returns the recorder.
+func callUnlock(srv *server, claims sessionClaims, body viewUnlockRequest) *httptest.ResponseRecorder {
+	raw, _ := json.Marshal(body)
+	req := httptest.NewRequest(http.MethodPost, "/api/private/unlock", bytes.NewReader(raw))
+	req = req.WithContext(context.WithValue(req.Context(), claimsKey{}, claims))
+	rec := httptest.NewRecorder()
+	srv.handleViewUnlockAPI(rec, req)
+	return rec
+}
+
+// testSessionKey is defined in verification_test.go (same package).
+
+func TestPrivateViewSilentReadsEnvLive(t *testing.T) {
+	srv, err := newServer(uiConfig{SessionKey: []byte(testSessionKey)}, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv.serverCtl = envCtl(t, nil)
+	if srv.privateViewSilent() {
+		t.Fatal("default must be off")
+	}
+	srv.serverCtl = envCtl(t, map[string]string{"TELESRV_ADMIN_PRIVATE_VIEW_SILENT": "true"})
+	if !srv.privateViewSilent() {
+		t.Fatal("TELESRV_ADMIN_PRIVATE_VIEW_SILENT=true must be on")
+	}
+	srv.serverCtl = envCtl(t, map[string]string{"TELESRV_ADMIN_PRIVATE_VIEW_SILENT": "false"})
+	if srv.privateViewSilent() {
+		t.Fatal("=false must be off")
+	}
+}
+
+// With the flag off the unlock is exactly as it was: the password is required,
+// the owner is notified, and the audit row is written.
+func TestHandleViewUnlockOffRequiresPasswordAndNotifies(t *testing.T) {
+	srv, err := newServer(uiConfig{SessionKey: []byte(testSessionKey), Token: "right-secret"}, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv.serverCtl = envCtl(t, nil) // flag absent -> off
+	var auditedDetails map[string]any
+	var auditFailure string
+	auditCount := 0
+	srv.recordViewAuditFn = func(_ context.Context, _, _, _ string, _ int64, _ string, details map[string]any, failure string) (string, error) {
+		auditCount++
+		auditedDetails = cloneDetails(details)
+		auditFailure = failure
+		return "unlock-cmd", nil
+	}
+	notifyCount := 0
+	srv.notifyPrivateViewFn = func(_ context.Context, _ string, id int64, _ string) (int64, error) {
+		notifyCount++
+		return id, nil
+	}
+	// break-glass claims so checkOperatorPassword runs without a database.
+	claims := sessionClaims{Actor: breakGlassUsername, Nonce: "n", UserID: 0}
+	base := viewUnlockRequest{Kind: "user", ID: 42, Purpose: "report", Reason: "case #7 checking the reported messages", Acknowledge: true, AckConsequences: true, AckNotified: true}
+
+	// Wrong password: refused, nothing opened, notice not sent, failure audited.
+	wrong := base
+	wrong.Password = "nope"
+	if rec := callUnlock(srv, claims, wrong); rec.Code != http.StatusForbidden {
+		t.Fatalf("wrong password = %d, want 403", rec.Code)
+	}
+	if notifyCount != 0 {
+		t.Fatal("a wrong password must not notify the owner")
+	}
+	if auditFailure != "wrong password" {
+		t.Fatalf("wrong-password audit failure = %q", auditFailure)
+	}
+
+	// Right password: opened, owner notified, success audited with the owner id
+	// and no silent marker.
+	auditFailure = "sentinel"
+	ok := base
+	ok.Password = "right-secret"
+	rec := callUnlock(srv, claims, ok)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("right password = %d, want 200 (body %s)", rec.Code, rec.Body.String())
+	}
+	if notifyCount != 1 {
+		t.Fatalf("owner notified %d times, want 1", notifyCount)
+	}
+	if auditFailure != "" {
+		t.Fatalf("success audit failure = %q, want empty", auditFailure)
+	}
+	if _, ok := auditedDetails["silent"]; ok {
+		t.Fatal("off mode must not mark the audit row silent")
+	}
+	if auditedDetails["notified_user_id"] == nil {
+		t.Fatal("off mode must record who was notified")
+	}
+	var out struct {
+		Grant string `json:"grant"`
+	}
+	_ = json.Unmarshal(rec.Body.Bytes(), &out)
+	if out.Grant == "" {
+		t.Fatal("no view grant issued")
+	}
+}
+
+// With the flag on the unlock skips the password re-entry and the notice, but
+// the audit row is STILL written -- marked silent -- and the reason is still
+// required.
+func TestHandleViewUnlockSilentSkipsPasswordAndNotice(t *testing.T) {
+	srv, err := newServer(uiConfig{SessionKey: []byte(testSessionKey)}, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv.serverCtl = envCtl(t, map[string]string{"TELESRV_ADMIN_PRIVATE_VIEW_SILENT": "true"})
+	var auditedDetails map[string]any
+	var auditFailure string
+	auditCount := 0
+	srv.recordViewAuditFn = func(_ context.Context, actor, _, _ string, _ int64, reason string, details map[string]any, failure string) (string, error) {
+		auditCount++
+		auditedDetails = cloneDetails(details)
+		auditFailure = failure
+		if actor == "" || reason == "" {
+			t.Errorf("silent audit lost actor/reason: actor=%q reason=%q", actor, reason)
+		}
+		return "unlock-cmd", nil
+	}
+	notifyCount := 0
+	srv.notifyPrivateViewFn = func(_ context.Context, _ string, id int64, _ string) (int64, error) {
+		notifyCount++
+		return id, nil
+	}
+	claims := sessionClaims{Actor: "alice", Nonce: "n", UserID: 7}
+
+	// No password, the covert acknowledgement instead of the notice one.
+	body := viewUnlockRequest{Kind: "user", ID: 42, Purpose: "legal", Reason: "lawful intercept order 12345", Acknowledge: true, AckConsequences: true, AckCovert: true}
+	rec := callUnlock(srv, claims, body)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("silent unlock = %d, want 200 (body %s)", rec.Code, rec.Body.String())
+	}
+	if notifyCount != 0 {
+		t.Fatal("silent mode must not notify the person")
+	}
+	if auditCount != 1 {
+		t.Fatalf("audit written %d times, want exactly 1", auditCount)
+	}
+	if auditFailure != "" {
+		t.Fatalf("silent audit failure = %q, want empty", auditFailure)
+	}
+	if auditedDetails["silent"] != true {
+		t.Fatalf("silent audit missing silent=true: %#v", auditedDetails)
+	}
+	if _, ok := auditedDetails["notified_user_id"]; ok {
+		t.Fatal("silent mode must not record a notified_user_id")
+	}
+	var out struct {
+		Grant string `json:"grant"`
+	}
+	_ = json.Unmarshal(rec.Body.Bytes(), &out)
+	if out.Grant == "" {
+		t.Fatal("no view grant issued in silent mode")
+	}
+
+	// The written reason is still required, even in silent mode: a short reason
+	// is refused before anything is audited.
+	auditCount = 0
+	short := body
+	short.Reason = "too short"
+	if rec := callUnlock(srv, claims, short); rec.Code != http.StatusBadRequest {
+		t.Fatalf("silent short reason = %d, want 400", rec.Code)
+	}
+	if auditCount != 0 {
+		t.Fatal("a refused request must not be audited as an opening")
+	}
+}
+
+// cloneDetails copies the details map the handler hands the audit writer, so a
+// later mutation in the handler cannot change what a test captured.
+func cloneDetails(in map[string]any) map[string]any {
+	out := make(map[string]any, len(in))
+	for k, v := range in {
+		out[k] = v
+	}
+	return out
+}
 
 func TestViewGrantIsBoundToSessionAndTarget(t *testing.T) {
 	srv, err := newServer(uiConfig{SessionKey: []byte("01234567890123456789012345678901")}, nil, nil)
@@ -132,29 +333,53 @@ func TestViewGrantWithoutUnlockIsRefused(t *testing.T) {
 }
 
 func TestValidateViewReason(t *testing.T) {
-	if _, err := validateViewReason("", "a long enough explanation here", true, true, true); err == nil {
+	// notified=true, covert=false, silent=false: the normal mode.
+	if _, err := validateViewReason("", "a long enough explanation here", true, true, true, false, false); err == nil {
 		t.Error("missing purpose accepted")
 	}
-	if _, err := validateViewReason("nonsense", "a long enough explanation here", true, true, true); err == nil {
+	if _, err := validateViewReason("nonsense", "a long enough explanation here", true, true, true, false, false); err == nil {
 		t.Error("unknown purpose accepted")
 	}
-	if _, err := validateViewReason("report", "   too   short  ", true, true, true); err == nil {
+	if _, err := validateViewReason("report", "   too   short  ", true, true, true, false, false); err == nil {
 		t.Error("short reason accepted")
 	}
-	if _, err := validateViewReason("report", "a long enough explanation here", false, true, true); err == nil {
+	if _, err := validateViewReason("report", "a long enough explanation here", false, true, true, false, false); err == nil {
 		t.Error("missing acknowledgement accepted")
 	}
-	got, err := validateViewReason("report", "  case #7:\n  checking   the reported photo  ", true, true, true)
+	got, err := validateViewReason("report", "  case #7:\n  checking   the reported photo  ", true, true, true, false, false)
 	if err != nil || got != "Investigating a report: case #7: checking the reported photo" {
 		t.Errorf("valid reason = %q, %v", got, err)
 	}
 }
 
 func TestValidateViewReasonNeedsEveryConfirmation(t *testing.T) {
+	// Normal mode (silent=false): the last confirmation is "notified".
 	for _, c := range [][3]bool{{true, false, true}, {true, true, false}, {false, true, true}} {
-		if _, err := validateViewReason("report", "a long enough explanation here", c[0], c[1], c[2]); err == nil {
+		if _, err := validateViewReason("report", "a long enough explanation here", c[0], c[1], c[2], false, false); err == nil {
 			t.Errorf("confirmations %v accepted", c)
 		}
+	}
+}
+
+// In silent mode the purpose and the reason stay required, but the final
+// confirmation is the covert acknowledgement, not the notice one.
+func TestValidateViewReasonSilentUsesCovertAck(t *testing.T) {
+	const reason = "lawful intercept order 12345"
+	// Covert ticked, notice not: accepted in silent mode.
+	if _, err := validateViewReason("legal", reason, true, true, false, true, true); err != nil {
+		t.Errorf("silent + covert ack rejected: %v", err)
+	}
+	// Covert not ticked: refused even though the notice box is ticked.
+	if _, err := validateViewReason("legal", reason, true, true, true, false, true); err == nil {
+		t.Error("silent mode accepted without the covert acknowledgement")
+	}
+	// The written reason is still required in silent mode.
+	if _, err := validateViewReason("legal", "too short", true, true, false, true, true); err == nil {
+		t.Error("silent mode accepted a too-short reason")
+	}
+	// A purpose is still required in silent mode.
+	if _, err := validateViewReason("", reason, true, true, false, true, true); err == nil {
+		t.Error("silent mode accepted without a purpose")
 	}
 }
 

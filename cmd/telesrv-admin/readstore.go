@@ -216,6 +216,11 @@ type AuditLogRow struct {
 	// already know their own target from the page they're shown on.
 	TargetType string
 	TargetID   int64
+	// Silent is true for a private-content view opened in silent mode
+	// (TELESRV_ADMIN_PRIVATE_VIEW_SILENT): no password re-entry, no notice to
+	// the person, still audited. Read from the row's request details
+	// ("silent": true) so the audit table can mark covert access at a glance.
+	Silent bool
 }
 
 type ChannelRow struct {
@@ -1487,7 +1492,8 @@ LIMIT 100`, userID)
 
 func (s *readStore) auditLogs(ctx context.Context, userID int64) ([]AuditLogRow, error) {
 	rows, err := s.pool.Query(ctx, `
-SELECT id, command_id, actor, action, dry_run, reason, status, error, result, created_at
+SELECT id, command_id, actor, action, dry_run, reason, status, error, result, created_at,
+	COALESCE((request->>'silent')::boolean, false)
 FROM admin_audit_logs
 WHERE target_user_id = $1
 ORDER BY id DESC
@@ -1500,7 +1506,7 @@ LIMIT 30`, userID)
 	for rows.Next() {
 		var a AuditLogRow
 		var result []byte
-		if err := rows.Scan(&a.ID, &a.CommandID, &a.Actor, &a.Action, &a.DryRun, &a.Reason, &a.Status, &a.Error, &result, &a.CreatedAt); err != nil {
+		if err := rows.Scan(&a.ID, &a.CommandID, &a.Actor, &a.Action, &a.DryRun, &a.Reason, &a.Status, &a.Error, &result, &a.CreatedAt, &a.Silent); err != nil {
 			return nil, err
 		}
 		a.Result = prettyJSON(result)
@@ -1522,7 +1528,8 @@ func (s *readStore) auditLogsGlobal(ctx context.Context, actor, action, status s
 	rows, err := s.pool.Query(ctx, `
 SELECT id, command_id, actor, action, dry_run, reason, status, error, result, created_at,
 	CASE WHEN target_user_id <> 0 THEN 'user' ELSE NULLIF(target_peer_type, '') END,
-	CASE WHEN target_user_id <> 0 THEN target_user_id ELSE target_peer_id END
+	CASE WHEN target_user_id <> 0 THEN target_user_id ELSE target_peer_id END,
+	COALESCE((request->>'silent')::boolean, false)
 FROM admin_audit_logs
 WHERE ($1 = '' OR strpos(lower(actor), lower($1)) > 0)
   AND ($2 = '' OR strpos(lower(action), lower($2)) > 0)
@@ -1539,7 +1546,7 @@ LIMIT $4`, actor, action, status, limit)
 		var result []byte
 		var targetType *string
 		if err := rows.Scan(&a.ID, &a.CommandID, &a.Actor, &a.Action, &a.DryRun, &a.Reason,
-			&a.Status, &a.Error, &result, &a.CreatedAt, &targetType, &a.TargetID); err != nil {
+			&a.Status, &a.Error, &result, &a.CreatedAt, &targetType, &a.TargetID, &a.Silent); err != nil {
 			return nil, err
 		}
 		if targetType != nil {
@@ -1553,7 +1560,8 @@ LIMIT $4`, actor, action, status, limit)
 
 func (s *readStore) channelAuditLogs(ctx context.Context, channelID int64) ([]AuditLogRow, error) {
 	rows, err := s.pool.Query(ctx, `
-SELECT id, command_id, actor, action, dry_run, reason, status, error, result, created_at
+SELECT id, command_id, actor, action, dry_run, reason, status, error, result, created_at,
+	COALESCE((request->>'silent')::boolean, false)
 FROM admin_audit_logs
 WHERE target_peer_type = 'channel' AND target_peer_id = $1
 ORDER BY id DESC
@@ -1566,7 +1574,7 @@ LIMIT 30`, channelID)
 	for rows.Next() {
 		var a AuditLogRow
 		var result []byte
-		if err := rows.Scan(&a.ID, &a.CommandID, &a.Actor, &a.Action, &a.DryRun, &a.Reason, &a.Status, &a.Error, &result, &a.CreatedAt); err != nil {
+		if err := rows.Scan(&a.ID, &a.CommandID, &a.Actor, &a.Action, &a.DryRun, &a.Reason, &a.Status, &a.Error, &result, &a.CreatedAt, &a.Silent); err != nil {
 			return nil, err
 		}
 		a.Result = prettyJSON(result)

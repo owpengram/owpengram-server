@@ -52,6 +52,12 @@ type server struct {
 	// services checks the database, AI, transcription, mail, ... rows of
 	// the Processes card (services.go).
 	services *serviceMonitor
+	// Test seams for the private-content unlock (privateview.go): nil in
+	// production, where the handler uses s.recordViewAudit / s.notifyPrivateView
+	// directly. A test sets these to observe or replace the audit write and the
+	// owner notice without a real database or Bot API.
+	recordViewAuditFn   func(ctx context.Context, actor, action, kind string, id int64, reason string, details map[string]any, failure string) (string, error)
+	notifyPrivateViewFn func(ctx context.Context, kind string, id int64, reason string) (int64, error)
 }
 
 func newServer(cfg uiConfig, read *readStore, hostStats *hoststats.Poller) (*server, error) {
@@ -491,6 +497,13 @@ func (s *server) handleSession(w http.ResponseWriter, r *http.Request) {
 		"permissions":                   permissionsFromContext(r.Context()).List(),
 		"hide_third_party_verification": s.cfg.HideThirdPartyVerification,
 		"monetization_enabled":          s.cfg.MonetizationEnabled,
+		// silent_private_view mirrors TELESRV_ADMIN_PRIVATE_VIEW_SILENT
+		// (default false). When true the private-content gate drops the
+		// password field and the "the person is notified" copy, shows a
+		// silent-mode banner, and the panel marks a covert indicator -- the
+		// operator can never be unaware the server runs this way. A server
+		// setting, read live from .env, not a permission.
+		"silent_private_view": s.privateViewSilent(),
 		// account_identity is "email" on a server where accounts sign up and
 		// sign in with an email (their phone is a stand-in number, so the
 		// panel shows the email instead) and "phone" otherwise; see signin.go.

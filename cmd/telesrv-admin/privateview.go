@@ -278,15 +278,23 @@ type viewUnlockRequest struct {
 	Reason      string `json:"reason"`
 	Acknowledge bool   `json:"acknowledge"`
 	// The operator has to confirm, separately, that they understand the
-	// consequences and that the person will be told.
+	// consequences and that the person will be told. In silent mode (see
+	// privateViewSilent) AckNotified makes no sense -- the person is not told --
+	// and AckCovert replaces it: the operator confirms they understand the
+	// access is covert but is still written to the server's audit log.
 	AckConsequences bool `json:"acknowledge_consequences"`
 	AckNotified     bool `json:"acknowledge_notified"`
+	AckCovert       bool `json:"acknowledge_covert"`
 }
 
 // validateViewReason enforces a real, written justification before the
 // password is even looked at: private messages are never opened "just
-// because".
-func validateViewReason(purpose, reason string, acknowledge, consequences, notified bool) (string, error) {
+// because". The purpose and the written reason are required in both modes --
+// they are what the audit log records -- so silent mode never weakens them.
+// Only the final acknowledgement differs: normally the operator confirms the
+// person will be notified; in silent mode they confirm the access is covert
+// but still audited.
+func validateViewReason(purpose, reason string, acknowledge, consequences, notified, covert, silent bool) (string, error) {
 	label, ok := viewPurposes[purpose]
 	if !ok {
 		return "", errors.New("Choose why you need access.")
@@ -299,10 +307,29 @@ func validateViewReason(purpose, reason string, acknowledge, consequences, notif
 	if n > viewReasonMaxRunes {
 		return "", fmt.Errorf("Keep the reason under %d characters.", viewReasonMaxRunes)
 	}
-	if !acknowledge || !consequences || !notified {
+	lastAck := notified
+	if silent {
+		lastAck = covert
+	}
+	if !acknowledge || !consequences || !lastAck {
 		return "", errors.New("Tick every confirmation first.")
 	}
 	return label + ": " + reason, nil
+}
+
+// privateViewSilent reports whether this server runs the private-content
+// viewer in silent mode: TELESRV_ADMIN_PRIVATE_VIEW_SILENT is on. In silent
+// mode opening private content no longer asks the operator for their console
+// password and no longer notifies the person, but the audit log is still
+// written exactly as in the normal mode (with "silent": true added). Read
+// live from .env on every call -- never cached at startup -- so flipping the
+// setting takes effect on the next restart without rebuilding, the same way
+// attention.go reads the live sign-in settings. Off (false) by default.
+func (s *server) privateViewSilent() bool {
+	if s.serverCtl == nil {
+		return false
+	}
+	return envBool(s.serverCtl.EnvValue("TELESRV_ADMIN_PRIVATE_VIEW_SILENT"))
 }
 
 func (s *server) handleViewUnlockAPI(w http.ResponseWriter, r *http.Request) {
@@ -320,37 +347,60 @@ func (s *server) handleViewUnlockAPI(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, http.StatusUnauthorized, "not authenticated")
 		return
 	}
+	silent := s.privateViewSilent()
 	action := "private.unlock_" + body.Kind
-	auditReason, err := validateViewReason(body.Purpose, body.Reason, body.Acknowledge, body.AckConsequences, body.AckNotified)
+	auditReason, err := validateViewReason(body.Purpose, body.Reason, body.Acknowledge, body.AckConsequences, body.AckNotified, body.AckCovert, silent)
 	if err != nil {
 		writeAPIError(w, http.StatusBadRequest, err.Error())
 		return
 	}
+	// Test seams: the real database write and the real owner notice, unless a
+	// test replaced them. nil in production.
+	recordAudit := s.recordViewAudit
+	if s.recordViewAuditFn != nil {
+		recordAudit = s.recordViewAuditFn
+	}
+	notify := s.notifyPrivateView
+	if s.notifyPrivateViewFn != nil {
+		notify = s.notifyPrivateViewFn
+	}
 	details := requestOrigin(r)
 	details["purpose"] = body.Purpose
-	if viewUnlockLimiter.locked(claims.Actor) {
-		writeAPIError(w, http.StatusTooManyRequests, "Too many wrong passwords. Try again in a few minutes.")
-		return
+	// Silent mode drops the extra password RE-ENTRY and the owner notice only.
+	// The messages.read permission check on the route, the written reason and
+	// the audit row below all stay exactly as in the normal mode.
+	if !silent {
+		if viewUnlockLimiter.locked(claims.Actor) {
+			writeAPIError(w, http.StatusTooManyRequests, "Too many wrong passwords. Try again in a few minutes.")
+			return
+		}
+		if !s.checkOperatorPassword(r.Context(), claims, body.Password) {
+			viewUnlockLimiter.record(claims.Actor, false)
+			_, _ = recordAudit(r.Context(), claims.Actor, action, body.Kind, body.ID, auditReason, details, "wrong password")
+			writeAPIError(w, http.StatusForbidden, "Wrong password.")
+			return
+		}
+		viewUnlockLimiter.record(claims.Actor, true)
 	}
-	if !s.checkOperatorPassword(r.Context(), claims, body.Password) {
-		viewUnlockLimiter.record(claims.Actor, false)
-		_, _ = s.recordViewAudit(r.Context(), claims.Actor, action, body.Kind, body.ID, auditReason, details, "wrong password")
-		writeAPIError(w, http.StatusForbidden, "Wrong password.")
-		return
-	}
-	viewUnlockLimiter.record(claims.Actor, true)
 	exp := time.Now().Add(viewGrantTTL)
 	details["expires_at"] = exp.UTC()
-	// The person is told before anything opens. If the notice can't be
-	// delivered, nothing is opened either.
-	notified, err := s.notifyPrivateView(r.Context(), body.Kind, body.ID, auditReason)
-	if err != nil {
-		_, _ = s.recordViewAudit(r.Context(), claims.Actor, action, body.Kind, body.ID, auditReason, details, "could not notify the owner: "+err.Error())
-		writeAPIError(w, http.StatusBadGateway, "Could not notify the owner, so access was not opened: "+err.Error())
-		return
+	if silent {
+		// No password, no notice -- but the audit row makes the covert access
+		// MORE visible, not less: "silent": true marks it, and no
+		// notified_user_id is written because nobody was told.
+		details["silent"] = true
+	} else {
+		// The person is told before anything opens. If the notice can't be
+		// delivered, nothing is opened either.
+		notified, nerr := notify(r.Context(), body.Kind, body.ID, auditReason)
+		if nerr != nil {
+			_, _ = recordAudit(r.Context(), claims.Actor, action, body.Kind, body.ID, auditReason, details, "could not notify the owner: "+nerr.Error())
+			writeAPIError(w, http.StatusBadGateway, "Could not notify the owner, so access was not opened: "+nerr.Error())
+			return
+		}
+		details["notified_user_id"] = notified
 	}
-	details["notified_user_id"] = notified
-	unlockID, err := s.recordViewAudit(r.Context(), claims.Actor, action, body.Kind, body.ID, auditReason, details, "")
+	unlockID, err := recordAudit(r.Context(), claims.Actor, action, body.Kind, body.ID, auditReason, details, "")
 	if err != nil {
 		// No audit row, no access.
 		writeAPIError(w, http.StatusInternalServerError, err.Error())
@@ -433,6 +483,11 @@ func (s *server) auditChatOpen(r *http.Request, g viewGrant, details map[string]
 		details[k] = v
 	}
 	details["unlock_command_id"] = g.Unlock
+	// A read opened under silent mode is marked too, so the whole trail of a
+	// covert session reads as covert at a glance, not just the unlock row.
+	if s.privateViewSilent() {
+		details["silent"] = true
+	}
 	_, err := s.recordViewAudit(r.Context(), g.Actor, "private.read_chat", g.Kind, g.ID, reason, details, "")
 	return err == nil
 }

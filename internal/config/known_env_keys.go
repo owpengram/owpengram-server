@@ -15,6 +15,7 @@ var knownEnvKeys = map[string]struct{}{
 	"TELESRV_ACTIVE_CHANNEL_IDS_REDIS_TTL":              {},
 	"TELESRV_ADMIN_API_ADDR":                            {},
 	"TELESRV_ADMIN_API_TOKEN":                           {},
+	"TELESRV_ADMIN_PRIVATE_VIEW_SILENT":                 {},
 	"TELESRV_ADMIN_SCOPED_TOKENS":                       {},
 	"TELESRV_ADMIN_SESSION_KEY":                         {},
 	"TELESRV_ADMIN_UI_ADDR":                             {},
