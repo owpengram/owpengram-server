@@ -328,7 +328,7 @@ export type AccountDetail = {
 
 export type ChannelRow = {
   ID: number;
-  AccessHash: number;
+  AccessHash: string;
   CreatorUserID: number;
   Title: string;
   About: string;

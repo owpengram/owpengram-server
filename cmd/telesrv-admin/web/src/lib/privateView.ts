@@ -74,7 +74,7 @@ export type ChatListItem = {
   last_outgoing?: boolean;
 };
 
-export type ProfilePhoto = { photo_id: number; date: number; kind: string; active: boolean; thumb?: string; full?: string; video?: string };
+export type ProfilePhoto = { photo_id: string; date: number; kind: string; active: boolean; thumb?: string; full?: string; video?: string };
 export type ProfileStory = {
   id: number;
   date: number;

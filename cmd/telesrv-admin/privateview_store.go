@@ -108,7 +108,7 @@ type ChatPage struct {
 
 // ProfilePhoto is one entry of a peer's profile photo history.
 type ProfilePhoto struct {
-	PhotoID int64  `json:"photo_id"`
+	PhotoID int64  `json:"photo_id,string"`
 	Date    int    `json:"date"`
 	Kind    string `json:"kind"`
 	Active  bool   `json:"active"`

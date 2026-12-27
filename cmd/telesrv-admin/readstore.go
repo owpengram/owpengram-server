@@ -220,7 +220,7 @@ type AuditLogRow struct {
 
 type ChannelRow struct {
 	ID                 int64
-	AccessHash         int64
+	AccessHash         int64 `json:"AccessHash,string"`
 	CreatorUserID      int64
 	Title              string
 	About              string
