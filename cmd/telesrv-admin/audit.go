@@ -8,26 +8,30 @@ import (
 )
 
 // handleAuditLogsAPI lists the global action trail for whoever holds
-// audit.read. Filters are optional and combined: actor, action and a status
-// of completed or failed, plus a limit that is capped so a spent month of
-// commands cannot be dumped into the browser in one request.
+// audit.read. Filters are optional and combined: actor, action, a status of
+// completed or failed and a date range (from/to); the list is paged newest
+// first with before_id, and limit is capped so a spent month of commands
+// cannot be dumped into the browser in one request.
 func (s *server) handleAuditLogsAPI(w http.ResponseWriter, r *http.Request) {
 	if s.read == nil {
 		writeAPIError(w, http.StatusServiceUnavailable, "read store is not configured")
 		return
 	}
-	q := r.URL.Query()
-	limit, err := parseAuditLogLimit(q.Get("limit"), 200)
+	filter, err := parseAuditPageFilter(r.URL.Query().Get, 200)
 	if err != nil {
 		writeAPIError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	rows, err := s.read.auditLogsGlobal(r.Context(), strings.TrimSpace(q.Get("actor")), strings.TrimSpace(q.Get("action")), strings.TrimSpace(q.Get("status")), limit)
+	rows, hasMore, err := s.read.auditLogsPage(r.Context(), filter)
 	if err != nil {
 		writeAPIError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"rows": rows})
+	var nextBefore int64
+	if hasMore && len(rows) > 0 {
+		nextBefore = rows[len(rows)-1].ID
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"rows": rows, "has_more": hasMore, "next_before_id": nextBefore})
 }
 
 // parseAuditLogLimit parses an optional "limit" query value within 1..max,

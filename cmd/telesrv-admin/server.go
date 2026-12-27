@@ -158,6 +158,7 @@ func (s *server) routes() http.Handler {
 	mux.Handle("GET /api/storage/objects", s.scopedRoute(permissionStorageRead, http.HandlerFunc(s.handleStorageObjectsAPI)))
 	mux.Handle("GET /api/storage/orphans", s.scopedRoute(permissionStorageRead, http.HandlerFunc(s.handleStorageOrphansAPI)))
 	mux.Handle("GET /api/moderation/cases", s.scopedRoute(permissionModerationReview, http.HandlerFunc(s.handleModerationCasesAPI)))
+	mux.Handle("GET /api/moderation/people", s.scopedRoute(permissionModerationReview, http.HandlerFunc(s.handleModerationPeopleAPI)))
 	mux.Handle("GET /api/moderation/cases/{id}", s.scopedRoute(permissionModerationReview, http.HandlerFunc(s.handleModerationCaseAPI)))
 	mux.Handle("GET /api/moderation/reports/{id}", s.scopedRoute(permissionModerationReview, http.HandlerFunc(s.handleModerationReportAPI)))
 	mux.Handle("GET /api/moderation/reports/{id}/evidence", s.scopedRoute(permissionModerationReview, http.HandlerFunc(s.handleModerationReportEvidenceAPI)))
@@ -175,6 +176,7 @@ func (s *server) routes() http.Handler {
 	mux.Handle("POST /api/actions/delete-account", s.scopedRoute(permissionAccountsManage, http.HandlerFunc(s.handleDeleteAccountAPI)))
 	mux.Handle("POST /api/actions/auto-subscribe-backfill", s.scopedRoute(permissionChannelsManage, http.HandlerFunc(s.handleAutoSubscribeBackfillAPI)))
 	mux.Handle("GET /api/stars/top", s.scopedRoute(permissionStarsRead, http.HandlerFunc(s.handleStarsTopAPI)))
+	mux.Handle("GET /api/stars/grant-all-reach", s.scopedRoute(permissionPremiumManage, http.HandlerFunc(s.handleStarsGrantAllReachAPI)))
 	mux.Handle("GET /api/stars/ledger/{user_id}", s.scopedRoute(permissionStarsRead, http.HandlerFunc(s.handleStarsLedgerAPI)))
 	// wave3-money: bot and channel wallet movements.
 	mux.Handle("GET /api/stars/bots/{id}", s.scopedRoute(permissionStarsRead, http.HandlerFunc(s.handleBotStarsWalletAPI)))
@@ -325,6 +327,7 @@ func (s *server) routes() http.Handler {
 	mux.Handle("GET /api/server/sign-in", s.serverManage(s.handleSignInOverviewAPI))
 	mux.Handle("POST /api/actions/update-server-env", s.serverManage(s.handleUpdateServerEnvAPI))
 	mux.Handle("GET /api/server/config-issues", s.serverManage(s.handleConfigIssuesAPI))
+	mux.Handle("GET /api/server/attention", s.serverManage(s.handleAttentionAPI))
 	mux.Handle("POST /api/server/env/validate", s.serverManage(s.handleValidateServerEnvAPI))
 	mux.Handle("GET /api/server/status", s.serverManage(s.handleServerStatusAPI))
 	mux.Handle("GET /api/server/startup-log", s.serverManage(s.handleServerStartupLogAPI))
@@ -427,6 +430,7 @@ func (s *server) handleAPILogin(w http.ResponseWriter, r *http.Request) {
 		SameSite: http.SameSiteLaxMode,
 	})
 	setCSRFCookie(w, csrfToken, sessionTTL)
+	s.noteOperatorLogin(r.Context(), identity)
 	writeJSON(w, http.StatusOK, map[string]any{
 		"actor":                         identity.actor,
 		"permissions":                   permissions.List(),
@@ -876,11 +880,17 @@ func (s *server) handleBroadcastsAPI(w http.ResponseWriter, r *http.Request) {
 	if limit > accountListMaxLimit {
 		limit = accountListMaxLimit
 	}
+	summary, err := s.read.BroadcastSummary(r.Context())
+	if err != nil {
+		writeAPIError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"limit":          limit,
 		"rows":           rows,
 		"has_more":       hasMore,
 		"next_before_id": nextBeforeID,
+		"summary":        summary,
 	})
 }
 
@@ -1108,6 +1118,11 @@ func (s *server) handleBotsAPI(w http.ResponseWriter, r *http.Request) {
 	// the bot list either, not just unreachable at /api/botverification/*.
 	if s.cfg.HideThirdPartyVerification {
 		rows = filterOutBot(rows, domain.VerifierBotUserID)
+	}
+	// Name the owners rather than listing bare ids. A failure here only costs
+	// the names, so the list is still answered.
+	if owners, ownerErr := s.read.BotOwnerNames(r.Context(), botOwnerIDs(rows)); ownerErr == nil {
+		attachBotOwners(rows, owners)
 	}
 	nextBeforeID := int64(0)
 	if hasMore && len(rows) > 0 {

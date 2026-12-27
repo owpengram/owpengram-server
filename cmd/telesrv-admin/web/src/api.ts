@@ -49,6 +49,7 @@ import type {
   CollectibleUsernameListResponse,
   CommandResult,
   ConfigIssue,
+  AttentionItem,
   EnvGroup,
   SignInOverview,
   ServerIdentity,
@@ -61,6 +62,7 @@ import type {
   MessageListResponse,
   ModerationCaseDetail,
   ModerationCaseRow,
+  ModerationPeople,
   ModerationReport,
   StickerSetListResponse,
   GifCatalogListResponse,
@@ -293,6 +295,8 @@ export const api = {
   cryptoProviderTest: (body: { api_key?: string; sandbox?: boolean }) =>
     request<CryptoProviderTestResult>("/api/actions/cryptopay-provider-test", { method: "POST", body: JSON.stringify(body) }),
   starsTop: (params: URLSearchParams) => request<StarsTopResponse>(`/api/stars/top?${params.toString()}`),
+  // How many accounts "Grant to everyone" credits (real, live, non-system).
+  starsGrantAllReach: () => request<{ accounts: number }>("/api/stars/grant-all-reach"),
   starsLedger: (userID: string, params: URLSearchParams) =>
     request<StarsLedgerResponse>(`/api/stars/ledger/${encodeURIComponent(userID)}?${params.toString()}`),
   starsWallet: (kind: "bots" | "channels", id: number, params: URLSearchParams) =>
@@ -340,6 +344,8 @@ export const api = {
   },
   moderationCases: (params: URLSearchParams) =>
     request<{ cases: ModerationCaseRow[] }>(`/api/moderation/cases?${params.toString()}`),
+  moderationPeople: (params: URLSearchParams) =>
+    request<ModerationPeople>(`/api/moderation/people?${params.toString()}`),
   moderationCase: (id: number) =>
     request<ModerationCaseDetail>(`/api/moderation/cases/${id}`),
   moderationReport: (id: number) =>
@@ -407,6 +413,7 @@ export const api = {
   // Invalid .env settings: blocking ones stop owpengram-server, the rest it
   // ignores in favour of the default. Re-read from .env on every call.
   configIssues: () => request<{ issues: ConfigIssue[] }>("/api/server/config-issues"),
+  attention: () => request<{ items: AttentionItem[] }>("/api/server/attention"),
   // The save-time check on values being edited, without saving anything.
   validateServerEnv: (values: Record<string, string>) =>
     request<{ ok: boolean; key?: string; error?: string }>("/api/server/env/validate", {

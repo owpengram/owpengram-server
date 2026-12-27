@@ -93,6 +93,8 @@ var routineCommands = map[string]bool{
 	"admin-operator-create":   true,
 	"admin-operator-access":   true,
 	"admin-operator-password": true,
+	// Taking an application into review only assigns it to the operator.
+	"claim-verification": true,
 	// Undoing a restriction.
 	"evasion-ip-ban-lift": true,
 }

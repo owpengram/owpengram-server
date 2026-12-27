@@ -73,6 +73,8 @@ export type AuditLogRow = {
   // from the page they're embedded in.
   TargetType?: string;
   TargetID?: number;
+  // The target's display name (global listing only); empty when unknown.
+  TargetName?: string;
 };
 
 export type PremiumPlan = {
@@ -97,6 +99,7 @@ export type AccountRatingRow = {
   UserID: string;
   Username: string;
   FirstName: string;
+  LastName?: string;
   Level: number;
   Stars: string;
   CurrentLevelStars: string;
@@ -308,6 +311,9 @@ export type PremiumPaymentIntent = {
 
 export type AuditLogListResponse = {
   rows: AuditLogRow[];
+  // Paging of the global listing (GET /api/audit-logs), newest first.
+  has_more?: boolean;
+  next_before_id?: number;
 };
 
 export type AccountDetail = {
@@ -378,6 +384,10 @@ export type BotRow = {
   OwnerUserID: number;
   CreatedAt: string;
   UpdatedAt: string;
+  // The owner's name, resolved by the server; empty when unknown.
+  OwnerFirstName?: string;
+  OwnerLastName?: string;
+  OwnerUsername?: string;
 };
 
 export type BotAPIRequestStatRow = {
@@ -542,6 +552,38 @@ export type ModerationReport = {
   Items: Array<Record<string, unknown>>;
   MediaHolds: Array<Record<string, unknown>>;
   CreatedAt: string;
+};
+
+// GET /api/moderation/people: names behind the ids the moderation pages show.
+export type ModerationPerson = {
+  id: number;
+  first_name: string;
+  last_name: string;
+  username: string;
+  frozen: boolean;
+  scam: boolean;
+  fake: boolean;
+  deleted: boolean;
+  bot: boolean;
+};
+
+export type ModerationChat = {
+  id: number;
+  title: string;
+  username: string;
+  broadcast: boolean;
+  megagroup: boolean;
+  scam: boolean;
+  fake: boolean;
+  deleted: boolean;
+};
+
+export type ModerationPeople = {
+  users: Record<string, ModerationPerson>;
+  channels: Record<string, ModerationChat>;
+  // case id -> the reason most of its reports give
+  categories: Record<string, string>;
+  reports: Record<string, { reporter_user_id: number; reason: string; created_at: string }>;
 };
 
 export type CollectibleUsernameStatus = "vault" | "owned" | "burned";
@@ -1502,6 +1544,9 @@ export type BroadcastListResponse = {
   rows: BroadcastRow[];
   has_more: boolean;
   next_before_id: number;
+  // All campaigns, the newest one's creation time, and how many accounts an
+  // "All users" broadcast would reach right now.
+  summary?: { total: number; last_created_at: string | null; all_users_audience: number };
 };
 
 export type EmojiRow = {
@@ -1592,6 +1637,17 @@ export type EnvGroup = {
   fields: EnvField[];
 };
 
+// AttentionItem is a valid but risky state of the server (GET
+// /api/server/attention): sign-in by test code, email sign-in without a mail
+// server, Premium on sale with payments off.
+export type AttentionItem = {
+  id: string;
+  title: string;
+  text: string;
+  href: string;
+  key?: string;
+};
+
 // An invalid .env setting (GET /api/server/config-issues). blocking: the
 // server will not start because of it; otherwise the server ignores it and
 // runs with the setting's default.
@@ -1676,6 +1732,8 @@ export type AdminConsoleSystemOperator = {
   permissions: string[];
   enabled: boolean;
   system: true;
+  // When the built-in operator last signed in; absent when it never has.
+  last_login_at?: string;
 };
 
 export type AdminConsoleUserList = {

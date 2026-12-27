@@ -209,6 +209,9 @@ func (s *server) handleListAdminUsersAPI(w http.ResponseWriter, r *http.Request)
 	if claims, ok := claimsFromContext(r.Context()); ok {
 		viewerID = claims.UserID
 	}
+	// Display only; an unreadable time is shown as "never" rather than
+	// failing the whole list.
+	systemLastLogin, _ := s.read.operatorLastLogin(r.Context(), breakGlassUsername)
 	writeJSON(w, http.StatusOK, map[string]any{
 		// Who is looking, so the panel can offer Delete only to a main
 		// administrator and never on their own row. Display only: the delete
@@ -223,10 +226,11 @@ func (s *server) handleListAdminUsersAPI(w http.ResponseWriter, r *http.Request)
 		// flagged as system; the panel renders it read-only, and every mutation
 		// below refuses it anyway.
 		"system": map[string]any{
-			"username":    breakGlassUsername,
-			"permissions": newPanelPermissions(s.cfg.Permissions).List(),
-			"enabled":     true,
-			"system":      true,
+			"username":      breakGlassUsername,
+			"permissions":   newPanelPermissions(s.cfg.Permissions).List(),
+			"enabled":       true,
+			"system":        true,
+			"last_login_at": systemLastLogin,
 		},
 		"rows": users,
 		// The vocabulary the panel offers when editing an account, so the list

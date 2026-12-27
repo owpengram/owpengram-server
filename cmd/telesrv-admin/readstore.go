@@ -868,6 +868,11 @@ type BotRow struct {
 	OwnerUserID int64
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
+	// Owner's display name, filled by attachBotOwners (bots_owners.go) so the
+	// list names the owner instead of showing a bare id.
+	OwnerFirstName string
+	OwnerLastName  string
+	OwnerUsername  string
 }
 
 type BotDetail struct {
@@ -3274,6 +3279,7 @@ type AccountRatingRow struct {
 	UserID            int64 `json:"UserID,string"`
 	Username          string
 	FirstName         string
+	LastName          string
 	Level             int
 	Stars             int64 `json:"Stars,string"`
 	CurrentLevelStars int64 `json:"CurrentLevelStars,string"`
@@ -3314,7 +3320,7 @@ type AccountRatingDetail struct {
 
 const accountRatingSelectColumns = `r.user_id,
 	COALESCE(NULLIF(u.username, ''), p.username_lower, '') AS display_username,
-	COALESCE(u.first_name, ''),
+	COALESCE(u.first_name, ''), COALESCE(u.last_name, ''),
 	r.level, r.stars, r.current_level_stars, r.next_level_stars,
 	r.stars_component, r.activity_component, r.penalty_component, r.manual_component,
 	r.pending_stars, r.pending_date, r.computed_at, r.updated_at, r.version`
@@ -3330,7 +3336,7 @@ func scanAccountRatingRow(scan func(dest ...any) error, item *AccountRatingRow) 
 	var nextLevelStars *int64
 	var pendingDate *time.Time
 	if err := scan(
-		&item.UserID, &item.Username, &item.FirstName,
+		&item.UserID, &item.Username, &item.FirstName, &item.LastName,
 		&item.Level, &item.Stars, &item.CurrentLevelStars, &nextLevelStars,
 		&item.StarsComponent, &item.ActivityComponent, &item.PenaltyComponent, &item.ManualComponent,
 		&item.PendingStars, &pendingDate, &item.ComputedAt, &item.UpdatedAt, &item.Version,
@@ -3467,10 +3473,10 @@ WHERE r.user_id = $1`, userID)
 func (s *readStore) uncomputedAccountRating(ctx context.Context, userID int64) (AccountRatingRow, error) {
 	var row AccountRatingRow
 	err := s.pool.QueryRow(ctx, `
-SELECT u.id, COALESCE(NULLIF(u.username, ''), p.username_lower, ''), u.first_name
+SELECT u.id, COALESCE(NULLIF(u.username, ''), p.username_lower, ''), u.first_name, COALESCE(u.last_name, '')
 FROM users u
 LEFT JOIN peer_usernames p ON p.peer_type = 'user' AND p.peer_id = u.id AND p.editable
-WHERE u.id = $1`, userID).Scan(&row.UserID, &row.Username, &row.FirstName)
+WHERE u.id = $1`, userID).Scan(&row.UserID, &row.Username, &row.FirstName, &row.LastName)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return row, errReadNotFound
