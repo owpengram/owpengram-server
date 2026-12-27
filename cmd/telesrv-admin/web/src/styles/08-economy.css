@@ -214,7 +214,7 @@
 .plan-card.off { opacity: 0.65; }
 .plan-card.dirty { border-color: var(--brand); }
 .plan-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-.plan-months { font-size: 34px; font-weight: 800; line-height: 1; color: var(--heading); margin-right: 6px; }
+.plan-months { font-size: 34px; font-weight: 800; line-height: 1; color: var(--heading); margin-right: 2px; }
 .plan-months-unit { font-size: 14px; font-weight: 600; color: var(--text-soft); }
 .plan-card-badges { display: flex; gap: 6px; align-items: center; }
 .plan-save { padding: 2px 8px; border-radius: 999px; background: var(--good-tint); border: 1px solid var(--good-border); color: var(--good); font-size: 12px; font-weight: 700; }

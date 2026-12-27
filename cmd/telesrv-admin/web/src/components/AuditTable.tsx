@@ -69,13 +69,18 @@ export function AuditTable({
                   </td>
                   <td>{row.Actor}</td>
                   <td>
-                    <span className="audit-action">
-                      <span>{label}</span>
-                      {row.Status === "failed" && <span className="badge danger">{"Failed"}</span>}
-                      {row.Status === "running" && <span className="badge warn">{"Running"}</span>}
-                      {row.DryRun && <span className="badge neutral">{"Dry run"}</span>}
+                    {/* Two lines: the action, then its area underneath. The
+                        space between them is real text, so a copy or a screen
+                        reader never runs "Create bot" into "Bots". */}
+                    <span className="audit-action-cell">
+                      <span className="audit-action">
+                        <span>{label}</span>
+                        {row.Status === "failed" && <>{" "}<span className="badge danger">{"Failed"}</span></>}
+                        {row.Status === "running" && <>{" "}<span className="badge warn">{"Running"}</span></>}
+                        {row.DryRun && <>{" "}<span className="badge neutral">{"Dry run"}</span></>}
+                      </span>
+                      {area && <>{" "}<span className="cell-sub audit-action-area">{area}</span></>}
                     </span>
-                    {area && <span className="cell-sub">{area}</span>}
                   </td>
                   {showTarget && (
                     <td>

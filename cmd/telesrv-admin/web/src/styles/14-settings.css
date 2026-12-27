@@ -257,6 +257,16 @@
   white-space: nowrap;
 }
 
+.audit-action-cell {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+}
+
+.audit-action-area {
+  display: block;
+}
+
 .audit-action {
   display: inline-flex;
   flex-wrap: wrap;

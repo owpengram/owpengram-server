@@ -97,6 +97,7 @@ export function PremiumPlansPage() {
               <header className="plan-card-head">
                 <div>
                   <span className="plan-months">{plan.Months}</span>
+                  {" "}
                   <span className="plan-months-unit">{plan.Months === 1 ? "month" : "months"}</span>
                 </div>
                 <div className="plan-card-badges">
