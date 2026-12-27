@@ -105,8 +105,8 @@ export function PremiumPlansPage() {
                 </div>
               </header>
               <div className="plan-price">
-                <strong>{`★ ${Number(draft.amountStars || 0).toLocaleString()}`}</strong>
-                {perMonth > 0 && <span>{`★ ${Math.round(perMonth).toLocaleString()} / month`}</span>}
+                <strong>{`★ ${Number(draft.amountStars || 0).toLocaleString("en-US")}`}</strong>
+                {perMonth > 0 && <span>{`★ ${Math.round(perMonth).toLocaleString("en-US")} / month`}</span>}
               </div>
               <div className="plan-fields">
                 <label>

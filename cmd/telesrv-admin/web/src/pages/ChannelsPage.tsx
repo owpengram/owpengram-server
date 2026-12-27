@@ -126,7 +126,7 @@ export function ChannelsPage({ navigate }: { navigate: Navigate }) {
     },
     { key: "kind", label: "Kind", sortValue: (row) => channelKind(row), render: (row) => channelKind(row) },
     { key: "id", label: "ID", className: "mono muted-cell", sortValue: (row) => row.ID, render: (row) => row.ID },
-    { key: "members", label: "Members", align: "right", firstDir: "desc", sortValue: (row) => row.ParticipantsCount, render: (row) => row.ParticipantsCount.toLocaleString() },
+    { key: "members", label: "Members", align: "right", firstDir: "desc", sortValue: (row) => row.ParticipantsCount, render: (row) => row.ParticipantsCount.toLocaleString("en-US") },
     { key: "admins", label: "Admins", align: "right", firstDir: "desc", sortValue: (row) => row.AdminsCount, render: (row) => row.AdminsCount },
     {
       key: "updated",

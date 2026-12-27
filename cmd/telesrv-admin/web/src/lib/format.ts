@@ -25,28 +25,51 @@ export function displayName(row: Pick<AccountRow, "FirstName" | "LastName">): st
 
 export function channelKind(ch: ChannelRow): string {
   if (ch.Broadcast && !ch.Megagroup) return "Channel";
-  if (ch.Megagroup && ch.Forum) return "Supergroup / Forum";
-  if (ch.Megagroup) return "Supergroup";
+  if (ch.Megagroup && ch.Forum) return "Group (forum)";
+  if (ch.Megagroup) return "Group";
   return "Channel / Group";
+}
+
+// One fixed English date style for the whole console, whatever the
+// browser's language: "26 Dec 2026, 23:53" in the operator's own time zone.
+// Built by hand rather than with toLocaleString so no locale ("19 черв.") and
+// no locale-specific punctuation leaks in.
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+export function formatDateValue(date: Date, withTime = true): string {
+  if (Number.isNaN(date.getTime())) return "";
+  const day = `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+  return withTime ? `${day}, ${pad2(date.getHours())}:${pad2(date.getMinutes())}` : day;
+}
+
+// formatShortDay is "26 Dec", with the year only when it is not this year.
+export function formatShortDay(date: Date): string {
+  if (Number.isNaN(date.getTime())) return "";
+  const base = `${date.getDate()} ${MONTHS[date.getMonth()]}`;
+  return date.getFullYear() === new Date().getFullYear() ? base : `${base} ${date.getFullYear()}`;
+}
+
+export function formatTimeOfDay(date: Date): string {
+  if (Number.isNaN(date.getTime())) return "";
+  return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
 }
 
 export function formatDate(value: string): string {
   if (!value || value.startsWith("0001-")) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleString();
+  return formatDateValue(new Date(value));
 }
 
 // formatRelative says how long ago something was ("5 min ago", "yesterday"),
 // falling back to the date once it is more than a week old. The exact time
-// belongs in a tooltip (formatDate) next to it.
+// belongs in a tooltip (formatDate) next to it; RelativeTime does both.
 export function formatRelative(value: string): string {
   if (!value || value.startsWith("0001-")) return "";
   const date = new Date(value);
   const ms = date.getTime();
   if (Number.isNaN(ms)) return "";
   const seconds = Math.round((Date.now() - ms) / 1000);
-  if (seconds < 0) return date.toLocaleDateString();
+  if (seconds < 0) return formatShortDay(date);
   if (seconds < 60) return "just now";
   const minutes = Math.floor(seconds / 60);
   if (minutes < 60) return `${minutes} min ago`;
@@ -55,14 +78,18 @@ export function formatRelative(value: string): string {
   const days = Math.floor(hours / 24);
   if (days === 1) return "yesterday";
   if (days < 7) return `${days} days ago`;
-  return date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: date.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
+  return formatShortDay(date);
 }
 
 export function formatUnix(value: number): string {
   if (!value || value <= 0) return "";
-  const date = new Date(value * 1000);
-  if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleString();
+  return formatDateValue(new Date(value * 1000));
+}
+
+// formatNumber is the one way a count is written: "1,234", never the
+// browser's own grouping.
+export function formatNumber(value: number): string {
+  return Number.isFinite(value) ? value.toLocaleString("en-US") : String(value);
 }
 
 // safeHttpURL vets a link an applicant typed. Only http(s) is turned into an
@@ -100,7 +127,7 @@ export function formatQuantity(value: string): string {
   const raw = (value ?? "").trim();
   if (!raw) return "0";
   const parsed = Number(raw);
-  return Number.isFinite(parsed) ? parsed.toLocaleString() : raw;
+  return Number.isFinite(parsed) ? parsed.toLocaleString("en-US") : raw;
 }
 
 // Currency scaling for fragment.collectibleInfo.
@@ -207,7 +234,7 @@ export function formatSigned(value: string): string {
   if (!raw) return "0";
   const parsed = Number(raw);
   if (!Number.isFinite(parsed)) return raw;
-  return parsed > 0 ? `+${parsed.toLocaleString()}` : parsed.toLocaleString();
+  return parsed > 0 ? `+${parsed.toLocaleString("en-US")}` : parsed.toLocaleString("en-US");
 }
 
 export function parseIDs(value: string, invalidMessage = "msg ids invalid"): number[] {

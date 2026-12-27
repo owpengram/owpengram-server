@@ -82,7 +82,7 @@ export function ChannelDetailPage({ id, navigate, initialTab }: { id: number; na
     { key: "manage", label: "Manage", icon: <Gear /> }
   ];
   const isPrivate = PRIVATE_TABS.includes(tab);
-  const members = `${ch.ParticipantsCount.toLocaleString()} ${broadcast ? "subscriber" : "member"}${ch.ParticipantsCount === 1 ? "" : "s"}`;
+  const members = `${ch.ParticipantsCount.toLocaleString("en-US")} ${broadcast ? "subscriber" : "member"}${ch.ParticipantsCount === 1 ? "" : "s"}`;
 
   return (
     <PageFrame

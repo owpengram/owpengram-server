@@ -46,7 +46,7 @@ export function BotAPIStats({ botID, onOpenBot }: { botID?: number; onOpenBot?: 
     <section className="section-block">
       <SectionHead
         title={"Bot API requests"}
-        text={rows ? `${total.toLocaleString()} requests, ${failed.toLocaleString()} errors · counted by the gateway, updated every minute` : "Loading"}
+        text={rows ? `${total.toLocaleString("en-US")} requests, ${failed.toLocaleString("en-US")} errors · counted by the gateway, updated every minute` : "Loading"}
         action={
           <select value={String(days)} onChange={(event) => setDays(Number(event.target.value))} aria-label={"Window"}>
             {WINDOWS.map((d) => (
@@ -87,7 +87,7 @@ export function BotAPIStats({ botID, onOpenBot }: { botID?: number; onOpenBot?: 
                   <Badge tone={statusTone(row.status)}>{row.status}</Badge>
                 </td>
                 <td className="mono truncate">{row.error || "-"}</td>
-                <td className="mono">{row.count.toLocaleString()}</td>
+                <td className="mono">{row.count.toLocaleString("en-US")}</td>
                 <td>{formatDate(row.last_at) || "-"}</td>
               </tr>
             ))}

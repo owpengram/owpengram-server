@@ -6,6 +6,7 @@ import { ActionButton } from "../components/ActionButton";
 import { Alert, Badge, EmptyRow, Metric, PageFrame, QueryPanel, SectionHead } from "../components/ui";
 import { GIF_CATALOG_CATEGORIES, type GifCatalogRow, type GifPackRow } from "../types";
 import { UploadGifPackModal } from "./UploadGifPackModal";
+import { formatDateValue } from "../lib/format";
 
 type GifPageSize = 10 | 20 | 50 | 100 | "all";
 
@@ -179,7 +180,7 @@ export function GifCatalogPage() {
                   <td>{pack.GifCount}</td>
                   <td>{pack.InCatalog < pack.GifCount ? <Badge tone="warn">{String(pack.InCatalog)}</Badge> : pack.InCatalog}</td>
                   <td>
-                    <div>{new Date(pack.ImportedAt).toLocaleString()}</div>
+                    <div>{formatDateValue(new Date(pack.ImportedAt))}</div>
                     <div className="muted-cell mono">{pack.Source}</div>
                   </td>
                   <td>

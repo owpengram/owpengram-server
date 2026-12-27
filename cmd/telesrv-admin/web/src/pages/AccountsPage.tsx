@@ -200,10 +200,10 @@ export function AccountsPage({ navigate }: { navigate: Navigate }) {
     >
       {error && <Alert>{error}</Alert>}
       <div className="metric-row">
-        <Metric label={"Accounts"} value={stats ? stats.total.toLocaleString() : "…"} loading={!stats} />
-        <Metric label={"Online now"} value={stats ? stats.online.toLocaleString() : "…"} tone="good" loading={!stats} />
+        <Metric label={"Accounts"} value={stats ? stats.total.toLocaleString("en-US") : "…"} loading={!stats} />
+        <Metric label={"Online now"} value={stats ? stats.online.toLocaleString("en-US") : "…"} tone="good" loading={!stats} />
         {/* Deleted accounts are not in the total above; shown so a drop in it is explained. */}
-        {stats?.deleted ? <Metric label={"Deleted"} value={stats.deleted.toLocaleString()} /> : null}
+        {stats?.deleted ? <Metric label={"Deleted"} value={stats.deleted.toLocaleString("en-US")} /> : null}
       </div>
       <div className="list-controls">
         <label className="searchbox">

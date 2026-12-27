@@ -163,7 +163,7 @@ export function changeImpact(
 ): { lines: string[]; ack: boolean } {
   const to = form.method;
   if (from === to || !counts || counts.accounts === 0) return { lines: [], ack: false };
-  const n = (count: number, one: string, many: string) => `${count.toLocaleString()} ${count === 1 ? one : many}`;
+  const n = (count: number, one: string, many: string) => `${count.toLocaleString("en-US")} ${count === 1 ? one : many}`;
   const lines: string[] = [];
   if (to === "email") {
     lines.push("New accounts can only be created with an email.");

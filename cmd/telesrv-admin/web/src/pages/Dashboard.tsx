@@ -25,7 +25,7 @@ import { RestartOverlay, useAdminRestartWatcher } from "./ServerSettingsPage";
 import { BarLineChart, Meter, Sparkline, TimeAreaChart } from "../components/charts";
 import { Alert } from "../components/ui";
 import { cacheGet, cacheKeys, cacheSet } from "../lib/cache";
-import { formatBytes, formatQuantity, formatRelative } from "../lib/format";
+import { formatBytes, formatQuantity, formatRelative, formatDateValue } from "../lib/format";
 import {
   appBreakdown,
   appUsers,
@@ -597,7 +597,7 @@ export function Dashboard({ navigate }: { navigate: Navigate }) {
           </div>
           <span
             className="overview-card-hint"
-            title={data?.storage_as_of ? new Date(data.storage_as_of).toLocaleString() : undefined}
+            title={data?.storage_as_of ? formatDateValue(new Date(data.storage_as_of)) : undefined}
           >
             {data?.storage_as_of
               ? `Updated ${formatRelative(data.storage_as_of)}`

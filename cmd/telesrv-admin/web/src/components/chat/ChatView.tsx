@@ -5,6 +5,7 @@ import { cursorAfter, type ChatMedia, type ChatMessage, type ChatPage, type Chat
 import { Avatar } from "../Avatar";
 import { useViewGrant } from "../PrivateGate";
 import { Lightbox, MediaView, mediaLabel } from "./ChatMedia";
+import { formatDateValue } from "../../lib/format";
 
 // ChatView draws one conversation the way a messenger does: oldest at the
 // top, newest at the bottom, scrolled to the end, older history loading as
@@ -12,8 +13,8 @@ import { Lightbox, MediaView, mediaLabel } from "./ChatMedia";
 
 export type ChatMode = "private" | "group" | "channel";
 
-const dayFormat = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "long", year: "numeric" });
-const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
+const dayFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" });
+const timeFormat = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
 
 function dayKey(unix: number): string {
   const d = new Date(unix * 1000);
@@ -195,11 +196,11 @@ export function ChatView({
                       {mode === "channel" && m.post_author && <span>{m.post_author}</span>}
                       {m.views ? (
                         <span className="chat-views">
-                          <Eye /> {m.views.toLocaleString()}
+                          <Eye /> {m.views.toLocaleString("en-US")}
                         </span>
                       ) : null}
                       {m.edit_date ? <span>{"edited"}</span> : null}
-                      <span title={new Date(m.date * 1000).toLocaleString()}>{timeFormat.format(new Date(m.date * 1000))}</span>
+                      <span title={formatDateValue(new Date(m.date * 1000))}>{timeFormat.format(new Date(m.date * 1000))}</span>
                     </div>
                   </div>
                   {mode === "channel" && m.has_thread && onOpenComments && (

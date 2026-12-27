@@ -10,7 +10,7 @@ import { DataTable, type Column, type SortState } from "../components/DataTable"
 import { StorageSettings, isStorageGroup } from "../components/StorageSettings";
 import { StorageObjectsTab } from "./StorageObjectsTab";
 import { Alert, LoadingSurface, Metric, PageFrame } from "../components/ui";
-import { displayUsername, formatBytes, formatQuantity, formatRelative } from "../lib/format";
+import { displayUsername, formatBytes, formatQuantity, formatRelative, formatDateValue } from "../lib/format";
 import { useDebounced } from "../lib/useDebounced";
 import type { Navigate } from "../routing";
 import type { AccountStorageRow, EnvGroup, StorageStatsResponse } from "../types";
@@ -160,7 +160,7 @@ function StorageOverviewTab({ navigate }: { navigate: Navigate }) {
         <Metric label={"Backend"} value={stats?.BackendKind ?? "-"} loading={statsLoading} />
       </div>
       {stats?.as_of && (
-        <p className="metric-row-note" title={new Date(stats.as_of).toLocaleString()}>
+        <p className="metric-row-note" title={formatDateValue(new Date(stats.as_of))}>
           {`Totals updated ${formatRelative(stats.as_of)}; they are recounted every couple of minutes.`}
         </p>
       )}

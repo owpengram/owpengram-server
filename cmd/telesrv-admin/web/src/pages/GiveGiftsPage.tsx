@@ -83,7 +83,7 @@ export function GiveGiftsPage() {
                 >
                   <StaticLottie className="give-tile-art" cacheKey={`${gift.GiftID}:${gift.Revision}`} loader={() => api.giftAnimation(gift.GiftID)} />
                   <span className="give-tile-title">{gift.Title || `Gift #${gift.GiftID}`}</span>
-                  <span className="give-tile-price">{gift.Enabled ? `★ ${Number(gift.Stars).toLocaleString()}` : "Disabled"}</span>
+                  <span className="give-tile-price">{gift.Enabled ? `★ ${Number(gift.Stars).toLocaleString("en-US")}` : "Disabled"}</span>
                 </button>
               );
             })}

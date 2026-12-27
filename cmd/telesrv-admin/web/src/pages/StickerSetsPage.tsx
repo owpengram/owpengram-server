@@ -10,6 +10,7 @@ import type { StickerPackRow, StickerSetRow } from "../types";
 import { CreateStickerSetModal } from "./CreateStickerSetModal";
 import { StickerSetPreviewModal } from "./StickerSetPreviewModal";
 import { UploadStickerPackModal } from "./UploadStickerPackModal";
+import { formatDateValue } from "../lib/format";
 
 type StickerPageSize = 20 | 50 | 100 | "all";
 type SetFilter = "official" | "archived" | "packs";
@@ -277,7 +278,7 @@ export function StickerSetsPage({ kind }: { kind: "stickers" | "emoji" }) {
                   <td>{pack.LiveSets < pack.SetCount ? <Badge tone="warn">{`${pack.LiveSets} / ${pack.SetCount}`}</Badge> : pack.SetCount}</td>
                   <td>{pack.ItemCount}</td>
                   <td>
-                    <div>{new Date(pack.ImportedAt).toLocaleString()}</div>
+                    <div>{formatDateValue(new Date(pack.ImportedAt))}</div>
                     <div className="muted-cell mono">{pack.Source}</div>
                   </td>
                   <td>

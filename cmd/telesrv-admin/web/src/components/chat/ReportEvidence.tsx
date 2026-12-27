@@ -6,6 +6,7 @@ import type { ChatMedia, ChatMessage, ChatPeer } from "../../lib/privateView";
 import type { Navigate } from "../../routing";
 import { Lightbox, MediaView, type MediaURLFor } from "./ChatMedia";
 import { serviceText } from "./ChatView";
+import { formatDateValue } from "../../lib/format";
 
 // ReportEvidence draws what a report is about -- the frozen snapshot the
 // reporter submitted -- as it looked in the app. No password is needed: the
@@ -115,7 +116,7 @@ export function ReportEvidence({ reportID, navigate }: { reportID: number; navig
                     </span>
                   )}
                   {m.edit_date ? <span>{"edited"}</span> : null}
-                  {m.date > 0 && <span>{new Date(m.date * 1000).toLocaleString()}</span>}
+                  {m.date > 0 && <span>{formatDateValue(new Date(m.date * 1000))}</span>}
                 </div>
               </div>
             </div>

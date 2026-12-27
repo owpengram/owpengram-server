@@ -6,6 +6,7 @@ import { ActionButton } from "../components/ActionButton";
 import { Alert, EmptyRow, LoadingRow, PageFrame, QueryPanel, SectionHead } from "../components/ui";
 import { groupPermissions, permissionAll, permissionHint, permissionTitle } from "../permissions";
 import type { AdminConsoleUser, AdminConsoleSystemOperator } from "../types";
+import { formatDateValue } from "../lib/format";
 
 // The operator-accounts screen. The table only reports; every change happens in
 // a modal and goes through the panel's usual reason + dry-run + confirm flow,
@@ -101,7 +102,7 @@ export function AdminUsersPage() {
                     ? <span className="pill good">{"Enabled"}</span>
                     : <span className="pill">{"Disabled"}</span>}
                 </td>
-                <td className="mono">{row.last_login_at ? new Date(row.last_login_at).toLocaleString() : "—"}</td>
+                <td className="mono">{row.last_login_at ? formatDateValue(new Date(row.last_login_at)) : "—"}</td>
                 <td>
                   <button className="btn icon-text" type="button" onClick={() => setEditing(row)}>
                     <ShieldCheck size={14} /> {"Access"}

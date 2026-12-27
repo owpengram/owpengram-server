@@ -128,8 +128,8 @@ export function GiveGiftForm({ gift, onDone }: { gift: StarGiftCatalogRow; onDon
           <span className="give-hero-eyebrow">{"Sending"}</span>
           <h2>{gift.Title || `Gift #${gift.GiftID}`}</h2>
           <div className="give-hero-facts">
-            <span className="give-hero-price">{`★ ${Number(gift.Stars).toLocaleString()}`}</span>
-            <span>{`converts to ★ ${Number(gift.ConvertStars).toLocaleString()}`}</span>
+            <span className="give-hero-price">{`★ ${Number(gift.Stars).toLocaleString("en-US")}`}</span>
+            <span>{`converts to ★ ${Number(gift.ConvertStars).toLocaleString("en-US")}`}</span>
             <span className="mono">{`#${gift.GiftID}`}</span>
             {!gift.Enabled && <span className="give-hero-off">{"disabled in the store"}</span>}
           </div>

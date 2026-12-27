@@ -92,7 +92,7 @@ export function BroadcastsPage() {
         const pct = row.TargetCount > 0 ? Math.round((row.SentCount / row.TargetCount) * 100) : 0;
         return (
           <span className="cell-identity">
-            <span className="mono">{`${row.SentCount.toLocaleString()} / ${row.TargetCount.toLocaleString()}`}</span>
+            <span className="mono">{`${row.SentCount.toLocaleString("en-US")} / ${row.TargetCount.toLocaleString("en-US")}`}</span>
             <span className="cell-bar" aria-hidden="true"><i style={{ width: `${pct}%` }} /></span>
             {!done && <Badge tone="warn">{"Sending"}</Badge>}
           </span>

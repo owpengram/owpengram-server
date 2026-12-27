@@ -148,7 +148,7 @@ function GiftDetail({ pack, gift, siblings, onSelect, onBack, onImported }: {
               {flags.map((flag) => <span className="gift-detail-prop" key={flag}><FlagIcon flag={flag} size={13} /> {flag}</span>)}
             </div>
           ) : <p className="gift-pack-desc">{"No modifiers: a plain gift anyone can buy."}</p>}
-          {upgrade && <div className="gift-detail-upgrade">{`Upgrade for ⭐ ${upgrade.stars} · supply ${upgrade.supply.toLocaleString()}`}</div>}
+          {upgrade && <div className="gift-detail-upgrade">{`Upgrade for ⭐ ${upgrade.stars} · supply ${upgrade.supply.toLocaleString("en-US")}`}</div>}
           <div className="gift-detail-import"><ImportGiftButton pack={pack} gift={gift} onDone={onImported} /></div>
         </div>
       </div>

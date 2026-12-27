@@ -364,9 +364,9 @@ function SignInMethodSection({ groups, onSaved }: { groups: EnvGroup[]; onSaved:
         <SectionHead title={"Sign-in method"} text={"How people create an account and sign in on this server. The apps follow this setting."} />
         <div className="metric-row signin-metrics">
           <Metric label={"In use"} value={presetLabel(current)} tone="good" />
-          <Metric label={"Accounts"} value={counts ? counts.accounts.toLocaleString() : "…"} loading={!overview} />
-          <Metric label={"Email accounts"} value={counts ? counts.email_signup.toLocaleString() : "…"} loading={!overview} />
-          <Metric label={"Phone accounts"} value={counts ? (counts.phone_with_email + counts.phone_only).toLocaleString() : "…"} loading={!overview} />
+          <Metric label={"Accounts"} value={counts ? counts.accounts.toLocaleString("en-US") : "…"} loading={!overview} />
+          <Metric label={"Email accounts"} value={counts ? counts.email_signup.toLocaleString("en-US") : "…"} loading={!overview} />
+          <Metric label={"Phone accounts"} value={counts ? (counts.phone_with_email + counts.phone_only).toLocaleString("en-US") : "…"} loading={!overview} />
         </div>
         <SignInMethodForm form={form} onChange={setForm} current={current} />
 

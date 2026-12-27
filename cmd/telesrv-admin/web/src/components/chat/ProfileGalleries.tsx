@@ -9,7 +9,7 @@ import { Lightbox, MediaTile } from "./ChatMedia";
 
 // The grids behind a profile's Photos / Posts / Gifts / Media tabs.
 
-const shortDate = (unix: number) => (unix ? new Date(unix * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "");
+const shortDate = (unix: number) => (unix ? new Date(unix * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "");
 
 export function useProfileContent(kind: ViewKind, id: number) {
   const { grant, onError } = useViewGrant();
@@ -107,7 +107,7 @@ export function GiftsGallery({ content, navigate }: { content: ProfileContent; n
             )}
           </div>
           <strong>{g.unique_name || g.title || `Gift #${g.gift_id}`}</strong>
-          <span className="gift-tile-stars">{`★ ${g.stars.toLocaleString()}`}</span>
+          <span className="gift-tile-stars">{`★ ${g.stars.toLocaleString("en-US")}`}</span>
           <span className="gift-tile-from">
             {g.from_user_id ? (
               <button type="button" className="link-btn" onClick={() => navigate(`/accounts/${g.from_user_id}`)}>
