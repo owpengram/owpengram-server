@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, errorMessage } from "../api";
 import { copyToClipboard } from "../clipboard";
+import { confirmTextMatches } from "../lib/confirmText";
 import { showToast } from "../lib/toast";
 import type { CommandResult } from "../types";
 import { Avatar } from "./Avatar";
@@ -171,10 +172,6 @@ export function ActionButton({
   );
 }
 
-function normalizeTyped(value: string): string {
-  return value.trim().replace(/^@/, "").replace(/[\s,]/g, "").toLowerCase();
-}
-
 function ConfirmActionDialog({
   label,
   path,
@@ -245,7 +242,7 @@ function ConfirmActionDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const typedOK = !confirmText || normalizeTyped(typed) === normalizeTyped(confirmText);
+  const typedOK = !confirmText || confirmTextMatches(typed, confirmText);
   const reasonOK = reason.trim().length > 0;
   const previewOK = tier !== "mass" || (preview !== null && !preview.error);
   const canRun = typedOK && reasonOK && previewOK && !busy && !payloadError && !result;
