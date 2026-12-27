@@ -137,7 +137,7 @@ export function AccountChats({ userID, navigate }: { userID: number; navigate: N
                 </button>
               )}
             </header>
-            {moderating && open.kind === "user" && <DeletePanel ownerID={userID} peerID={open.peer_id} />}
+            {moderating && open.kind === "user" && <DeletePanel ownerID={userID} peerID={open.peer_id} title={chatTitle(open)} />}
             <ChatView
               key={`${open.kind}:${open.peer_id}`}
               mode={open.kind === "user" ? "private" : open.kind === "channel" ? "channel" : "group"}
@@ -153,9 +153,9 @@ export function AccountChats({ userID, navigate }: { userID: number; navigate: N
   );
 }
 
-// DeletePanel holds the two removal commands for one private chat. Both run
-// as a dry run first, like every other console action.
-function DeletePanel({ ownerID, peerID }: { ownerID: number; peerID: number }) {
+// DeletePanel holds the two removal commands for one private chat. Both are
+// destructive: one confirmation naming the chat, a reason, and no way back.
+function DeletePanel({ ownerID, peerID, title }: { ownerID: number; peerID: number; title: string }) {
   const [ids, setIDs] = useState("");
   const [revoke, setRevoke] = useState(true);
   const [justClear, setJustClear] = useState(false);
@@ -166,7 +166,17 @@ function DeletePanel({ ownerID, peerID }: { ownerID: number; peerID: number }) {
         <div className="operation-title">{"Delete messages"}</div>
         <input value={ids} onChange={(event) => setIDs(event.target.value)} placeholder={"Message IDs, comma separated"} />
         <label className="checkline"><input type="checkbox" checked={revoke} onChange={(event) => setRevoke(event.target.checked)} /> {"For both sides"}</label>
-        <ActionButton path="/api/actions/delete-messages" label={"Dry-run delete"} payload={() => ({
+        <ActionButton
+          path="/api/actions/delete-messages"
+          label={"Delete messages"}
+          tone="danger"
+          tier="destructive"
+          target={{ id: peerID, kind: "user", name: title, detail: `Chat with user ${peerID}` }}
+          consequence={revoke
+            ? "The selected messages are deleted for both people in this chat. This cannot be undone."
+            : "The selected messages are deleted for this account only. This cannot be undone."}
+          disabled={!ids.trim()}
+          payload={() => ({
           owner_user_id: ownerID,
           peer_id: peerID,
           ids: parseIDs(ids, "Message IDs are invalid"),
@@ -178,7 +188,14 @@ function DeletePanel({ ownerID, peerID }: { ownerID: number; peerID: number }) {
         <input value={maxID} onChange={(event) => setMaxID(event.target.value)} placeholder={"Up to message ID (empty = all)"} />
         <label className="checkline"><input type="checkbox" checked={revoke} onChange={(event) => setRevoke(event.target.checked)} /> {"For both sides"}</label>
         <label className="checkline"><input type="checkbox" checked={justClear} onChange={(event) => setJustClear(event.target.checked)} /> {"Only this side"}</label>
-        <ActionButton path="/api/actions/delete-history" label={"Dry-run clear history"} payload={() => ({
+        <ActionButton
+          path="/api/actions/delete-history"
+          label={"Clear history"}
+          tone="danger"
+          tier="destructive"
+          target={{ id: peerID, kind: "user", name: title, detail: `Chat with user ${peerID}` }}
+          consequence={`${maxID.trim() ? `Messages up to #${maxID.trim()}` : "Every message"} in this chat ${justClear ? "disappear from this account's side only" : revoke ? "are deleted for both people" : "are deleted for this account"}. This cannot be undone.`}
+          payload={() => ({
           owner_user_id: ownerID,
           peer_id: peerID,
           max_id: toInt(maxID),

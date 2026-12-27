@@ -1,6 +1,7 @@
-import { ArrowDownToLine, File, ListCheck, Link, MapPin, Person, Picture } from "@gravity-ui/icons";
+import { ArrowDownToLine, File, ListCheck, Link, MapPin, Person, Picture, Xmark } from "@gravity-ui/icons";
 import lottie from "lottie-web/build/player/lottie_light_canvas";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { formatBytes } from "../../lib/format";
 import { privateView, type ChatMedia } from "../../lib/privateView";
 
@@ -55,22 +56,51 @@ export function mediaLabel(kind?: string): string {
 // media route with the page's grant (reports pass their own).
 export type MediaURLFor = (key: string, lottie?: boolean) => string;
 
+// Lightbox shows one photo or video full screen. Like every dialog in the
+// console it is a native <dialog> opened with showModal(): the page behind is
+// inert, Escape closes, and focus goes back to the tile that opened it. A
+// click anywhere but on a playing video closes it too.
 export function Lightbox({ media, grant, urlFor, onClose }: { media: ChatMedia; grant: string; urlFor?: MediaURLFor; onClose: () => void }) {
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  const ref = useRef<HTMLDialogElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    const previous = document.activeElement as HTMLElement | null;
+    if (!dialog.open) {
+      try {
+        dialog.showModal();
+      } catch {
+        // Already open (StrictMode re-runs effects).
+      }
+    }
+    dialog.querySelector<HTMLElement>(".lightbox-close")?.focus({ preventScroll: true });
+    const onCancel = (event: Event) => {
+      event.preventDefault();
+      onCloseRef.current();
+    };
+    dialog.addEventListener("cancel", onCancel);
+    return () => {
+      dialog.removeEventListener("cancel", onCancel);
+      if (dialog.open) dialog.close();
+      if (previous?.isConnected) previous.focus({ preventScroll: true });
+    };
+  }, []);
   const isVideo = media.kind === "video" || media.kind === "round" || media.kind === "gif";
   const src = media.full ? (urlFor ? urlFor(media.full) : privateView.mediaURL(media.full, grant)) : "";
-  return (
-    <div className="lightbox" role="dialog" aria-modal="true" onClick={onClose}>
+  return createPortal(
+    <dialog ref={ref} className="lightbox" aria-label={mediaLabel(media.kind) || "Media"} onClick={onClose}>
+      <button className="icon-btn lightbox-close" type="button" aria-label={"Close"} title={"Close"} onClick={onClose}>
+        <Xmark />
+      </button>
       {isVideo ? (
         <video src={src} controls autoPlay onClick={(event) => event.stopPropagation()} />
       ) : (
         <img src={src} alt="" />
       )}
-    </div>
+    </dialog>,
+    document.body
   );
 }
 

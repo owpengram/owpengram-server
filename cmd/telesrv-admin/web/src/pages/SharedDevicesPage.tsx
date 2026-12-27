@@ -1,10 +1,12 @@
-import { ArrowsRotateRight, Smartphone } from "@gravity-ui/icons";
+import { Smartphone } from "@gravity-ui/icons";
 import { useEffect, useState } from "react";
 import { api, errorMessage } from "../api";
-import { Avatar } from "../components/Avatar";
 import { DataTable, type Column } from "../components/DataTable";
+import { IdentityCell, RelativeTime } from "../components/kit";
+import { RefreshButton } from "../components/Menu";
+import { Pager, type PageSize } from "../components/Pager";
 import { Alert, Badge, Metric, PageFrame, SectionHead } from "../components/ui";
-import { displayContact, displayName, displayUsername, formatDate, formatRelative } from "../lib/format";
+import { displayContact, displayName, formatRelative } from "../lib/format";
 import { useAccountIdentity } from "../permissions";
 import type { Navigate } from "../routing";
 import type { SharedDeviceGroup } from "../types";
@@ -20,32 +22,59 @@ type SharedAccount = SharedDeviceGroup["Accounts"][number];
 export function SharedDevicesPage({ navigate }: { navigate: Navigate }) {
   const [groups, setGroups] = useState<SharedDeviceGroup[]>([]);
   const [hasMore, setHasMore] = useState(false);
+  // offsets of every page before the current one, for "Previous".
+  const [history, setHistory] = useState<number[]>([]);
   const [offset, setOffset] = useState(0);
+  const [nextOffset, setNextOffset] = useState(0);
+  const [limit, setLimit] = useState<PageSize>(20);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function load(next = false) {
+  async function load(at: number): Promise<boolean> {
     setBusy(true);
     setError("");
-    const at = next ? offset : 0;
-    const params = new URLSearchParams({ limit: "20", offset: String(at) });
+    const params = new URLSearchParams({ limit: String(limit), offset: String(at) });
     try {
       const result = await api.sharedDeviceGroups(params);
-      const page = result.rows ?? [];
-      setGroups((current) => (next ? [...current, ...page] : page));
-      setOffset(result.next_offset);
+      setGroups(result.rows ?? []);
+      setNextOffset(result.next_offset);
       setHasMore(Boolean(result.has_more));
+      return true;
     } catch (err) {
       setError(errorMessage(err));
+      return false;
     } finally {
       setBusy(false);
     }
   }
 
+  function reload() {
+    setHistory([]);
+    setOffset(0);
+    void load(0);
+  }
+
   useEffect(() => {
-    void load(false);
+    reload();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [limit]);
+
+  async function goNext() {
+    if (!hasMore) return;
+    if (await load(nextOffset)) {
+      setHistory((prev) => [...prev, offset]);
+      setOffset(nextOffset);
+    }
+  }
+
+  async function goPrev() {
+    if (history.length === 0) return;
+    const at = history[history.length - 1];
+    if (await load(at)) {
+      setHistory((prev) => prev.slice(0, -1));
+      setOffset(at);
+    }
+  }
 
   const totalFlaggedAccounts = groups.reduce((sum, group) => sum + group.AccountCount, 0);
   const contactLabel = useAccountIdentity() === "email" ? "Email" : "Phone";
@@ -56,23 +85,16 @@ export function SharedDevicesPage({ navigate }: { navigate: Navigate }) {
       label: "Account",
       sortValue: (a) => displayName(a),
       render: (a) => (
-        <span className="cell-identity">
-          <Avatar id={a.UserID} firstName={a.FirstName} lastName={a.LastName} username={a.Username} size={28} />
-          <span>
-            <span>{displayName(a)}</span>
-            {a.Username && <span className="cell-sub"> {displayUsername(a.Username)}</span>}
-          </span>
-        </span>
+        <IdentityCell id={a.UserID} name={displayName(a) === "-" ? `User ${a.UserID}` : displayName(a)} firstName={a.FirstName} lastName={a.LastName} username={a.Username} sub={`ID ${a.UserID}`} />
       )
     },
-    { key: "id", label: "ID", className: "mono muted-cell", sortValue: (a) => a.UserID, render: (a) => a.UserID },
     { key: "phone", label: contactLabel, sortValue: (a) => displayContact(a), render: (a) => displayContact(a) || <span className="muted-cell">—</span> },
     {
       key: "active",
       label: "Active from this device",
       firstDir: "desc",
       sortValue: (a) => new Date(a.ActiveAt).getTime() || 0,
-      render: (a) => <span title={formatDate(a.ActiveAt)}>{formatRelative(a.ActiveAt)}</span>
+      render: (a) => <RelativeTime value={a.ActiveAt} />
     }
   ];
 
@@ -80,9 +102,7 @@ export function SharedDevicesPage({ navigate }: { navigate: Navigate }) {
     <PageFrame
       title={"Shared devices"}
       actions={
-        <button className="icon-btn" type="button" aria-label={"Refresh"} title={"Refresh"} onClick={() => void load(false)} disabled={busy}>
-          <ArrowsRotateRight className={busy ? "spin" : undefined} />
-        </button>
+        <RefreshButton busy={busy} onClick={reload} />
       }
     >
       {error && <Alert>{error}</Alert>}
@@ -91,8 +111,8 @@ export function SharedDevicesPage({ navigate }: { navigate: Navigate }) {
         <Metric label={"Accounts flagged on page"} value={String(totalFlaggedAccounts)} tone="warn" />
       </div>
       <p className="about-text">
-        {"Each card below is a device fingerprint (device model + OS + platform + IP) that more than one account has authorized from. "}
-        {"device_model/system_version are self-reported by the client, and IP alone can collide innocently -- use this as a lead, not a verdict."}
+        {"Each group below is one device (same model, system, platform and IP address) that more than one account signed in from. "}
+        {"The app reports its own model and system, and many people can share an IP address, so treat a group as a lead, not proof."}
       </p>
 
       <div className="stacked-sections">
@@ -100,7 +120,7 @@ export function SharedDevicesPage({ navigate }: { navigate: Navigate }) {
           <section className="section-block" key={`${group.DeviceModel}|${group.SystemVersion}|${group.Platform}|${group.IP}`}>
             <SectionHead
               title={group.DeviceModel || "Unknown device"}
-              text={`${group.Platform || "unknown platform"} ${group.SystemVersion} · ${group.IP} · last active ${formatRelative(group.LastActiveAt)}`}
+              text={`${group.Platform || "Unknown platform"} ${group.SystemVersion} · ${group.IP} · last active ${formatRelative(group.LastActiveAt)}`}
               action={<Badge tone="warn"><Smartphone width={12} height={12} /> {`${group.AccountCount} accounts`}</Badge>}
             />
             <DataTable
@@ -108,6 +128,8 @@ export function SharedDevicesPage({ navigate }: { navigate: Navigate }) {
               rows={group.Accounts}
               rowKey={(a) => a.UserID}
               onRowClick={(a) => navigate(`/accounts/${a.UserID}`)}
+              rowHref={(a) => `/accounts/${a.UserID}`}
+              navigate={navigate}
               defaultSort={{ key: "active", dir: "desc" }}
             />
           </section>
@@ -115,14 +137,18 @@ export function SharedDevicesPage({ navigate }: { navigate: Navigate }) {
         {groups.length === 0 && !busy && <p className="about-text">{"No device is shared by more than one account."}</p>}
       </div>
 
-      {hasMore && (
-        <div className="table-footer">
-          <span />
-          <button className="btn" type="button" onClick={() => void load(true)} disabled={busy}>
-            {"Load more"}
-          </button>
-        </div>
-      )}
+      <Pager
+        start={offset}
+        count={groups.length}
+        note={"Device groups, most recently active first"}
+        limit={limit}
+        onLimit={setLimit}
+        hasPrev={history.length > 0}
+        hasNext={hasMore}
+        onPrev={() => void goPrev()}
+        onNext={() => void goNext()}
+        busy={busy}
+      />
     </PageFrame>
   );
 }

@@ -1,15 +1,15 @@
-import { ImagePlus, Loader2, Upload, X } from "./icons";
+import { ImagePlus, Loader2, Upload } from "./icons";
 import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
 import { api, errorMessage } from "../api";
+import { showToast } from "../lib/toast";
+import { Modal, ModalHead } from "./Modal";
 import { Alert } from "./ui";
 
 type AvatarModalKind = "user" | "channel";
 
-// AvatarModal uploads a new photo for an account or a channel/supergroup. It
-// follows CreateStickerSetModal's shape (a single reason field + direct
-// execute, rather than ActionButton's JSON dry-run/confirm flow) since the
-// payload is a multipart file upload, not a plain JSON body.
+// AvatarModal uploads a new photo for an account or a channel/supergroup.
+// Changing an avatar is a routine edit: the reason is optional, and the
+// upload is written to the audit log either way.
 export function AvatarModal({ kind, id, onClose, onDone }: { kind: AvatarModalKind; id: number; onClose: () => void; onDone: () => void }) {
   const [file, setFile] = useState<File | null>(null);
   const [previewURL, setPreviewURL] = useState("");
@@ -35,10 +35,6 @@ export function AvatarModal({ kind, id, onClose, onDone }: { kind: AvatarModalKi
       setError("Choose an image or video file first.");
       return;
     }
-    if (!reason.trim()) {
-      setError("Please enter an operation reason");
-      return;
-    }
     setBusy(true);
     setError("");
     try {
@@ -56,6 +52,7 @@ export function AvatarModal({ kind, id, onClose, onDone }: { kind: AvatarModalKi
         return;
       }
       onDone();
+      showToast("Avatar changed");
       onClose();
     } catch (err) {
       setError(errorMessage(err));
@@ -64,18 +61,9 @@ export function AvatarModal({ kind, id, onClose, onDone }: { kind: AvatarModalKi
     }
   }
 
-  const noun = kind === "channel" ? "Channel" : "Account";
-
-  return createPortal(
-    <div className="modal-backdrop" role="presentation">
-      <section className="modal command-modal" role="dialog" aria-modal="true" aria-label={"Change avatar"}>
-        <div className="modal-head">
-          <div>
-            <div className="eyebrow">{noun}</div>
-            <h2>{"Change avatar"}</h2>
-          </div>
-          <button className="icon-btn" type="button" onClick={onClose} disabled={busy} aria-label={"Close"}><X size={15} /></button>
-        </div>
+  return (
+    <Modal label={"Change avatar"} onClose={onClose} dismissible={!busy} className="command-modal">
+        <ModalHead title={"Change avatar"} onClose={onClose} disabled={busy} />
         <div className="command-body">
           <label className={`gift-file-picker ${file ? "has-file" : ""}`}>
             <input
@@ -104,18 +92,16 @@ export function AvatarModal({ kind, id, onClose, onDone }: { kind: AvatarModalKi
               <input type="number" min="0" step="0.1" value={videoStartTs} onChange={(event) => setVideoStartTs(event.target.value)} />
             </label>
           )}
-          <label className="gift-reason-field"><span>{"Audit reason"}</span><input value={reason} placeholder={"Briefly describe why this avatar is being changed"} onChange={(event) => setReason(event.target.value)} /></label>
+          <label className="gift-reason-field"><span>{"Reason (optional)"}</span><input value={reason} placeholder={"Goes to the audit log"} onChange={(event) => setReason(event.target.value)} /></label>
           {error && <Alert>{error}</Alert>}
         </div>
         <div className="modal-actions">
-          <button className="btn" type="button" onClick={onClose} disabled={busy}>{"Close"}</button>
-          <button className="btn primary" type="button" onClick={submit} disabled={busy}>
+          <button className="btn" type="button" onClick={onClose} disabled={busy}>{"Cancel"}</button>
+          <button className="btn primary icon-text" type="button" onClick={submit} disabled={busy || !file}>
             {busy ? <Loader2 className="spin" size={15} /> : <Upload size={15} />}
             {"Upload avatar"}
           </button>
         </div>
-      </section>
-    </div>,
-    document.body
+    </Modal>
   );
 }

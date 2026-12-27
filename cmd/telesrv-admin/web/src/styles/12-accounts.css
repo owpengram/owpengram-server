@@ -1,1 +1,79 @@
 /* 12-accounts: page styles from the 2026-12-27 critique pass. Every :hover goes inside @media (hover: hover) and (pointer: fine). */
+
+/* Accounts list: Premium and Verified marks next to the name. */
+.account-mark {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  color: var(--muted);
+}
+
+.account-mark.verified {
+  color: var(--brand-tint-text);
+}
+
+/* Devices tab: "Sign out everywhere" under the table. */
+.authorization-revoke-all {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 12px;
+}
+
+/* Account > Manage: the danger zone sits apart at the bottom. */
+.danger-zone .section-block {
+  margin: 0;
+}
+
+/* Messages picker: nothing wider than a 390px screen. */
+.picker-page {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.picker-page > * {
+  min-width: 0;
+}
+
+.picker-page .tab-bar {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.picker-bar .messages-picker-search {
+  min-width: 0;
+  flex: 1 1 280px;
+}
+
+.picker-hint {
+  flex-basis: min(280px, 100%);
+}
+
+.picker-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+}
+
+/* Media lightbox as a native <dialog> (chat/ChatMedia.tsx). */
+dialog.lightbox {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  color: inherit;
+}
+
+dialog.lightbox:not([open]) {
+  display: none;
+}
+
+dialog.lightbox::backdrop {
+  background: transparent;
+}
+
+.lightbox-close {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+}

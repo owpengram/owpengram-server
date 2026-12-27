@@ -1,7 +1,9 @@
 import { AtSign, LifeBuoy, Mail, Palette, Phone, Settings2, Smile, UserRound } from "./icons";
 import { useEffect, useState } from "react";
-import { ActionButton } from "./ActionButton";
-import { toInt } from "../lib/format";
+import { ActionButton, type ConfirmTarget } from "./ActionButton";
+import { EmojiPicker } from "./EmojiPicker";
+import { DevDetails } from "./kit";
+import { toInt, toUnixSeconds } from "../lib/format";
 import type { ChannelRow } from "../types";
 
 type IDKey = "user_id" | "channel_id";
@@ -12,7 +14,8 @@ export function SupportAction({ id, support, onDone }: { id: number; support: bo
     <ActionButton
       label={support ? "Clear support" : "Mark as support"}
       icon={<LifeBuoy size={15} />}
-      tone="neutral"
+      tier="routine"
+      successMessage={support ? "Support mark cleared" : "Marked as support"}
       path="/api/actions/set-support"
       payload={() => ({ user_id: id, support: !support })}
       onDone={onDone}
@@ -38,7 +41,8 @@ export function UsernameAction({ idKey, id, path, current, onDone }: {
       <ActionButton
         label={"Set username"}
         icon={<AtSign size={15} />}
-        tone="neutral"
+        tier="routine"
+        successMessage={"Username saved"}
         path={path}
         payload={() => ({ [idKey]: id, username: username.trim().replace(/^@/, "") })}
         onDone={onDone}
@@ -100,7 +104,7 @@ export function BotInfoAction({ id, name, about, description, onDone }: {
       <ActionButton
         label={"Save name and description"}
         icon={<UserRound size={15} />}
-        tone="neutral"
+        tier="routine"
         path="/api/actions/set-bot-info"
         payload={() => ({ bot_user_id: id, ...patch })}
         disabled={invalid || Object.keys(patch).length === 0}
@@ -133,7 +137,8 @@ export function ProfileNameAction({ id, path, currentFirstName, currentLastName,
       <ActionButton
         label={"Set name"}
         icon={<UserRound size={15} />}
-        tone="neutral"
+        tier="routine"
+        successMessage={"Name saved"}
         path={path}
         payload={() => ({ user_id: id, first_name: firstName.trim(), last_name: lastName.trim() })}
         onDone={onDone}
@@ -144,10 +149,11 @@ export function ProfileNameAction({ id, path, currentFirstName, currentLastName,
 
 // PhoneAction force-sets a user's phone number. The backend rejects a value
 // already tied to another account.
-export function PhoneAction({ id, path, current, onDone }: {
+export function PhoneAction({ id, path, current, target, onDone }: {
   id: number;
   path: string;
   current: string;
+  target?: ConfirmTarget;
   onDone: () => void;
 }) {
   const [phone, setPhone] = useState(current);
@@ -160,7 +166,10 @@ export function PhoneAction({ id, path, current, onDone }: {
       <ActionButton
         label={"Set phone"}
         icon={<Phone size={15} />}
-        tone="warn"
+        tier="destructive"
+        target={target}
+        consequence={`The account signs in with ${phone.trim() ? `+${phone.trim().replace(/^\+/, "")}` : "the new number"} from now on; the old number stops working for sign-in.`}
+        confirmLabel={"Change phone"}
         path={path}
         payload={() => ({ user_id: id, phone: phone.trim() })}
         onDone={onDone}
@@ -171,10 +180,11 @@ export function PhoneAction({ id, path, current, onDone }: {
 
 // LoginEmailAction sets, or (left empty) clears, the login/signup email
 // factor. The backend rejects an email already tied to another account.
-export function LoginEmailAction({ id, path, current, onDone }: {
+export function LoginEmailAction({ id, path, current, target, onDone }: {
   id: number;
   path: string;
   current: string;
+  target?: ConfirmTarget;
   onDone: () => void;
 }) {
   const [email, setEmail] = useState(current);
@@ -187,7 +197,11 @@ export function LoginEmailAction({ id, path, current, onDone }: {
       <ActionButton
         label={email.trim() ? "Set login email" : "Clear login email"}
         icon={<Mail size={15} />}
-        tone="warn"
+        tier="destructive"
+        target={target}
+        consequence={email.trim()
+          ? `Sign-in codes for this account go to ${email.trim()} from now on.`
+          : "The account loses its login email: sign-in codes can no longer be sent by email."}
         path={path}
         payload={() => ({ user_id: id, email: email.trim() })}
         onDone={onDone}
@@ -209,20 +223,23 @@ export function ColorAction({ idKey, id, path, onDone }: {
   const [bgEmoji, setBgEmoji] = useState("");
   return (
     <div className="attr-block">
-      <label className="checkline"><input type="checkbox" checked={forProfile} onChange={(e) => setForProfile(e.target.checked)} /> {"Profile color"}</label>
-      <label className="checkline"><input type="checkbox" checked={hasColor} onChange={(e) => setHasColor(e.target.checked)} /> {"Enable color"}</label>
+      <label className="checkline"><input type="checkbox" checked={forProfile} onChange={(e) => setForProfile(e.target.checked)} /> {"Profile color (otherwise the name color)"}</label>
+      <label className="checkline"><input type="checkbox" checked={hasColor} onChange={(e) => setHasColor(e.target.checked)} /> {"Use a color"}</label>
       <label className="duration-field">
-        <span>{"Color index"}</span>
+        <span>{"Color number (0–20, as in the app's color list)"}</span>
         <input type="number" min="0" max="20" value={color} onChange={(e) => setColor(e.target.value)} />
       </label>
-      <label className="duration-field">
-        <span>{"Background emoji ID"}</span>
-        <input value={bgEmoji} onChange={(e) => setBgEmoji(e.target.value)} placeholder="0" />
-      </label>
+      <DevDetails label={"Background pattern"}>
+        <label className="duration-field">
+          <span>{"Custom emoji ID for the background pattern (empty = none)"}</span>
+          <input value={bgEmoji} onChange={(e) => setBgEmoji(e.target.value)} placeholder={"None"} inputMode="numeric" />
+        </label>
+      </DevDetails>
       <ActionButton
         label={"Set color"}
         icon={<Palette size={15} />}
-        tone="neutral"
+        tier="routine"
+        successMessage={"Color saved"}
         path={path}
         payload={() => ({
           [idKey]: id,
@@ -237,7 +254,8 @@ export function ColorAction({ idKey, id, path, onDone }: {
   );
 }
 
-// EmojiStatusAction sets (document id) or clears (empty) an emoji status.
+// EmojiStatusAction sets (a custom emoji, picked or pasted by ID) or clears an
+// emoji status. "Until" is an ordinary date and time; empty means it stays.
 export function EmojiStatusAction({ idKey, id, path, onDone }: {
   idKey: IDKey;
   id: number;
@@ -245,25 +263,41 @@ export function EmojiStatusAction({ idKey, id, path, onDone }: {
   onDone: () => void;
 }) {
   const [documentID, setDocumentID] = useState("");
-  const [until, setUntil] = useState("0");
+  const [until, setUntil] = useState("");
+  const chosen = documentID.trim() !== "" && documentID.trim() !== "0";
   return (
     <div className="attr-block">
+      <EmojiPicker label={"Emoji"} value={documentID} onChange={setDocumentID} />
       <label className="duration-field">
-        <span>{"Emoji document ID"}</span>
-        <input value={documentID} onChange={(e) => setDocumentID(e.target.value)} placeholder="0 = clear" />
+        <span>{"Shown until (empty = until changed)"}</span>
+        <input type="datetime-local" value={until} onChange={(e) => setUntil(e.target.value)} />
       </label>
-      <label className="duration-field">
-        <span>{"Until (unix, 0 = permanent)"}</span>
-        <input type="number" min="0" value={until} onChange={(e) => setUntil(e.target.value)} />
-      </label>
-      <ActionButton
-        label={"Set emoji status"}
-        icon={<Smile size={15} />}
-        tone="neutral"
-        path={path}
-        payload={() => ({ [idKey]: id, document_id: (documentID.trim() || "0"), until: toInt(until) })}
-        onDone={onDone}
-      />
+      <DevDetails>
+        <label className="duration-field">
+          <span>{"Custom emoji ID"}</span>
+          <input value={documentID} onChange={(e) => setDocumentID(e.target.value)} placeholder={"Paste an ID that search does not find"} inputMode="numeric" />
+        </label>
+      </DevDetails>
+      <div className="action-stack">
+        <ActionButton
+          label={"Set emoji status"}
+          icon={<Smile size={15} />}
+          tier="routine"
+          successMessage={"Emoji status saved"}
+          disabled={!chosen}
+          path={path}
+          payload={() => ({ [idKey]: id, document_id: documentID.trim(), until: toUnixSeconds(until) })}
+          onDone={onDone}
+        />
+        <ActionButton
+          label={"Clear emoji status"}
+          tier="routine"
+          successMessage={"Emoji status cleared"}
+          path={path}
+          payload={() => ({ [idKey]: id, document_id: "0", until: 0 })}
+          onDone={onDone}
+        />
+      </div>
     </div>
   );
 }
@@ -319,7 +353,8 @@ export function ChannelSettingsAction({ channel, onDone }: { channel: ChannelRow
       <ActionButton
         label={"Apply settings"}
         icon={<Settings2 size={15} />}
-        tone="warn"
+        tier="routine"
+        successMessage={"Settings applied"}
         path="/api/actions/set-channel-settings"
         payload={buildPatch}
         onDone={onDone}

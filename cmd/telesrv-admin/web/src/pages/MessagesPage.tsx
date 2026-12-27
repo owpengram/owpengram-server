@@ -1,9 +1,12 @@
-import { ChevronLeft, ChevronRight, Magnifier, Megaphone, Persons } from "@gravity-ui/icons";
+import { ChevronRight, Comments, Magnifier, Megaphone, Persons } from "@gravity-ui/icons";
 import { useEffect, useRef, useState } from "react";
 import { api, errorMessage } from "../api";
 import { Avatar } from "../components/Avatar";
+import { DataTable, type Column } from "../components/DataTable";
+import { IdentityCell, RelativeTime } from "../components/kit";
+import { Pager, type PageSize } from "../components/Pager";
 import { Alert, PageFrame } from "../components/ui";
-import { channelKind, displayContact, displayName, displayUsername } from "../lib/format";
+import { channelKind, displayContact, displayName, formatNumber } from "../lib/format";
 import { useDebounced } from "../lib/useDebounced";
 import type { Navigate } from "../routing";
 import type { AccountRow, ChannelRow } from "../types";
@@ -13,7 +16,6 @@ import type { AccountRow, ChannelRow } from "../types";
 // behind the password re-check, so every opening lands in the audit log.
 
 type Tab = "private" | "groups";
-type PageSize = 24 | 48 | 96;
 
 // Both lists page by keyset: a cursor is the last row's sort key and id.
 type Cursor = { id: number; at: number };
@@ -22,7 +24,7 @@ const zeroCursor: Cursor = { id: 0, at: 0 };
 export function MessagesPage({ navigate, tab, onTab }: { navigate: Navigate; tab: Tab; onTab: (tab: Tab) => void }) {
   const [q, setQ] = useState("");
   const query = useDebounced(q.trim());
-  const [limit, setLimit] = useState<PageSize>(48);
+  const [limit, setLimit] = useState<PageSize>(50);
   const [accounts, setAccounts] = useState<AccountRow[]>([]);
   const [channels, setChannels] = useState<ChannelRow[]>([]);
   const [next, setNext] = useState<Cursor | null>(null);
@@ -90,6 +92,28 @@ export function MessagesPage({ navigate, tab, onTab }: { navigate: Navigate; tab
   }
 
   const count = tab === "private" ? accounts.length : channels.length;
+  const chatsHref = (id: number) => `/accounts/${id}?tab=chats`;
+  const peopleColumns: Column<AccountRow>[] = [
+    {
+      key: "name",
+      label: "Account",
+      render: (row) => (
+        <IdentityCell id={row.ID} name={displayName(row) === "-" ? `User ${row.ID}` : displayName(row)} firstName={row.FirstName} lastName={row.LastName} username={row.Username} />
+      )
+    },
+    { key: "contact", label: "Phone or email", render: (row) => displayContact(row) || <span className="muted-cell">—</span> },
+    { key: "active", label: "Last active", render: (row) => <RelativeTime value={row.LastActiveAt} /> },
+    {
+      key: "open",
+      label: "",
+      align: "right",
+      render: (row) => (
+        <button className="btn compact-btn icon-text" type="button" onClick={() => navigate(chatsHref(row.ID))}>
+          <Comments width={14} height={14} /> {"Open chats"}
+        </button>
+      )
+    }
+  ];
   const pageStart = history.length * limit;
 
   return (
@@ -121,21 +145,23 @@ export function MessagesPage({ navigate, tab, onTab }: { navigate: Navigate; tab
           </p>
         </div>
         {error && <Alert>{error}</Alert>}
-        <ul className={`picker-grid ${busy ? "loading" : ""}`}>
-          {tab === "private"
-            ? accounts.map((row) => (
-                <li key={row.ID}>
-                  <button type="button" className="picker-item" onClick={() => navigate(`/accounts/${row.ID}?tab=chats`)}>
-                    <Avatar id={row.ID} firstName={row.FirstName} lastName={row.LastName} username={row.Username} size={44} />
-                    <span className="picker-item-body">
-                      <strong>{displayName(row) || `User ${row.ID}`}</strong>
-                      <span>{[displayUsername(row.Username), displayContact(row), `ID ${row.ID}`].filter(Boolean).join(" · ")}</span>
-                    </span>
-                    <ChevronRight />
-                  </button>
-                </li>
-              ))
-            : channels.map((row) => (
+        {tab === "private" ? (
+          // The same list as Accounts, with "Open chats" as the row's job.
+          <DataTable
+            columns={peopleColumns}
+            rows={accounts}
+            rowKey={(row) => row.ID}
+            onRowClick={(row) => navigate(chatsHref(row.ID))}
+            rowHref={(row) => chatsHref(row.ID)}
+            navigate={navigate}
+            sortable={false}
+            loading={busy && accounts.length === 0}
+            empty={query ? "No accounts match." : "No accounts yet."}
+          />
+        ) : (
+          <>
+            <ul className={`picker-grid ${busy ? "loading" : ""}`}>
+              {channels.map((row) => (
                 <li key={row.ID}>
                   <button type="button" className="picker-item" onClick={() => navigate(`/channels/${row.ID}?tab=messages`)}>
                     <Avatar id={row.ID} kind="channel" title={row.Title} size={44} />
@@ -144,34 +170,28 @@ export function MessagesPage({ navigate, tab, onTab }: { navigate: Navigate; tab
                         {row.Megagroup ? <Persons className="messenger-kind" /> : <Megaphone className="messenger-kind" />}
                         {row.Title || `Chat ${row.ID}`}
                       </strong>
-                      <span>{[channelKind(row), displayUsername(row.Username), `${row.ParticipantsCount} members`].filter(Boolean).join(" · ")}</span>
+                      <span>{[channelKind(row), row.Username ? `@${row.Username.replace(/^@/, "")}` : "", `${formatNumber(row.ParticipantsCount)} ${row.ParticipantsCount === 1 ? "member" : "members"}`].filter(Boolean).join(" · ")}</span>
                     </span>
                     <ChevronRight />
                   </button>
                 </li>
               ))}
-        </ul>
-        {!busy && !error && count === 0 && <div className="chat-empty">{"Nothing found."}</div>}
-        <div className="table-footer picker-footer">
-          <span>
-            {count > 0 ? `${pageStart + 1}–${pageStart + count}` : ""}
-            {!query && (tab === "private" ? " · most recently active first" : " · most recently updated first")}
-          </span>
-          <div className="pager">
-            <span>{"Per page"}</span>
-            <select value={String(limit)} onChange={(event) => setLimit(Number(event.target.value) as PageSize)} aria-label={"Per page"}>
-              <option value="24">24</option>
-              <option value="48">48</option>
-              <option value="96">96</option>
-            </select>
-            <button className="icon-btn" type="button" aria-label={"Previous page"} onClick={() => void goPrev()} disabled={history.length === 0 || busy}>
-              <ChevronLeft />
-            </button>
-            <button className="icon-btn" type="button" aria-label={"Next page"} onClick={() => void goNext()} disabled={!next || busy}>
-              <ChevronRight />
-            </button>
-          </div>
-        </div>
+            </ul>
+            {!busy && !error && count === 0 && <div className="chat-empty">{query ? "No groups or channels match." : "No groups or channels yet."}</div>}
+          </>
+        )}
+        <Pager
+          start={pageStart}
+          count={count}
+          note={query ? undefined : tab === "private" ? "Most recently active first" : "Most recently updated first"}
+          limit={limit}
+          onLimit={setLimit}
+          hasPrev={history.length > 0}
+          hasNext={Boolean(next)}
+          onPrev={() => void goPrev()}
+          onNext={() => void goNext()}
+          busy={busy}
+        />
       </div>
     </PageFrame>
   );

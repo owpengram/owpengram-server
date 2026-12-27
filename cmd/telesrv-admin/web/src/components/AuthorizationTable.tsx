@@ -1,11 +1,14 @@
 import { Cable, LogOut, ShieldCheck } from "./icons";
 import { useEffect, useMemo, useState } from "react";
-import { formatDate } from "../lib/format";
+import { RelativeTime } from "./kit";
 import type { AuthorizationRow } from "../types";
-import { ActionButton } from "./ActionButton";
+import { ActionButton, type ConfirmTarget } from "./ActionButton";
 import { EmptyRow } from "./ui";
 
-export function AuthorizationTable({ rows, userID, onDone }: { rows: AuthorizationRow[]; userID: number; onDone: () => void }) {
+// AuthorizationTable lists an account's signed-in devices. Signing a device
+// out cannot be undone from here (the person has to sign in again), so every
+// sign-out is a destructive action with a confirmation.
+export function AuthorizationTable({ rows, userID, target, onDone }: { rows: AuthorizationRow[]; userID: number; target?: ConfirmTarget; onDone: () => void }) {
   const [removedHashes, setRemovedHashes] = useState<Set<string>>(() => new Set());
 
   useEffect(() => {
@@ -41,21 +44,29 @@ export function AuthorizationTable({ rows, userID, onDone }: { rows: Authorizati
                 <td className="device-text">{row.DeviceModel} {row.SystemVersion}</td>
                 <td className="device-text">{row.Platform} {row.AppVersion}</td>
                 <td>{row.IP}</td>
-                <td>{formatDate(row.ActiveAt)}</td>
+                <td><RelativeTime value={row.ActiveAt} /></td>
                 <td className="device-actions-cell">
                   <div className="device-actions">
                     <ActionButton
-                      label={"Revoke current"}
+                      label={"Sign out"}
                       icon={<LogOut size={13} />}
                       compact
+                      tier="destructive"
+                      target={target}
+                      consequence={`${deviceName(row)} is signed out and has to sign in again.`}
+                      confirmLabel={"Sign out device"}
                       path="/api/actions/revoke-sessions"
                       payload={() => ({ user_id: userID, hash: row.Hash })}
                       onDone={() => afterRevoke((previous) => new Set([...previous, row.Hash]))}
                     />
                     <ActionButton
-                      label={"Keep current"}
+                      label={"Sign out others"}
                       icon={<ShieldCheck size={13} />}
                       compact
+                      tier="destructive"
+                      target={target}
+                      consequence={`Every other device of this account is signed out; only ${deviceName(row)} stays signed in.`}
+                      confirmLabel={"Sign out other devices"}
                       path="/api/actions/revoke-sessions"
                       payload={() => ({ user_id: userID, keep_hash: row.Hash })}
                       onDone={() => afterRevoke(() => new Set(rows.filter((item) => item.Hash !== row.Hash).map((item) => item.Hash)))}
@@ -68,10 +79,16 @@ export function AuthorizationTable({ rows, userID, onDone }: { rows: Authorizati
           </tbody>
         </table>
       </div>
-      <div className="danger-zone">
+      <div className="authorization-revoke-all">
         <ActionButton
-          label={"Revoke all devices"}
+          label={"Sign out everywhere"}
           icon={<Cable size={15} />}
+          tone="danger"
+          tier="destructive"
+          target={target}
+          consequence={"Every device of this account is signed out. The person has to sign in again on each of them."}
+          confirmLabel={"Sign out all devices"}
+          disabled={visibleRows.length === 0}
           path="/api/actions/revoke-sessions"
           payload={() => ({ user_id: userID, revoke_all: true })}
           onDone={() => afterRevoke(() => new Set(rows.map((item) => item.Hash)))}
@@ -79,4 +96,8 @@ export function AuthorizationTable({ rows, userID, onDone }: { rows: Authorizati
       </div>
     </div>
   );
+}
+
+function deviceName(row: AuthorizationRow): string {
+  return `${row.DeviceModel} ${row.SystemVersion}`.trim() || "This device";
 }

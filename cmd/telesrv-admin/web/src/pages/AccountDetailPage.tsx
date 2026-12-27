@@ -3,13 +3,15 @@ import { Comments, Display, Gear, Gift, Lock, NodesRight, Person, Picture, Squar
 import { useEffect, useState, type ReactNode } from "react";
 import { api, errorMessage } from "../api";
 import { AvatarModal } from "../components/AvatarModal";
-import { ActionButton } from "../components/ActionButton";
+import { ActionButton, type ConfirmTarget } from "../components/ActionButton";
+import { CopyValue } from "../components/kit";
 import { Avatar } from "../components/Avatar";
 import { AuthorizationTable } from "../components/AuthorizationTable";
 import { Alert, AuditTable, Badge, LoadingSurface, PageFrame, SectionHead, Summary, UsernameCell } from "../components/ui";
 import { ScamFakeActions, ScamFakeBadges } from "../components/flags";
 import { ColorAction, EmojiStatusAction, LoginEmailAction, PhoneAction, ProfileNameAction, SupportAction, UsernameAction } from "../components/attributes";
-import { displayName, displayPhone, displayUsername, formatDate, formatUnix, toInt } from "../lib/format";
+import { displayName, displayPhone, displayUsername, formatDate, formatNumber, formatUnix, toInt } from "../lib/format";
+import { accountConfirmText } from "../lib/accountStatus";
 import { useAccountIdentity } from "../permissions";
 import { PrivateGate } from "../components/PrivateGate";
 import { AccountChats } from "../components/chat/AccountChats";
@@ -98,6 +100,17 @@ export function AccountDetailPage({ id, navigate, initialTab }: { id: number; na
     { key: "manage", label: "Manage", icon: <Gear /> }
   ];
   const isPrivate = PRIVATE_TABS.includes(tab);
+  // Who a destructive action hits, as the confirmation dialog shows it.
+  const target: ConfirmTarget = {
+    id: account.ID,
+    kind: "user",
+    name: displayName(account) === "-" ? `Account ${account.ID}` : displayName(account),
+    firstName: account.FirstName,
+    lastName: account.LastName,
+    username: account.Username,
+    detail: `ID ${account.ID}`
+  };
+  const confirmText = accountConfirmText(account);
   const lastSeen = formatUnix(detail.LastSeenAt);
   const subjectPeer: EvasionPeer = {
     user_id: String(account.ID),
@@ -150,7 +163,7 @@ export function AccountDetailPage({ id, navigate, initialTab }: { id: number; na
           </div>
           <div>
             <dt>{"User ID"}</dt>
-            <dd className="mono">{account.ID}</dd>
+            <dd><CopyValue value={account.ID} label={"user ID"} /></dd>
           </div>
           {detail.About && (
             <div className="wide">
@@ -186,7 +199,6 @@ export function AccountDetailPage({ id, navigate, initialTab }: { id: number; na
       {tab === "info" && (
         <div className="stacked-sections">
           <div className="summary-grid">
-            <Summary label={"User ID"} value={String(account.ID)} mono />
             <Summary label={"Last active"} value={lastSeen || "-"} />
             <Summary label={"Premium expires"} value={account.PremiumUntil > 0 ? formatUnix(account.PremiumUntil) : "None"} />
             <Summary label={"Login email"} value={account.SignupEmail || account.LoginEmail || "None"} />
@@ -199,7 +211,7 @@ export function AccountDetailPage({ id, navigate, initialTab }: { id: number; na
             <Summary label={"Updated"} value={formatDate(account.UpdatedAt) || "-"} />
           </div>
           <section className="section-block">
-            <SectionHead title={"Recent Admin Actions"} text={"Last 30 audit rows, including every private-content view"} action={<ScrollText size={16} />} />
+            <SectionHead title={"Recent admin actions"} text={"Last 30 audit rows, including every private-content view"} action={<ScrollText size={16} />} />
             <AuditTable rows={detail.AuditLogs} />
           </section>
         </div>
@@ -207,8 +219,8 @@ export function AccountDetailPage({ id, navigate, initialTab }: { id: number; na
 
       {tab === "devices" && (
         <section className="section-block">
-          <SectionHead title={"Authorized Devices"} text={`${detail.Authorizations.length} authorizations`} />
-          <AuthorizationTable rows={detail.Authorizations} userID={account.ID} onDone={load} />
+          <SectionHead title={"Authorized devices"} text={`${detail.Authorizations.length} ${detail.Authorizations.length === 1 ? "authorization" : "authorizations"}`} />
+          <AuthorizationTable rows={detail.Authorizations} userID={account.ID} target={target} onDone={load} />
         </section>
       )}
 
@@ -223,176 +235,13 @@ export function AccountDetailPage({ id, navigate, initialTab }: { id: number; na
 
       {tab === "manage" && (
         <div className="stacked-sections">
+          {/* Ordered by how often each is used; everything here is a
+              reversible edit that saves at once, except the Danger zone. */}
           <div className="action-groups">
             <section className="section-block">
-              <SectionHead title={"Freeze & Restriction"} text={"Blocks sign-in and marks the account for appeal review."} />
+              <SectionHead title={"Name"} />
               <div className="card-body">
-                <div className="attr-block">
-                  <label className="duration-field">
-                    <span>{"Appeal deadline"}</span>
-                    <input
-                      aria-label={"Freeze appeal deadline"}
-                      value={freezeUntil}
-                      onChange={(event) => setFreezeUntil(event.target.value)}
-                      type="datetime-local"
-                    />
-                  </label>
-                  <label className="duration-field">
-                    <span>{"Appeal URL"}</span>
-                    <input
-                      aria-label={"Freeze appeal URL"}
-                      value={freezeAppealURL}
-                      onChange={(event) => setFreezeAppealURL(event.target.value)}
-                      type="url"
-                      placeholder="https://..."
-                    />
-                  </label>
-                  <ActionButton
-                    label={account.Frozen ? "Update freeze" : "Freeze account"}
-                    icon={<CircleAlert size={15} />}
-                    tone="danger"
-                    path="/api/actions/set-frozen"
-                    payload={() => ({
-                      user_id: account.ID,
-                      frozen: true,
-                      freeze_until: new Date(freezeUntil).toISOString(),
-                      freeze_appeal_url: freezeAppealURL.trim()
-                    })}
-                    onDone={load}
-                  />
-                  {account.Frozen && (
-                    <ActionButton
-                      label={"Unfreeze account"}
-                      icon={<CircleAlert size={15} />}
-                      path="/api/actions/set-frozen"
-                      payload={() => ({ user_id: account.ID, frozen: false })}
-                      onDone={load}
-                    />
-                  )}
-                </div>
-              </div>
-            </section>
-
-            {!detail.Bot && (
-              <section className="section-block">
-                <SectionHead
-                  title={"Delete account"}
-                  text={
-                    detail.Deleted
-                      ? "This account is already deleted."
-                      : "Permanent. Signs out every device, retires the username, returns collectible usernames to the vault and removes the profile photos. Chats and history stay, shown as Deleted Account."
-                  }
-                />
-                {!detail.Deleted && (
-                  <div className="card-body">
-                    <div className="action-stack">
-                      <ActionButton
-                        label={"Delete account"}
-                        icon={<Trash2 size={15} />}
-                        tone="danger"
-                        path="/api/actions/delete-account"
-                        payload={() => ({ user_id: account.ID })}
-                        onDone={load}
-                      />
-                    </div>
-                  </div>
-                )}
-              </section>
-            )}
-
-            <section className="section-block">
-              <SectionHead title={"Premium"} />
-              <div className="card-body">
-                <div className="attr-block">
-                  <label className="duration-field">
-                    <span>{"Premium duration (months)"}</span>
-                    <input
-                      aria-label={"Set premium duration in months"}
-                      value={months}
-                      onChange={(event) => setMonths(event.target.value)}
-                      type="number"
-                      min="1"
-                      max="120"
-                    />
-                  </label>
-                  <div className="action-stack">
-                    <ActionButton
-                      label={"Set premium"}
-                      icon={<Sparkles size={15} />}
-                      tone="warn"
-                      path="/api/actions/grant-premium"
-                      payload={() => ({ user_id: account.ID, months: toInt(months) })}
-                      onDone={load}
-                    />
-                    <ActionButton
-                      label={"Clear premium"}
-                      icon={<Sparkles size={15} />}
-                      tone="warn"
-                      path="/api/actions/grant-premium"
-                      payload={() => ({ user_id: account.ID, months: 0 })}
-                      onDone={load}
-                    />
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            <section className="section-block">
-              <SectionHead title={"Stars"} />
-              <div className="card-body">
-                <div className="attr-block">
-                  <label className="duration-field">
-                    <span>{"Amount"}</span>
-                    <input
-                      aria-label={"Stars amount"}
-                      value={starsAmount}
-                      onChange={(event) => setStarsAmount(event.target.value)}
-                      type="number"
-                      min="1"
-                      max="1000000000"
-                    />
-                  </label>
-                  <div className="action-stack">
-                    <ActionButton
-                      label={"Credit stars"}
-                      icon={<Star size={15} />}
-                      tone="warn"
-                      path="/api/actions/grant-stars"
-                      payload={() => ({ user_id: account.ID, amount: toInt(starsAmount) })}
-                      onDone={load}
-                    />
-                    <ActionButton
-                      label={"Debit stars"}
-                      icon={<Star size={15} />}
-                      tone="danger"
-                      path="/api/actions/debit-stars"
-                      payload={() => ({ user_id: account.ID, amount: toInt(starsAmount) })}
-                      onDone={load}
-                    />
-                    <button className="btn" type="button" onClick={() => navigate(`/stars/${account.ID}`)}>
-                      <History size={15} />
-                      {"Stars history"}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            <section className="section-block">
-              <SectionHead title={"Verification & Moderation Flags"} />
-              <div className="card-body">
-                <div className="action-stack">
-                  <ActionButton
-                    label={detail.Verified ? "Clear verified" : "Set verified"}
-                    icon={<BadgeCheck size={15} />}
-                    tone="warn"
-                    path="/api/actions/set-verified"
-                    payload={() => ({ user_id: account.ID, verified: !detail.Verified })}
-                    onDone={load}
-                  />
-                  <ScamFakeActions idKey="user_id" id={account.ID} path="/api/actions/set-account-flags" scam={detail.Scam} fake={detail.Fake} onDone={load} />
-                  <SupportAction id={account.ID} support={detail.Support} onDone={load} />
-                </div>
+                <ProfileNameAction id={account.ID} path="/api/actions/set-account-profile" currentFirstName={account.FirstName} currentLastName={account.LastName} onDone={load} />
               </div>
             </section>
 
@@ -404,9 +253,77 @@ export function AccountDetailPage({ id, navigate, initialTab }: { id: number; na
             </section>
 
             <section className="section-block">
-              <SectionHead title={"Name"} />
+              <SectionHead
+                title={"Premium"}
+                text={account.PremiumUntil > 0 ? `Active until ${formatUnix(account.PremiumUntil)}.` : "Not active."}
+              />
               <div className="card-body">
-                <ProfileNameAction id={account.ID} path="/api/actions/set-account-profile" currentFirstName={account.FirstName} currentLastName={account.LastName} onDone={load} />
+                <div className="attr-block">
+                  <label className="duration-field">
+                    <span>{"Months from today"}</span>
+                    <input
+                      value={months}
+                      onChange={(event) => setMonths(event.target.value)}
+                      type="number"
+                      min="1"
+                      max="120"
+                    />
+                  </label>
+                  <div className="action-stack">
+                    <ActionButton
+                      label={"Set premium"}
+                      icon={<Sparkles size={15} />}
+                      tier="routine"
+                      successMessage={"Premium set"}
+                      disabled={toInt(months) < 1}
+                      path="/api/actions/grant-premium"
+                      payload={() => ({ user_id: account.ID, months: toInt(months) })}
+                      onDone={load}
+                    />
+                    {account.PremiumUntil > 0 && (
+                      <ActionButton
+                        label={"Clear premium"}
+                        tier="routine"
+                        successMessage={"Premium cleared"}
+                        path="/api/actions/grant-premium"
+                        payload={() => ({ user_id: account.ID, months: 0 })}
+                        onDone={load}
+                      />
+                    )}
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section className="section-block">
+              <SectionHead title={"Verification and support"} />
+              <div className="card-body">
+                <div className="action-stack">
+                  <ActionButton
+                    label={detail.Verified ? "Clear verified" : "Set verified"}
+                    icon={<BadgeCheck size={15} />}
+                    tier="routine"
+                    successMessage={detail.Verified ? "Verified mark cleared" : "Marked as verified"}
+                    path="/api/actions/set-verified"
+                    payload={() => ({ user_id: account.ID, verified: !detail.Verified })}
+                    onDone={load}
+                  />
+                  <SupportAction id={account.ID} support={detail.Support} onDone={load} />
+                </div>
+              </div>
+            </section>
+
+            <section className="section-block">
+              <SectionHead title={"Profile color"} />
+              <div className="card-body">
+                <ColorAction idKey="user_id" id={account.ID} path="/api/actions/set-account-color" onDone={load} />
+              </div>
+            </section>
+
+            <section className="section-block">
+              <SectionHead title={"Emoji status"} />
+              <div className="card-body">
+                <EmojiStatusAction idKey="user_id" id={account.ID} path="/api/actions/set-account-emoji-status" onDone={load} />
               </div>
             </section>
 
@@ -428,41 +345,175 @@ export function AccountDetailPage({ id, navigate, initialTab }: { id: number; na
               <>
                 {!emailServer && (
                   <section className="section-block">
-                    <SectionHead title={"Phone Number"} />
+                    <SectionHead title={"Phone number"} />
                     <div className="card-body">
-                      <PhoneAction id={account.ID} path="/api/actions/set-account-phone" current={account.Phone} onDone={load} />
+                      <PhoneAction id={account.ID} path="/api/actions/set-account-phone" current={account.Phone} target={target} onDone={load} />
                     </div>
                   </section>
                 )}
                 <section className="section-block">
                   <SectionHead
-                    title={"Login Email"}
+                    title={"Login email"}
                     text={emailServer
                       ? "This account signed up with a phone number. Its sign-in codes go to this email; without one it can sign in on a new device only if the server sends real SMS codes."
-                      : "The email used for sign-in / password-recovery, not a contact address."}
+                      : "The email used for sign-in and password recovery, not a contact address."}
                   />
                   <div className="card-body">
-                    <LoginEmailAction id={account.ID} path="/api/actions/set-account-login-email" current={account.LoginEmail} onDone={load} />
+                    <LoginEmailAction id={account.ID} path="/api/actions/set-account-login-email" current={account.LoginEmail} target={target} onDone={load} />
                   </div>
                 </section>
               </>
             )}
 
             <section className="section-block">
-              <SectionHead title={"Profile Color"} />
+              <SectionHead title={"Stars"} />
               <div className="card-body">
-                <ColorAction idKey="user_id" id={account.ID} path="/api/actions/set-account-color" onDone={load} />
-              </div>
-            </section>
-
-            <section className="section-block">
-              <SectionHead title={"Emoji Status"} />
-              <div className="card-body">
-                <EmojiStatusAction idKey="user_id" id={account.ID} path="/api/actions/set-account-emoji-status" onDone={load} />
+                <div className="attr-block">
+                  <label className="duration-field">
+                    <span>{"Amount"}</span>
+                    <input
+                      aria-label={"Stars amount"}
+                      value={starsAmount}
+                      onChange={(event) => setStarsAmount(event.target.value)}
+                      type="number"
+                      min="1"
+                      max="1000000000"
+                    />
+                  </label>
+                  <div className="action-stack">
+                    <ActionButton
+                      label={"Credit stars"}
+                      icon={<Star size={15} />}
+                      tier="destructive"
+                      target={target}
+                      consequence={`Adds ★ ${formatNumber(toInt(starsAmount))} to this account's balance. The account can spend them at once.`}
+                      confirmLabel={`Credit ★ ${formatNumber(toInt(starsAmount))}`}
+                      disabled={toInt(starsAmount) < 1}
+                      path="/api/actions/grant-stars"
+                      payload={() => ({ user_id: account.ID, amount: toInt(starsAmount) })}
+                      onDone={load}
+                    />
+                    <ActionButton
+                      label={"Debit stars"}
+                      icon={<Star size={15} />}
+                      tier="destructive"
+                      target={target}
+                      consequence={`Takes ★ ${formatNumber(toInt(starsAmount))} off this account's balance.`}
+                      confirmLabel={`Debit ★ ${formatNumber(toInt(starsAmount))}`}
+                      disabled={toInt(starsAmount) < 1}
+                      path="/api/actions/debit-stars"
+                      payload={() => ({ user_id: account.ID, amount: toInt(starsAmount) })}
+                      onDone={load}
+                    />
+                    <button className="btn icon-text" type="button" onClick={() => navigate(`/stars/${account.ID}`)}>
+                      <History size={15} />
+                      {"Stars history"}
+                    </button>
+                  </div>
+                </div>
               </div>
             </section>
           </div>
 
+          <section className="danger-zone" aria-labelledby="account-danger-zone">
+            <h3 id="account-danger-zone">{"Danger zone"}</h3>
+
+            <section className="section-block">
+              <SectionHead title={"Freeze and restrictions"} text={"Freezing blocks sign-in and marks the account for appeal review."} />
+              <div className="card-body">
+                <div className="attr-block">
+                  <label className="duration-field">
+                    <span>{"Appeal deadline"}</span>
+                    <input
+                      value={freezeUntil}
+                      onChange={(event) => setFreezeUntil(event.target.value)}
+                      type="datetime-local"
+                    />
+                  </label>
+                  <label className="duration-field">
+                    <span>{"Appeal URL"}</span>
+                    <input
+                      value={freezeAppealURL}
+                      onChange={(event) => setFreezeAppealURL(event.target.value)}
+                      type="url"
+                      placeholder="https://..."
+                    />
+                  </label>
+                  <div className="action-stack">
+                    <ActionButton
+                      label={account.Frozen ? "Update freeze" : "Freeze account"}
+                      icon={<CircleAlert size={15} />}
+                      tone="danger"
+                      tier="destructive"
+                      target={target}
+                      consequence={account.Frozen
+                        ? `The freeze stays; its appeal deadline becomes ${freezeUntil ? formatDate(new Date(freezeUntil).toISOString()) : "none"}.`
+                        : "The account is signed out of every device and cannot sign in or send messages until it is unfrozen. It can appeal until the deadline."}
+                      confirmText={account.Frozen ? undefined : confirmText}
+                      confirmHint={account.Username ? "the account's username" : "the account's name"}
+                      path="/api/actions/set-frozen"
+                      payload={() => ({
+                        user_id: account.ID,
+                        frozen: true,
+                        freeze_until: new Date(freezeUntil).toISOString(),
+                        freeze_appeal_url: freezeAppealURL.trim()
+                      })}
+                      onDone={load}
+                    />
+                    {account.Frozen && (
+                      <ActionButton
+                        label={"Unfreeze account"}
+                        tier="routine"
+                        successMessage={"Account unfrozen"}
+                        path="/api/actions/set-frozen"
+                        payload={() => ({ user_id: account.ID, frozen: false })}
+                        onDone={load}
+                      />
+                    )}
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section className="section-block">
+              <SectionHead title={"Scam and fake labels"} text={"A label shows a warning on the profile and in chats in every client."} />
+              <div className="card-body">
+                <ScamFakeActions idKey="user_id" id={account.ID} path="/api/actions/set-account-flags" scam={detail.Scam} fake={detail.Fake} target={target} onDone={load} />
+              </div>
+            </section>
+
+            {!detail.Bot && (
+              <section className="section-block">
+                <SectionHead
+                  title={"Delete account"}
+                  text={
+                    detail.Deleted
+                      ? "This account is already deleted."
+                      : "Permanent. Signs out every device, retires the username, returns collectible usernames to the vault and removes the profile photos. Chats and history stay, shown as Deleted Account."
+                  }
+                />
+                {!detail.Deleted && (
+                  <div className="card-body">
+                    <div className="action-stack">
+                      <ActionButton
+                        label={"Delete account"}
+                        icon={<Trash2 size={15} />}
+                        tone="danger"
+                        tier="destructive"
+                        target={target}
+                        consequence={"Deleting cannot be undone. Every device is signed out, the username is retired, collectible usernames go back to the vault and the profile photos are removed. Chats stay, shown as Deleted Account."}
+                        confirmText={confirmText}
+                        confirmHint={account.Username ? "the account's username" : "the account's name"}
+                        path="/api/actions/delete-account"
+                        payload={() => ({ user_id: account.ID })}
+                        onDone={load}
+                      />
+                    </div>
+                  </div>
+                )}
+              </section>
+            )}
+          </section>
         </div>
       )}
 
