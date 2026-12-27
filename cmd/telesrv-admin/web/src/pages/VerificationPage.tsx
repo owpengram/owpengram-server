@@ -1,9 +1,12 @@
-import { ArrowsRotateRight, Magnifier } from "@gravity-ui/icons";
+import { Magnifier } from "@gravity-ui/icons";
 import { useEffect, useState } from "react";
 import { api, errorMessage } from "../api";
 import { DataTable, FilterChip, type Column } from "../components/DataTable";
+import { RelativeTime } from "../components/kit";
+import { RefreshButton } from "../components/Menu";
+import { Pager, type PageSize } from "../components/Pager";
 import { Alert, Badge, PageFrame } from "../components/ui";
-import { displayUsername, formatDate, formatRelative } from "../lib/format";
+import { displayUsername } from "../lib/format";
 import { useDebounced } from "../lib/useDebounced";
 import type { Navigate } from "../routing";
 import type {
@@ -30,7 +33,7 @@ export const verificationStatusLabels: Record<VerificationStatus, string> = {
 export const verificationTargetTypeLabels: Record<VerificationTargetType, string> = {
   bot: "Bot",
   channel: "Channel",
-  supergroup: "Supergroup",
+  supergroup: "Group",
   user: "User"
 };
 
@@ -42,30 +45,59 @@ export function VerificationPage({ navigate }: { navigate: Navigate }) {
   const [rows, setRows] = useState<VerificationApplicationRow[]>([]);
   const [counts, setCounts] = useState<Record<string, string>>({});
   const [hasMore, setHasMore] = useState(false);
+  const [limit, setLimit] = useState<PageSize>(50);
+  // Keyset paging: the cursor of the current page and of every page before it.
   const [cursor, setCursor] = useState("");
+  const [nextCursor, setNextCursor] = useState("");
+  const [history, setHistory] = useState<string[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function load(next = false) {
+  async function fetchPage(at: string): Promise<boolean> {
     setBusy(true);
     setError("");
-    const params = new URLSearchParams({ limit: "50" });
+    const params = new URLSearchParams({ limit: String(limit) });
     if (status !== "all") params.set("status", status);
     if (targetType !== "all") params.set("target_type", targetType);
     if (query) params.set("q", query);
-    if (next && cursor) params.set("before_id", cursor);
+    if (at) params.set("before_id", at);
     try {
       const result = await api.verificationApplications(params);
-      const page = result.rows ?? [];
-      setRows((current) => (next ? [...current, ...page] : page));
-      setCursor(result.next_before_id ?? "");
+      setRows(result.rows ?? []);
+      setNextCursor(result.next_before_id ?? "");
       setHasMore(Boolean(result.has_more));
       setLoaded(true);
+      return true;
     } catch (err) {
       setError(errorMessage(err));
+      return false;
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function load() {
+    setHistory([]);
+    setCursor("");
+    await fetchPage("");
+  }
+
+  async function loadNext() {
+    if (!hasMore || !nextCursor) return;
+    const at = nextCursor;
+    if (await fetchPage(at)) {
+      setHistory((prev) => [...prev, cursor]);
+      setCursor(at);
+    }
+  }
+
+  async function loadPrev() {
+    if (history.length === 0) return;
+    const at = history[history.length - 1];
+    if (await fetchPage(at)) {
+      setHistory((prev) => prev.slice(0, -1));
+      setCursor(at);
     }
   }
 
@@ -79,17 +111,24 @@ export function VerificationPage({ navigate }: { navigate: Navigate }) {
   }
 
   useEffect(() => {
-    void load(false);
+    void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status, targetType, query]);
+  }, [status, targetType, query, limit]);
 
   useEffect(() => {
     void loadCounts();
   }, []);
 
   function refresh() {
-    void load(false);
+    void load();
     void loadCounts();
+  }
+
+  const filtered = status !== "all" || targetType !== "all" || Boolean(query);
+  function clearFilters() {
+    setStatus("all");
+    setTargetType("all");
+    setQ("");
   }
 
   const columns: Column<VerificationApplicationRow>[] = [
@@ -119,7 +158,7 @@ export function VerificationPage({ navigate }: { navigate: Navigate }) {
       label: "Submitted",
       firstDir: "desc",
       sortValue: (row) => new Date(row.SubmittedAt).getTime() || 0,
-      render: (row) => <span title={formatDate(row.SubmittedAt)}>{formatRelative(row.SubmittedAt) || "—"}</span>
+      render: (row) => <RelativeTime value={row.SubmittedAt} />
     },
     { key: "reviewer", label: "Reviewer", sortValue: (row) => row.ReviewerAdminID, render: (row) => row.ReviewerAdminID || <span className="muted-cell">—</span> }
   ];
@@ -127,11 +166,7 @@ export function VerificationPage({ navigate }: { navigate: Navigate }) {
   return (
     <PageFrame
       title={"Verification"}
-      actions={
-        <button className="icon-btn" type="button" aria-label={"Refresh"} title={"Refresh"} onClick={refresh} disabled={busy}>
-          <ArrowsRotateRight className={busy ? "spin" : undefined} />
-        </button>
-      }
+      actions={<RefreshButton onClick={refresh} busy={busy} />}
     >
       {error && <Alert>{error}</Alert>}
       <div className="list-controls">
@@ -149,7 +184,7 @@ export function VerificationPage({ navigate }: { navigate: Navigate }) {
             onToggle={() => setStatus(status === item ? "all" : item)}
           />
         ))}
-        <select value={targetType} onChange={(event) => setTargetType(event.target.value as TargetFilter)} aria-label={"Target type"} style={{ width: "auto", height: 30 }}>
+        <select value={targetType} onChange={(event) => setTargetType(event.target.value as TargetFilter)} aria-label={"Target type"} className="verification-type-select">
           <option value="all">{"Any target"}</option>
           {targetTypes.map((item) => (
             <option key={item} value={item}>{verificationTargetTypeLabels[item]}</option>
@@ -161,17 +196,35 @@ export function VerificationPage({ navigate }: { navigate: Navigate }) {
         rows={rows}
         rowKey={(row) => row.ID}
         onRowClick={(row) => navigate(`/verification/${row.ID}`)}
+        rowHref={(row) => `/verification/${row.ID}`}
+        navigate={navigate}
+        sortable={false}
         loading={busy && !loaded}
-        empty={"No applications in this view."}
+        empty={
+          filtered ? (
+            <span className="empty-teach">
+              {"No applications match these filters. "}
+              <button type="button" className="link-btn" onClick={clearFilters}>{"Show all applications"}</button>
+            </span>
+          ) : (
+            <span className="empty-teach">
+              {"No applications yet. People apply in the app by messaging @verifybot: it asks which account, bot, channel or group to verify and collects the details, and the application appears here for review."}
+            </span>
+          )
+        }
       />
-      <div className="table-footer">
-        <span>{rows.length > 0 ? `${rows.length} shown` : ""}</span>
-        {hasMore && (
-          <button className="btn" type="button" onClick={() => void load(true)} disabled={busy}>
-            {"Load more"}
-          </button>
-        )}
-      </div>
+      <Pager
+        start={history.length * limit}
+        count={rows.length}
+        note={"Newest first"}
+        limit={limit}
+        onLimit={setLimit}
+        hasPrev={history.length > 0}
+        hasNext={hasMore}
+        onPrev={() => void loadPrev()}
+        onNext={() => void loadNext()}
+        busy={busy}
+      />
     </PageFrame>
   );
 }

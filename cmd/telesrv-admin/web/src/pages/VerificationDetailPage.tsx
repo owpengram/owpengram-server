@@ -5,14 +5,14 @@ import {
   CheckCircle2,
   ExternalLink,
   Handshake,
-  RefreshCw,
   ShieldOff,
   User,
   XCircle
 } from "../components/icons";
 import { useEffect, useState, type ReactNode } from "react";
 import { api, APIError, errorMessage } from "../api";
-import { ActionButton } from "../components/ActionButton";
+import { ActionButton, type ConfirmTarget } from "../components/ActionButton";
+import { RefreshButton } from "../components/Menu";
 import { Alert, Badge, EmptyRow, LoadingSurface, PageFrame, SectionHead, SplitLayout, Summary } from "../components/ui";
 import { displayUsername, formatDate, safeHttpURL } from "../lib/format";
 import { permissionVerificationRevoke, usePermissions } from "../permissions";
@@ -103,6 +103,15 @@ export function VerificationDetailPage({ id, navigate }: { id: string; navigate:
     return payload;
   }
 
+  // Who the decision is about, for the confirmation dialogs.
+  const target: ConfirmTarget = {
+    id: Number(app.TargetID),
+    kind: app.TargetType === "channel" || app.TargetType === "supergroup" ? "channel" : "user",
+    name: app.TargetTitle || displayUsername(app.TargetUsername) || `${verificationTargetTypeLabels[app.TargetType]} ${app.TargetID}`,
+    username: app.TargetUsername || undefined,
+    detail: `${verificationTargetTypeLabels[app.TargetType]} · application #${app.ID}`
+  };
+
   function afterDecision() {
     setNote("");
     setConflict(false);
@@ -112,15 +121,12 @@ export function VerificationDetailPage({ id, navigate }: { id: string; navigate:
   return (
     <PageFrame
       title={`Application #${app.ID}`}
-      eyebrow={"Verification / Review"}
       actions={
         <>
           <button className="btn icon-text" type="button" onClick={() => navigate("/verification")}>
             <ArrowLeft size={15} /> {"Back to list"}
           </button>
-          <button className="btn icon-text" type="button" onClick={refresh} disabled={busy}>
-            <RefreshCw size={15} className={busy ? "spin" : ""} /> {"Refresh"}
-          </button>
+          <RefreshButton onClick={refresh} busy={busy} />
         </>
       }
     >
@@ -133,7 +139,7 @@ export function VerificationDetailPage({ id, navigate }: { id: string; navigate:
               <div>
                 <div className="entity-title">{targetLabel(app)}</div>
                 <div className="entity-subtitle mono">
-                  #{app.ID} · {verificationTargetTypeLabels[app.TargetType]}:{app.TargetID} · v{app.Version}
+                  #{app.ID} · {verificationTargetTypeLabels[app.TargetType]}:{app.TargetID}
                 </div>
               </div>
               <div className="entity-badges">
@@ -157,8 +163,8 @@ export function VerificationDetailPage({ id, navigate }: { id: string; navigate:
               />
               <div className="summary-grid">
                 <Summary label={"Type"} value={verificationTargetTypeLabels[app.TargetType]} />
-                <Summary label={"Username"} value={displayUsername(app.TargetUsername) || "-"} />
-                <Summary label={"Title"} value={app.TargetTitle || "-"} />
+                <Summary label={"Username"} value={displayUsername(app.TargetUsername) || "—"} />
+                <Summary label={"Title"} value={app.TargetTitle || "—"} />
                 <Summary label={"Peer ID"} value={app.TargetID} mono />
               </div>
             </section>
@@ -174,10 +180,10 @@ export function VerificationDetailPage({ id, navigate }: { id: string; navigate:
                 }
               />
               <div className="summary-grid">
-                <Summary label={"Username"} value={displayUsername(app.ApplicantUsername) || "-"} />
-                <Summary label={"Name"} value={app.ApplicantName || "-"} />
+                <Summary label={"Username"} value={displayUsername(app.ApplicantUsername) || "—"} />
+                <Summary label={"Name"} value={app.ApplicantName || "—"} />
                 <Summary label={"User ID"} value={app.ApplicantUserID} mono />
-                <Summary label={"Submitted"} value={formatDate(app.SubmittedAt) || "-"} />
+                <Summary label={"Submitted"} value={formatDate(app.SubmittedAt) || "—"} />
               </div>
               {controls
                 ? <p className="bot-create-note">{"The applicant controls the target right now — checked against the live records, not against the submission snapshot."}</p>
@@ -188,10 +194,10 @@ export function VerificationDetailPage({ id, navigate }: { id: string; navigate:
               <SectionHead title={"Application"} text={"Everything the applicant submitted, rendered as plain text."} />
               <div className="stacked-sections">
                 <div className="summary-grid">
-                  <Summary label={"Category"} value={app.Category || "-"} />
-                  <Summary label={"Correlation ID"} value={app.CorrelationID || "-"} mono />
-                  <Summary label={"Created"} value={formatDate(app.CreatedAt) || "-"} />
-                  <Summary label={"Updated"} value={formatDate(app.UpdatedAt) || "-"} />
+                  <Summary label={"Category"} value={app.Category || "—"} />
+                  <Summary label={"Correlation ID"} value={app.CorrelationID || "—"} mono />
+                  <Summary label={"Created"} value={formatDate(app.CreatedAt) || "—"} />
+                  <Summary label={"Updated"} value={formatDate(app.UpdatedAt) || "—"} />
                 </div>
                 <FieldBlock label={"Description"}>
                   {app.Description
@@ -222,10 +228,9 @@ export function VerificationDetailPage({ id, navigate }: { id: string; navigate:
               <SectionHead title={"Decision"} text={"What was decided, by whom, and with which wording."} />
               <div className="stacked-sections">
                 <div className="summary-grid">
-                  <Summary label={"Reviewer"} value={app.ReviewerAdminID || "-"} />
-                  <Summary label={"Decided"} value={formatDate(app.ReviewedAt) || "-"} />
+                  <Summary label={"Reviewer"} value={app.ReviewerAdminID || "—"} />
+                  <Summary label={"Decided"} value={formatDate(app.ReviewedAt) || "—"} />
                   <Summary label={"Status"} value={verificationStatusLabels[app.Status]} />
-                  <Summary label={"Version (optimistic lock)"} value={app.Version} mono />
                 </div>
                 <FieldBlock label={"Decision reason"}>
                   {app.DecisionReason
@@ -261,12 +266,12 @@ export function VerificationDetailPage({ id, navigate }: { id: string; navigate:
                       <tr key={row.ID}>
                         <td><EventKind kind={row.Kind} /></td>
                         <td className="mono">
-                          {row.FromStatus || "-"} → {row.ToStatus || "-"}
+                          {row.FromStatus || "—"} → {row.ToStatus || "—"}
                         </td>
-                        <td>{row.Actor || "-"}</td>
-                        <td className="truncate">{row.Reason || "-"}</td>
-                        <td className="truncate">{row.Note || "-"}</td>
-                        <td>{formatDate(row.CreatedAt) || "-"}</td>
+                        <td>{row.Actor || "—"}</td>
+                        <td className="truncate">{row.Reason || "—"}</td>
+                        <td className="truncate">{row.Note || "—"}</td>
+                        <td>{formatDate(row.CreatedAt) || "—"}</td>
                       </tr>
                     ))}
                     {events.length === 0 && <EmptyRow colSpan={6} />}
@@ -288,7 +293,8 @@ export function VerificationDetailPage({ id, navigate }: { id: string; navigate:
                   <ActionButton
                     label={"Take into review"}
                     icon={<Handshake size={15} />}
-                    tone="neutral"
+                    tier="routine"
+                    successMessage={"Application taken into review"}
                     path={`/api/verification/applications/${app.ID}/claim`}
                     payload={() => ({ version: app.Version })}
                     onDone={afterDecision}
@@ -322,7 +328,10 @@ export function VerificationDetailPage({ id, navigate }: { id: string; navigate:
                   <ActionButton
                     label={"Approve"}
                     icon={<CheckCircle2 size={15} />}
-                    tone="neutral"
+                    tier="destructive"
+                    target={target}
+                    consequence={"The target gets the official verification badge and the applicant is told the application was approved. The badge can be revoked later."}
+                    confirmLabel={"Approve and add badge"}
                     path={`/api/verification/applications/${app.ID}/approve`}
                     payload={decisionPayload}
                     onDone={afterDecision}
@@ -331,15 +340,17 @@ export function VerificationDetailPage({ id, navigate }: { id: string; navigate:
                   <ActionButton
                     label={"Reject"}
                     icon={<XCircle size={15} />}
-                    tone="warn"
+                    tier="destructive"
+                    target={target}
+                    consequence={"The application is closed and the applicant is told the reason you write below, word for word, so say what exactly was missing."}
+                    confirmLabel={"Reject application"}
                     path={`/api/verification/applications/${app.ID}/reject`}
                     payload={decisionPayload}
                     onDone={afterDecision}
                     onError={handleActionError}
                   />
                 </div>
-                <p className="bot-create-note">{"Grants the official badge to the target and closes the application."}</p>
-                <p className="bot-create-note">{"The reason is mandatory: it is the wording the applicant is told, so write what exactly was missing."}</p>
+                <p className="bot-create-note">{"Approve adds the official badge and closes the application. Reject needs a reason: the applicant is told it word for word."}</p>
               </>
             )}
             {canRevoke && (
@@ -350,6 +361,10 @@ export function VerificationDetailPage({ id, navigate }: { id: string; navigate:
                     label={"Revoke verification"}
                     icon={<Ban size={15} />}
                     tone="danger"
+                    tier="destructive"
+                    target={target}
+                    consequence={"The official badge is removed from the target right away. The approved application stays in the history."}
+                    confirmText={app.TargetUsername ? `@${app.TargetUsername}` : app.TargetTitle || app.TargetID}
                     path="/api/actions/revoke-verification"
                     payload={() => {
                       // Revoke addresses the peer, not the application: the

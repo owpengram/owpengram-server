@@ -1,1 +1,290 @@
 /* 11-moderation: page styles from the 2026-12-27 critique pass. Every :hover goes inside @media (hover: hover) and (pointer: fine). */
+
+/* --- Reports queue --------------------------------------------------------------- */
+
+.moderation-reviewer-filter {
+  max-width: 240px;
+}
+
+/* --- Case page ------------------------------------------------------------------- */
+
+.case-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.case-head .cell-identity-name > span:first-child {
+  color: var(--heading);
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.case-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px 20px;
+  margin: 0;
+}
+
+.case-facts dt {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.case-facts dd {
+  margin: 2px 0 0;
+  color: var(--heading);
+}
+
+.report-meta-reporter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dock-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.decision-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.decision-list > legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.decision-group {
+  display: grid;
+  gap: 4px;
+}
+
+.decision-group-title {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.decision-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.decision-option input {
+  flex: 0 0 auto;
+  margin-top: 3px;
+}
+
+.decision-option > span {
+  display: grid;
+  gap: 2px;
+}
+
+.decision-option strong {
+  color: var(--heading);
+  font-size: 13.5px;
+}
+
+.decision-option.active {
+  background: var(--brand-tint);
+  border-color: var(--brand-tint-border);
+}
+
+.decision-consequence {
+  color: var(--text-soft);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .decision-option:hover:not(.active) {
+    background: var(--field);
+  }
+}
+
+.decision-submit {
+  display: grid;
+  gap: 6px;
+}
+
+.decision-submit .btn {
+  justify-content: center;
+}
+
+/* The chosen action is named on the phone's bottom bar only. */
+.decision-submit-choice {
+  display: none;
+}
+
+.appeal-review {
+  display: grid;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.appeal-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.appeal-buttons .btn {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
+/* History timeline */
+
+.case-timeline {
+  display: grid;
+  gap: 0;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.case-timeline > li {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  padding: 12px 0 12px 22px;
+  border-bottom: 1px solid var(--line);
+}
+
+.case-timeline > li::before {
+  content: "";
+  position: absolute;
+  top: 18px;
+  left: 4px;
+  width: 8px;
+  height: 8px;
+  background: var(--muted);
+  border-radius: 50%;
+}
+
+.case-timeline-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.case-timeline-head strong {
+  color: var(--heading);
+}
+
+.case-timeline-reason {
+  max-width: 75ch;
+  margin: 0;
+  color: var(--text);
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.case-timeline-actions {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.case-timeline-actions li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.case-timeline-error {
+  color: var(--danger-text);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+
+.case-timeline-review {
+  margin: 0;
+}
+
+.empty-note {
+  margin: 0 0 12px;
+  color: var(--muted);
+}
+
+/* On a phone the decision button is a bar fixed to the bottom of the screen,
+   naming the chosen action, so it is reachable from anywhere on the page. */
+@media (max-width: 760px) {
+  .case-dock {
+    position: static;
+  }
+
+  .page-frame:has(.decision-submit) {
+    padding-bottom: 76px;
+  }
+
+  .decision-submit {
+    position: fixed;
+    z-index: 25;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    background: var(--panel-strong);
+    border-top: 1px solid var(--line-strong);
+    box-shadow: 0 -12px 30px -18px rgba(0, 0, 0, 0.8);
+  }
+
+  .decision-submit-choice {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text-soft);
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .decision-submit .btn {
+    flex: 0 0 auto;
+  }
+}
+
+/* --- Verification ------------------------------------------------------------------ */
+
+.verification-type-select {
+  width: auto;
+  height: 30px;
+}
+
+.empty-teach {
+  display: inline-block;
+  max-width: 65ch;
+  line-height: 1.5;
+}

@@ -1,9 +1,11 @@
-import { ArrowsRotateRight, Person } from "@gravity-ui/icons";
+import { Person } from "@gravity-ui/icons";
 import { useEffect, useState } from "react";
 import { api, errorMessage } from "../api";
 import { DataTable, FilterChip, type Column } from "../components/DataTable";
+import { plural, RelativeTime } from "../components/kit";
+import { RefreshButton } from "../components/Menu";
 import { Alert, Badge, Metric, PageFrame } from "../components/ui";
-import { formatDate, formatRelative } from "../lib/format";
+import { PeerIdentity, peerName, useModerationPeople } from "./moderationPeople";
 import { useDebounced } from "../lib/useDebounced";
 import type { Navigate } from "../routing";
 import type { ModerationCaseRow } from "../types";
@@ -48,6 +50,17 @@ export function ModerationCasesPage({ navigate }: { navigate: Navigate }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statuses, reviewer]);
 
+  const people = useModerationPeople(
+    loaded
+      ? {
+          users: rows.filter((row) => row.Target.Type === "user").map((row) => row.Target.ID),
+          channels: rows.filter((row) => row.Target.Type === "channel").map((row) => row.Target.ID),
+          cases: rows.map((row) => row.ID)
+        }
+      : null
+  );
+  const categoryOf = (row: ModerationCaseRow) => people.categories[String(row.ID)] ?? "";
+
   const pendingActions = rows.filter((row) => row.Status === "action_pending" || row.Status === "action_failed").length;
   const critical = rows.filter((row) => row.Severity === 4).length;
 
@@ -56,8 +69,14 @@ export function ModerationCasesPage({ navigate }: { navigate: Navigate }) {
     {
       key: "target",
       label: "Target",
-      sortValue: (row) => moderationTargetLabel(row.Target.Type, row.Target.ID),
-      render: (row) => moderationTargetLabel(row.Target.Type, row.Target.ID)
+      sortValue: (row) => peerName(people, row.Target),
+      render: (row) => <PeerIdentity people={people} peer={row.Target} navigate={navigate} />
+    },
+    {
+      key: "category",
+      label: "Category",
+      sortValue: (row) => moderationEnumLabel("reason", categoryOf(row)),
+      render: (row) => (categoryOf(row) ? moderationEnumLabel("reason", categoryOf(row)) : <span className="muted-cell">—</span>)
     },
     { key: "status", label: "Status", sortValue: (row) => row.Status, render: (row) => <CaseStatus status={row.Status} /> },
     { key: "severity", label: "Severity", firstDir: "desc", sortValue: (row) => row.Severity, render: (row) => <CaseSeverity value={row.Severity} /> },
@@ -68,7 +87,7 @@ export function ModerationCasesPage({ navigate }: { navigate: Navigate }) {
       firstDir: "desc",
       sortValue: (row) => row.ReportCount,
       render: (row) => (
-        <span title={`${row.DistinctReporterCount} distinct reporters`}>
+        <span title={plural(row.DistinctReporterCount, "distinct reporter")}>
           {row.ReportCount}
           <span className="muted-cell"> / {row.DistinctReporterCount}</span>
         </span>
@@ -80,18 +99,14 @@ export function ModerationCasesPage({ navigate }: { navigate: Navigate }) {
       label: "Latest report",
       firstDir: "desc",
       sortValue: (row) => new Date(row.LastReportAt).getTime() || 0,
-      render: (row) => <span title={formatDate(row.LastReportAt)}>{formatRelative(row.LastReportAt)}</span>
+      render: (row) => <RelativeTime value={row.LastReportAt} />
     }
   ];
 
   return (
     <PageFrame
       title={"Reports"}
-      actions={
-        <button className="icon-btn" type="button" aria-label={"Refresh"} title={"Refresh"} onClick={() => void load()} disabled={busy}>
-          <ArrowsRotateRight className={busy ? "spin" : undefined} />
-        </button>
-      }
+      actions={<RefreshButton onClick={() => void load()} busy={busy} />}
     >
       {error && <Alert>{error}</Alert>}
       <div className="metric-row">
@@ -104,7 +119,7 @@ export function ModerationCasesPage({ navigate }: { navigate: Navigate }) {
           <FilterChip key={view.value} label={view.label} active={statuses === view.value} onToggle={() => setStatuses(view.value)} />
         ))}
         <span className="list-controls-spacer" />
-        <label className="searchbox" style={{ maxWidth: 240 }}>
+        <label className="searchbox moderation-reviewer-filter">
           <Person />
           <input value={assignedTo} onChange={(event) => setAssignedTo(event.target.value)} placeholder={"Reviewer"} aria-label={"Filter by reviewer"} />
         </label>
@@ -114,9 +129,15 @@ export function ModerationCasesPage({ navigate }: { navigate: Navigate }) {
         rows={rows}
         rowKey={(row) => row.ID}
         onRowClick={(row) => navigate(`/moderation/${row.ID}`)}
+        rowHref={(row) => `/moderation/${row.ID}`}
+        navigate={navigate}
         defaultSort={{ key: "severity", dir: "desc" }}
         loading={busy && !loaded}
-        empty={"No cases in this view."}
+        empty={
+          statuses === defaultStatuses
+            ? "No open reports. When someone reports an account, a group or a channel from the app, the case appears here."
+            : "No cases in this view."
+        }
       />
     </PageFrame>
   );
@@ -196,6 +217,3 @@ export function moderationEnumLabel(group: string, value: string): string {
   return moderationLabels[group]?.[value] ?? value;
 }
 
-export function moderationTargetLabel(type: string, id: number): string {
-  return `${moderationEnumLabel("targetType", type)} #${id}`;
-}

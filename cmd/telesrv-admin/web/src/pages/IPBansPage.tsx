@@ -1,10 +1,15 @@
-import { ArrowsRotateRight, Ban as BanIcon } from "@gravity-ui/icons";
+import { Ban as BanIcon } from "@gravity-ui/icons";
 import { useEffect, useState } from "react";
 import { APIError, api, errorMessage } from "../api";
 import { ActionButton } from "../components/ActionButton";
 import { DataTable, FilterChip, type Column } from "../components/DataTable";
+import { Loader2 } from "../components/icons";
+import { RelativeTime, plural } from "../components/kit";
+import { RefreshButton } from "../components/Menu";
+import { Modal, ModalHead } from "../components/Modal";
 import { Alert, Badge, PageFrame } from "../components/ui";
-import { formatDate, formatRelative } from "../lib/format";
+import { formatDate } from "../lib/format";
+import { showToast } from "../lib/toast";
 import type { EvasionIPBan } from "../types";
 
 const expiryPresets = [
@@ -30,7 +35,8 @@ function looksLikeNetwork(value: string): boolean {
 }
 
 // IPBansPage lists the manual IP / subnet bans that refuse sign-ups and
-// sign-ins, and adds or lifts them through the reason + dry-run + confirm flow.
+// sign-ins. Adding one takes a reason in the form itself (it is stored as the
+// ban's reason) and one confirmation; lifting one is a routine edit.
 export function IPBansPage() {
   const [all, setAll] = useState(false);
   const [rows, setRows] = useState<EvasionIPBan[]>([]);
@@ -40,6 +46,8 @@ export function IPBansPage() {
   const [unavailable, setUnavailable] = useState(false);
   const [network, setNetwork] = useState("");
   const [expires, setExpires] = useState(() => dateInputValue(30));
+  const [reason, setReason] = useState("");
+  const [confirming, setConfirming] = useState(false);
 
   async function load() {
     setBusy(true);
@@ -74,7 +82,7 @@ export function IPBansPage() {
       label: "Added",
       firstDir: "desc",
       sortValue: (r) => new Date(r.created_at).getTime() || 0,
-      render: (r) => <span title={formatDate(r.created_at)}>{formatRelative(r.created_at)}</span>
+      render: (r) => <RelativeTime value={r.created_at} />
     },
     {
       key: "expires",
@@ -96,7 +104,15 @@ export function IPBansPage() {
       key: "actions",
       label: "",
       render: (r) => r.active ? (
-        <ActionButton label={"Lift"} compact tone="warn" path="/api/actions/evasion-ip-ban-lift" payload={() => ({ id: r.id })} onDone={() => void load()} />
+        <ActionButton
+          label={"Lift"}
+          compact
+          tier="routine"
+          successMessage={`Ban on ${r.network} lifted`}
+          path="/api/actions/evasion-ip-ban-lift"
+          payload={() => ({ id: r.id })}
+          onDone={() => void load()}
+        />
       ) : null
     }
   ];
@@ -104,11 +120,7 @@ export function IPBansPage() {
   return (
     <PageFrame
       title={"IP bans"}
-      actions={
-        <button className="icon-btn" type="button" aria-label={"Refresh"} title={"Refresh"} onClick={() => void load()} disabled={busy}>
-          <ArrowsRotateRight className={busy ? "spin" : undefined} />
-        </button>
-      }
+      actions={<RefreshButton onClick={() => void load()} busy={busy} />}
     >
       {unavailable && <Alert>{"The server has no IP ban API yet (no /v1/evasion). Update owpengram-server."}</Alert>}
       <div className="stacked-sections">
@@ -122,36 +134,41 @@ export function IPBansPage() {
               <span>{"Expires"}</span>
               <input type="datetime-local" value={expires} onChange={(e) => setExpires(e.target.value)} />
             </label>
+            <label className="form-field evasion-reason-field">
+              <span>{"Reason"}</span>
+              <input
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder={"e.g. sign-up spam from this range"}
+                maxLength={1000}
+              />
+            </label>
           </div>
           <div className="evasion-presets">
             {expiryPresets.map((preset) => (
               <button key={preset.days} type="button" className="btn compact-btn" onClick={() => setExpires(dateInputValue(preset.days))}>{preset.label}</button>
             ))}
             <span className="list-controls-spacer" />
-            <ActionButton
-              label={"Add IP ban"}
-              icon={<BanIcon width={15} height={15} />}
-              tone="danger"
-              disabled={!networkValid || !expiresValid}
-              path="/api/actions/evasion-ip-ban"
-              payload={() => ({ network: network.trim(), expires_at: expiresValid ? expiresAt.toISOString() : "" })}
-              onDone={() => {
-                setNetwork("");
-                void load();
-              }}
-            />
+            <button
+              className="btn danger icon-text"
+              type="button"
+              disabled={!networkValid || !expiresValid || !reason.trim()}
+              onClick={() => setConfirming(true)}
+            >
+              <BanIcon width={15} height={15} /> {"Add IP ban"}
+            </button>
           </div>
           <p className="evasion-hint">
             {network && !networkValid ? "That does not look like an IP address or CIDR range. " : ""}
             {!expiresValid ? "The expiry must be in the future. " : ""}
-            {"A ban refuses sign-ups and sign-ins from that address; sessions already signed in keep working. At most a /16 for IPv4 or a /32 for IPv6. The operation reason is stored as the ban reason."}
+            {"A ban refuses sign-ups and sign-ins from that address; sessions already signed in keep working. At most a /16 for IPv4 or a /32 for IPv6. The reason is stored with the ban and in the audit log."}
           </p>
         </section>
 
         <div className="list-controls">
           <FilterChip label={"Include lifted and expired"} active={all} onToggle={() => setAll((v) => !v)} />
           <span className="list-controls-spacer" />
-          <span className="muted-cell">{loaded ? `${rows.length} bans` : ""}</span>
+          <span className="muted-cell">{loaded ? plural(rows.length, "ban") : ""}</span>
         </div>
         {error && <Alert>{error}</Alert>}
         <DataTable
@@ -160,9 +177,98 @@ export function IPBansPage() {
           rowKey={(r) => r.id}
           defaultSort={{ key: "created", dir: "desc" }}
           loading={busy && !loaded}
-          empty={"No IP bans."}
+          empty={all ? "No IP bans yet." : "No active IP bans. Add one above to refuse sign-ups and sign-ins from an address or range."}
         />
       </div>
+      {confirming && (
+        <AddBanDialog
+          network={network.trim()}
+          expiresAt={expiresAt}
+          reason={reason.trim()}
+          onClose={() => setConfirming(false)}
+          onDone={() => {
+            setNetwork("");
+            setReason("");
+            void load();
+          }}
+        />
+      )}
     </PageFrame>
+  );
+}
+
+function AddBanDialog({
+  network,
+  expiresAt,
+  reason,
+  onClose,
+  onDone
+}: {
+  network: string;
+  expiresAt: Date;
+  reason: string;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function run() {
+    setBusy(true);
+    setError("");
+    try {
+      const result = await api.action("/api/actions/evasion-ip-ban", {
+        network,
+        expires_at: expiresAt.toISOString(),
+        reason,
+        confirm: true
+      });
+      if (result.error) {
+        setError(result.message || result.error);
+        return;
+      }
+      showToast(`${network} is banned`);
+      onDone();
+      onClose();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal label={"Add IP ban"} onClose={onClose} dismissible={!busy} className="command-modal confirm-modal">
+      <ModalHead title={"Add IP ban"} onClose={onClose} disabled={busy} />
+      <div className="command-body">
+        <dl className="result-facts">
+          <div>
+            <dt>{"IP or range"}</dt>
+            <dd className="mono">{network}</dd>
+          </div>
+          <div>
+            <dt>{"Until"}</dt>
+            <dd>{formatDate(expiresAt.toISOString())}</dd>
+          </div>
+          <div>
+            <dt>{"Reason"}</dt>
+            <dd>{reason}</dd>
+          </div>
+        </dl>
+        <p className="confirm-consequence">
+          {"Nobody can sign up or sign in from this address until then. People already signed in from it keep working. You can lift the ban at any time."}
+        </p>
+        {error && <Alert>{error}</Alert>}
+      </div>
+      <div className="modal-actions">
+        <button className="btn" type="button" onClick={onClose} disabled={busy} data-autofocus>
+          {"Cancel"}
+        </button>
+        <button className="btn danger icon-text" type="button" onClick={() => void run()} disabled={busy}>
+          {busy && <Loader2 size={15} className="spin" />}
+          {"Add IP ban"}
+        </button>
+      </div>
+    </Modal>
   );
 }

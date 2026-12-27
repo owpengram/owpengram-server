@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
 import { APIError, api, errorMessage } from "../api";
 import { formatDate, formatRelative } from "../lib/format";
 import type { Navigate } from "../routing";
@@ -7,8 +6,11 @@ import type { CommandResult, EvasionLinkReason, EvasionLoginRecord, EvasionPeer,
 import { AppLink } from "./AppLink";
 import { DataTable, type Column } from "./DataTable";
 import { Snowflake } from "@gravity-ui/icons";
-import { CheckCircle2, CircleAlert, Loader2, Play, X } from "./icons";
-import { Alert, Badge, SectionHead } from "./ui";
+import { Loader2 } from "./icons";
+import { DevDetails } from "./kit";
+import { Modal, ModalHead } from "./Modal";
+import { showToast } from "../lib/toast";
+import { Alert, Badge, JsonBlock, SectionHead } from "./ui";
 
 // Shared pieces of the account trace screens: the account page's "Linked &
 // history" tab and the channel name history. The linked-accounts score is a
@@ -184,10 +186,10 @@ function defaultFreezeUntil(): string {
   return "2035-01-01";
 }
 
-// FreezeNetworkModal freezes a set of linked accounts in one command. It runs
-// the same reason -> dry run -> confirm steps as ActionButton, but shows the
-// dry run as a per-account table, since the point of the dry run here is to
-// check what each account will lose.
+// FreezeNetworkModal freezes a set of linked accounts in one command -- a mass
+// action. "Check" runs a dry run and shows it as a per-account table (the point
+// is to see what each account will lose); the freeze then unlocks once the
+// operator types the number of accounts.
 export function FreezeNetworkModal({
   candidates,
   initial,
@@ -208,6 +210,7 @@ export function FreezeNetworkModal({
   const [deleteChannels, setDeleteChannels] = useState(true);
   const [deleteBots, setDeleteBots] = useState(true);
   const [reason, setReason] = useState("");
+  const [typed, setTyped] = useState("");
   const [result, setResult] = useState<CommandResult | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -226,6 +229,7 @@ export function FreezeNetworkModal({
       return next;
     });
     setResult(null);
+    setTyped("");
   }
 
   // Any change to the form makes the last dry run stale.
@@ -233,6 +237,7 @@ export function FreezeNetworkModal({
     return (value: T) => {
       setter(value);
       setResult(null);
+      setTyped("");
     };
   }
 
@@ -249,7 +254,7 @@ export function FreezeNetworkModal({
 
   async function run(confirm: boolean) {
     if (!reason.trim()) {
-      setError("Please enter an operation reason");
+      setError("Enter a reason first: it goes to the audit log.");
       return;
     }
     if (formError) {
@@ -270,8 +275,13 @@ export function FreezeNetworkModal({
         confirm
       };
       const commandResult = await api.action("/api/actions/evasion-freeze-network", body);
+      if (confirm && !commandResult.error) {
+        onDone();
+        showToast(`${chosen.size === 1 ? "1 account" : `${chosen.size} accounts`} frozen`);
+        onClose();
+        return;
+      }
       setResult(commandResult);
-      if (confirm) onDone();
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -281,31 +291,16 @@ export function FreezeNetworkModal({
 
   const accounts = (result?.details?.accounts as FreezeAccountResult[] | undefined) ?? [];
   const peerByID = new Map(peers.map((p) => [p.user_id, p]));
-  const canConfirm = Boolean(result?.dry_run && !result.error);
-  const executed = Boolean(result && !result.dry_run && !result.error);
+  const checked = Boolean(result?.dry_run && !result.error);
+  const typedOK = typed.trim() === String(chosen.size);
 
-  return createPortal(
-    <div className="modal-backdrop" role="presentation">
-      <section className="modal command-modal evasion-freeze-modal" role="dialog" aria-modal="true" aria-label={"Freeze network"}>
-        <div className="modal-head">
-          <div>
-            <div className="eyebrow">{"Action Flow"}</div>
-            <h2>{"Freeze network"}</h2>
-          </div>
-          <button className="icon-btn" type="button" onClick={onClose} aria-label={"Close"}><X size={15} /></button>
-        </div>
+  return (
+    <Modal label={"Freeze network"} onClose={onClose} dismissible={!busy} className="command-modal evasion-freeze-modal">
+      <ModalHead title={"Freeze network"} onClose={onClose} disabled={busy} />
         <div className="command-body">
-          <div className="command-steps">
-            <div className={`command-step ${reason.trim() && !formError ? "done" : "active"}`}>
-              <span>1</span><strong>{"Accounts and reason"}</strong>
-            </div>
-            <div className={`command-step ${result?.dry_run ? "done" : reason.trim() && !formError ? "active" : ""}`}>
-              <span>2</span><strong>{"Dry-run check"}</strong>
-            </div>
-            <div className={`command-step ${executed ? "done" : canConfirm ? "active" : ""}`}>
-              <span>3</span><strong>{"Confirm execution"}</strong>
-            </div>
-          </div>
+          <p className="confirm-consequence">
+            {"Every chosen account is frozen until the date below: it cannot send messages or join chats. Check first to see what each account loses."}
+          </p>
 
           <div className="evasion-freeze-list">
             <div className="evasion-freeze-list-head">
@@ -314,7 +309,7 @@ export function FreezeNetworkModal({
             </div>
             {peers.map((peer) => (
               <label key={peer.user_id} className="evasion-freeze-item">
-                <input type="checkbox" checked={chosen.has(peer.user_id)} onChange={() => toggle(peer.user_id)} disabled={busy || executed} />
+                <input type="checkbox" checked={chosen.has(peer.user_id)} onChange={() => toggle(peer.user_id)} disabled={busy} />
                 <span className="evasion-freeze-name">{peer.found ? peer.name || "Deleted account" : "Unknown account"}</span>
                 <span className="cell-sub mono">{peer.username ? `@${peer.username} · ` : ""}{peer.user_id}</span>
                 <PeerMarkers peer={peer} />
@@ -325,36 +320,31 @@ export function FreezeNetworkModal({
           <div className="evasion-form-grid">
             <label className="form-field">
               <span>{"Frozen until"}</span>
-              <input type="date" value={until} onChange={(e) => edit(setUntil)(e.target.value)} disabled={busy || executed} />
+              <input type="date" value={until} onChange={(e) => edit(setUntil)(e.target.value)} disabled={busy} />
             </label>
             <label className="form-field">
               <span>{"Appeal URL"}</span>
-              <input type="url" value={appealURL} onChange={(e) => edit(setAppealURL)(e.target.value)} placeholder="https://..." disabled={busy || executed} />
+              <input type="url" value={appealURL} onChange={(e) => edit(setAppealURL)(e.target.value)} placeholder="https://..." disabled={busy} />
             </label>
           </div>
           <div className="evasion-toggles">
-            <label className="checkline"><input type="checkbox" checked={revokeSessions} onChange={(e) => edit(setRevokeSessions)(e.target.checked)} disabled={busy || executed} /> {"Sign out every session"}</label>
-            <label className="checkline"><input type="checkbox" checked={deleteChannels} onChange={(e) => edit(setDeleteChannels)(e.target.checked)} disabled={busy || executed} /> {"Delete channels and groups they own"}</label>
-            <label className="checkline"><input type="checkbox" checked={deleteBots} onChange={(e) => edit(setDeleteBots)(e.target.checked)} disabled={busy || executed} /> {"Delete bots they own"}</label>
+            <label className="checkline"><input type="checkbox" checked={revokeSessions} onChange={(e) => edit(setRevokeSessions)(e.target.checked)} disabled={busy} /> {"Sign out every session"}</label>
+            <label className="checkline"><input type="checkbox" checked={deleteChannels} onChange={(e) => edit(setDeleteChannels)(e.target.checked)} disabled={busy} /> {"Delete channels and groups they own"}</label>
+            <label className="checkline"><input type="checkbox" checked={deleteBots} onChange={(e) => edit(setDeleteBots)(e.target.checked)} disabled={busy} /> {"Delete bots they own"}</label>
           </div>
 
           <label className="form-field">
-            <span>{"Operation reason"}</span>
-            <textarea value={reason} onChange={(event) => setReason(event.target.value)} rows={3} placeholder={"Describe why these accounts are being frozen"} disabled={busy || executed} />
+            <span>{"Reason"}</span>
+            <textarea value={reason} onChange={(event) => setReason(event.target.value)} rows={3} placeholder={"Why are these accounts being frozen? It goes to the audit log."} disabled={busy} />
           </label>
 
           {formError && !error && <p className="evasion-hint">{formError}</p>}
           {error && <Alert>{error}</Alert>}
 
           {result && (
-            <div className="result-box">
-              <div className="result-title">
-                {result.error ? <CircleAlert size={16} /> : <CheckCircle2 size={16} />}
-                <strong>{result.message || result.error || "Action result"}</strong>
-              </div>
-              <div className="result-line"><span>{"Command ID"}</span><strong>{result.command_id}</strong></div>
-              <div className="result-line"><span>{"Status"}</span><strong>{result.status}</strong></div>
-              <div className="result-line"><span>{"Dry-run"}</span><strong>{result.dry_run ? "Yes" : "No"}</strong></div>
+            <div className={`result-box ${result.error ? "error" : ""}`.trim()}>
+              <div className="result-heading">{"What will happen"}</div>
+              {(result.message || result.error) && <div className="result-message">{result.error ? `${result.message || "Failed"}: ${result.error}` : result.message}</div>}
               {accounts.length > 0 && (
                 <div className="table-wrap">
                   <table className="data-table evasion-freeze-result">
@@ -389,24 +379,37 @@ export function FreezeNetworkModal({
                   </table>
                 </div>
               )}
-              {result.error && <div className="result-message">{result.error}</div>}
+              <DevDetails>
+                <JsonBlock value={JSON.stringify(result, null, 2)} />
+              </DevDetails>
             </div>
+          )}
+          {checked && (
+            <label className="form-field">
+              <span>
+                {"Type "}
+                <strong className="confirm-type-target">{String(chosen.size)}</strong>
+                {" (the number of accounts) to confirm"}
+              </span>
+              <input value={typed} onChange={(event) => setTyped(event.target.value)} inputMode="numeric" autoComplete="off" />
+            </label>
           )}
         </div>
         <div className="modal-actions">
-          <button className="btn" type="button" onClick={onClose}>{"Close"}</button>
-          <button className="btn icon-text" type="button" onClick={() => void run(false)} disabled={busy || executed}>
-            {busy ? <Loader2 size={15} className="spin" /> : <Play size={15} />}
-            {result ? "Run dry-run again" : "Run dry-run first"}
-          </button>
-          <button className="btn danger icon-text" type="button" onClick={() => void run(true)} disabled={busy || !canConfirm}>
-            <Snowflake width={15} height={15} />
-            {"Confirm freeze"}
-          </button>
+          <button className="btn" type="button" onClick={onClose} disabled={busy} data-autofocus>{"Cancel"}</button>
+          {!checked ? (
+            <button className="btn icon-text" type="button" onClick={() => void run(false)} disabled={busy}>
+              {busy && <Loader2 size={15} className="spin" />}
+              {"Check what will happen"}
+            </button>
+          ) : (
+            <button className="btn danger icon-text" type="button" onClick={() => void run(true)} disabled={busy || !typedOK}>
+              {busy ? <Loader2 size={15} className="spin" /> : <Snowflake width={15} height={15} />}
+              {chosen.size === 1 ? "Freeze 1 account" : `Freeze ${chosen.size} accounts`}
+            </button>
+          )}
         </div>
-      </section>
-    </div>,
-    document.body
+    </Modal>
   );
 }
 

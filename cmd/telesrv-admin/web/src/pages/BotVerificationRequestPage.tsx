@@ -5,7 +5,6 @@ import {
   Building2,
   CheckCircle2,
   ExternalLink,
-  RefreshCw,
   ShieldOff,
   Stamp,
   User,
@@ -13,7 +12,8 @@ import {
 } from "../components/icons";
 import { useEffect, useState, type ReactNode } from "react";
 import { api, APIError, errorMessage } from "../api";
-import { ActionButton } from "../components/ActionButton";
+import { ActionButton, type ConfirmTarget } from "../components/ActionButton";
+import { RefreshButton } from "../components/Menu";
 import { Alert, Badge, LoadingSurface, PageFrame, SectionHead, SplitLayout, Summary } from "../components/ui";
 import { displayUsername, formatDate } from "../lib/format";
 import type { Navigate } from "../routing";
@@ -97,18 +97,24 @@ export function BotVerificationRequestPage({ id, navigate }: { id: string; navig
     void load();
   }
 
+  // Who the decision is about, for the confirmation dialogs.
+  const target: ConfirmTarget = {
+    id: Number(request.PeerID),
+    kind: request.PeerType === "channel" ? "channel" : "user",
+    name: peerLabel(request),
+    username: request.PeerUsername || undefined,
+    detail: `${peerTypeLabels[request.PeerType]} · application #${request.ID}`
+  };
+
   return (
     <PageFrame
       title={`Application #${request.ID}`}
-      eyebrow={"Third-party verification / Review"}
       actions={
         <>
           <button className="btn icon-text" type="button" onClick={() => navigate("/bot-verification")}>
             <ArrowLeft size={15} /> {"Back to list"}
           </button>
-          <button className="btn icon-text" type="button" onClick={refresh} disabled={busy}>
-            <RefreshCw size={15} className={busy ? "spin" : ""} /> {"Refresh"}
-          </button>
+          <RefreshButton onClick={refresh} busy={busy} />
         </>
       }
     >
@@ -121,7 +127,7 @@ export function BotVerificationRequestPage({ id, navigate }: { id: string; navig
               <div>
                 <div className="entity-title">{peerLabel(request)}</div>
                 <div className="entity-subtitle mono">
-                  #{request.ID} · {peerTypeLabels[request.PeerType]}:{request.PeerID} · v{request.Version}
+                  #{request.ID} · {peerTypeLabels[request.PeerType]}:{request.PeerID}
                 </div>
               </div>
               <div className="entity-badges">
@@ -150,11 +156,11 @@ export function BotVerificationRequestPage({ id, navigate }: { id: string; navig
                 }
               />
               <div className="summary-grid">
-                <Summary label={"Company"} value={verifier?.CompanyName || "-"} />
-                <Summary label={"Bot"} value={displayUsername(request.VerifierBotUsername) || "-"} />
+                <Summary label={"Company"} value={verifier?.CompanyName || "—"} />
+                <Summary label={"Bot"} value={displayUsername(request.VerifierBotUsername) || "—"} />
                 <Summary label={"Verifier bot ID"} value={request.VerifierBotID} mono />
-                <Summary label={"Document ID"} value={verifier?.IconDocumentID || "-"} mono />
-                <Summary label={"Name"} value={verifier?.IconName || "-"} />
+                <Summary label={"Document ID"} value={verifier?.IconDocumentID || "—"} mono />
+                <Summary label={"Name"} value={verifier?.IconName || "—"} />
                 <Summary
                   label={"Own description"}
                   value={verifier?.CanModifyCustomDescription ? "Yes" : "No"}
@@ -185,8 +191,8 @@ export function BotVerificationRequestPage({ id, navigate }: { id: string; navig
               />
               <div className="summary-grid">
                 <Summary label={"Type"} value={peerTypeLabels[request.PeerType]} />
-                <Summary label={"Username"} value={displayUsername(request.PeerUsername) || "-"} />
-                <Summary label={"Title"} value={request.PeerTitle || "-"} />
+                <Summary label={"Username"} value={displayUsername(request.PeerUsername) || "—"} />
+                <Summary label={"Title"} value={request.PeerTitle || "—"} />
                 <Summary label={"Peer ID"} value={request.PeerID} mono />
               </div>
             </section>
@@ -206,10 +212,10 @@ export function BotVerificationRequestPage({ id, navigate }: { id: string; navig
                 }
               />
               <div className="summary-grid">
-                <Summary label={"Username"} value={displayUsername(request.ApplicantUsername) || "-"} />
+                <Summary label={"Username"} value={displayUsername(request.ApplicantUsername) || "—"} />
                 <Summary label={"User ID"} value={request.ApplicantUserID} mono />
-                <Summary label={"Filed"} value={formatDate(request.CreatedAt) || "-"} />
-                <Summary label={"Updated"} value={formatDate(request.UpdatedAt) || "-"} />
+                <Summary label={"Filed"} value={formatDate(request.CreatedAt) || "—"} />
+                <Summary label={"Updated"} value={formatDate(request.UpdatedAt) || "—"} />
               </div>
             </section>
 
@@ -217,7 +223,7 @@ export function BotVerificationRequestPage({ id, navigate }: { id: string; navig
               <SectionHead title={"Application"} text={"What the applicant wrote, rendered as plain text."} />
               <div className="stacked-sections">
                 <div className="summary-grid">
-                  <Summary label={"Correlation ID"} value={request.CorrelationID || "-"} mono />
+                  <Summary label={"Correlation ID"} value={request.CorrelationID || "—"} mono />
                   <Summary label={"Status"} value={statusLabels[request.Status]} />
                 </div>
                 <FieldBlock label={"Stated reason"}>
@@ -246,9 +252,9 @@ export function BotVerificationRequestPage({ id, navigate }: { id: string; navig
               <SectionHead title={"Decision"} text={"What was decided, by whom, and with which wording."} />
               <div className="stacked-sections">
                 <div className="summary-grid">
-                  <Summary label={"Decided by"} value={request.DecidedBy || "-"} />
-                  <Summary label={"Approved"} value={formatDate(request.ApprovedAt) || "-"} />
-                  <Summary label={"Rejected"} value={formatDate(request.RejectedAt) || "-"} />
+                  <Summary label={"Decided by"} value={request.DecidedBy || "—"} />
+                  <Summary label={"Approved"} value={formatDate(request.ApprovedAt) || "—"} />
+                  <Summary label={"Rejected"} value={formatDate(request.RejectedAt) || "—"} />
                   <Summary label={"Version (optimistic lock)"} value={request.Version} mono />
                 </div>
                 <FieldBlock label={"Decision reason"}>
@@ -294,7 +300,10 @@ export function BotVerificationRequestPage({ id, navigate }: { id: string; navig
                   <ActionButton
                     label={"Approve"}
                     icon={<CheckCircle2 size={15} />}
-                    tone="neutral"
+                    tier="destructive"
+                    target={target}
+                    consequence={"The verifier's icon appears before the name and its description in the profile, and the applicant gets a message. The mark can be revoked later."}
+                    confirmLabel={"Approve and add mark"}
                     path={`/api/botverification/requests/${request.ID}/approve`}
                     payload={decisionPayload}
                     onDone={afterDecision}
@@ -303,15 +312,17 @@ export function BotVerificationRequestPage({ id, navigate }: { id: string; navig
                   <ActionButton
                     label={"Reject"}
                     icon={<XCircle size={15} />}
-                    tone="warn"
+                    tier="destructive"
+                    target={target}
+                    consequence={"The application is closed and the applicant is told the reason you write below, word for word, so say what exactly was missing."}
+                    confirmLabel={"Reject application"}
                     path={`/api/botverification/requests/${request.ID}/reject`}
                     payload={decisionPayload}
                     onDone={afterDecision}
                     onError={handleActionError}
                   />
                 </div>
-                <p className="bot-create-note">{"Puts the verifier's icon before the peer's name and its description in the profile, and messages the applicant."}</p>
-                <p className="bot-create-note">{"The reason is mandatory: it is the wording the applicant is told, so write what exactly was missing."}</p>
+                <p className="bot-create-note">{"Approve puts the verifier's icon before the name and its description in the profile, and messages the applicant. Reject needs a reason: the applicant is told it word for word."}</p>
               </>
             )}
             {canRevoke && (
@@ -322,6 +333,10 @@ export function BotVerificationRequestPage({ id, navigate }: { id: string; navig
                     label={"Revoke mark"}
                     icon={<Ban size={15} />}
                     tone="danger"
+                    tier="destructive"
+                    target={target}
+                    consequence={"The icon and the description come off right away and the application closes as revoked. An official checkmark, if there is one, stays."}
+                    confirmText={request.PeerUsername ? `@${request.PeerUsername}` : peerLabel(request)}
                     path={`/api/botverification/requests/${request.ID}/revoke`}
                     payload={decisionPayload}
                     onDone={afterDecision}

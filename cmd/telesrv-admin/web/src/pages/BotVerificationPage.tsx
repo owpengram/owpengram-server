@@ -9,7 +9,6 @@ import {
   Plus,
   Power,
   PowerOff,
-  RefreshCw,
   Search,
   Stamp,
   Sticker,
@@ -18,6 +17,8 @@ import {
 import { useEffect, useState, type ReactNode } from "react";
 import { api, APIError, errorMessage } from "../api";
 import { ActionButton } from "../components/ActionButton";
+import { plural } from "../components/kit";
+import { RefreshButton } from "../components/Menu";
 import { EmojiPicker } from "../components/EmojiPicker";
 import { BotPicker } from "../components/EntityPicker";
 import { Alert, Badge, EmptyRow, Metric, PageFrame, QueryPanel, SectionHead } from "../components/ui";
@@ -110,7 +111,6 @@ export function BotVerificationPage({ navigate }: { navigate: Navigate }) {
   return (
     <PageFrame
       title={"Third-party marks"}
-      eyebrow={"Third-party verification / Verifiers, icons, marks"}
       actions={
         canSeeOfficial ? (
           <button className="btn icon-text" type="button" onClick={() => navigate("/verification")}>
@@ -232,9 +232,7 @@ function RequestsBlock({ navigate, verifiers }: { navigate: Navigate; verifiers:
           title={"Application queue"}
           text={"Applications filed with a verifier bot by the owner of the peer. The counters cover the whole queue, not the page below."}
           action={
-            <button className="btn icon-text" type="button" onClick={refresh} disabled={busy}>
-              <RefreshCw size={15} className={busy ? "spin" : ""} /> {"Refresh"}
-            </button>
+            <RefreshButton onClick={refresh} busy={busy} />
           }
         />
         {error && <Alert>{error}</Alert>}
@@ -322,12 +320,12 @@ function RequestsBlock({ navigate, verifiers }: { navigate: Navigate; verifiers:
                   </div>
                 </td>
                 <td>
-                  {displayUsername(row.ApplicantUsername) || "-"}
+                  {displayUsername(row.ApplicantUsername) || "—"}
                   <div className="entity-subtitle mono">{row.ApplicantUserID}</div>
                 </td>
-                <td className="truncate">{row.Reason || "-"}</td>
+                <td className="truncate">{row.Reason || "—"}</td>
                 <td><RequestStatusBadge status={row.Status} /></td>
-                <td>{formatDate(row.CreatedAt) || "-"}</td>
+                <td>{formatDate(row.CreatedAt) || "—"}</td>
                 <td>
                   <button className="row-link" type="button" onClick={() => navigate(`/bot-verification/${row.ID}`)}>
                     <Stamp size={14} /> {"Details"} <ChevronRight size={14} />
@@ -484,7 +482,8 @@ function VerifiersBlock({
             <ActionButton
               label={editing ? "Update verifier" : "Grant verifier status"}
               icon={<Plus size={15} />}
-              tone="neutral"
+              tier="routine"
+              successMessage={editing ? "Verifier updated" : "Verifier status granted"}
               path="/api/actions/grant-bot-verifier"
               payload={grantPayload}
               onDone={() => {
@@ -501,9 +500,7 @@ function VerifiersBlock({
           title={"Verifier bots"}
           text={"Bots allowed to hand out their own mark. Verifier status is granted per deployment, so every row here is a badge printer an operator switched on by hand."}
           action={
-            <button className="btn icon-text" type="button" onClick={onChanged}>
-              <RefreshCw size={15} /> {"Refresh"}
-            </button>
+            <RefreshButton onClick={onChanged} />
           }
         />
         <div className="table-wrap">
@@ -531,25 +528,25 @@ function VerifiersBlock({
                     <div className="entity-subtitle mono">{row.BotID}</div>
                   </td>
                   <td>
-                    <strong>{row.CompanyName || "-"}</strong>
+                    <strong>{row.CompanyName || "—"}</strong>
                     <div className="entity-subtitle truncate">{row.DefaultDescription || "Not set"}</div>
                   </td>
                   <td>
-                    {row.IconName || "-"}
+                    {row.IconName || "—"}
                     <div className="entity-subtitle mono">{row.IconDocumentID}</div>
                   </td>
                   <td>{row.CanModifyCustomDescription ? "Yes" : "No"}</td>
                   <td>
                     {row.Enabled
                       ? <Badge tone="good">{"Enabled"}</Badge>
-                      : <Badge tone="warn">{"disabled"}</Badge>}
+                      : <Badge tone="warn">{"Disabled"}</Badge>}
                   </td>
                   <td className="mono">{String(row.MarkCount ?? "0")}</td>
                   <td>
-                    {row.GrantedBy || "-"}
-                    <div className="entity-subtitle truncate">{row.GrantReason || "-"}</div>
+                    {row.GrantedBy || "—"}
+                    <div className="entity-subtitle truncate">{row.GrantReason || "—"}</div>
                   </td>
-                  <td>{formatDate(row.UpdatedAt) || "-"}</td>
+                  <td>{formatDate(row.UpdatedAt) || "—"}</td>
                   {canManage && (
                     <td>
                       <div className="row-actions">
@@ -559,7 +556,8 @@ function VerifiersBlock({
                         <ActionButton
                           label={row.Enabled ? "Disable" : "Enable"}
                           icon={row.Enabled ? <PowerOff size={14} /> : <Power size={14} />}
-                          tone={row.Enabled ? "warn" : "neutral"}
+                          tier="routine"
+                          successMessage={row.Enabled ? "Verifier disabled" : "Verifier enabled"}
                           compact
                           path="/api/actions/set-bot-verifier-enabled"
                           payload={() => ({ bot_id: row.BotID, enabled: !row.Enabled })}
@@ -569,6 +567,16 @@ function VerifiersBlock({
                           label={"Revoke status"}
                           icon={<Trash2 size={14} />}
                           tone="danger"
+                          tier="destructive"
+                          target={{
+                            id: Number(row.BotID),
+                            kind: "user",
+                            name: row.CompanyName || row.BotName || displayUsername(row.BotUsername) || row.BotID,
+                            username: row.BotUsername || undefined,
+                            detail: `Verifier bot · ${plural(Number(row.MarkCount ?? 0), "mark")} granted`
+                          }}
+                          consequence={"The bot stops being a verifier and every mark it granted disappears from its peers at once. This cannot be undone: the marks would have to be granted again one by one."}
+                          confirmText={row.BotUsername ? `@${row.BotUsername}` : row.CompanyName || row.BotID}
                           compact
                           path="/api/actions/revoke-bot-verifier"
                           payload={() => ({ bot_id: row.BotID })}
@@ -654,7 +662,8 @@ function IconsBlock({
             <ActionButton
               label={"Save icon"}
               icon={<Plus size={15} />}
-              tone="neutral"
+              tier="routine"
+              successMessage={"Icon saved"}
               path="/api/actions/upsert-verification-icon"
               payload={iconPayload}
               onDone={() => {
@@ -673,9 +682,7 @@ function IconsBlock({
           title={"Icon catalogue"}
           text={"The custom emoji documents a verifier may mark with. Nothing else can be used as an icon, so the catalogue is where a wrong badge is prevented rather than fixed."}
           action={
-            <button className="btn icon-text" type="button" onClick={onChanged}>
-              <RefreshCw size={15} /> {"Refresh"}
-            </button>
+            <RefreshButton onClick={onChanged} />
           }
         />
         <div className="table-wrap">
@@ -695,7 +702,7 @@ function IconsBlock({
               {icons.map((row) => (
                 <tr key={row.ID}>
                   <td className="mono">{row.DocumentID}</td>
-                  <td><strong>{row.Name || "-"}</strong></td>
+                  <td><strong>{row.Name || "—"}</strong></td>
                   <td>
                     {row.OwnerBotID && row.OwnerBotID !== "0"
                       ? <>
@@ -710,14 +717,15 @@ function IconsBlock({
                       : <Badge tone="warn">{"Retired"}</Badge>}
                   </td>
                   <td className="mono">{String(row.UsedByVerifiers ?? "0")}</td>
-                  <td>{formatDate(row.CreatedAt) || "-"}</td>
+                  <td>{formatDate(row.CreatedAt) || "—"}</td>
                   {canManage && (
                     <td>
                       <div className="row-actions">
                         <ActionButton
                           label={row.Active ? "Retire" : "Activate"}
                           icon={row.Active ? <PowerOff size={14} /> : <Power size={14} />}
-                          tone={row.Active ? "warn" : "neutral"}
+                          tier="routine"
+                          successMessage={row.Active ? "Icon retired" : "Icon activated"}
                           compact
                           path="/api/actions/set-verification-icon-active"
                           payload={() => ({ icon_id: row.ID, active: !row.Active })}
@@ -793,9 +801,7 @@ function MarksBlock({
           title={"Granted marks"}
           text={"Every peer currently carrying a third-party mark, whoever granted it — an operator decision, the verifier bot itself, or the peer's owner through bots.setCustomVerification."}
           action={
-            <button className="btn icon-text" type="button" onClick={() => load(false)} disabled={busy}>
-              <RefreshCw size={15} className={busy ? "spin" : ""} /> {"Refresh"}
-            </button>
+            <RefreshButton onClick={() => void load(false)} busy={busy} />
           }
         />
         {error && <Alert>{error}</Alert>}
@@ -863,7 +869,7 @@ function MarksBlock({
                 </td>
                 <td className="truncate">{row.Description || "Not set"}</td>
                 <td className="mono">{row.IconDocumentID}</td>
-                <td>{formatDate(row.CreatedAt) || "-"}</td>
+                <td>{formatDate(row.CreatedAt) || "—"}</td>
                 {canManage && (
                   <td>
                     <div className="row-actions">
@@ -871,6 +877,15 @@ function MarksBlock({
                         label={"Remove mark"}
                         icon={<Ban size={14} />}
                         tone="danger"
+                        tier="destructive"
+                        target={{
+                          id: Number(row.PeerID),
+                          kind: row.PeerType === "channel" ? "channel" : "user",
+                          name: peerLabel(row),
+                          username: row.PeerUsername || undefined,
+                          detail: `${peerTypeLabels[row.PeerType]} · mark by ${row.CompanyName || displayUsername(row.VerifierBotUsername) || row.VerifierBotID}`
+                        }}
+                        consequence={"The verifier's icon and description come off this peer right away. The application it came from keeps its history."}
                         compact
                         path="/api/actions/revoke-custom-verification"
                         payload={() => ({
