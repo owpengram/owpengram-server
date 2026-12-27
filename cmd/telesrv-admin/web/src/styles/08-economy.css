@@ -52,7 +52,9 @@
   cursor: pointer;
   transition: border-color 0.12s, background 0.12s, transform 0.12s;
 }
+@media (hover: hover) and (pointer: fine) {
 .give-tile:hover { border-color: var(--line-strong); transform: translateY(-1px); }
+}
 .give-tile.active { border-color: var(--brand); background: var(--brand-tint); box-shadow: 0 0 0 1px var(--brand) inset; }
 .give-tile.disabled { opacity: 0.5; }
 .give-tile-art { width: 72px; height: 72px; }
@@ -111,7 +113,7 @@
 .give-hero-art .gift-animation { width: 104px; height: 104px; }
 .give-hero-art .gift-play { right: 4px; bottom: 4px; width: 24px; height: 24px; }
 .give-hero-info { min-width: 0; display: grid; gap: 6px; }
-.give-hero-eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.give-hero-eyebrow { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
 .give-hero h2 { margin: 0; font-size: 22px; color: var(--heading); overflow-wrap: anywhere; }
 .give-hero-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 13px; color: var(--muted); }
 .give-hero-price { padding: 2px 10px; border-radius: 999px; background: var(--warn-tint); border: 1px solid var(--warn-border); color: var(--warn); font-weight: 700; }
@@ -222,10 +224,10 @@
 .plan-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .plan-fields label { display: grid; gap: 4px; min-width: 0; }
 .plan-fields label.wide { grid-column: 1 / -1; }
-.plan-fields span { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.plan-fields span { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .plan-fields input { width: 100%; min-width: 0; }
 .plan-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; }
-.plan-meta { font-size: 11px; color: var(--muted); }
+.plan-meta { font-size: 12px; color: var(--muted); }
 .plan-card-actions { display: flex; gap: 6px; }
 .plan-new { border-style: dashed; background: var(--panel); }
 .plan-new .plan-card-head { color: var(--brand-strong); }
@@ -255,7 +257,7 @@
   background: var(--panel-subtle);
 }
 .refund-card dl { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0; }
-.refund-card dt { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.refund-card dt { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .refund-card dd { margin: 2px 0 0; color: var(--heading); font-weight: 600; }
 .refund-note { font-size: 13px; color: var(--muted); }
 
@@ -282,12 +284,14 @@
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.55);
   color: #fff;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 .gift-pack-remove { position: absolute; top: 8px; right: 8px; z-index: 1; opacity: 0; transition: opacity 0.12s; }
-.gift-pack-card:hover .gift-pack-remove,
 .gift-pack-remove:focus-within { opacity: 1; }
+@media (hover: hover) and (pointer: fine) {
+.gift-pack-card:hover .gift-pack-remove { opacity: 1; }
+}
 .pack-upload-body { display: grid; grid-template-columns: minmax(240px, 1fr) minmax(280px, 1.2fr); gap: 16px; align-items: stretch; }
 .pack-drop {
   position: relative;
@@ -304,7 +308,9 @@
   cursor: pointer;
   transition: border-color 0.12s, background 0.12s;
 }
+@media (hover: hover) and (pointer: fine) {
 .pack-drop:hover { border-color: var(--brand); background: var(--brand-tint); }
+}
 .pack-drop.has-file { border-style: solid; border-color: var(--good-border); background: var(--good-tint); }
 .pack-drop input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .pack-drop-icon {
@@ -382,7 +388,7 @@
 .gif-pack-tile-empty { display: grid; place-items: center; color: var(--muted); }
 .gif-pack-tile figcaption { display: grid; gap: 1px; min-width: 0; }
 .gif-pack-tile figcaption strong { overflow: hidden; color: var(--text); font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
-.gif-pack-tile figcaption span { color: var(--muted); font-size: 11px; }
+.gif-pack-tile figcaption span { color: var(--muted); font-size: 12px; }
 .gif-pack-locked { display: inline-flex; align-items: center; gap: 5px; color: var(--text-soft); cursor: help; }
 .gif-pack-locked svg { color: var(--muted); }
 .sticker-pack-tile video,

@@ -24,7 +24,9 @@ html {
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 999px; }
+@media (hover: hover) and (pointer: fine) {
 ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.22); }
+}
 
 /* Keyboard focus: a ring in the accent, never on mouse clicks. */
 :where(a, button, [tabindex], summary):focus-visible {
@@ -53,7 +55,7 @@ pre {
 /* Small uppercase label above a heading -- plain text in the accent. */
 .eyebrow {
   color: var(--accent-icon);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: var(--tracking-eyebrow);
   text-transform: uppercase;
@@ -113,7 +115,7 @@ pre {
 .brand small {
   margin-top: 2px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.02em;
 }
@@ -123,7 +125,6 @@ pre {
 }
 
 .nav-section-toggle,
-.nav-section-toggle:hover,
 .nav-section.active .nav-section-toggle {
   min-height: 34px;
   border-radius: 10px;
@@ -134,9 +135,23 @@ pre {
   transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
 }
 
+@media (hover: hover) and (pointer: fine) {
+.nav-section-toggle:hover {
+  min-height: 34px;
+  border-radius: 10px;
+  color: var(--sidebar-text);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
+}
+}
+
+@media (hover: hover) and (pointer: fine) {
 .nav-section-toggle:hover {
   color: var(--ink);
   background: var(--sidebar-row);
+}
 }
 
 .nav-section.active .nav-section-toggle {
@@ -163,9 +178,11 @@ pre {
   transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
 }
 
+@media (hover: hover) and (pointer: fine) {
 .nav-item:hover {
   color: var(--ink);
   background: var(--sidebar-row);
+}
 }
 
 .nav-item.active {
@@ -180,7 +197,7 @@ pre {
 
 .sidebar-label {
   color: var(--sidebar-faint);
-  font-size: 10.5px;
+  font-size: 12px;
   letter-spacing: var(--tracking-label);
 }
 
@@ -204,9 +221,11 @@ pre {
   font-weight: 700;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .sidebar-server-action:hover:not(:disabled) {
   background: var(--field-hover);
   border-color: var(--line-strong);
+}
 }
 
 /* --- Top bar --------------------------------------------------------------- */
@@ -263,10 +282,12 @@ pre {
   transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
 }
 
+@media (hover: hover) and (pointer: fine) {
 .icon-btn:hover {
   color: var(--ink);
   background: var(--field);
   border-color: var(--line);
+}
 }
 
 /* --- Page ------------------------------------------------------------------ */
@@ -312,17 +333,21 @@ pre {
     border-color var(--dur) var(--ease), color var(--dur) var(--ease);
 }
 
+@media (hover: hover) and (pointer: fine) {
 .btn:hover:not(:disabled) {
   background: var(--field-hover);
   border-color: var(--line-strong);
+}
 }
 
 .btn.ghost {
   background: transparent;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .btn.ghost:hover:not(:disabled) {
   background: var(--field);
+}
 }
 
 .btn.primary {
@@ -332,11 +357,13 @@ pre {
   box-shadow: var(--shadow-brand);
 }
 
+@media (hover: hover) and (pointer: fine) {
 .btn.primary:hover:not(:disabled) {
   background: var(--grad-btn);
   border-color: transparent;
   box-shadow: var(--shadow-brand-hover);
   transform: translateY(-1px);
+}
 }
 
 .btn.danger {
@@ -345,10 +372,12 @@ pre {
   border-color: var(--danger-border);
 }
 
+@media (hover: hover) and (pointer: fine) {
 .btn.danger:hover:not(:disabled) {
   color: #fff;
   background: rgba(255, 107, 94, 0.22);
   border-color: var(--danger);
+}
 }
 
 .btn.warn {
@@ -357,9 +386,11 @@ pre {
   border-color: var(--warn-border);
 }
 
+@media (hover: hover) and (pointer: fine) {
 .btn.warn:hover:not(:disabled) {
   background: rgba(242, 184, 75, 0.2);
   border-color: var(--warn);
+}
 }
 
 .btn:disabled,
@@ -441,10 +472,12 @@ textarea {
   padding: 10px 12px;
 }
 
+@media (hover: hover) and (pointer: fine) {
 input:hover:not(:disabled):not(:focus),
 select:hover:not(:disabled):not(:focus),
 textarea:hover:not(:disabled):not(:focus) {
   border-color: rgba(255, 255, 255, 0.2);
+}
 }
 
 input:focus,
@@ -482,13 +515,22 @@ input[type="radio"] {
 }
 
 .searchbox input,
-.searchbox input:focus,
+.searchbox input:focus {
+  height: 34px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
 .searchbox input:hover:not(:disabled):not(:focus) {
   height: 34px;
   padding: 0;
   background: transparent;
   border: 0;
   box-shadow: none;
+}
 }
 
 /* --- Chips, badges, tags -------------------------------------------------- */
@@ -506,10 +548,12 @@ input[type="radio"] {
   transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
+@media (hover: hover) and (pointer: fine) {
 .filter-chip:hover {
   color: var(--ink);
   background: rgba(255, 255, 255, 0.04);
   border-color: var(--line-strong);
+}
 }
 
 .filter-chip.active {
@@ -532,7 +576,7 @@ input[type="radio"] {
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid transparent;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.01em;
 }
@@ -587,9 +631,11 @@ input[type="radio"] {
   color: var(--muted);
 }
 
+@media (hover: hover) and (pointer: fine) {
 .overview-card.clickable:hover,
 .inventory-item.clickable:hover {
   border-color: var(--line-strong);
+}
 }
 
 .alert {
@@ -612,7 +658,7 @@ input[type="radio"] {
 .summary-item span {
   margin-bottom: 6px;
   color: var(--muted);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: var(--tracking-label);
   text-transform: uppercase;
@@ -642,7 +688,7 @@ input[type="radio"] {
 .metric-row .metric span {
   margin-bottom: 6px;
   color: var(--muted);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: var(--tracking-label);
   text-transform: uppercase;
@@ -696,10 +742,12 @@ input[type="radio"] {
   transition: color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
 }
 
+@media (hover: hover) and (pointer: fine) {
 .tab-btn:hover,
 .profile-tabs button:hover {
   color: var(--ink);
   background: rgba(255, 255, 255, 0.05);
+}
 }
 
 .tab-btn.active,
@@ -742,7 +790,7 @@ input[type="radio"] {
   height: 40px;
   color: var(--muted);
   background: var(--surface);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: var(--tracking-label);
   text-transform: uppercase;
@@ -755,17 +803,24 @@ input[type="radio"] {
   text-transform: inherit;
 }
 
-.sort-header:hover,
 .sort-header.active {
   color: var(--ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+.sort-header:hover {
+  color: var(--ink);
+}
 }
 
 .data-table tbody tr {
   transition: background-color var(--dur-fast) var(--ease);
 }
 
+@media (hover: hover) and (pointer: fine) {
 .data-table tbody tr:hover {
   background: rgba(255, 255, 255, 0.03);
+}
 }
 
 .data-table td.mono,
@@ -791,7 +846,7 @@ input[type="radio"] {
 
 .kpi-label {
   color: var(--muted);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: var(--tracking-label);
   text-transform: uppercase;
@@ -828,9 +883,11 @@ input[type="radio"] {
   border-radius: var(--radius-sm);
 }
 
+@media (hover: hover) and (pointer: fine) {
 .attention-row:hover,
 .quick-action:hover {
   background: rgba(255, 255, 255, 0.04);
+}
 }
 
 .live-dot {
@@ -841,7 +898,7 @@ input[type="radio"] {
 /* --- Profile pages ----------------------------------------------------------- */
 
 .profile-hero-facts dt {
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: var(--tracking-label);
 }
@@ -1017,9 +1074,11 @@ input[type="radio"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .btn.primary:hover:not(:disabled) {
+  @media (hover: hover) and (pointer: fine) {
+.btn.primary:hover:not(:disabled) {
     transform: none;
   }
+}
 }
 
 /* --- Sign-in header: the animal's scene (LoginScenes.tsx) ----------------- */

@@ -1,0 +1,662 @@
+/* 2026-12-27 admin critique pass. Loaded last: shared primitives (dialog,
+   toast, menu, save bar, developer details, identity cells) and the
+   contrast/size floor. Every :hover sits inside the fine-pointer query, like
+   the rest of the console. */
+
+/* --- Contrast floor ----------------------------------------------------------- */
+
+:root {
+  /* Primary button: white text at >= 4.5:1 across the whole gradient
+     (#3270dc 4.7:1, #2059c9 6.3:1). The old #5a9dff top was 2.8:1. */
+  --grad-btn: linear-gradient(180deg, #3270dc 0%, #2059c9 100%);
+  --grad: var(--grad-btn);
+  /* No coloured glow under buttons on the dark ground: a plain soft drop. */
+  --shadow-brand: 0 1px 2px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --shadow-brand-hover: 0 4px 12px -4px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  /* Faint text was 4.1:1 on panels; now >= 4.8:1 on every panel shade. */
+  --muted-2: #7d8797;
+  --sidebar-faint: #9aa4b3;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #8a94a4;
+  opacity: 1;
+}
+
+.sidebar-label,
+.sidebar-api-layer,
+.sidebar-build {
+  color: #9aa4b3;
+  opacity: 1;
+}
+
+.settings-nav-label,
+.service-tile-foot,
+.service-tile-foot *,
+.wallpaper-card-slug {
+  color: var(--muted);
+}
+
+/* Initials on the light pastel avatar gradients: dark ink reads at >= 4:1 on
+   every stop, white did not (2:1 on the light blues). */
+.avatar-fallback {
+  color: #10131a;
+}
+
+/* Table headers, KPI labels and metric labels were drawn at 10.5px. */
+.data-table th,
+.sort-header,
+.kpi-label,
+.metric > span,
+.sidebar-label {
+  font-size: 12px;
+}
+
+/* Disabled primary buttons keep readable text. */
+.btn.primary:disabled {
+  color: #c3cbd6;
+  background: #26324a;
+  box-shadow: none;
+}
+
+/* --- Skip link ------------------------------------------------------------------ */
+
+.skip-link {
+  position: fixed;
+  z-index: 100001;
+  top: 8px;
+  left: 8px;
+  padding: 10px 16px;
+  color: #fff;
+  background: #2059c9;
+  border-radius: 999px;
+  font-weight: 700;
+  transform: translateY(-160%);
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.skip-link:focus {
+  transform: none;
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* --- Top bar: section and title on one baseline ----------------------------------- */
+
+.topbar-lead {
+  align-items: baseline;
+}
+
+.topbar-lead > .nav-toggle {
+  align-self: center;
+}
+
+.topbar h1.topbar-title {
+  margin: 0;
+  line-height: 1.2;
+}
+
+.topbar-section {
+  line-height: 1.2;
+}
+
+/* The page-actions overflow toggle exists only on a phone (see below). */
+.page-actions-toggle,
+.sidebar-account {
+  display: none;
+}
+
+/* --- Dialog (components/Modal.tsx) --------------------------------------------- */
+
+dialog.modal-host {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 24px;
+  color: inherit;
+  background: var(--overlay);
+  border: 0;
+  backdrop-filter: blur(8px);
+}
+
+dialog.modal-host[open] {
+  display: grid;
+  place-items: center;
+}
+
+dialog.modal-host::backdrop {
+  background: transparent;
+}
+
+dialog.modal-host > .modal {
+  max-height: min(820px, calc(100dvh - 48px));
+}
+
+.modal-sub {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.confirm-modal {
+  width: min(520px, 100%);
+}
+
+.confirm-target {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--panel-subtle);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.confirm-target-text {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.confirm-target-text strong {
+  overflow: hidden;
+  color: var(--heading);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.confirm-consequence {
+  margin: 0;
+  color: var(--text);
+  line-height: 1.5;
+  max-width: 65ch;
+}
+
+.confirm-type-target {
+  color: var(--heading);
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.result-heading {
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.result-facts {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+}
+
+.result-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.result-facts dt {
+  color: var(--muted);
+}
+
+.result-facts dd {
+  margin: 0;
+  color: var(--heading);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.result-box.error .result-message {
+  color: var(--danger-text);
+}
+
+/* --- Developer details --------------------------------------------------------- */
+
+.dev-details {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel-subtle);
+}
+
+.dev-details > summary {
+  padding: 10px 14px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style-position: inside;
+}
+
+.dev-details[open] > summary {
+  border-bottom: 1px solid var(--line);
+}
+
+.dev-details > .dev-details-body,
+.dev-details > .json-block {
+  padding: 12px 14px;
+}
+
+.result-box .dev-details {
+  margin-top: 10px;
+}
+
+/* --- Toasts --------------------------------------------------------------------- */
+
+.toast-host {
+  position: fixed;
+  z-index: 100000;
+  right: 20px;
+  bottom: 20px;
+  display: grid;
+  gap: 8px;
+  max-width: min(420px, calc(100vw - 40px));
+  pointer-events: none;
+}
+
+.toast-stack {
+  display: grid;
+  gap: 8px;
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  color: var(--heading);
+  background: var(--panel-strong);
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  box-shadow: 0 16px 40px -16px rgba(0, 0, 0, 0.8);
+  pointer-events: auto;
+  animation: toast-in var(--dur-slow) cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.toast.good svg:first-child {
+  flex: 0 0 auto;
+  color: var(--good);
+}
+
+.toast.danger {
+  border-color: var(--danger-border);
+}
+
+.toast.danger svg:first-child {
+  flex: 0 0 auto;
+  color: var(--danger);
+}
+
+.toast > span {
+  flex: 1 1 auto;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.toast-close {
+  flex: 0 0 auto;
+  padding: 2px;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}
+
+/* --- Overflow menu -------------------------------------------------------------- */
+
+.menu-list {
+  position: fixed;
+  z-index: 100002;
+  display: grid;
+  min-width: 180px;
+  padding: 6px;
+  background: var(--panel-strong);
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.85);
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 12px;
+  color: var(--text);
+  background: none;
+  border: 0;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu-item:focus-visible {
+  background: var(--field-hover);
+  outline: none;
+}
+
+.menu-item.danger {
+  color: var(--danger-text);
+}
+
+.menu-item:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .menu-item:hover:not(:disabled) {
+    background: var(--field-hover);
+  }
+}
+
+/* --- Links and identity in tables ------------------------------------------------ */
+
+.cell-link {
+  color: inherit;
+  text-decoration: none;
+  border-radius: 6px;
+}
+
+.cell-link:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cell-link:hover .cell-identity-name > span:first-child,
+  a.cell-link:hover > span:only-child {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.cell-identity-text {
+  display: grid;
+  min-width: 0;
+}
+
+.cell-identity-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cell-identity-name > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.copy-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.copy-value-btn {
+  display: inline-grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  color: var(--muted);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.copy-value-btn:focus-visible {
+  border-color: var(--brand);
+  outline: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .copy-value-btn:hover {
+    color: var(--heading);
+    background: var(--field);
+  }
+}
+
+/* --- Pager ---------------------------------------------------------------------- */
+
+.table-footer {
+  flex-wrap: wrap;
+  row-gap: 8px;
+  /* Lines up with the text inside the table's cells. */
+  padding: 0 14px;
+}
+
+.table-footer .pager {
+  flex-wrap: wrap;
+}
+
+.pager-size {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* --- Save bar ------------------------------------------------------------------- */
+
+.save-bar {
+  position: sticky;
+  z-index: 15;
+  bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 10px 12px 10px 18px;
+  background: var(--panel-strong);
+  border: 1px solid var(--line-strong);
+  border-radius: 18px;
+  box-shadow: 0 18px 44px -18px rgba(0, 0, 0, 0.85);
+}
+
+.save-bar-text {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.save-bar-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* --- Bulk actions --------------------------------------------------------------- */
+
+.bulk-actions {
+  margin-top: 8px;
+}
+
+.bulk-actions > summary {
+  color: var(--text);
+}
+
+.bulk-actions .dev-details-body {
+  display: grid;
+  gap: 16px;
+}
+
+/* --- Danger zone ---------------------------------------------------------------- */
+
+.danger-zone {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--danger-border);
+  border-radius: 16px;
+}
+
+.danger-zone > h3 {
+  margin: 0;
+  color: var(--danger-text);
+  font-size: 15px;
+}
+
+/* --- Motion --------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot,
+  .live-dot::before,
+  .live-dot::after {
+    animation: none !important;
+  }
+}
+
+/* --- Phone: one 56px top bar ------------------------------------------------------ */
+
+@media (max-width: 600px) {
+  .topbar {
+    flex-wrap: nowrap;
+    min-height: 56px;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .topbar-lead {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .topbar-section {
+    display: none;
+  }
+
+  .topbar h1.topbar-title {
+    overflow: hidden;
+    font-size: 17px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .topbar-actions {
+    flex-wrap: nowrap;
+  }
+
+  .topbar-actions > .actor-pill,
+  .topbar-actions > .topbar-logout {
+    display: none;
+  }
+
+  /* Page actions fold into a "..." panel under the bar. */
+  .page-actions-toggle {
+    display: grid;
+  }
+
+  .topbar-page-actions:empty ~ .page-actions-toggle {
+    display: none;
+  }
+
+  .topbar-page-actions {
+    position: fixed;
+    z-index: 30;
+    top: 60px;
+    right: 8px;
+    display: none !important;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    min-width: 200px;
+    padding: 8px;
+    background: var(--panel-strong);
+    border: 1px solid var(--line-strong);
+    border-radius: 16px;
+    box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.85);
+  }
+
+  .shell--page-actions-open .topbar-page-actions:not(:empty) {
+    display: flex !important;
+  }
+
+  .topbar-page-actions > .btn,
+  .topbar-page-actions > button {
+    justify-content: flex-start;
+    width: 100%;
+  }
+
+  /* The operator and Log out live in the navigation sheet instead. */
+  .sidebar-account {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 8px 8px 0;
+    padding: 10px 12px;
+    border: 1px solid var(--sidebar-line);
+    border-radius: 14px;
+  }
+
+  .sidebar-account span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--sidebar-heading);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .toast-host {
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+    max-width: none;
+  }
+
+  dialog.modal-host {
+    padding: 12px;
+  }
+}
+
+/* --- Sidebar: every label on one line --------------------------------------------- */
+
+.nav-item-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nav-children {
+  margin-left: 12px;
+  padding-left: 6px;
+}
+
+@media (min-width: 1121px) {
+  .shell:not(.shell--nav-collapsed) {
+    grid-template-columns: 244px minmax(0, 1fr);
+  }
+}
+
+main.content:focus {
+  outline: none;
+}

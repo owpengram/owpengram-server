@@ -39,7 +39,6 @@
 /* A group reads like a row of its own: icon, name, chevron -- the same size
    as the entries under it, just stronger, so the sidebar scans as a tree. */
 .nav-section-toggle,
-.nav-section-toggle:hover,
 .nav-section.active .nav-section-toggle {
   grid-template-columns: 16px minmax(0, 1fr) 12px;
   min-height: 34px;
@@ -52,10 +51,26 @@
   font-size: 13px;
   font-weight: 600;
 }
+@media (hover: hover) and (pointer: fine) {
+.nav-section-toggle:hover {
+  grid-template-columns: 16px minmax(0, 1fr) 12px;
+  min-height: 34px;
+  gap: 10px;
+  padding: 0 10px;
+  color: var(--sidebar-text);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+}
 
+@media (hover: hover) and (pointer: fine) {
 .nav-section-toggle:hover {
   color: var(--sidebar-heading);
   background: var(--sidebar-row);
+}
 }
 
 .nav-section.active .nav-section-toggle {
@@ -81,10 +96,12 @@
   font-weight: 500;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .nav-item:hover {
   color: var(--sidebar-heading);
   background: var(--sidebar-row);
   border: 0;
+}
 }
 
 .nav-item.active {
@@ -167,10 +184,12 @@
   color: var(--muted);
 }
 
+@media (hover: hover) and (pointer: fine) {
 .icon-btn:hover {
   color: var(--text);
   background: var(--panel-subtle);
   border-color: var(--line);
+}
 }
 
 /* --- Page --------------------------------------------------------------- */
@@ -285,8 +304,10 @@
   border-radius: 0;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .tab-btn:hover {
   color: var(--text);
+}
 }
 
 .tab-btn.active {
@@ -358,8 +379,10 @@
   font-weight: 600;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .data-table tbody tr:hover {
   background: var(--panel-subtle);
+}
 }
 
 .data-table td.num,
@@ -495,9 +518,11 @@
   transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .filter-chip:hover {
   color: var(--text);
   border-color: var(--muted-2);
+}
 }
 
 .filter-chip.active {
@@ -599,8 +624,10 @@
   user-select: none;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .share-link-url:hover {
   text-decoration: underline;
+}
 }
 
 .share-link-url:focus-visible {
@@ -653,9 +680,11 @@
   transition: border-color 140ms ease, background-color 140ms ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .overview-card.clickable:hover {
   border-color: var(--line-strong);
   background: var(--panel-subtle);
+}
 }
 
 .overview-card-head {
@@ -805,10 +834,12 @@
   grid-template-columns: 30px minmax(0, 1fr) 16px;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .attention-row:hover,
 .quick-action:hover {
   color: var(--heading);
   background: var(--panel-subtle);
+}
 }
 
 .attention-icon,
@@ -842,9 +873,11 @@
   color: var(--muted-2);
 }
 
+@media (hover: hover) and (pointer: fine) {
 .quick-action:hover .quick-action-icon {
   color: var(--brand);
   background: var(--brand-tint);
+}
 }
 
 /* Health row */
@@ -887,8 +920,10 @@
   cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .inventory-item.clickable:hover {
   border-color: var(--line-strong);
+}
 }
 
 /* Charts */
@@ -991,7 +1026,7 @@
 
 .bar-chart-axis {
   fill: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .chart-tooltip {
@@ -1122,8 +1157,10 @@
   height: 16px;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .data-table tbody tr:hover .row-link {
   color: var(--brand);
+}
 }
 
 /* Message direction marker in message lists. */
@@ -1173,7 +1210,7 @@
 .settings-nav-label {
   margin: 12px 8px 4px;
   color: var(--muted-2);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -1198,9 +1235,11 @@
   grid-template-columns: minmax(0, 1fr) auto;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .settings-nav-item:hover {
   color: var(--heading);
   background: var(--panel-subtle);
+}
 }
 
 .settings-nav-item.active {
@@ -1226,7 +1265,7 @@
 
 .settings-nav-count {
   color: var(--muted-2);
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1426,8 +1465,10 @@
   transition: border-color 0.15s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .service-tile:hover {
   border-color: var(--line-strong);
+}
 }
 
 .service-tile.down {
@@ -1588,8 +1629,10 @@
   grid-template-columns: minmax(0, 1fr) 18px;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .choice-card:hover {
   border-color: var(--line-strong);
+}
 }
 
 .choice-card.active {
@@ -1801,8 +1844,10 @@
   font-weight: 600;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .overview-range button:hover {
   color: var(--text);
+}
 }
 
 .overview-range button.active {
@@ -1814,7 +1859,7 @@
 .chart-tooltip .tooltip-sub {
   padding-left: 16px;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .time-chart {
@@ -1875,7 +1920,7 @@
 
 .stat-row-value small {
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .overview-card-head .btn svg {
@@ -2013,14 +2058,18 @@
   height: 12px;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .day-note-delete:hover {
   color: var(--danger);
   border-color: var(--danger-border);
 }
+}
 
+@media (hover: hover) and (pointer: fine) {
 .day-note-add:hover {
   color: var(--text);
   border-color: var(--line-strong);
+}
 }
 
 /* The per-day "+" only shows on the hovered row (always when focused). */
@@ -2028,14 +2077,19 @@
   opacity: 0;
 }
 
-.overview-daily tr:hover .day-note-add,
 .day-note-add:focus-visible {
   opacity: 1;
 }
 
+@media (hover: hover) and (pointer: fine) {
+.overview-daily tr:hover .day-note-add {
+  opacity: 1;
+}
+}
+
 .day-note-count {
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 12px;
   text-align: right;
 }
 
@@ -2108,7 +2162,7 @@
 .wallpaper-card-slug {
   overflow: hidden;
   color: var(--muted-2);
-  font-size: 11px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2245,7 +2299,7 @@
   background: var(--good-tint);
   border: 1px solid var(--good-border);
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   vertical-align: 1px;
 }
@@ -2274,8 +2328,10 @@
   white-space: nowrap;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .segmented button:hover:not(:disabled) {
   color: var(--text);
+}
 }
 
 .segmented button.active {
@@ -2393,9 +2449,11 @@
   transform: rotate(180deg);
 }
 
+@media (hover: hover) and (pointer: fine) {
 .disclosure > summary:hover .disclosure-chevron,
 .disclosure > summary:hover .disclosure-text strong {
   color: var(--brand-strong);
+}
 }
 
 .disclosure-body {
@@ -2462,7 +2520,7 @@
 .signin-group-title {
   margin: 4px 0 0;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -2719,10 +2777,16 @@
   height: 14px;
 }
 
-.info-tip:hover,
 .info-tip:focus-visible {
   color: var(--brand);
   outline: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+.info-tip:hover {
+  color: var(--brand);
+  outline: none;
+}
 }
 
 .info-tip-bubble {
@@ -2749,9 +2813,14 @@
   display: none;
 }
 
-.info-tip:hover .info-tip-bubble,
 .info-tip:focus-visible .info-tip-bubble {
   display: block;
+}
+
+@media (hover: hover) and (pointer: fine) {
+.info-tip:hover .info-tip-bubble {
+  display: block;
+}
 }
 
 /* --- Payments (PaymentsPage, PaymentsPricing, NowPaymentsSettings) ------------------- */
@@ -2871,7 +2940,7 @@
 .crypto-packages th {
   padding: 6px 10px;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   text-align: left;
   border-bottom: 1px solid var(--line);
@@ -3048,8 +3117,10 @@
   text-decoration: none;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .provider-link:hover {
   color: var(--brand-strong);
+}
 }
 
 .provider-panel {
@@ -3262,7 +3333,7 @@
   align-items: baseline;
   gap: 5px;
   padding: 1px 7px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--purple-text);
   background: var(--purple-tint);
   border: 1px solid var(--purple-border);
@@ -3275,7 +3346,7 @@
   overflow: hidden;
   color: var(--muted);
   font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-  font-size: 10.5px;
+  font-size: 12px;
   text-overflow: ellipsis;
 }
 
@@ -3291,8 +3362,10 @@
   font-weight: 600;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .evasion-peer-name:hover {
   color: var(--brand);
+}
 }
 
 .evasion-peer-markers {
@@ -3400,8 +3473,10 @@
   border-bottom: 0;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .evasion-freeze-item:hover {
   background: var(--panel-subtle);
+}
 }
 
 .evasion-freeze-name {

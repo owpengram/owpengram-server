@@ -22,7 +22,7 @@
 
 .dashboard-section-title span {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   text-transform: none;
   letter-spacing: normal;
@@ -57,10 +57,12 @@ button.stat-tile.clickable {
   transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .stat-tile.clickable:hover {
   border-color: var(--brand-tint-border);
   box-shadow: var(--shadow);
   transform: translateY(-1px);
+}
 }
 
 .stat-tile-head {
@@ -173,7 +175,7 @@ button.stat-tile.clickable {
 
 .stat-tile-sub {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .stat-tile-bar {
@@ -253,7 +255,7 @@ button.stat-tile.clickable {
   display: block;
   margin-bottom: 6px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .status-item strong,
@@ -299,10 +301,12 @@ button.stat-tile.clickable {
   transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .launcher:hover {
   border-color: var(--brand-tint-border);
   box-shadow: var(--shadow);
   transform: translateY(-1px);
+}
 }
 
 .launcher-icon {
@@ -440,7 +444,7 @@ button.stat-tile.clickable {
 
 .selected-entity div span {
   color: var(--brand-tint-text);
-  font-size: 11px;
+  font-size: 12px;
   opacity: 0.85;
 }
 
@@ -492,9 +496,14 @@ button.stat-tile.clickable {
   border-bottom: 0;
 }
 
-.picker-row:hover,
 .picker-row.selected {
   background: var(--surface-soft);
+}
+
+@media (hover: hover) and (pointer: fine) {
+.picker-row:hover {
+  background: var(--surface-soft);
+}
 }
 
 .picker-row strong,
@@ -527,7 +536,7 @@ button.stat-tile.clickable {
   background: var(--brand-tint);
   border: 1px solid var(--brand-tint-border);
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -542,8 +551,10 @@ button.stat-tile.clickable {
   opacity: 0.75;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .picker-chip button:hover {
   opacity: 1;
+}
 }
 
 .emoji-picker-row {
@@ -654,7 +665,7 @@ textarea:focus {
 }
 
 .field-inline span {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -695,8 +706,10 @@ textarea:focus {
   transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .btn:hover:not(:disabled) {
   background: var(--btn-hover);
+}
 }
 
 .btn:disabled {
@@ -710,9 +723,11 @@ textarea:focus {
   border-color: var(--brand);
 }
 
+@media (hover: hover) and (pointer: fine) {
 .btn.primary:hover:not(:disabled) {
   background: var(--brand-strong);
   border-color: var(--brand-strong);
+}
 }
 
 .btn.ghost {
@@ -725,9 +740,11 @@ textarea:focus {
   border-color: var(--danger-border);
 }
 
+@media (hover: hover) and (pointer: fine) {
 .btn.danger:hover:not(:disabled) {
   background: var(--danger-tint);
   border-color: var(--danger);
+}
 }
 
 .btn.warn {
@@ -736,9 +753,11 @@ textarea:focus {
   border-color: var(--warn-border);
 }
 
+@media (hover: hover) and (pointer: fine) {
 .btn.warn:hover:not(:disabled) {
   background: var(--warn-tint);
   border-color: var(--warn);
+}
 }
 
 .btn:disabled,
@@ -786,10 +805,15 @@ textarea:focus {
   border-radius: 999px;
   cursor: pointer;
 }
-.avatar-link:hover,
 .avatar-link:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+.avatar-link:hover {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
 }
 
 .table-wrap {
@@ -838,16 +862,20 @@ textarea:focus {
   cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .sort-header:hover {
   color: var(--text);
+}
 }
 
 .sort-header-idle {
   opacity: 0.45;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .data-table tbody tr:hover {
   background: var(--panel-subtle);
+}
 }
 
 .data-table tr:last-child td {
@@ -966,8 +994,10 @@ textarea:focus {
   transition: border-color 140ms ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .permission-item:hover {
   border-color: var(--brand-tint-border);
+}
 }
 
 /* Explicit box size: the generic "input" rule gives fields a text-input's
@@ -1021,7 +1051,7 @@ input[type="checkbox"].row-pick {
 .permission-copy small {
   overflow: hidden;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1049,7 +1079,7 @@ input[type="checkbox"].row-pick {
   border-radius: 999px;
   background: var(--panel-strong);
   color: var(--text-soft);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -1061,7 +1091,7 @@ input[type="checkbox"].row-pick {
   border-radius: 999px;
   background: var(--panel-strong);
   color: var(--text-soft);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -1101,7 +1131,7 @@ input[type="checkbox"].row-pick {
   display: block;
   margin-top: 1px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 /* Username and password sit side by side above the rights, so the identity
@@ -1192,7 +1222,7 @@ input[type="checkbox"].row-pick {
   border: 1px solid var(--line);
   border-radius: 999px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11.5px;
+  font-size: 12px;
   overflow-wrap: anywhere;
 }
 
