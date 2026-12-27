@@ -1,17 +1,19 @@
-import { ArrowsRotateRight, Magnifier } from "@gravity-ui/icons";
-import { X } from "../components/icons";
+import { Magnifier } from "@gravity-ui/icons";
 import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
 import { api, errorMessage } from "../api";
 import { cacheGet, cacheKeys, cacheSet } from "../lib/cache";
 import { ActionButton } from "../components/ActionButton";
 import { Avatar } from "../components/Avatar";
 import { DataTable, type Column, type SortState } from "../components/DataTable";
+import { RefreshButton } from "../components/Menu";
+import { Modal, ModalHead } from "../components/Modal";
+import { Pager, type PageSize } from "../components/Pager";
 import { StorageSettings, isStorageGroup } from "../components/StorageSettings";
 import { StorageObjectsTab } from "./StorageObjectsTab";
 import { Alert, LoadingSurface, Metric, PageFrame } from "../components/ui";
 import { displayUsername, formatBytes, formatQuantity, formatRelative, formatDateValue } from "../lib/format";
 import { useDebounced } from "../lib/useDebounced";
+import { useUrlParam } from "../lib/useUrlParam";
 import type { Navigate } from "../routing";
 import type { AccountStorageRow, EnvGroup, StorageStatsResponse } from "../types";
 
@@ -31,7 +33,9 @@ function StorageOverviewTab({ navigate }: { navigate: Navigate }) {
     () => cacheGet<AccountStorageRow[]>(cacheKeys.storageAccounts) ?? []
   );
   const [hasMore, setHasMore] = useState(false);
-  const [offset, setOffset] = useState(0);
+  // Offset of the page on screen, and rows per page.
+  const [start, setStart] = useState(0);
+  const [limit, setLimit] = useState<PageSize>(50);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [q, setQ] = useState("");
@@ -51,12 +55,11 @@ function StorageOverviewTab({ navigate }: { navigate: Navigate }) {
     }
   }
 
-  async function loadAccounts(next = false) {
+  async function loadAccounts(at = 0, size: number = limit) {
     setBusy(true);
     setError("");
-    const at = next ? offset : 0;
     const params = new URLSearchParams({
-      limit: "50",
+      limit: String(size),
       offset: String(at),
       sort: sort.key,
       order: sort.dir
@@ -65,17 +68,10 @@ function StorageOverviewTab({ navigate }: { navigate: Navigate }) {
     try {
       const result = await api.storageAccounts(params);
       const page = result.rows ?? [];
-      setRows((current) => {
-        const merged = next ? [...current, ...page] : page;
-        // Only the first page is worth keeping: it is what the screen opens on,
-        // and caching an appended list would restore a scroll position nobody
-        // asked for.
-        if (!next && !query) {
-          cacheSet(cacheKeys.storageAccounts, merged);
-        }
-        return merged;
-      });
-      setOffset(result.next_offset);
+      // Only the first page is worth keeping: it is what the screen opens on.
+      if (at === 0 && !query) cacheSet(cacheKeys.storageAccounts, page);
+      setRows(page);
+      setStart(at);
       setHasMore(Boolean(result.has_more));
     } catch (err) {
       setError(errorMessage(err));
@@ -86,7 +82,7 @@ function StorageOverviewTab({ navigate }: { navigate: Navigate }) {
 
   function refresh() {
     void loadStats();
-    void loadAccounts(false);
+    void loadAccounts(start);
   }
 
   useEffect(() => {
@@ -94,7 +90,7 @@ function StorageOverviewTab({ navigate }: { navigate: Navigate }) {
   }, []);
 
   useEffect(() => {
-    void loadAccounts(false);
+    void loadAccounts(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sort, query]);
 
@@ -103,7 +99,7 @@ function StorageOverviewTab({ navigate }: { navigate: Navigate }) {
   // differ when the same content is shared by more than one document/photo.
   const dedupBytes = stats ? Math.max(0, Number(stats.LogicalBytes) - Number(stats.PhysicalBytes)) : 0;
   const statsLoading = !stats && !statsFailed;
-  // Bars are relative to the largest account loaded, so the heaviest users
+  // Bars are relative to the largest account on this page, so the heaviest users
   // stand out at a glance without reading every number.
   const maxBytes = rows.reduce((max, row) => Math.max(max, Number(row.Bytes) || 0), 0);
 
@@ -144,7 +140,7 @@ function StorageOverviewTab({ navigate }: { navigate: Navigate }) {
     <>
       {error && <Alert>{error}</Alert>}
       <div className="metric-row">
-        <Metric label={"On disk"} value={stats ? formatBytes(stats.PhysicalBytes) : "-"} loading={statsLoading} />
+        <Metric label={"Media on disk"} value={stats ? formatBytes(stats.PhysicalBytes) : "-"} loading={statsLoading} />
         <Metric
           label={"Saved by dedup"}
           // Derived from stats, so before they land this is a placeholder 0 --
@@ -155,15 +151,15 @@ function StorageOverviewTab({ navigate }: { navigate: Navigate }) {
           tone={dedupBytes > 0 ? "good" : "neutral"}
         />
         <Metric label={"Photos"} value={stats ? formatQuantity(stats.PhotoCount) : "-"} loading={statsLoading} />
-        <Metric label={"Documents"} value={stats ? formatQuantity(stats.DocumentCount) : "-"} loading={statsLoading} />
-        <Metric label={"System content"} value={stats ? formatBytes(stats.SystemBytes) : "-"} loading={statsLoading} />
-        <Metric label={"Backend"} value={stats?.BackendKind ?? "-"} loading={statsLoading} />
+        <Metric label={"Files"} value={stats ? formatQuantity(stats.DocumentCount) : "-"} loading={statsLoading} />
+        <Metric label={"Built-in content"} value={stats ? formatBytes(stats.SystemBytes) : "-"} loading={statsLoading} />
       </div>
-      {stats?.as_of && (
-        <p className="metric-row-note" title={formatDateValue(new Date(stats.as_of))}>
-          {`Totals updated ${formatRelative(stats.as_of)}; they are recounted every couple of minutes.`}
-        </p>
-      )}
+      <p className="metric-row-note storage-usage-note" title={stats?.as_of ? formatDateValue(new Date(stats.as_of)) : undefined}>
+        {"Media on disk counts users' files once each, however many messages share them; Overview shows the same figure. "}
+        {"Built-in stickers, emoji, GIFs and wallpapers are counted apart, as built-in content."}
+        {stats?.BackendKind ? ` Stored on ${stats.BackendKind === "localfs" ? "the local disk" : stats.BackendKind.toUpperCase()}.` : ""}
+        {stats?.as_of ? ` Updated ${formatRelative(stats.as_of)}, recounted every couple of minutes.` : ""}
+      </p>
 
       <div className="list-controls">
         <label className="searchbox">
@@ -176,9 +172,7 @@ function StorageOverviewTab({ navigate }: { navigate: Navigate }) {
           />
         </label>
         <span className="list-controls-spacer" />
-        <button className="icon-btn" type="button" onClick={refresh} disabled={busy} aria-label={"Refresh"} title={"Refresh"}>
-          <ArrowsRotateRight className={busy ? "spin" : undefined} />
-        </button>
+        <RefreshButton onClick={refresh} busy={busy} />
       </div>
 
       <DataTable
@@ -191,22 +185,32 @@ function StorageOverviewTab({ navigate }: { navigate: Navigate }) {
         loading={busy && rows.length === 0}
         empty={query ? "No accounts match." : "No account has stored any media yet."}
       />
-      <div className="table-footer">
-        <span>
-          {rows.length > 0 && (stats ? `${rows.length} of ${formatQuantity(stats.AccountCount)} accounts with media` : `${rows.length} accounts`)}
-        </span>
-        {hasMore && (
-          <button className="btn" type="button" onClick={() => void loadAccounts(true)} disabled={busy}>
-            {"Load more"}
-          </button>
-        )}
-      </div>
+      <Pager
+        start={start}
+        count={rows.length}
+        total={!query && stats ? Number(stats.AccountCount) || undefined : undefined}
+        note={"Accounts with media"}
+        limit={limit}
+        onLimit={(size) => {
+          setLimit(size);
+          void loadAccounts(0, size);
+        }}
+        hasPrev={start > 0}
+        hasNext={hasMore}
+        onPrev={() => void loadAccounts(Math.max(0, start - limit))}
+        onNext={() => void loadAccounts(start + limit)}
+        busy={busy}
+      />
     </>
   );
 }
 
+const STORAGE_TABS = ["overview", "objects", "limits"] as const;
+
 export function StoragePage({ navigate }: { navigate: Navigate }) {
-  const [tab, setTab] = useState<"overview" | "objects" | "limits">("overview");
+  // The open tab lives in the URL (?tab=objects), so a reload or a shared link
+  // opens the same tab.
+  const [tab, setTab] = useUrlParam("tab", "overview", STORAGE_TABS);
   return (
     <PageFrame title={"Storage"}>
       <div className="tab-bar" role="tablist" aria-label={"Storage sections"}>
@@ -328,16 +332,9 @@ export function ManualPurgeStorageModal({ onClose }: { onClose: () => void }) {
   const includeAvatars = Boolean(selected.avatar);
   const canSubmit = chosenCategories.length > 0 || includeAvatars;
 
-  return createPortal(
-    <div className="modal-backdrop" role="presentation">
-      <section className="modal command-modal" role="dialog" aria-modal="true" aria-label={"Manually purge storage"}>
-        <div className="modal-head">
-          <div>
-            <div className="eyebrow">{"Limits & Retention"}</div>
-            <h2>{"Manually purge storage"}</h2>
-          </div>
-          <button className="icon-btn" type="button" onClick={onClose} aria-label={"Close"}><X size={15} /></button>
-        </div>
+  return (
+    <Modal label={"Purge media"} onClose={onClose} className="command-modal">
+        <ModalHead title={"Purge media"} onClose={onClose} />
         <div className="command-body">
           <p className="env-field-desc">
             {"Deletes the file bytes of every document/photo matching the categories below, right now -- independent of the retention mode/age configured above. The message/profile-photo itself is never deleted, only its file; a purged item starts showing as unavailable. Leave \"Created before\" empty to purge everything in the selected categories, regardless of age."}
@@ -380,6 +377,17 @@ export function ManualPurgeStorageModal({ onClose }: { onClose: () => void }) {
             disabled={!canSubmit}
             label={"Purge selected storage"}
             tone="danger"
+            tier="mass"
+            target={{
+              name: [...chosenCategories, ...(includeAvatars ? ["avatar"] : [])]
+                .map((key) => CATEGORY_AGE_FIELDS.find((f) => f.key === key)?.label ?? key)
+                .join(", "),
+              detail: dateValue ? `Created before ${dateValue}` : "Any age"
+            }}
+            consequence={"Deletes the file bytes of every matching photo and file on every account. Messages stay, showing the media as unavailable. The bytes cannot be restored."}
+            confirmText={"purge"}
+            confirmHint={"the word purge"}
+            confirmLabel={"Purge now"}
             path="/api/actions/storage-manual-purge"
             payload={() => ({
               categories: chosenCategories,
@@ -388,8 +396,6 @@ export function ManualPurgeStorageModal({ onClose }: { onClose: () => void }) {
             })}
           />
         </div>
-      </section>
-    </div>,
-    document.body
+    </Modal>
   );
 }

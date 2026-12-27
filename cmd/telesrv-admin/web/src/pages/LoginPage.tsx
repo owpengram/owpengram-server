@@ -1,16 +1,16 @@
-import { ArrowLeft, Loader2 } from "../components/icons";
+import { ArrowLeft, CircleAlert, Loader2 } from "../components/icons";
 import type { FormEvent } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { api, errorMessage } from "../api";
+import { api } from "../api";
 import { AppBackground } from "../components/AppBackground";
 import { LoginArt, loginArtVariant } from "../components/LoginArt";
 import { LoginMascot } from "../components/LoginMascot";
 import { LoginScene } from "../components/LoginScenes";
-import { Alert } from "../components/ui";
 import { withBase } from "../lib/base";
 import { useBrowserTab } from "../lib/browserTab";
 import { pickAnimal } from "../lib/loginAnimals";
 import type { AdminSession, PublicBranding } from "../types";
+import { loginErrorText } from "./loginError";
 
 export function LoginPage({ onLogin }: { onLogin: (session: AdminSession) => void }) {
   const [username, setUsername] = useState("");
@@ -99,7 +99,7 @@ export function LoginPage({ onLogin }: { onLogin: (session: AdminSession) => voi
         onLogin({ actor: result.actor, permissions: result.permissions ?? [] });
       }
     } catch (err) {
-      setError(errorMessage(err));
+      setError(loginErrorText(err));
     } finally {
       setBusy(false);
     }
@@ -128,7 +128,6 @@ export function LoginPage({ onLogin }: { onLogin: (session: AdminSession) => voi
             <small>{"Admin Console"}</small>
           </span>
         </div>
-        {error && <Alert>{error}</Alert>}
         <form className="form-stack" onSubmit={submit}>
           <div className="login-wizard">
             <div className="login-wizard-track" style={{ transform: `translateX(-${step * 100}%)` }}>
@@ -174,12 +173,22 @@ export function LoginPage({ onLogin }: { onLogin: (session: AdminSession) => voi
                 <ArrowLeft size={15} />
                 {"Back"}
               </button>
-              <button className="btn primary" type="submit" disabled={busy}>
+              <button className="btn primary" type="submit" disabled={busy || !secret}>
                 {busy ? <Loader2 className="spin" size={15} /> : null}
                 {busy ? "Logging in" : "Log in"}
               </button>
             </div>
           )}
+          {/* The error has a reserved line under the buttons, so the card
+              does not jump when it appears. */}
+          <div className="login-error-slot" role="alert" aria-live="assertive">
+            {error && (
+              <span className="login-error">
+                <CircleAlert size={15} />
+                <span>{error}</span>
+              </span>
+            )}
+          </div>
         </form>
       </section>
     </main>

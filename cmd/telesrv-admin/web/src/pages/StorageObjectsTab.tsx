@@ -1,8 +1,10 @@
-import { ArrowsRotateRight, Magnifier } from "@gravity-ui/icons";
+import { Magnifier } from "@gravity-ui/icons";
 import { useEffect, useState } from "react";
 import { api, errorMessage } from "../api";
 import { ActionButton } from "../components/ActionButton";
 import { DataTable, type Column, type SortState } from "../components/DataTable";
+import { RefreshButton } from "../components/Menu";
+import { Pager, type PageSize } from "../components/Pager";
 import { Search, Trash2 } from "../components/icons";
 import { Alert, Metric, SectionHead } from "../components/ui";
 import { formatBytes, formatDate, formatQuantity, formatRelative } from "../lib/format";
@@ -25,7 +27,9 @@ const MIME_FILTERS: { value: string; label: string }[] = [
 
 function ObjectInventory() {
   const [rows, setRows] = useState<StorageObjectRow[]>([]);
-  const [offset, setOffset] = useState(0);
+  // Offset of the page on screen, and rows per page.
+  const [start, setStart] = useState(0);
+  const [limit, setLimit] = useState<PageSize>(50);
   const [hasMore, setHasMore] = useState(false);
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -37,18 +41,17 @@ function ObjectInventory() {
   // Paged on the server, so the table only reports sort clicks.
   const [sort, setSort] = useState<SortState>({ key: "size", dir: "desc" });
 
-  async function load(next = false) {
+  async function load(at = 0, size: number = limit) {
     setBusy(true);
     setError("");
-    const params = new URLSearchParams({ limit: "50", offset: String(next ? offset : 0), sort: sort.key, order: sort.dir });
+    const params = new URLSearchParams({ limit: String(size), offset: String(at), sort: sort.key, order: sort.dir });
     if (backend) params.set("backend", backend);
     if (mime) params.set("mime", mime);
     if (query) params.set("q", query);
     try {
       const result = await api.storageObjects(params);
-      const page = result.rows ?? [];
-      setRows((current) => (next ? [...current, ...page] : page));
-      setOffset(result.next_offset);
+      setRows(result.rows ?? []);
+      setStart(at);
       setHasMore(Boolean(result.has_more));
       setLoaded(true);
     } catch (err) {
@@ -59,7 +62,7 @@ function ObjectInventory() {
   }
 
   useEffect(() => {
-    void load(false);
+    void load(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sort, backend, mime, query]);
 
@@ -115,9 +118,7 @@ function ObjectInventory() {
           </select>
         </label>
         <span className="list-controls-spacer" />
-        <button className="icon-btn" type="button" onClick={() => void load(false)} disabled={busy} aria-label={"Refresh"} title={"Refresh"}>
-          <ArrowsRotateRight className={busy ? "spin" : undefined} />
-        </button>
+        <RefreshButton onClick={() => void load(start)} busy={busy} />
       </div>
       <DataTable
         columns={columns}
@@ -128,14 +129,20 @@ function ObjectInventory() {
         loading={busy && !loaded}
         empty={query || mime || backend ? "No objects match." : "Nothing is stored yet."}
       />
-      <div className="table-footer">
-        <span>{rows.length > 0 ? `${rows.length} shown` : ""}</span>
-        {hasMore && (
-          <button className="btn" type="button" onClick={() => void load(true)} disabled={busy}>
-            {"Load more"}
-          </button>
-        )}
-      </div>
+      <Pager
+        start={start}
+        count={rows.length}
+        limit={limit}
+        onLimit={(size) => {
+          setLimit(size);
+          void load(0, size);
+        }}
+        hasPrev={start > 0}
+        hasNext={hasMore}
+        onPrev={() => void load(Math.max(0, start - limit))}
+        onNext={() => void load(start + limit)}
+        busy={busy}
+      />
     </section>
   );
 }
@@ -202,13 +209,22 @@ function OrphanReclaim() {
               <div className="danger-zone-box-body">
                 <p className="env-field-desc">
                   {
-                    "Deletes up to 1000 unreferenced objects per run. Each one is re-checked right before it is deleted: an object that gained a reference, or is less than an hour old (an upload may still be finishing), is kept. Only file bytes are removed; the database is not touched. Run the dry-run first."
+                    "Deletes up to 1,000 unreferenced objects per run. Each one is re-checked right before it is deleted: an object that gained a reference, or is less than an hour old (an upload may still be finishing), is kept. Only file bytes are removed; the database is not touched."
                   }
                 </p>
                 <ActionButton
                   label={"Delete unreferenced objects"}
                   icon={<Trash2 size={15} />}
                   tone="danger"
+                  tier="mass"
+                  target={{
+                    name: `${formatQuantity(String(Math.min(report.OrphanCount, 1000)))} unreferenced objects`,
+                    detail: `${formatBytes(String(report.OrphanBytes))} reclaimable on ${report.Backend}`
+                  }}
+                  consequence={"Deletes the objects' bytes from the storage backend. They cannot be restored. The dry run below shows what this run would delete."}
+                  confirmText={"delete"}
+                  confirmHint={"the word delete"}
+                  confirmLabel={"Delete objects"}
                   path="/api/actions/purge-storage-orphans"
                   payload={() => ({ limit: 1000 })}
                   onDone={() => void scan()}

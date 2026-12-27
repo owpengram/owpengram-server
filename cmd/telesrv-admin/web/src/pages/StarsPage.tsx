@@ -1,15 +1,20 @@
-import { ArrowsRotateRight, Magnifier } from "@gravity-ui/icons";
+import { Magnifier } from "@gravity-ui/icons";
 import { useEffect, useState } from "react";
 import { api, errorMessage } from "../api";
 import { ActionButton } from "../components/ActionButton";
 import { DataTable, type Column } from "../components/DataTable";
 import { Star } from "../components/icons";
-import { Alert, Badge, Metric, PageFrame, SectionHead } from "../components/ui";
-import { displayContact, displayUsername, formatDate, formatQuantity, formatRelative, toInt, toNumeric } from "../lib/format";
+import { RefreshButton } from "../components/Menu";
+import { Pager } from "../components/Pager";
+import { Alert, Badge, Metric, PageFrame } from "../components/ui";
+import { displayContact, displayUsername, formatDate, formatQuantity, formatRelative, toInt } from "../lib/format";
 import { useDebounced } from "../lib/useDebounced";
 import { permissionPremiumManage, useAccountIdentity, useCan } from "../permissions";
 import type { Navigate } from "../routing";
 import type { StarsAccountRow, StarsTotals } from "../types";
+import { grantAllTotal } from "./economyMath";
+
+const PAGE = 50;
 
 // Stars ledger audit: the accounts holding the most Stars. A search also finds
 // accounts whose balance was spent down to zero.
@@ -19,46 +24,89 @@ export function StarsPage({ navigate }: { navigate: Navigate }) {
   const [rows, setRows] = useState<StarsAccountRow[]>([]);
   const [totals, setTotals] = useState<StarsTotals | null>(null);
   const [hasMore, setHasMore] = useState(false);
+  // Keyset paging: nextCursor reaches the page after this one; history holds
+  // the cursor of every page before it, so Previous can step back.
+  const [nextCursor, setNextCursor] = useState("");
   const [cursor, setCursor] = useState("");
+  const [history, setHistory] = useState<string[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [allAmount, setAllAmount] = useState("100");
+  // Empty on purpose: a bulk grant's size is always the operator's own number.
+  const [allAmount, setAllAmount] = useState("");
+  const [reach, setReach] = useState<number | null>(null);
+  const [reachError, setReachError] = useState("");
   const canGrant = useCan(permissionPremiumManage);
 
-  async function load(next = false) {
+  async function fetchPage(at: string): Promise<boolean> {
     setBusy(true);
     setError("");
-    const params = new URLSearchParams({ limit: "50" });
+    const params = new URLSearchParams({ limit: String(PAGE) });
     if (query) params.set("q", query);
-    if (next && cursor) params.set("before_id", cursor);
+    if (at) params.set("before_id", at);
     try {
       const result = await api.starsTop(params);
-      const page = result.rows ?? [];
-      setRows((current) => (next ? [...current, ...page] : page));
+      setRows(result.rows ?? []);
       if (result.totals) setTotals(result.totals);
-      setCursor(result.next_before_id ?? "");
+      setNextCursor(result.next_before_id ?? "");
       setHasMore(Boolean(result.has_more));
       setLoaded(true);
+      return true;
     } catch (err) {
       setError(errorMessage(err));
+      return false;
     } finally {
       setBusy(false);
     }
   }
 
+  async function loadFresh() {
+    setHistory([]);
+    setCursor("");
+    await fetchPage("");
+  }
+
+  async function loadNext() {
+    if (!hasMore || !nextCursor) return;
+    const at = nextCursor;
+    if (await fetchPage(at)) {
+      setHistory((prev) => [...prev, cursor]);
+      setCursor(at);
+    }
+  }
+
+  async function loadPrev() {
+    if (history.length === 0) return;
+    const at = history[history.length - 1];
+    if (await fetchPage(at)) {
+      setHistory((prev) => prev.slice(0, -1));
+      setCursor(at);
+    }
+  }
+
+  async function loadReach() {
+    setReachError("");
+    try {
+      setReach((await api.starsGrantAllReach()).accounts);
+    } catch (err) {
+      setReachError(errorMessage(err));
+    }
+  }
+
   useEffect(() => {
-    void load(false);
+    void loadFresh();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query]);
+
+  const perAccount = toInt(allAmount);
+  const total = grantAllTotal(reach ?? 0, perAccount);
 
   const emailServer = useAccountIdentity() === "email";
   const contactLabel = emailServer ? "Email" : "Phone";
   const columns: Column<StarsAccountRow>[] = [
     {
       key: "user",
-      label: "Account",
-      sortValue: (row) => displayUsername(row.Username) || row.FirstName,
+      label: "Account",
       render: (row) => (
         <span>
           <span>{[row.FirstName, row.LastName].filter(Boolean).join(" ") || displayUsername(row.Username) || (row.Deleted ? "Deleted account" : "—")}</span>
@@ -67,34 +115,24 @@ export function StarsPage({ navigate }: { navigate: Navigate }) {
         </span>
       )
     },
-    { key: "id", label: "ID", className: "mono muted-cell", sortValue: (row) => Number(row.UserID), render: (row) => row.UserID },
-    { key: "phone", label: contactLabel, className: "muted-cell", sortValue: (row) => displayContact(row), render: (row) => displayContact(row) },
-    { key: "balance", label: "Balance", align: "right", firstDir: "desc", sortValue: (row) => toNumeric(row.Balance), render: (row) => formatQuantity(row.Balance) },
-    { key: "txns", label: "Entries", align: "right", firstDir: "desc", sortValue: (row) => toNumeric(row.TxnCount), render: (row) => formatQuantity(row.TxnCount) },
+    { key: "id", label: "ID", className: "mono muted-cell", render: (row) => row.UserID },
+    { key: "phone", label: contactLabel, className: "muted-cell", render: (row) => displayContact(row) },
+    { key: "balance", label: "Balance", align: "right", render: (row) => formatQuantity(row.Balance) },
+    { key: "txns", label: "Entries", align: "right", render: (row) => formatQuantity(row.TxnCount) },
     {
       key: "granted",
-      label: "Starting grant",
-      sortValue: (row) => (row.Granted ? 1 : 0),
+      label: "Starting grant",
       render: (row) => (row.Granted ? "Paid" : <span className="muted-cell">Not yet</span>)
     },
     {
       key: "updated",
-      label: "Updated",
-      firstDir: "desc",
-      sortValue: (row) => new Date(row.UpdatedAt).getTime() || 0,
+      label: "Updated",
       render: (row) => <span title={formatDate(row.UpdatedAt)}>{formatRelative(row.UpdatedAt)}</span>
     }
   ];
 
   return (
-    <PageFrame
-      title="Stars"
-      actions={
-        <button className="icon-btn" type="button" aria-label="Refresh" title="Refresh" onClick={() => void load(false)} disabled={busy}>
-          <ArrowsRotateRight className={busy ? "spin" : undefined} />
-        </button>
-      }
-    >
+    <PageFrame title="Stars" actions={<RefreshButton onClick={() => void loadFresh()} busy={busy} />}>
       {error && <Alert>{error}</Alert>}
       <div className="metric-row">
         <Metric label="Accounts holding Stars" value={formatQuantity(totals?.Accounts ?? "0")} loading={!loaded} />
@@ -102,40 +140,6 @@ export function StarsPage({ navigate }: { navigate: Navigate }) {
         <Metric label="Credited by admins" value={formatQuantity(totals?.AdminCredited ?? "0")} loading={!loaded} />
         <Metric label="Debited by admins" value={formatQuantity(totals?.AdminDebited ?? "0")} tone="warn" loading={!loaded} />
       </div>
-      {canGrant && (
-        <section className="section-block">
-          <SectionHead
-            title={"Grant to everyone"}
-            text={"Credits every real account (no bots, deleted or system accounts) in one transaction. Run the dry-run first to see how many accounts it reaches."}
-          />
-          <div className="card-body">
-            <div className="attr-block">
-              <label className="duration-field">
-                <span>{"Stars per account"}</span>
-                <input
-                  aria-label={"Stars per account"}
-                  value={allAmount}
-                  onChange={(event) => setAllAmount(event.target.value)}
-                  type="number"
-                  min="1"
-                  max="1000000000"
-                />
-              </label>
-              <div className="action-stack">
-                <ActionButton
-                  label={"Grant to everyone"}
-                  icon={<Star size={15} />}
-                  tone="warn"
-                  disabled={toInt(allAmount) <= 0}
-                  path="/api/actions/grant-stars-all"
-                  payload={() => ({ amount: toInt(allAmount) })}
-                  onDone={() => void load(false)}
-                />
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
       <div className="list-controls">
         <label className="searchbox">
           <Magnifier />
@@ -147,17 +151,77 @@ export function StarsPage({ navigate }: { navigate: Navigate }) {
         rows={rows}
         rowKey={(row) => row.UserID}
         onRowClick={(row) => navigate(`/stars/${row.UserID}`)}
+        rowHref={(row) => `/stars/${row.UserID}`}
+        navigate={navigate}
+        sortable={false}
         loading={busy && !loaded}
         empty={query ? "No accounts match." : "Nobody holds Stars yet."}
       />
-      <div className="table-footer">
-        <span>{rows.length > 0 ? `${rows.length} shown` : ""}</span>
-        {hasMore && (
-          <button className="btn" type="button" onClick={() => void load(true)} disabled={busy}>
-            Load more
-          </button>
-        )}
-      </div>
+      <Pager
+        start={history.length * PAGE}
+        count={rows.length}
+        note={query ? undefined : "Largest balance first"}
+        hasPrev={history.length > 0}
+        hasNext={hasMore}
+        onPrev={() => void loadPrev()}
+        onNext={() => void loadNext()}
+        busy={busy}
+      />
+      {canGrant && (
+        <details
+          className="dev-details bulk-actions"
+          onToggle={(event) => {
+            if ((event.currentTarget as HTMLDetailsElement).open && reach === null) void loadReach();
+          }}
+        >
+          <summary>{"Bulk actions"}</summary>
+          <div className="dev-details-body">
+            <div className="bulk-action">
+              <h3>{"Grant to everyone"}</h3>
+              <p className="bulk-action-text">
+                {"Credits the same number of Stars to every real account (no bots, deleted or system accounts) in one transaction."}
+              </p>
+              <div className="bulk-action-row">
+                <label className="duration-field">
+                  <span>{"Stars per account"}</span>
+                  <input
+                    aria-label={"Stars per account"}
+                    value={allAmount}
+                    onChange={(event) => setAllAmount(event.target.value)}
+                    type="number"
+                    min="1"
+                    max="1000000000"
+                    placeholder={"e.g. 50"}
+                  />
+                </label>
+                <ActionButton
+                  label={"Grant to everyone"}
+                  icon={<Star size={15} />}
+                  tier="mass"
+                  disabled={perAccount <= 0 || !reach}
+                  path="/api/actions/grant-stars-all"
+                  payload={() => ({ amount: perAccount })}
+                  target={{ name: `${(reach ?? 0).toLocaleString("en-US")} accounts`, detail: "Every real account on this server" }}
+                  consequence={`Each account gets ${perAccount.toLocaleString("en-US")} Stars: ${(reach ?? 0).toLocaleString("en-US")} × ${perAccount.toLocaleString("en-US")} = ${total.toLocaleString("en-US")} Stars in total. They cannot be taken back in one step.`}
+                  confirmText={total.toLocaleString("en-US")}
+                  confirmHint={"the total Stars"}
+                  confirmLabel={`Grant ${total.toLocaleString("en-US")} Stars`}
+                  onDone={() => void loadFresh()}
+                />
+              </div>
+              <p className="bulk-action-reach" aria-live="polite">
+                {reachError
+                  ? `Could not count the accounts: ${reachError}`
+                  : reach === null
+                    ? "Counting accounts…"
+                    : perAccount > 0
+                      ? `Reaches ${reach.toLocaleString("en-US")} accounts: ${total.toLocaleString("en-US")} Stars in total.`
+                      : `Reaches ${reach.toLocaleString("en-US")} accounts.`}
+              </p>
+            </div>
+          </div>
+        </details>
+      )}
     </PageFrame>
   );
 }

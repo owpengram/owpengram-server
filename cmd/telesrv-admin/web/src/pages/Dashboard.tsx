@@ -13,17 +13,19 @@ import {
   Plus,
   SealCheck,
   ShieldExclamation,
+  Sliders,
   Xmark
 } from "@gravity-ui/icons";
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, errorMessage } from "../api";
 import { ActionButton } from "../components/ActionButton";
 import { AddServerLinkModal } from "../components/AddServerLinkModal";
+import { RefreshButton } from "../components/Menu";
+import { Modal, ModalHead } from "../components/Modal";
 import { useServerUpdate } from "../components/pageHeader";
 import { RestartOverlay, useAdminRestartWatcher } from "./ServerSettingsPage";
 import { BarLineChart, Meter, Sparkline, TimeAreaChart } from "../components/charts";
-import { Alert } from "../components/ui";
+import { Alert, PageFrame } from "../components/ui";
 import { cacheGet, cacheKeys, cacheSet } from "../lib/cache";
 import { formatBytes, formatQuantity, formatRelative, formatDateValue } from "../lib/format";
 import {
@@ -31,12 +33,17 @@ import {
   appUsers,
   bucketKey,
   bucketize,
+  DAILY_COLUMNS,
+  type DailyColumnKey,
   downloadDailyCsv,
   groupNotes,
   longDay,
+  loadDailyColumns,
   loadRange,
   RANGES,
+  saveDailyColumns,
   saveRange,
+  toggleDailyColumn,
   utcTime
 } from "./dashboardHistory";
 import {
@@ -49,7 +56,8 @@ import {
   useCan
 } from "../permissions";
 import type { Navigate } from "../routing";
-import type { ActivityRange, DashboardActivity, DashboardResponse, OnlineCurve, StatsNote } from "../types";
+import { NeedsAttention } from "../components/AttentionItems";
+import type { ActivityRange, DashboardActivity, DashboardResponse, DayActivity, OnlineCurve, StatsNote } from "../types";
 
 const num = (v: number | undefined) => (v === undefined ? "" : formatQuantity(String(v)));
 
@@ -115,16 +123,16 @@ export function Dashboard({ navigate }: { navigate: Navigate }) {
     const timer = window.setInterval(() => void loadNotes(), 60000);
     return () => window.clearInterval(timer);
   }, [loadNotes]);
-  async function deleteNote(note: StatsNote) {
-    if (!window.confirm(`Delete this note on ${longDay(note.day)}?\n\n${note.text}`)) return;
-    setNotesError("");
-    try {
-      await api.deleteStatsNote(note.id);
-    } catch (err) {
-      setNotesError(errorMessage(err));
-    }
-    void loadNotes();
-  }
+  // The note whose delete confirmation is open, or null.
+  const [noteToDelete, setNoteToDelete] = useState<StatsNote | null>(null);
+  // The day-by-day table's visible columns, remembered per browser.
+  const [dailyColumns, setDailyColumnsState] = useState<DailyColumnKey[]>(() => loadDailyColumns());
+  const toggleColumn = (key: DailyColumnKey) =>
+    setDailyColumnsState((current) => {
+      const next = toggleDailyColumn(current, key);
+      saveDailyColumns(next);
+      return next;
+    });
 
   useEffect(() => {
     if (!canServer) return;
@@ -144,6 +152,10 @@ export function Dashboard({ navigate }: { navigate: Navigate }) {
       window.clearInterval(timer);
     };
   }, [canServer]);
+
+  // Bumped by the header's Refresh button: re-runs every load below at once.
+  const [refreshTick, setRefreshTick] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -182,9 +194,13 @@ export function Dashboard({ navigate }: { navigate: Navigate }) {
         // Older server without the online curve: the card says so.
       }
     }
-    void loadCounts();
-    void loadActivity();
-    void loadOnline();
+    const first = Promise.all([loadCounts(), loadActivity(), loadOnline()]);
+    if (refreshTick > 0) {
+      setRefreshing(true);
+      void first.finally(() => {
+        if (!cancelled) setRefreshing(false);
+      });
+    }
     // Host load and online count are worth watching live; the history and the
     // day's peak move once a minute at most.
     const fast = window.setInterval(() => void loadCounts(), 5000);
@@ -197,7 +213,7 @@ export function Dashboard({ navigate }: { navigate: Navigate }) {
       window.clearInterval(fast);
       window.clearInterval(slow);
     };
-  }, []);
+  }, [refreshTick]);
 
   useEffect(() => {
     if (range === "30") return;
@@ -219,7 +235,12 @@ export function Dashboard({ navigate }: { navigate: Navigate }) {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [range]);
+  }, [range, refreshTick]);
+
+  function refreshAll() {
+    setRefreshTick((n) => n + 1);
+    void loadNotes();
+  }
 
   // The polled overview has the freshest answer; the session's copy is from sign-in.
   const update = data?.update ?? session.update;
@@ -285,8 +306,15 @@ export function Dashboard({ navigate }: { navigate: Navigate }) {
   const diskUsedPct =
     host?.Ready && host.DiskReady && host.DiskTotalBytes > 0 ? ((host.DiskTotalBytes - host.DiskFreeBytes) / host.DiskTotalBytes) * 100 : 0;
   const pending = (counts?.PendingReports ?? 0) + (counts?.PendingVerifications ?? 0);
+  // "Active today" has one meaning on this page: accounts that used the server
+  // since 00:00 UTC (the statistics collector's day, also the daily table's
+  // "Active" and the Online chart's line). Only a server without that
+  // history falls back to the rolling 24 hours, and then says so.
+  const activeTodayTracked = today?.active_users != null;
+  const activeTodayValue = activeTodayTracked ? today?.active_users ?? undefined : activity?.active_day;
 
   return (
+    <PageFrame title={"Overview"} actions={<RefreshButton onClick={refreshAll} busy={refreshing} />}>
     <div className="overview">
       {error && <Alert>{error}</Alert>}
 
@@ -298,9 +326,12 @@ export function Dashboard({ navigate }: { navigate: Navigate }) {
             <span>{"Update pulls them, rebuilds and restarts the server."}</span>
           </div>
           <ActionButton
-            tone="warn"
+            tier="destructive"
             icon={<ArrowDownToLine />}
             label={`Update (${commitsBehind})`}
+            confirmLabel={"Update and restart"}
+            target={{ name: "This server", detail: `${commitsBehind} new commit${commitsBehind === 1 ? "" : "s"}` }}
+            consequence={"Pulls the new commits, rebuilds and restarts the server. Every client is disconnected while it restarts, usually for a minute or two, and reconnects on its own."}
             path="/api/actions/update-server"
             payload={() => ({})}
             onDone={() => void restartWatcher.watch()}
@@ -336,10 +367,15 @@ export function Dashboard({ navigate }: { navigate: Navigate }) {
           chart={<Sparkline values={days.map((d) => d.new_users)} label="New accounts per day" />}
         />
         <Kpi
-          label="Active today"
-          value={num(activity?.active_day)}
+          label={activeTodayTracked || !activity ? "Active today" : "Active in the last 24 hours"}
+          title={
+            activeTodayTracked || !activity
+              ? "Accounts that used the server since 00:00 UTC. Bots and system accounts are not counted."
+              : "Accounts seen in the last 24 hours. Bots and system accounts are not counted."
+          }
+          value={num(activeTodayValue)}
           loading={!activity}
-          delta={activity ? `${formatQuantity(String(activity.active_week))} this week · ${formatQuantity(String(activity.active_month))} this month` : undefined}
+          delta={activity ? `${formatQuantity(String(activity.active_week))} in the last 7 days · ${formatQuantity(String(activity.active_month))} in 30 days` : undefined}
         />
         <Kpi
           label="Messages today"
@@ -409,12 +445,15 @@ export function Dashboard({ navigate }: { navigate: Navigate }) {
         </section>
 
         <div className="overview-side">
-          {(canModeration || canVerification) && (
-          <section className="overview-card">
+          {(canModeration || canVerification || canServer) && (
+          <section className="overview-card overview-attention">
             <header className="overview-card-head">
               <h2>{"Needs attention"}</h2>
-              {counts && pending === 0 && <span className="overview-card-hint">{"All clear"}</span>}
+              {counts && pending === 0 && <span className="overview-card-hint">{"No reports or requests waiting"}</span>}
             </header>
+            {/* Server setup problems (test-code sign-in, no mail transport,
+                payments off while Premium is on sale), above the queues. */}
+            {canServer && <NeedsAttention navigate={navigate} />}
             <div className="attention-list">
               {canModeration && (
                 <AttentionRow
@@ -530,7 +569,7 @@ export function Dashboard({ navigate }: { navigate: Navigate }) {
               note={activity?.peak_online_all_time_day ? longDay(activity.peak_online_all_time_day) : undefined}
             />
             <StatRow
-              label="Active accounts today"
+              label="Active today"
               value={today?.active_users != null ? num(today.active_users) : "—"}
               note="since 00:00 UTC"
             />
@@ -585,14 +624,18 @@ export function Dashboard({ navigate }: { navigate: Navigate }) {
             {host?.Ready && host.DiskReady ? `${diskUsedPct.toFixed(0)}% of ${formatBytes(String(host.DiskTotalBytes))} used` : "No reading yet"}
           </span>
         </section>
-        <section className="overview-card clickable" onClick={() => navigate("/storage")}>
+        <section
+          className="overview-card clickable"
+          onClick={() => navigate("/storage")}
+          title={"Users' files on disk, each stored file counted once. Built-in stickers, emoji, GIFs and wallpapers are not included; Storage shows them separately."}
+        >
           <header className="overview-card-head">
-            <h2><Database /> {"Media"}</h2>
+            <h2><Database /> {"Media on disk"}</h2>
             <span className="overview-value">{storage ? formatBytes(storage.PhysicalBytes) : "—"}</span>
           </header>
           <div className="inventory">
             <InventoryItem label="Photos" value={storage ? formatQuantity(storage.PhotoCount) : ""} />
-            <InventoryItem label="Documents" value={storage ? formatQuantity(storage.DocumentCount) : ""} />
+            <InventoryItem label="Files" value={storage ? formatQuantity(storage.DocumentCount) : ""} />
             <InventoryItem label="Backend" value={storage?.BackendKind ?? ""} />
           </div>
           <span
@@ -600,8 +643,8 @@ export function Dashboard({ navigate }: { navigate: Navigate }) {
             title={data?.storage_as_of ? formatDateValue(new Date(data.storage_as_of)) : undefined}
           >
             {data?.storage_as_of
-              ? `Updated ${formatRelative(data.storage_as_of)}`
-              : storage ? "" : "Counting stored media…"}
+              ? `Users' files, without built-in content · updated ${formatRelative(data.storage_as_of)}`
+              : storage ? "Users' files, without built-in content" : "Counting stored media…"}
           </span>
         </section>
       </div>
@@ -621,18 +664,21 @@ export function Dashboard({ navigate }: { navigate: Navigate }) {
       </section>
 
       {historyDays.length > 0 && (
-        <section className="overview-card">
-          <header className="overview-card-head overview-card-head--wrap">
-            <h2>{"Day by day"}</h2>
+        <section className="overview-daily-section" aria-labelledby="overview-daily-title">
+          <header className="overview-daily-head">
+            <h2 id="overview-daily-title">{"Day by day"}</h2>
             <span className="overview-card-hint">{`${rangeLabel}, UTC`}</span>
-            {canNotes && (
-              <button className="btn" type="button" onClick={() => setNoteDay(historyDays[historyDays.length - 1].date)}>
-                <Plus /> {"Add note"}
+            <div className="overview-daily-tools">
+              {canNotes && (
+                <button className="btn icon-text" type="button" onClick={() => setNoteDay(historyDays[historyDays.length - 1].date)}>
+                  <Plus /> {"Add note"}
+                </button>
+              )}
+              <ColumnPicker selected={dailyColumns} onToggle={toggleColumn} />
+              <button className="btn icon-text" type="button" onClick={() => downloadDailyCsv(historyDays, range, notesByDay)}>
+                <ArrowDownToLine /> {"CSV"}
               </button>
-            )}
-            <button className="btn" type="button" onClick={() => downloadDailyCsv(historyDays, range, notesByDay)}>
-              <ArrowDownToLine /> {"CSV"}
-            </button>
+            </div>
           </header>
           {notesError && <Alert>{notesError}</Alert>}
           <div className="table-wrap overview-daily">
@@ -641,24 +687,9 @@ export function Dashboard({ navigate }: { navigate: Navigate }) {
                 <tr>
                   <th>{"Day"}</th>
                   <th>{"Notes"}</th>
-                  <th className="num">{"Peak online"}</th>
-                  <th className="num">{"Active"}</th>
-                  <th className="num">{"Android"}</th>
-                  <th className="num">{"iOS"}</th>
-                  <th className="num">{"Desktop"}</th>
-                  <th className="num">{"Web"}</th>
-                  <th className="num">{"New accounts"}</th>
-                  <th className="num">{"Messages"}</th>
-                  <th className="num">{"Private"}</th>
-                  <th className="num">{"Groups"}</th>
-                  <th className="num">{"Posts"}</th>
-                  <th className="num">{"New groups"}</th>
-                  <th className="num">{"New channels"}</th>
-                  <th className="num">{"New bots"}</th>
-                  <th className="num">{"Calls"}</th>
-                  <th className="num">{"Photos"}</th>
-                  <th className="num">{"Files"}</th>
-                  <th className="num">{"Media stored"}</th>
+                  {DAILY_COLUMNS.filter((c) => dailyColumns.includes(c.key)).map((c) => (
+                    <th key={c.key} className="num" title={c.title}>{c.label}</th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
@@ -682,7 +713,7 @@ export function Dashboard({ navigate }: { navigate: Navigate }) {
                               {n.text}
                             </button>
                             {canNotes && (
-                              <button className="day-note-delete" type="button" aria-label={"Delete note"} title={"Delete note"} onClick={() => void deleteNote(n)}>
+                              <button className="day-note-delete" type="button" aria-label={"Delete note"} title={"Delete note"} onClick={() => setNoteToDelete(n)}>
                                 <Xmark />
                               </button>
                             )}
@@ -695,37 +726,17 @@ export function Dashboard({ navigate }: { navigate: Navigate }) {
                         )}
                       </div>
                     </td>
-                    <td className="num" title={d.peak_online_at ? `at ${utcTime(d.peak_online_at)} UTC` : undefined}>
-                      {d.peak_online != null ? num(d.peak_online) : "—"}
-                    </td>
-                    <td className="num">{d.active_users != null ? num(d.active_users) : "—"}</td>
-                    {(["android", "ios", "desktop", "web"] as const).map((c) => {
-                      const n = appUsers(d, c);
-                      return (
-                        <td key={c} className="num" title={appBreakdown(d, c)}>
-                          {n != null ? num(n) : "—"}
-                        </td>
-                      );
-                    })}
-                    <td className="num">{num(d.new_users)}</td>
-                    <td className="num"><strong>{num(d.messages)}</strong></td>
-                    <td className="num">{num(d.private_messages)}</td>
-                    <td className="num">{num(d.group_messages)}</td>
-                    <td className="num">{num(d.channel_posts)}</td>
-                    <td className="num">{num(d.new_groups)}</td>
-                    <td className="num">{num(d.new_channels)}</td>
-                    <td className="num">{num(d.new_bots)}</td>
-                    <td className="num" title={d.calls != null ? `${d.calls_answered ?? 0} answered` : undefined}>
-                      {d.calls != null ? num(d.calls) : "—"}
-                    </td>
-                    <td className="num">{num(d.photos)}</td>
-                    <td className="num">{num(d.documents)}</td>
-                    <td className="num">{d.media_bytes > 0 ? formatBytes(String(d.media_bytes)) : "—"}</td>
+                    {DAILY_COLUMNS.filter((c) => dailyColumns.includes(c.key)).map((c) => (
+                      <DailyCell key={c.key} column={c.key} day={d} />
+                    ))}
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+          <p className="overview-daily-note">
+            {"— means the figure was not tracked that day (the statistics collector started later); 0 means it was counted and there were none."}
+          </p>
         </section>
       )}
 
@@ -742,7 +753,147 @@ export function Dashboard({ navigate }: { navigate: Navigate }) {
       )}
       {restartWatcher.waiting && <RestartOverlay timedOut={false} onDismiss={restartWatcher.dismiss} logLines={restartWatcher.logLines} />}
       {restartWatcher.timedOut && <RestartOverlay timedOut={true} onDismiss={restartWatcher.dismiss} logLines={restartWatcher.logLines} />}
+      {noteToDelete && (
+        <DeleteNoteModal
+          note={noteToDelete}
+          onClose={() => setNoteToDelete(null)}
+          onDeleted={() => {
+            setNoteToDelete(null);
+            void loadNotes();
+          }}
+        />
+      )}
     </div>
+    </PageFrame>
+  );
+}
+
+// DailyCell draws one figure of the day-by-day table. A figure the collector
+// did not track that day is "—"; a tracked zero is 0.
+function DailyCell({ column, day: d }: { column: DailyColumnKey; day: DayActivity }) {
+  const tracked = (v: number | null | undefined) => (v != null ? num(v) : "—");
+  switch (column) {
+    case "peak":
+      return (
+        <td className="num" title={d.peak_online_at ? `at ${utcTime(d.peak_online_at)} UTC` : undefined}>
+          {tracked(d.peak_online)}
+        </td>
+      );
+    case "active":
+      return <td className="num">{tracked(d.active_users)}</td>;
+    case "android":
+    case "ios":
+    case "desktop":
+    case "web":
+      return (
+        <td className="num" title={appBreakdown(d, column)}>
+          {tracked(appUsers(d, column))}
+        </td>
+      );
+    case "newAccounts":
+      return <td className="num">{num(d.new_users)}</td>;
+    case "messages":
+      return <td className="num"><strong>{num(d.messages)}</strong></td>;
+    case "private":
+      return <td className="num">{num(d.private_messages)}</td>;
+    case "groups":
+      return <td className="num">{num(d.group_messages)}</td>;
+    case "posts":
+      return <td className="num">{num(d.channel_posts)}</td>;
+    case "newGroups":
+      return <td className="num">{num(d.new_groups)}</td>;
+    case "newChannels":
+      return <td className="num">{num(d.new_channels)}</td>;
+    case "newBots":
+      return <td className="num">{num(d.new_bots)}</td>;
+    case "calls":
+      return (
+        <td className="num" title={d.calls != null ? `${d.calls_answered ?? 0} answered` : undefined}>
+          {tracked(d.calls)}
+        </td>
+      );
+    case "newPhotos":
+      return <td className="num">{num(d.photos)}</td>;
+    case "newFiles":
+      return <td className="num">{num(d.documents)}</td>;
+    case "newMedia":
+      return <td className="num">{formatBytes(String(d.media_bytes))}</td>;
+  }
+}
+
+// ColumnPicker chooses which figures the day-by-day table shows.
+function ColumnPicker({ selected, onToggle }: { selected: DailyColumnKey[]; onToggle: (key: DailyColumnKey) => void }) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    function onDown(event: MouseEvent) {
+      const el = ref.current;
+      if (el?.open && !el.contains(event.target as Node)) el.open = false;
+    }
+    function onKey(event: KeyboardEvent) {
+      const el = ref.current;
+      if (event.key === "Escape" && el?.open) {
+        el.open = false;
+        el.querySelector("summary")?.focus();
+      }
+    }
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, []);
+  return (
+    <details className="column-picker" ref={ref}>
+      <summary className="btn icon-text">
+        <Sliders /> {"Columns"}
+      </summary>
+      <fieldset className="column-picker-list">
+        <legend>{"Show columns"}</legend>
+        {DAILY_COLUMNS.map((c) => (
+          <label key={c.key} title={c.title}>
+            <input type="checkbox" checked={selected.includes(c.key)} onChange={() => onToggle(c.key)} />
+            <span>{c.label}</span>
+          </label>
+        ))}
+      </fieldset>
+    </details>
+  );
+}
+
+// DeleteNoteModal confirms removing one day note. No reason is asked: the
+// note is trivial and the server still records who deleted it.
+function DeleteNoteModal({ note, onClose, onDeleted }: { note: StatsNote; onClose: () => void; onDeleted: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function remove() {
+    setBusy(true);
+    setError("");
+    try {
+      await api.deleteStatsNote(note.id);
+      onDeleted();
+    } catch (err) {
+      setError(errorMessage(err));
+      setBusy(false);
+    }
+  }
+  return (
+    <Modal label={"Delete day note"} onClose={onClose} dismissible={!busy} className="command-modal confirm-modal">
+      <ModalHead title={"Delete day note"} onClose={onClose} disabled={busy} sub={longDay(note.day)} />
+      <div className="command-body">
+        <blockquote className="day-note-quote">{note.text}</blockquote>
+        <p className="confirm-consequence">{"The note disappears from the charts, the table and the CSV. It cannot be restored."}</p>
+        {error && <Alert>{error}</Alert>}
+      </div>
+      <div className="modal-actions">
+        <button className="btn" type="button" onClick={onClose} disabled={busy} data-autofocus>
+          {"Cancel"}
+        </button>
+        <button className="btn danger" type="button" onClick={() => void remove()} disabled={busy}>
+          {busy ? "Deleting…" : "Delete note"}
+        </button>
+      </div>
+    </Modal>
   );
 }
 
@@ -773,16 +924,9 @@ function DayNoteModal({ initialDay, onClose, onSaved }: { initialDay: string; on
     }
   }
 
-  return createPortal(
-    <div className="modal-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget && !busy) onClose(); }}>
-      <section className="modal narrow command-modal" role="dialog" aria-modal="true" aria-label={"Add a day note"}>
-        <div className="modal-head">
-          <div>
-            <div className="eyebrow">{"Statistics"}</div>
-            <h2>{"Add a day note"}</h2>
-          </div>
-          <button className="icon-btn" type="button" onClick={onClose} disabled={busy} aria-label={"Close"}><Xmark /></button>
-        </div>
+  return (
+    <Modal label={"Add a day note"} onClose={onClose} dismissible={!busy} className="narrow command-modal">
+        <ModalHead title={"Add a day note"} onClose={onClose} disabled={busy} />
         <form
           className="command-body"
           onSubmit={(event) => {
@@ -800,7 +944,7 @@ function DayNoteModal({ initialDay, onClose, onSaved }: { initialDay: string; on
               value={text}
               rows={3}
               maxLength={NOTE_LIMIT}
-              autoFocus
+              data-autofocus
               placeholder={"e.g. User count corrected after abuse cleanup"}
               onChange={(event) => setText(event.target.value)}
               onKeyDown={(event) => {
@@ -821,14 +965,13 @@ function DayNoteModal({ initialDay, onClose, onSaved }: { initialDay: string; on
             {busy ? "Saving…" : "Add note"}
           </button>
         </div>
-      </section>
-    </div>,
-    document.body
+    </Modal>
   );
 }
 
 function Kpi({
   label,
+  title,
   value,
   delta,
   chart,
@@ -838,6 +981,7 @@ function Kpi({
   onClick
 }: {
   label: string;
+  title?: string;
   value: string;
   delta?: string;
   chart?: ReactNode;
@@ -847,7 +991,7 @@ function Kpi({
   onClick?: () => void;
 }) {
   return (
-    <section className={`overview-card kpi${onClick ? " clickable" : ""}`} onClick={onClick}>
+    <section className={`overview-card kpi${onClick ? " clickable" : ""}`} onClick={onClick} title={title}>
       <span className="kpi-label">
         {live && <i className="live-dot" aria-hidden="true" />}
         {label}

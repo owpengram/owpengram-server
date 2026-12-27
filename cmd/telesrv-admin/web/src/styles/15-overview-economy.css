@@ -1,1 +1,208 @@
 /* 15-overview-economy: page styles from the 2026-12-27 critique pass. Every :hover goes inside @media (hover: hover) and (pointer: fine). */
+
+/* --- Overview: day by day ------------------------------------------------------- */
+
+/* The daily table is its own section, not a table card inside a card. */
+.overview-daily-section {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.overview-daily-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.overview-daily-head h2 {
+  margin: 0;
+  color: var(--heading);
+  font-size: 16px;
+}
+
+.overview-daily-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* One scroll only: the page scrolls, the table only scrolls sideways when
+   the chosen columns do not fit. */
+.overview-daily {
+  max-height: none;
+  overflow-x: auto;
+  overflow-y: visible;
+}
+
+.overview-daily .data-table th {
+  position: static;
+}
+
+.overview-daily-note {
+  max-width: 75ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.column-picker {
+  position: relative;
+}
+
+.column-picker > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.column-picker > summary::-webkit-details-marker {
+  display: none;
+}
+
+.column-picker-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  display: grid;
+  gap: 2px;
+  min-width: 200px;
+  max-height: min(420px, 70vh);
+  margin: 0;
+  padding: 8px;
+  overflow-y: auto;
+  background: var(--bg-elevated, var(--panel));
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  box-shadow: var(--shadow-sm);
+}
+
+.column-picker-list legend {
+  float: left;
+  width: 100%;
+  padding: 2px 6px 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.column-picker-list label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 6px;
+  color: var(--text);
+  font-size: 13px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .column-picker-list label:hover {
+    background: rgba(255, 255, 255, 0.05);
+  }
+}
+
+.day-note-quote {
+  margin: 0;
+  padding: 10px 12px;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-left: 3px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 0 8px 8px 0;
+}
+
+/* --- Storage › Usage ------------------------------------------------------------ */
+
+.storage-usage-note {
+  max-width: 75ch;
+  line-height: 1.5;
+}
+
+/* --- Stars › Bulk actions ------------------------------------------------------- */
+
+.bulk-actions .bulk-action {
+  display: grid;
+  gap: 10px;
+}
+
+.bulk-actions .bulk-action h3 {
+  margin: 0;
+  color: var(--heading);
+  font-size: 15px;
+}
+
+.bulk-actions .bulk-action-text,
+.bulk-actions .bulk-action-reach {
+  max-width: 70ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.bulk-actions .bulk-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.bulk-actions .bulk-action-row .duration-field {
+  max-width: 200px;
+}
+
+/* --- Premium › New plan --------------------------------------------------------- */
+
+.plan-new-notes {
+  display: grid;
+  gap: 4px;
+  min-height: 18px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.plan-new-permonth {
+  color: var(--muted);
+}
+
+.plan-new-warn {
+  color: var(--warn);
+}
+
+/* --- Login ---------------------------------------------------------------------- */
+
+/* A reserved line under the buttons: the error appears without moving the
+   card. */
+.login-error-slot {
+  min-height: 20px;
+}
+
+.login-error {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--danger-text);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.login-error svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* Disabled "Next" / "Log in" stay readable: --muted-2 is under 4.5:1 on the
+   login card, --muted is above it. */
+.login-panel .btn:disabled,
+.login-panel .btn.primary:disabled {
+  color: var(--muted);
+}

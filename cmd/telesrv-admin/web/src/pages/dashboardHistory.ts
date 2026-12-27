@@ -255,3 +255,112 @@ export function downloadDailyCsv(days: DayActivity[], range: ActivityRange, note
   a.remove();
   URL.revokeObjectURL(url);
 }
+
+// --- Day-by-day table columns ---------------------------------------------------
+
+// The daily table has more figures than fit on a screen. Six figures (eight columns with Day and Notes) show by default
+// and the rest are one click away in the column picker; the choice is kept
+// per browser. "day" and "notes" are always shown.
+export type DailyColumnKey =
+  | "peak"
+  | "active"
+  | "android"
+  | "ios"
+  | "desktop"
+  | "web"
+  | "newAccounts"
+  | "messages"
+  | "private"
+  | "groups"
+  | "posts"
+  | "newGroups"
+  | "newChannels"
+  | "newBots"
+  | "calls"
+  | "newPhotos"
+  | "newFiles"
+  | "newMedia";
+
+export type DailyColumn = { key: DailyColumnKey; label: string; title: string; byDefault: boolean };
+
+export const DAILY_COLUMNS: DailyColumn[] = [
+  { key: "peak", label: "Peak online", title: "Most accounts online at once that day", byDefault: true },
+  { key: "active", label: "Active", title: "Accounts that used the server that day (00:00–24:00 UTC). Bots and system accounts are not counted.", byDefault: true },
+  { key: "android", label: "Android", title: "Active accounts on the Android app", byDefault: false },
+  { key: "ios", label: "iOS", title: "Active accounts on the iOS app", byDefault: false },
+  { key: "desktop", label: "Desktop", title: "Active accounts on a desktop app", byDefault: false },
+  { key: "web", label: "Web", title: "Active accounts on the web app", byDefault: false },
+  { key: "newAccounts", label: "New accounts", title: "Accounts created that day", byDefault: true },
+  { key: "messages", label: "Messages", title: "All messages sent that day: private, in groups and channel posts", byDefault: true },
+  { key: "private", label: "Private", title: "Messages in private chats", byDefault: false },
+  { key: "groups", label: "In groups", title: "Messages in groups", byDefault: false },
+  { key: "posts", label: "Posts", title: "Channel posts", byDefault: false },
+  { key: "newGroups", label: "New groups", title: "Groups created that day", byDefault: false },
+  { key: "newChannels", label: "New channels", title: "Channels created that day", byDefault: false },
+  { key: "newBots", label: "New bots", title: "Bots created that day", byDefault: false },
+  { key: "calls", label: "Calls", title: "One-to-one calls started that day", byDefault: true },
+  { key: "newPhotos", label: "New photos", title: "Photos added that day, including built-in content the server seeded", byDefault: false },
+  { key: "newFiles", label: "New files", title: "Files added that day, including built-in content the server seeded", byDefault: false },
+  {
+    key: "newMedia",
+    label: "New media",
+    title: "Bytes of files stored that day, before deduplication and including built-in content. Storage › Usage counts what is on disk now, without built-in content.",
+    byDefault: true
+  }
+];
+
+const DAILY_COLUMNS_KEY = "owpengram.overview.dailyColumns";
+
+type KeyStore = { getItem(key: string): string | null; setItem(key: string, value: string): void };
+
+function browserStore(): KeyStore | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+export function defaultDailyColumns(): DailyColumnKey[] {
+  return DAILY_COLUMNS.filter((c) => c.byDefault).map((c) => c.key);
+}
+
+// loadDailyColumns reads the remembered choice, dropping keys this build no
+// longer knows; nothing usable stored means the defaults.
+export function loadDailyColumns(store: KeyStore | null = browserStore()): DailyColumnKey[] {
+  try {
+    const raw = store?.getItem(DAILY_COLUMNS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        const known = new Set(DAILY_COLUMNS.map((c) => c.key));
+        const keys = parsed.filter((k): k is DailyColumnKey => typeof k === "string" && known.has(k as DailyColumnKey));
+        if (keys.length > 0) return keys;
+      }
+    }
+  } catch {
+    // Unreadable: defaults.
+  }
+  return defaultDailyColumns();
+}
+
+export function saveDailyColumns(keys: DailyColumnKey[], store: KeyStore | null = browserStore()): void {
+  try {
+    store?.setItem(DAILY_COLUMNS_KEY, JSON.stringify(keys));
+  } catch {
+    // Not remembered; the table still shows the choice for this visit.
+  }
+}
+
+// toggleDailyColumn adds or removes one column, keeping the table's order and
+// never leaving it with no figure columns at all.
+export function toggleDailyColumn(current: DailyColumnKey[], key: DailyColumnKey): DailyColumnKey[] {
+  const on = new Set(current);
+  if (on.has(key)) {
+    if (on.size === 1) return current;
+    on.delete(key);
+  } else {
+    on.add(key);
+  }
+  return DAILY_COLUMNS.filter((c) => on.has(c.key)).map((c) => c.key);
+}

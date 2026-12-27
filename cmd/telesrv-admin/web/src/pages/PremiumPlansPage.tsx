@@ -1,9 +1,11 @@
-import { Loader2, Plus, RefreshCw, Search } from "../components/icons";
+import { Loader2, Plus, Search } from "../components/icons";
 import { useEffect, useState } from "react";
 import { api, errorMessage } from "../api";
 import { ActionButton } from "../components/ActionButton";
+import { RefreshButton } from "../components/Menu";
 import { Alert, Badge, PageFrame } from "../components/ui";
 import type { PremiumPaymentIntent, PremiumPlan } from "../types";
+import { checkNewPlan, perMonthPrice } from "./economyMath";
 
 type PlanDraft = {
   durationDays: string;
@@ -23,7 +25,9 @@ function draftFromPlan(plan: PremiumPlan): PlanDraft {
   };
 }
 
-const emptyDraft: PlanDraft = { durationDays: "30", amountStars: "100", label: "", sortOrder: "0", enabled: true };
+// The new-plan card starts empty: every number on a price list is the
+// operator's own, never a default someone forgets to change.
+const emptyDraft: PlanDraft = { durationDays: "", amountStars: "", label: "", sortOrder: "", enabled: true };
 
 // Premium plan catalog management: prices/durations shown to buyers via
 // payments.getPremiumGiftCodeOptions and payments.getPaymentForm, plus a
@@ -33,7 +37,7 @@ export function PremiumPlansPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [drafts, setDrafts] = useState<Record<number, PlanDraft>>({});
-  const [newMonths, setNewMonths] = useState("3");
+  const [newMonths, setNewMonths] = useState("");
   const [newDraft, setNewDraft] = useState<PlanDraft>(emptyDraft);
 
   async function load() {
@@ -62,15 +66,11 @@ export function PremiumPlansPage() {
   // page would.
   const baseMonthly = Math.max(0, ...plans.filter((p) => p.Enabled && p.Months > 0).map((p) => p.AmountStars / p.Months));
 
+  const check = checkNewPlan(plans, newMonths, newDraft.durationDays, newDraft.amountStars);
+  const newPerMonth = perMonthPrice(Number(newMonths), Number(newDraft.amountStars));
+
   return (
-    <PageFrame
-      title={"Premium"}
-      actions={
-        <button className="icon-btn" type="button" aria-label={"Refresh"} title={"Refresh"} onClick={() => void load()} disabled={busy}>
-          {busy ? <Loader2 size={15} className="spin" /> : <RefreshCw size={15} />}
-        </button>
-      }
-    >
+    <PageFrame title={"Premium"} actions={<RefreshButton onClick={() => void load()} busy={busy} />}>
       {error && <Alert>{error}</Alert>}
       <p className="plans-intro">{"What buyers see in Settings → Premium and in the Premium gift storefront. Edit a card and press Save; nothing changes until you do."}</p>
       <div className="plan-grid">
@@ -81,7 +81,7 @@ export function PremiumPlansPage() {
             Number(draft.amountStars) !== plan.AmountStars ||
             draft.label !== plan.Label ||
             Number(draft.sortOrder) !== plan.SortOrder;
-          const perMonth = plan.Months > 0 ? Number(draft.amountStars) / plan.Months : 0;
+          const perMonth = perMonthPrice(plan.Months, Number(draft.amountStars));
           const saving = baseMonthly > 0 && perMonth > 0 ? Math.round((1 - perMonth / baseMonthly) * 100) : 0;
           const payload = (enabled: boolean) => ({
             months: plan.Months,
@@ -131,14 +131,24 @@ export function PremiumPlansPage() {
                 <div className="plan-card-actions">
                   <ActionButton
                     compact
-                    tone="neutral"
+                    tier="routine"
                     label={plan.Enabled ? "Hide" : "Show"}
+                    successMessage={plan.Enabled ? `${plan.Months}-month plan hidden` : `${plan.Months}-month plan shown`}
                     path="/api/actions/premium-upsert-plan"
                     payload={() => payload(!plan.Enabled)}
                     onDone={() => void load()}
                   />
                   {dirty && (
-                    <ActionButton compact tone="primary" label={"Save"} path="/api/actions/premium-upsert-plan" payload={() => payload(plan.Enabled)} onDone={() => void load()} />
+                    <ActionButton
+                      compact
+                      tier="routine"
+                      tone="primary"
+                      label={"Save"}
+                      successMessage={`${plan.Months}-month plan saved`}
+                      path="/api/actions/premium-upsert-plan"
+                      payload={() => payload(plan.Enabled)}
+                      onDone={() => void load()}
+                    />
                   )}
                 </div>
               </footer>
@@ -156,24 +166,39 @@ export function PremiumPlansPage() {
           <div className="plan-fields">
             <label>
               <span>{"Months"}</span>
-              <input type="number" min="1" max="120" value={newMonths} onChange={(event) => setNewMonths(event.target.value)} />
+              <input type="number" min="1" max="120" placeholder={"e.g. 6"} value={newMonths} aria-invalid={check.monthsTaken || undefined} onChange={(event) => setNewMonths(event.target.value)} />
             </label>
             <label>
               <span>{"Lasts, days"}</span>
-              <input type="number" min="1" value={newDraft.durationDays} onChange={(event) => setNewDraft((p) => ({ ...p, durationDays: event.target.value }))} />
+              <input
+                type="number"
+                min="1"
+                placeholder={Number(newMonths) > 0 ? `e.g. ${Number(newMonths) * 30}` : "e.g. 180"}
+                value={newDraft.durationDays}
+                onChange={(event) => setNewDraft((p) => ({ ...p, durationDays: event.target.value }))}
+              />
             </label>
             <label>
               <span>{"Price, Stars"}</span>
-              <input type="number" min="1" value={newDraft.amountStars} onChange={(event) => setNewDraft((p) => ({ ...p, amountStars: event.target.value }))} />
+              <input type="number" min="1" placeholder={"e.g. 1400"} value={newDraft.amountStars} onChange={(event) => setNewDraft((p) => ({ ...p, amountStars: event.target.value }))} />
             </label>
             <label>
               <span>{"Order"}</span>
-              <input type="number" value={newDraft.sortOrder} onChange={(event) => setNewDraft((p) => ({ ...p, sortOrder: event.target.value }))} />
+              <input type="number" placeholder={"0"} value={newDraft.sortOrder} onChange={(event) => setNewDraft((p) => ({ ...p, sortOrder: event.target.value }))} />
             </label>
             <label className="wide">
               <span>{"Label"}</span>
               <input value={newDraft.label} placeholder={"e.g. 3 months"} onChange={(event) => setNewDraft((p) => ({ ...p, label: event.target.value }))} />
             </label>
+          </div>
+          <div className="plan-new-notes" aria-live="polite">
+            {newPerMonth > 0 && <span className="plan-new-permonth">{`★ ${Math.round(newPerMonth).toLocaleString("en-US")} / month`}</span>}
+            {check.monthsTaken && (
+              <span className="plan-new-warn">{`A ${Number(newMonths)}-month plan already exists. Edit it above instead.`}</span>
+            )}
+            {!check.monthsTaken && check.daysTaken && (
+              <span className="plan-new-warn">{`Another plan already lasts ${Number(newDraft.durationDays)} days.`}</span>
+            )}
           </div>
           <footer className="plan-card-foot">
             <label className="gift-switch">
@@ -183,21 +208,25 @@ export function PremiumPlansPage() {
             </label>
             <ActionButton
               compact
+              tier="routine"
               tone="primary"
               label={"Add plan"}
               icon={<Plus size={14} />}
+              disabled={!check.complete || check.monthsTaken}
+              successMessage={"Plan added"}
               path="/api/actions/premium-upsert-plan"
               payload={() => ({
                 months: Number(newMonths),
                 duration_days: Number(newDraft.durationDays),
                 amount_stars: Number(newDraft.amountStars),
                 label: newDraft.label,
-                sort_order: Number(newDraft.sortOrder),
+                sort_order: Number(newDraft.sortOrder) || 0,
                 enabled: newDraft.enabled,
                 expected_version: 0
               })}
               onDone={() => {
                 setNewDraft(emptyDraft);
+                setNewMonths("");
                 void load();
               }}
             />
@@ -260,9 +289,15 @@ function RefundSection() {
           {payment.Status === "paid" ? (
             <ActionButton
               tone="danger"
+              tier="destructive"
               label={"Refund this purchase"}
               path="/api/actions/premium-refund"
               payload={() => ({ payment_intent_id: payment.ID })}
+              target={{ id: payment.BuyerUserID, name: `Buyer ${payment.BuyerUserID}`, detail: `${payment.Months}-month Premium · ★ ${payment.AmountStars}` }}
+              consequence={`Returns ★ ${payment.AmountStars} to the buyer and revokes the Premium this purchase gave the recipient. It cannot be undone.`}
+              confirmText={String(payment.AmountStars)}
+              confirmHint={"the Stars returned"}
+              confirmLabel={"Refund"}
               onDone={() => void lookup()}
             />
           ) : (
