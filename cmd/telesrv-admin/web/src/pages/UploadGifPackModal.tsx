@@ -1,7 +1,7 @@
-import { CheckCircle2, ChevronLeft, ChevronRight, CircleAlert, FileArchive, ImageOff, Loader2, ShieldCheck, Upload, X } from "../components/icons";
+import { CheckCircle2, ChevronLeft, ChevronRight, CircleAlert, FileArchive, ImageOff, Loader2, ShieldCheck, Upload } from "../components/icons";
 import { useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
 import { APIError, api, errorMessage } from "../api";
+import { Modal, ModalHead } from "../components/Modal";
 import { Alert, Badge } from "../components/ui";
 import type { CommandResult, GifPackImportResult, GifPackUpload } from "../types";
 
@@ -103,7 +103,6 @@ function PackPreview({ upload }: { upload: GifPackUpload }) {
 // would do, then confirms. The same two-step flow as a gift pack upload.
 export function UploadGifPackModal({ onClose, onImported }: { onClose: () => void; onImported: () => void }) {
   const [file, setFile] = useState<File | null>(null);
-  const [reason, setReason] = useState("");
   const [busy, setBusy] = useState<"" | "upload" | "import">("");
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState("");
@@ -120,14 +119,10 @@ export function UploadGifPackModal({ onClose, onImported }: { onClose: () => voi
 
   async function check() {
     if (!file) return;
-    if (!reason.trim()) {
-      setError("Please enter an operation reason");
-      return;
-    }
     setBusy("upload"); setError(""); setUpload(null); setDone(null); setProgress(0);
     try {
       const form = new FormData();
-      form.set("metadata", JSON.stringify({ command_id: "", reason: reason.trim(), confirm: false }));
+      form.set("metadata", JSON.stringify({ command_id: "", reason: "", confirm: false }));
       form.set("file", file, file.name);
       const result = await api.uploadGifPack(form, (loaded, total) => setProgress(total > 0 ? loaded / total : 0));
       const staged = result.details?.upload as GifPackUpload | undefined;
@@ -147,7 +142,7 @@ export function UploadGifPackModal({ onClose, onImported }: { onClose: () => voi
     if (!upload) return;
     setBusy("import"); setError("");
     try {
-      const result = await api.action("/api/actions/install-gif-pack", { upload_id: upload.upload_id, reason: reason.trim(), confirm: true });
+      const result = await api.action("/api/actions/install-gif-pack", { upload_id: upload.upload_id, reason: "", confirm: true });
       setDone(result);
       onImported();
     } catch (err) {
@@ -163,27 +158,12 @@ export function UploadGifPackModal({ onClose, onImported }: { onClose: () => voi
     }
   }
 
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape" && !busy) onClose();
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [busy, onClose]);
-
   const view = upload ? statusView(upload.result) : null;
   const installed = done?.details?.pack as (GifPackImportResult & { file: string; replaced?: string[] }) | undefined;
 
-  return createPortal(
-    <div className="modal-backdrop" role="presentation">
-      <section className="modal command-modal gif-pack-upload-modal" role="dialog" aria-modal="true" aria-label={"Upload a GIF pack"}>
-        <div className="modal-head">
-          <div>
-            <div className="eyebrow">{"GIF pack"}</div>
-            <h2>{"Upload a GIF pack"}</h2>
-          </div>
-          <button className="icon-btn" type="button" onClick={onClose} disabled={busy !== ""} aria-label={"Close"}><X size={15} /></button>
-        </div>
+  return (
+    <Modal label={"Upload a GIF pack"} onClose={onClose} dismissible={busy === ""} className="command-modal gif-pack-upload-modal">
+        <ModalHead title={"Upload a GIF pack"} onClose={onClose} disabled={busy !== ""} />
         <div className="gift-pack-modal-body gif-pack-upload-body">
           {!done && <>
             <p className="gift-pack-desc">{"A .zip with pack.json at the root plus the MP4 files it lists (built by owpengram-gifpacks). Every GIF is checked: its checksum, that it is an MP4 and the 50 MB per-file limit. Nothing reaches the catalog until you confirm. Guide: "}<code>{"docs/gif-packs.md"}</code></p>
@@ -206,7 +186,6 @@ export function UploadGifPackModal({ onClose, onImported }: { onClose: () => voi
                   <li className={upload ? "done" : file ? "active" : ""}>{"Upload and check: every GIF, then a dry run of the import"}</li>
                   <li className={upload ? "active" : ""}>{"Review the preview and confirm the import"}</li>
                 </ol>
-                <label className="gift-reason-field"><span>{"Audit reason"}</span><input value={reason} disabled={busy !== ""} placeholder={"Why this pack is being imported"} onChange={(e) => setReason(e.target.value)} /></label>
                 {busy === "upload" && (
                   <div className="gif-pack-progress" aria-live="polite">
                     <div className="gif-pack-progress-bar"><span style={{ width: `${Math.round(progress * 100)}%` }} /></div>
@@ -253,15 +232,13 @@ export function UploadGifPackModal({ onClose, onImported }: { onClose: () => voi
           )}
         </div>
         <div className="modal-actions">
-          <button className="btn" type="button" onClick={onClose} disabled={busy !== ""}>{done ? "Done" : "Close"}</button>
+          <button className="btn" type="button" onClick={onClose} disabled={busy !== ""}>{done ? "Done" : "Cancel"}</button>
           {!done && (
             <button className="btn primary icon-text" type="button" onClick={confirm} disabled={busy !== "" || !view?.importable}>
               {busy === "import" ? <Loader2 className="spin" size={15} /> : <Upload size={15} />} {busy === "import" ? "Importing… big packs take a minute" : "Import pack"}
             </button>
           )}
         </div>
-      </section>
-    </div>,
-    document.body
+    </Modal>
   );
 }

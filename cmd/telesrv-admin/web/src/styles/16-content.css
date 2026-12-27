@@ -1,1 +1,80 @@
 /* 16-content: page styles from the 2026-12-27 critique pass. Every :hover goes inside @media (hover: hover) and (pointer: fine). */
+
+/* --- Wallpapers ---------------------------------------------------------------- */
+
+/* Prose under the metric strip keeps a readable measure. */
+.wallpaper-note {
+  max-width: 75ch;
+}
+
+/* The slug (or the kind) names the card, one line. */
+.wallpaper-card-title {
+  overflow: hidden;
+  color: var(--heading);
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wallpaper-card-kind {
+  margin-right: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.wallpaper-card-actions .wallpaper-card-more {
+  margin-left: auto;
+}
+
+/* --- Teaching empty states (stickers, emoji, GIFs, gifts) ----------------------- */
+
+/* An empty list says what belongs here and offers the one step that fills it. */
+.empty-teach {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 20px 16px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.empty-teach strong {
+  color: var(--heading);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.empty-teach span {
+  max-width: 65ch;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: normal;
+}
+
+.empty-teach .btn {
+  margin-top: 4px;
+}
+
+.empty-teach .empty-teach-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* --- Gift pack preview dialog --------------------------------------------------- */
+
+/* The pack's cover sits left of the shared dialog head; the row keeps the head's
+   padding and rule so it reads as one header. */
+.gift-pack-modal > .gift-pack-modal-title {
+  padding-left: 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.gift-pack-modal-title > .modal-head {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-left: 0;
+  border-bottom: 0;
+}

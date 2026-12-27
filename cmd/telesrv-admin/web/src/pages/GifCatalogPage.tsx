@@ -1,14 +1,18 @@
-import { ChevronLeft, ChevronRight, ImageOff, Loader2, Lock, Plus, RefreshCw, Search, Trash2, Upload, X } from "../components/icons";
-import { useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
+import { ArrowsRotateRight } from "@gravity-ui/icons";
+import { ImageOff, Loader2, Lock, Plus, Search, Trash2, Upload } from "../components/icons";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api, errorMessage } from "../api";
 import { ActionButton } from "../components/ActionButton";
-import { Alert, Badge, EmptyRow, Metric, PageFrame, QueryPanel, SectionHead } from "../components/ui";
+import { MenuButton, RefreshButton } from "../components/Menu";
+import { Modal, ModalHead } from "../components/Modal";
+import { Pager, type PageSize } from "../components/Pager";
+import { Alert, Badge, Metric, PageFrame, QueryPanel, SectionHead } from "../components/ui";
+import { pageOf } from "../lib/sortRows";
+import { useUrlParam } from "../lib/useUrlParam";
 import { GIF_CATALOG_CATEGORIES, type GifCatalogRow, type GifPackRow } from "../types";
 import { UploadGifPackModal } from "./UploadGifPackModal";
 import { formatDateValue } from "../lib/format";
 
-type GifPageSize = 10 | 20 | 50 | 100 | "all";
 
 // One list-row preview cell. The backend always stores a plain H.264 MP4 (see
 // files.Service.AdminUploadGifMaterial), so this is just a small looping
@@ -51,6 +55,7 @@ function PackLocked({ value, pack }: { value: string; pack: string }) {
 // Manage view for the admin-curated GIF catalog the built-in @gif inline bot
 // serves for the client's GIF picker trending/search panel.
 type GifPageTab = "gifs" | "packs";
+const GIF_TABS: readonly GifPageTab[] = ["gifs", "packs"];
 
 export function GifCatalogPage() {
   const [rows, setRows] = useState<GifCatalogRow[]>([]);
@@ -58,13 +63,16 @@ export function GifCatalogPage() {
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [pageSize, setPageSize] = useState<GifPageSize>(10);
+  const [pageSize, setPageSize] = useState<PageSize>(20);
   const [page, setPage] = useState(1);
   const [orderDrafts, setOrderDrafts] = useState<Record<string, string>>({});
   const [categoryDrafts, setCategoryDrafts] = useState<Record<string, string>>({});
   const [createOpen, setCreateOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
-  const [tab, setTab] = useState<GifPageTab>("gifs");
+  // Kept in the URL (?tab=packs) so a reload or a shared link opens the same tab.
+  const [tab, setTab] = useUrlParam<GifPageTab>("tab", "gifs", GIF_TABS);
+  // "Rescan packs folder" runs from the header's overflow menu.
+  const rescan = useRef<() => void>(() => undefined);
 
   async function load() {
     setBusy(true);
@@ -93,15 +101,8 @@ export function GifCatalogPage() {
 
   useEffect(() => { setPage(1); }, [query, pageSize]);
 
-  const totalPages = pageSize === "all" ? 1 : Math.max(1, Math.ceil(visible.length / pageSize));
-  const currentPage = Math.min(page, totalPages);
-  const paged = useMemo(() => {
-    if (pageSize === "all") return visible;
-    const start = (currentPage - 1) * pageSize;
-    return visible.slice(start, start + pageSize);
-  }, [visible, currentPage, pageSize]);
-  const rangeStart = paged.length === 0 ? 0 : pageSize === "all" ? 1 : (currentPage - 1) * pageSize + 1;
-  const rangeEnd = rangeStart === 0 ? 0 : rangeStart + paged.length - 1;
+  const shown = pageOf(visible, page, pageSize);
+  const paged = shown.rows;
 
   const counts = useMemo(() => ({
     total: rows.length,
@@ -112,30 +113,36 @@ export function GifCatalogPage() {
   return (
     <PageFrame
       title={"GIFs"}
-      eyebrow={"GIFs served by @gif in the client's GIF picker: GIF packs plus single uploads"}
       actions={
         <>
-          <button className="btn" type="button" onClick={() => load()} disabled={busy}>
-            <RefreshCw size={15} /> {"Refresh"}
-          </button>
           {tab === "packs" ? (
             <>
+              <button className="btn primary icon-text" type="button" onClick={() => setUploadOpen(true)}>
+                <Upload size={15} /> {"Upload pack"}
+              </button>
+              <MenuButton
+                label={"More pack actions"}
+                items={[{ label: "Rescan packs folder", icon: <ArrowsRotateRight width={15} height={15} />, onSelect: () => rescan.current() }]}
+              />
               <ActionButton
-                tone="neutral"
-                label={"Rescan folder"}
+                tier="routine"
+                label={"Rescan packs folder"}
+                successMessage={"Packs folder rescanned"}
                 path="/api/actions/import-gif-packs"
                 payload={() => ({})}
                 onDone={() => void load()}
+                renderTrigger={(run) => {
+                  rescan.current = run;
+                  return null;
+                }}
               />
-              <button className="btn primary" type="button" onClick={() => setUploadOpen(true)}>
-                <Upload size={15} /> {"Upload pack"}
-              </button>
             </>
           ) : (
-            <button className="btn" type="button" onClick={() => setCreateOpen(true)}>
+            <button className="btn primary icon-text" type="button" onClick={() => setCreateOpen(true)}>
               <Plus size={15} /> {"Add GIF"}
             </button>
           )}
+          <RefreshButton onClick={() => void load()} busy={busy} />
         </>
       }
     >
@@ -186,17 +193,35 @@ export function GifCatalogPage() {
                   <td>
                     <ActionButton
                       compact
+                      tier="destructive"
                       tone="danger"
                       label={"Remove"}
+                      confirmLabel={"Remove pack"}
                       icon={<Trash2 size={14} />}
                       path="/api/actions/remove-gif-pack"
                       payload={() => ({ pack_id: pack.PackID })}
+                      target={{ name: pack.Name || pack.PackID, detail: `${pack.PackID} · version ${pack.Version} · ${pack.GifCount} GIF${pack.GifCount === 1 ? "" : "s"}` }}
+                      consequence={`Its ${pack.InCatalog} GIF${pack.InCatalog === 1 ? "" : "s"} leave the catalog and the GIF picker for everyone. Uploading the pack again brings them back.`}
+                      confirmText={pack.PackID}
+                      confirmHint={"the pack ID"}
                       onDone={() => void load()}
                     />
                   </td>
                 </tr>
               ))}
-              {packs.length === 0 && <EmptyRow colSpan={6} />}
+              {packs.length === 0 && (
+                <tr>
+                  <td className="empty-cell" colSpan={6}>
+                    <div className="empty-teach">
+                      <strong>{"No GIF packs installed"}</strong>
+                      <span>{"A GIF pack is a .zip of MP4 files with their titles, categories and order. Upload one here, or put it in the server's packs folder and rescan."}</span>
+                      <button className="btn primary icon-text" type="button" onClick={() => setUploadOpen(true)}>
+                        <Upload size={15} /> {"Upload pack"}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
@@ -206,22 +231,8 @@ export function GifCatalogPage() {
           <div className="toolbar">
             <label className="searchbox">
               <Search size={15} />
-              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={"Search ID, title, category or pack"} />
+              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={"Search ID, title, category or pack"} aria-label={"Search GIFs"} />
             </label>
-            <label className="gift-page-size">
-              <span>{"Per page"}</span>
-              <select
-                value={String(pageSize)}
-                onChange={(event) => setPageSize(event.target.value === "all" ? "all" : (Number(event.target.value) as GifPageSize))}
-              >
-                <option value="10">10</option>
-                <option value="20">20</option>
-                <option value="50">50</option>
-                <option value="100">100</option>
-                <option value="all">{"All"}</option>
-              </select>
-            </label>
-            <span className="gift-list-summary">{`Showing ${visible.length} of ${rows.length}`}</span>
           </div>
         </QueryPanel>
         <div className="table-wrap gift-table-wrap">
@@ -263,8 +274,9 @@ export function GifCatalogPage() {
                         </select>
                         <ActionButton
                           compact
-                          tone="neutral"
+                          tier="routine"
                           label={"Save"}
+                          successMessage={"Category saved"}
                           path="/api/actions/set-gif-catalog-category"
                           payload={() => ({ id: row.ID, category: categoryDrafts[row.ID] ?? row.Category })}
                           onDone={() => void load()}
@@ -283,8 +295,9 @@ export function GifCatalogPage() {
                         />
                         <ActionButton
                           compact
-                          tone="neutral"
+                          tier="routine"
                           label={"Save"}
+                          successMessage={"Order saved"}
                           path="/api/actions/set-gif-catalog-sort-order"
                           payload={() => ({ id: row.ID, sort_order: Number(orderDrafts[row.ID] ?? row.SortOrder) })}
                           onDone={() => void load()}
@@ -296,7 +309,8 @@ export function GifCatalogPage() {
                     <div className="gift-table-actions">
                       <ActionButton
                         compact
-                        tone="neutral"
+                        tier="routine"
+                        successMessage={row.Enabled ? "GIF disabled" : "GIF enabled"}
                         label={row.Enabled ? "Disable" : "Enable"}
                         path="/api/actions/set-gif-catalog-enabled"
                         payload={() => ({ id: row.ID, enabled: !row.Enabled })}
@@ -305,10 +319,16 @@ export function GifCatalogPage() {
                       {!row.PackID && (
                         <ActionButton
                           compact
+                          tier="destructive"
                           tone="danger"
                           label={"Delete"}
+                          confirmLabel={"Delete GIF"}
                           path="/api/actions/delete-gif-catalog-entry"
                           payload={() => ({ id: row.ID })}
+                          target={{ name: row.Title || "Untitled GIF", detail: `ID ${row.ID}${row.Category ? ` · ${row.Category}` : ""}` }}
+                          consequence={"The GIF leaves the catalog and the GIF picker for everyone. Messages that already contain it keep showing it."}
+                          confirmText={row.Title || row.ID}
+                          confirmHint={row.Title ? "the GIF's title" : "the GIF's ID"}
                           onDone={() => void load()}
                         />
                       )}
@@ -316,23 +336,37 @@ export function GifCatalogPage() {
                   </td>
                 </tr>
               ))}
-              {paged.length === 0 && <EmptyRow colSpan={9} />}
+              {paged.length === 0 && (
+                <tr>
+                  <td className="empty-cell" colSpan={9}>
+                    {busy && rows.length === 0 ? "Loading…" : query ? "No GIFs match the search." : (
+                      <div className="empty-teach">
+                        <strong>{"The GIF catalog is empty"}</strong>
+                        <span>{"The GIF picker shows what is in this catalog. Most GIFs come from packs; single GIFs can be added here."}</span>
+                        <button className="btn primary icon-text" type="button" onClick={() => setTab("packs")}>
+                          <Upload size={15} /> {"Go to Packs"}
+                        </button>
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
-        {pageSize !== "all" && visible.length > 0 && (
-          <div className="gift-pager">
-            <span className="gift-pager-range">{`Showing ${rangeStart}-${rangeEnd} of ${visible.length}`}</span>
-            <div className="gift-pager-controls">
-              <button className="btn compact-btn" type="button" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={currentPage <= 1}>
-                <ChevronLeft size={14} /> {"Previous"}
-              </button>
-              <span className="gift-pager-page">{`Page ${currentPage} of ${totalPages}`}</span>
-              <button className="btn compact-btn" type="button" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={currentPage >= totalPages}>
-                {"Next"} <ChevronRight size={14} />
-              </button>
-            </div>
-          </div>
+        {visible.length > 0 && (
+          <Pager
+            start={shown.start}
+            count={paged.length}
+            total={visible.length}
+            note={visible.length !== rows.length ? `${rows.length} GIFs in all` : undefined}
+            limit={pageSize}
+            onLimit={setPageSize}
+            hasPrev={shown.page > 1}
+            hasNext={shown.page < shown.pages}
+            onPrev={() => setPage(shown.page - 1)}
+            onNext={() => setPage(shown.page + 1)}
+          />
         )}
       </>}
       {createOpen && <AddGifModal onClose={() => setCreateOpen(false)} onCreated={() => void load()} />}
@@ -345,7 +379,6 @@ function AddGifModal({ onClose, onCreated }: { onClose: () => void; onCreated: (
   const [title, setTitle] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [previewURL, setPreviewURL] = useState<string | null>(null);
-  const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -362,15 +395,11 @@ function AddGifModal({ onClose, onCreated }: { onClose: () => void; onCreated: (
       setError("Title and a GIF/MP4 file are required.");
       return;
     }
-    if (!reason.trim()) {
-      setError("Please enter an operation reason");
-      return;
-    }
     setBusy(true);
     setError("");
     try {
       const form = new FormData();
-      form.set("metadata", JSON.stringify({ command_id: "", reason: reason.trim(), confirm: true, title: title.trim() }));
+      form.set("metadata", JSON.stringify({ command_id: "", reason: "", confirm: true, title: title.trim() }));
       form.set("file", file, file.name);
       await api.createGifCatalogEntry(form);
       onCreated();
@@ -382,16 +411,9 @@ function AddGifModal({ onClose, onCreated }: { onClose: () => void; onCreated: (
     }
   }
 
-  return createPortal(
-    <div className="modal-backdrop" role="presentation">
-      <section className="modal command-modal" role="dialog" aria-modal="true" aria-label={"Add a GIF"}>
-        <div className="modal-head">
-          <div>
-            <div className="eyebrow">{"New catalog entry"}</div>
-            <h2>{"Add a GIF"}</h2>
-          </div>
-          <button className="icon-btn" type="button" onClick={onClose} disabled={busy} aria-label={"Close"}><X size={15} /></button>
-        </div>
+  return (
+    <Modal label={"Add GIF"} onClose={onClose} dismissible={!busy} className="command-modal">
+        <ModalHead title={"Add GIF"} onClose={onClose} disabled={busy} />
         <div className="command-body">
           <div className="gift-fields-grid">
             <label><span>{"Title"}</span><input value={title} maxLength={128} onChange={(event) => setTitle(event.target.value)} /></label>
@@ -410,18 +432,15 @@ function AddGifModal({ onClose, onCreated }: { onClose: () => void; onCreated: (
               )}
             </div>
           )}
-          <label className="gift-reason-field"><span>{"Audit reason"}</span><input value={reason} placeholder={"Briefly describe why this GIF is being added"} onChange={(event) => setReason(event.target.value)} /></label>
           {error && <Alert>{error}</Alert>}
         </div>
         <div className="modal-actions">
-          <button className="btn" type="button" onClick={onClose} disabled={busy}>{"Close"}</button>
-          <button className="btn primary" type="button" onClick={submit} disabled={busy}>
+          <button className="btn" type="button" onClick={onClose} disabled={busy}>{"Cancel"}</button>
+          <button className="btn primary icon-text" type="button" onClick={submit} disabled={busy}>
             {busy ? <Loader2 className="spin" size={15} /> : <Upload size={15} />}
             {"Add GIF"}
           </button>
         </div>
-      </section>
-    </div>,
-    document.body
+    </Modal>
   );
 }

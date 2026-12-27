@@ -1,8 +1,8 @@
-import { CheckCircle2, FileJson2, Gem, Loader2, Plus, ShieldCheck, Sparkles, Trash2, Upload, X } from "../components/icons";
+import { CheckCircle2, FileJson2, Gem, Loader2, Plus, ShieldCheck, Sparkles, Trash2, Upload } from "../components/icons";
 import lottie from "lottie-web/build/player/lottie_light_canvas";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { api, errorMessage } from "../api";
+import { Modal, ModalHead } from "../components/Modal";
 import { Alert, Badge } from "../components/ui";
 import type { CommandResult, StarGiftCatalogRow, StarGiftCollectibleAttributeRow, StarGiftCollectiblePreview } from "../types";
 
@@ -176,7 +176,7 @@ export function GiftCollectiblesModal({ gift, onClose, onPublished }: { gift: St
   }
 
   function buildForm(confirm: boolean, commandID = "") {
-    if (!reason.trim()) throw new Error("Please enter an operation reason");
+    if (!reason.trim()) throw new Error("Enter a reason first: it goes to the audit log.");
     if (models.length < 2 || patterns.length < 2 || backdrops.length < 2) throw new Error("Models, patterns, and backdrops must each contain at least two attributes.");
     const backdropIDs = backdrops.map((row) => Number(row.backdropID));
     if (new Set(backdropIDs).size !== backdropIDs.length) throw new Error("Backdrop IDs must be unique within the pool.");
@@ -235,12 +235,12 @@ export function GiftCollectiblesModal({ gift, onClose, onPublished }: { gift: St
     </section>
   );
 
-  return createPortal(<div className="modal-backdrop" role="presentation">
-    <section className="modal command-modal collectible-modal" role="dialog" aria-modal="true" aria-label={`Collectible pool · Gift #${gift.GiftID}`}>
-      <div className="modal-head">
-        <div><div className="eyebrow">{"Unique gift attributes"}</div><h2>{`Collectible pool · Gift #${gift.GiftID}`}</h2><p>{gift.Title || `Gift #${gift.GiftID}`}</p></div>
-        <button className="icon-btn" type="button" onClick={onClose} disabled={busy} aria-label={"Close"}><X size={15} /></button>
-      </div>
+  // Publishing is not a routine edit: the revision is immutable and becomes
+  // the pool every future upgrade of this gift draws from, so it keeps its
+  // check-then-publish steps and the audit reason the server requires.
+  return (
+    <Modal label={`Collectible pool for ${gift.Title || `gift #${gift.GiftID}`}`} onClose={onClose} dismissible={!busy} className="command-modal collectible-modal">
+      <ModalHead title={"Collectible pool"} sub={`${gift.Title || `Gift #${gift.GiftID}`} · gift #${gift.GiftID}`} onClose={onClose} disabled={busy} />
       <div className="command-body collectible-modal-body">
         {loading ? <div className="collectible-loading"><Loader2 className="spin" />{"Loading"}</div> : active?.found ? <section className="collectible-active">
           <div className="collectible-active-head"><div><Gem size={18} /><div><strong>{`Published revision ${active.revision ?? 0}`}</strong><span>{active.slug_prefix} · ⭐ {active.upgrade_stars} · {active.issued} / {active.supply_total}</span></div></div><Badge tone="good">{"Published"}</Badge></div>
@@ -251,12 +251,12 @@ export function GiftCollectiblesModal({ gift, onClose, onPublished }: { gift: St
         </section> : <div className="collectible-empty"><Gem size={22} /><div><strong>{"No collectible pool published"}</strong><span>{"Publish models, patterns and backdrops to enable upgrades."}</span></div></div>}
 
         <section className="collectible-definition">
-          <div className="collectible-definition-head"><div><strong>{"Publish a new immutable revision"}</strong><span>{"Dry-run checks every file and rarity total before the revision becomes active."}</span></div><div className="gift-format-chips"><span>TGS</span><span>Lottie JSON</span></div></div>
+          <div className="collectible-definition-head"><div><strong>{"Publish a new immutable revision"}</strong><span>{"Check pool tests every file and rarity total before anything is published. A published revision cannot be edited: it becomes the pool every future upgrade of this gift draws from."}</span></div><div className="gift-format-chips"><span>TGS</span><span>Lottie JSON</span></div></div>
           <div className="gift-fields-grid collectible-main-fields">
             <label><span>{"Upgrade price in Stars"}</span><input type="number" min="0" value={upgradeStars} onChange={(e) => { setUpgradeStars(e.target.value); invalidate(); }} /></label>
             <label><span>{"Unique supply"}</span><input type="number" min="1" value={supplyTotal} onChange={(e) => { setSupplyTotal(e.target.value); invalidate(); }} /></label>
             <label><span>{"Public slug prefix"}</span><input value={slugPrefix} maxLength={48} onChange={(e) => { setSlugPrefix(e.target.value.toLowerCase()); invalidate(); }} /></label>
-            <label><span>{"Audit reason"}</span><input value={reason} maxLength={1000} placeholder={"Briefly describe why this gift is being imported"} onChange={(e) => setReason(e.target.value)} /></label>
+            <label><span>{"Reason (goes to the audit log)"}</span><input value={reason} maxLength={1000} placeholder={"e.g. Winter collection launch"} onChange={(e) => setReason(e.target.value)} /></label>
           </div>
           {renderAnimatedRows("models", models, setModels)}
           {renderAnimatedRows("patterns", patterns, setPatterns)}
@@ -278,10 +278,10 @@ export function GiftCollectiblesModal({ gift, onClose, onPublished }: { gift: St
         {preview && <div className="gift-validation"><div className="gift-validation-head"><CheckCircle2 size={17} /><div><strong>{"Attribute pool is valid"}</strong><span>{"Review the normalized assets, then publish this immutable revision."}</span></div></div><pre>{JSON.stringify(preview.details, null, 2)}</pre></div>}
       </div>
       <div className="modal-actions">
-        <button className="btn" type="button" onClick={onClose} disabled={busy}>{"Close"}</button>
-        <button className="btn" type="button" onClick={validate} disabled={busy}>{busy ? <Loader2 className="spin" size={15} /> : <ShieldCheck size={15} />}{"Dry-run validation"}</button>
-        <button className="btn primary" type="button" onClick={publish} disabled={busy || !preview}><Upload size={15} />{"Publish revision"}</button>
+        <button className="btn" type="button" onClick={onClose} disabled={busy}>{"Cancel"}</button>
+        <button className="btn icon-text" type="button" onClick={validate} disabled={busy}>{busy ? <Loader2 className="spin" size={15} /> : <ShieldCheck size={15} />}{"Check pool"}</button>
+        <button className="btn primary icon-text" type="button" onClick={publish} disabled={busy || !preview}><Upload size={15} />{"Publish revision"}</button>
       </div>
-    </section>
-  </div>, document.body);
+    </Modal>
+  );
 }

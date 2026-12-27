@@ -1,6 +1,7 @@
-import { CheckCircle2, CircleAlert, Gift, Loader2, Sparkles, User, Users } from "../components/icons";
+import { CheckCircle2, CircleAlert, Gift, Sparkles, User, Users } from "../components/icons";
 import { useEffect, useMemo, useState } from "react";
 import { api, errorMessage } from "../api";
+import { ActionButton, type ConfirmTarget } from "../components/ActionButton";
 import { ChannelPicker, UserPicker } from "../components/EntityPicker";
 import { LottiePreview } from "./StarGiftCatalogPage";
 import { Alert, JsonBlock } from "../components/ui";
@@ -28,10 +29,8 @@ export function GiveGiftForm({ gift, onDone }: { gift: StarGiftCatalogRow; onDon
   const [modelID, setModelID] = useState("0");
   const [patternID, setPatternID] = useState("0");
   const [backdropID, setBackdropID] = useState("0");
-  const [reason, setReason] = useState("");
   const [result, setResult] = useState<CommandResult | null>(null);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
 
   const recipientID = kind === "user" ? user?.ID ?? 0 : channel?.ID ?? 0;
   const upgradable = kind === "user" && upgrade;
@@ -60,7 +59,9 @@ export function GiveGiftForm({ gift, onDone }: { gift: StarGiftCatalogRow; onDon
     return () => { cancelled = true; };
   }, [upgradable, preview, gift.GiftID]);
 
-  function buildPayload(confirm: boolean): Record<string, unknown> {
+  // Sending a gift cannot be taken back, so it goes through one confirmation
+  // dialog that shows who receives it and asks for the audit reason.
+  function buildPayload(): Record<string, unknown> {
     return {
       gift_id: gift.GiftID,
       // Gifts are always sent from the official system account (777000).
@@ -72,51 +73,33 @@ export function GiveGiftForm({ gift, onDone }: { gift: StarGiftCatalogRow; onDon
       upgrade: upgradable,
       model_attribute_id: upgradable ? modelID : "0",
       pattern_attribute_id: upgradable ? patternID : "0",
-      backdrop_attribute_id: upgradable ? backdropID : "0",
-      reason: reason.trim(),
-      confirm
+      backdrop_attribute_id: upgradable ? backdropID : "0"
     };
   }
 
-  const previewPayload = useMemo(() => buildPayload(false), [gift.GiftID, kind, recipientID, message, hideName, upgrade, modelID, patternID, backdropID, reason]);
-  // A dry-run result staged for the *current* form -- editing anything after
-  // it clears result, so this is never stale confirmation of an old choice.
-  const canConfirm = result?.dry_run && !result.error;
+  const previewPayload = useMemo(() => buildPayload(), [gift.GiftID, kind, recipientID, message, hideName, upgrade, modelID, patternID, backdropID]);
+
+  // Who receives it, as the confirmation dialog shows it.
+  const target: ConfirmTarget | undefined = kind === "user"
+    ? user
+      ? {
+          id: user.ID,
+          kind: "user",
+          name: `${user.FirstName || ""} ${user.LastName || ""}`.trim() || `User ${user.ID}`,
+          firstName: user.FirstName,
+          lastName: user.LastName,
+          username: user.Username || undefined,
+          detail: `ID ${user.ID}`
+        }
+      : undefined
+    : channel
+      ? { id: channel.ID, kind: "channel", name: channel.Title || `Channel ${channel.ID}`, username: channel.Username || undefined, detail: `ID ${channel.ID}` }
+      : undefined;
 
   function invalidateStaged() {
     setResult(null);
     setError("");
   }
-
-  async function run(confirm: boolean) {
-    if (recipientID <= 0) {
-      setError("Select a recipient first");
-      return;
-    }
-    if (!reason.trim()) {
-      setError("Please enter an operation reason");
-      return;
-    }
-    setBusy(true);
-    setError("");
-    try {
-      const commandResult = await api.action("/api/actions/give-star-gift", buildPayload(confirm));
-      setResult(commandResult);
-      if (confirm && !commandResult.error) {
-        onDone?.();
-      }
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  // One button drives both steps: the first click stages a dry-run and shows
-  // what would happen, the second (now armed) click confirms it. Anything
-  // edited in between un-arms it, so a stale preview can never be confirmed
-  // by accident.
-  const mainAction = canConfirm ? "confirm" : "dry-run";
 
   return (
     <div className="give-form">
@@ -205,19 +188,11 @@ export function GiveGiftForm({ gift, onDone }: { gift: StarGiftCatalogRow; onDon
         </label>
       </section>
 
-      <section className="give-step">
-        <h3><span>3</span>{"Reason"}</h3>
-        <label className="give-field">
-          <span>{"Goes to the audit log"}</span>
-          <textarea value={reason} rows={2} onChange={(event) => { setReason(event.target.value); invalidateStaged(); }} placeholder={"e.g. Giveaway winner, November contest"} />
-        </label>
-      </section>
-
       {error && <Alert>{error}</Alert>}
       {result && (
-        <div className={`give-result ${result.error ? "bad" : canConfirm ? "staged" : "done"}`}>
+        <div className={`give-result ${result.error ? "bad" : "done"}`}>
           {result.error ? <CircleAlert size={16} /> : <CheckCircle2 size={16} />}
-          <strong>{result.error ? result.error : canConfirm ? "Checked — press “Confirm and send” to deliver it" : result.message || "Delivered"}</strong>
+          <strong>{result.error ? result.error : result.message || "Delivered"}</strong>
         </div>
       )}
       {result?.details && (
@@ -232,11 +207,22 @@ export function GiveGiftForm({ gift, onDone }: { gift: StarGiftCatalogRow; onDon
       </details>
 
       <div className="give-actions">
-        <span className="give-actions-hint">{canConfirm ? "Step 2 of 2: send it" : "Step 1 of 2: a dry run checks everything first"}</span>
-        <button className={`btn icon-text ${canConfirm ? "primary" : ""}`} type="button" onClick={() => run(mainAction === "confirm")} disabled={busy || recipientID <= 0 || !reason.trim()}>
-          {busy ? <Loader2 size={15} className="spin" /> : <Gift size={15} />}
-          {mainAction === "confirm" ? "Confirm and send" : "Check"}
-        </button>
+        <span className="give-actions-hint">{recipientID > 0 ? "You confirm who receives it before it is sent." : "Choose a recipient first."}</span>
+        <ActionButton
+          tier="destructive"
+          tone="primary"
+          label={"Send gift"}
+          icon={<Gift size={15} />}
+          path="/api/actions/give-star-gift"
+          payload={buildPayload}
+          disabled={recipientID <= 0}
+          target={target}
+          consequence={`"${gift.Title || `Gift #${gift.GiftID}`}"${upgradable ? " as an upgraded collectible" : ""} is delivered now from the system account 777000, free of charge. A sent gift cannot be taken back.`}
+          onDone={(r) => {
+            setResult(r);
+            onDone?.();
+          }}
+        />
       </div>
     </div>
   );

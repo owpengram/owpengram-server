@@ -1,20 +1,24 @@
-import { ArrowsRotateRight, ChevronLeft, ChevronRight, Eye, Magnifier, Picture, Plus } from "@gravity-ui/icons";
-import { useEffect, useMemo, useState } from "react";
+import { ArrowsRotateRight, Eye, Magnifier, Picture, Plus } from "@gravity-ui/icons";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api, errorMessage } from "../api";
 import { ActionButton } from "../components/ActionButton";
 import { StickerDocumentPreview } from "../components/StickerDocumentPreview";
-import { DataTable, FilterChip, type Column } from "../components/DataTable";
+import { DataTable, FilterChip, type Column, type SortState } from "../components/DataTable";
 import { Lock, Trash2, Upload } from "../components/icons";
-import { Alert, Badge, EmptyRow, PageFrame, SectionHead } from "../components/ui";
+import { MenuButton, RefreshButton } from "../components/Menu";
+import { Pager, type PageSize } from "../components/Pager";
+import { Alert, Badge, PageFrame, SectionHead } from "../components/ui";
+import { pageOf, sortRows } from "../lib/sortRows";
+import { useUrlParam } from "../lib/useUrlParam";
 import type { StickerPackRow, StickerSetRow } from "../types";
 import { CreateStickerSetModal } from "./CreateStickerSetModal";
 import { StickerSetPreviewModal } from "./StickerSetPreviewModal";
 import { UploadStickerPackModal } from "./UploadStickerPackModal";
 import { formatDateValue } from "../lib/format";
 
-type StickerPageSize = 20 | 50 | 100 | "all";
 type SetFilter = "official" | "archived" | "packs";
 type StickerPageTab = "sets" | "packs";
+const STICKER_TABS: readonly StickerPageTab[] = ["sets", "packs"];
 
 // setLock says why a set's title / order / stickers can't be edited here:
 // a sticker pack owns it (change the pack, upload a new version). The server
@@ -43,14 +47,18 @@ export function StickerSetsPage({ kind }: { kind: "stickers" | "emoji" }) {
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [pageSize, setPageSize] = useState<StickerPageSize>(50);
+  const [pageSize, setPageSize] = useState<PageSize>(50);
+  const [sort, setSort] = useState<SortState | undefined>(undefined);
   const [filter, setFilter] = useState<SetFilter | null>(null);
   const [page, setPage] = useState(1);
   const [orderDrafts, setOrderDrafts] = useState<Record<string, string>>({});
   const [titleDrafts, setTitleDrafts] = useState<Record<string, string>>({});
   const [previewSet, setPreviewSet] = useState<StickerSetRow | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
-  const [tab, setTab] = useState<StickerPageTab>("sets");
+  // Kept in the URL (?tab=packs) so a reload or a shared link opens the same tab.
+  const [tab, setTab] = useUrlParam<StickerPageTab>("tab", "sets", STICKER_TABS);
+  // "Rescan folder" is a routine action started from the header's overflow menu.
+  const rescan = useRef<() => void>(() => undefined);
 
   const pageTitle = kind === "emoji" ? "Emoji" : "Stickers";
   const noun = kind === "emoji" ? "emoji" : "sticker";
@@ -90,17 +98,7 @@ export function StickerSetsPage({ kind }: { kind: "stickers" | "emoji" }) {
     );
   }, [sets, query, filter]);
 
-  useEffect(() => { setPage(1); }, [query, pageSize, kind, filter]);
-
-  const totalPages = pageSize === "all" ? 1 : Math.max(1, Math.ceil(visible.length / pageSize));
-  const currentPage = Math.min(page, totalPages);
-  const paged = useMemo(() => {
-    if (pageSize === "all") return visible;
-    const start = (currentPage - 1) * pageSize;
-    return visible.slice(start, start + pageSize);
-  }, [visible, currentPage, pageSize]);
-  const rangeStart = paged.length === 0 ? 0 : pageSize === "all" ? 1 : (currentPage - 1) * pageSize + 1;
-  const rangeEnd = rangeStart === 0 ? 0 : rangeStart + paged.length - 1;
+  useEffect(() => { setPage(1); }, [query, pageSize, kind, filter, sort]);
 
   const counts = useMemo(() => ({
     total: sets.length,
@@ -131,8 +129,9 @@ export function StickerSetsPage({ kind }: { kind: "stickers" | "emoji" }) {
             {(titleDrafts[set.ID] ?? set.Title) !== set.Title && (
               <ActionButton
                 compact
-                tone="neutral"
+                tier="routine"
                 label={"Save"}
+                successMessage={"Title saved"}
                 path="/api/actions/rename-sticker-set"
                 payload={() => ({ set_id: set.ID, title: (titleDrafts[set.ID] ?? set.Title).trim() })}
                 onDone={() => void load()}
@@ -160,8 +159,9 @@ export function StickerSetsPage({ kind }: { kind: "stickers" | "emoji" }) {
           {(orderDrafts[set.ID] ?? String(set.SortOrder)) !== String(set.SortOrder) && (
             <ActionButton
               compact
-              tone="neutral"
+              tier="routine"
               label={"Save"}
+              successMessage={"Order saved"}
               path="/api/actions/set-sticker-set-sort-order"
               payload={() => ({ set_id: set.ID, sort_order: Number(orderDrafts[set.ID] ?? set.SortOrder) })}
               onDone={() => void load()}
@@ -192,7 +192,8 @@ export function StickerSetsPage({ kind }: { kind: "stickers" | "emoji" }) {
           </button>
           <ActionButton
             compact
-            tone="neutral"
+            tier="routine"
+            successMessage={set.Archived ? "Set unarchived" : "Set archived"}
             label={set.Archived ? "Unarchive" : "Archive"}
             path="/api/actions/set-sticker-set-archived"
             payload={() => ({ set_id: set.ID, archived: !set.Archived })}
@@ -200,16 +201,27 @@ export function StickerSetsPage({ kind }: { kind: "stickers" | "emoji" }) {
           />
           {!setLock(set) && <ActionButton
             compact
+            tier="destructive"
             tone="danger"
             label={"Delete"}
+            confirmLabel={`Delete ${noun} set`}
             path="/api/actions/delete-sticker-set"
             payload={() => ({ set_id: set.ID })}
+            target={{ name: set.Title || `Set #${set.ID}`, detail: `${set.ShortName ? `${set.ShortName} · ` : ""}${set.Count} ${noun}${set.Count === 1 ? "" : "s"}` }}
+            consequence={`The set is deleted for everyone: it disappears from people's ${noun} panels and cannot be added again. This cannot be undone.`}
+            confirmText={set.ShortName || set.Title || String(set.ID)}
+            confirmHint={set.ShortName ? "the set's short name" : "the set's title"}
             onDone={() => void load()}
           />}
         </span>
       )
     }
   ];
+
+  // The whole list is here, so it is sorted before it is cut into pages:
+  // a header click orders every set, not just the ones on this page.
+  const sorted = useMemo(() => sortRows(visible, columns, sort), [visible, sort]);
+  const shown = pageOf(sorted, page, pageSize);
 
   return (
     <PageFrame
@@ -218,25 +230,32 @@ export function StickerSetsPage({ kind }: { kind: "stickers" | "emoji" }) {
         <>
           {tab === "packs" ? (
             <>
-              <ActionButton
-                tone="neutral"
-                label={"Rescan folder"}
-                path="/api/actions/import-sticker-packs"
-                payload={() => ({})}
-                onDone={() => void load()}
-              />
               <button className="btn primary icon-text" type="button" onClick={() => setUploadOpen(true)}>
                 <Upload size={15} /> {"Upload pack"}
               </button>
+              <MenuButton
+                label={"More pack actions"}
+                items={[{ label: "Rescan packs folder", icon: <ArrowsRotateRight width={15} height={15} />, onSelect: () => rescan.current() }]}
+              />
+              <ActionButton
+                tier="routine"
+                label={"Rescan packs folder"}
+                successMessage={"Packs folder rescanned"}
+                path="/api/actions/import-sticker-packs"
+                payload={() => ({})}
+                onDone={() => void load()}
+                renderTrigger={(run) => {
+                  rescan.current = run;
+                  return null;
+                }}
+              />
             </>
           ) : (
-            <button className="btn icon-text" type="button" onClick={() => setCreateOpen(true)}>
+            <button className="btn primary icon-text" type="button" onClick={() => setCreateOpen(true)}>
               <Plus /> {`Create ${noun} set`}
             </button>
           )}
-          <button className="icon-btn" type="button" aria-label={"Refresh"} title={"Refresh"} onClick={() => void load()} disabled={busy}>
-            <ArrowsRotateRight className={busy ? "spin" : undefined} />
-          </button>
+          <RefreshButton onClick={() => void load()} busy={busy} />
         </>
       }
     >
@@ -284,17 +303,35 @@ export function StickerSetsPage({ kind }: { kind: "stickers" | "emoji" }) {
                   <td>
                     <ActionButton
                       compact
+                      tier="destructive"
                       tone="danger"
                       label={"Remove"}
+                      confirmLabel={"Remove pack"}
                       icon={<Trash2 size={14} />}
                       path="/api/actions/remove-sticker-pack"
                       payload={() => ({ pack_id: pack.PackID })}
+                      target={{ name: pack.Name || pack.PackID, detail: `${pack.PackID} · version ${pack.Version} · ${pack.SetCount} set${pack.SetCount === 1 ? "" : "s"}` }}
+                      consequence={`Removing the pack deletes its ${pack.SetCount} ${noun} set${pack.SetCount === 1 ? "" : "s"} for everyone. Uploading the pack again brings them back as new sets.`}
+                      confirmText={pack.PackID}
+                      confirmHint={"the pack ID"}
                       onDone={() => void load()}
                     />
                   </td>
                 </tr>
               ))}
-              {packs.length === 0 && <EmptyRow colSpan={6} />}
+              {packs.length === 0 && (
+                <tr>
+                  <td className="empty-cell" colSpan={6}>
+                    <div className="empty-teach">
+                      <strong>{`No ${noun} packs installed`}</strong>
+                      <span>{`A pack is a .zip with one or more ${noun} sets and their order. Upload one here, or put it in the server's packs folder and rescan.`}</span>
+                      <button className="btn primary icon-text" type="button" onClick={() => setUploadOpen(true)}>
+                        <Upload size={15} /> {"Upload pack"}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
@@ -312,35 +349,35 @@ export function StickerSetsPage({ kind }: { kind: "stickers" | "emoji" }) {
         </div>
         <DataTable
           columns={columns}
-          rows={paged}
+          rows={shown.rows}
           rowKey={(set) => set.ID}
           onRowClick={(set) => setPreviewSet(set)}
+          sort={sort}
+          onSort={setSort}
           loading={busy && sets.length === 0}
-          empty={query || filter ? "No sets match." : `No ${noun} sets yet. Upload a pack or create a set.`}
-        />
-        {visible.length > 0 && (
-          <div className="table-footer">
-            <span>{`${rangeStart}–${rangeEnd} of ${visible.length}${visible.length !== sets.length ? ` (${sets.length} total)` : ""}`}</span>
-            <div className="pager">
-              <span>{"Rows"}</span>
-              <select
-                value={String(pageSize)}
-                onChange={(event) => setPageSize(event.target.value === "all" ? "all" : (Number(event.target.value) as StickerPageSize))}
-                aria-label={"Rows per page"}
-              >
-                <option value="20">20</option>
-                <option value="50">50</option>
-                <option value="100">100</option>
-                <option value="all">{"All"}</option>
-              </select>
-              <button className="icon-btn" type="button" aria-label={"Previous page"} onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={currentPage <= 1}>
-                <ChevronLeft />
-              </button>
-              <button className="icon-btn" type="button" aria-label={"Next page"} onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={currentPage >= totalPages}>
-                <ChevronRight />
+          empty={query || filter ? "No sets match the search or filter." : (
+            <div className="empty-teach">
+              <strong>{`No ${noun} sets yet`}</strong>
+              <span>{`Sets come from packs: upload a pack on the Packs tab, or create an empty set and add ${noun}s to it.`}</span>
+              <button className="btn primary icon-text" type="button" onClick={() => setTab("packs")}>
+                <Upload size={15} /> {"Go to Packs"}
               </button>
             </div>
-          </div>
+          )}
+        />
+        {visible.length > 0 && (
+          <Pager
+            start={shown.start}
+            count={shown.rows.length}
+            total={visible.length}
+            note={visible.length !== sets.length ? `${sets.length} sets in all` : undefined}
+            limit={pageSize}
+            onLimit={setPageSize}
+            hasPrev={shown.page > 1}
+            hasNext={shown.page < shown.pages}
+            onPrev={() => setPage(shown.page - 1)}
+            onNext={() => setPage(shown.page + 1)}
+          />
         )}
       </>}
       {previewSet && <StickerSetPreviewModal set={previewSet} onClose={() => setPreviewSet(null)} />}

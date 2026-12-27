@@ -1,16 +1,19 @@
-import { CheckCircle2, ChevronLeft, ChevronRight, FileJson2, FileArchive, Gem, Loader2, PackagePlus, Pause, Play, Plus, RefreshCw, Search, ShieldCheck, Upload, X } from "../components/icons";
+import { CheckCircle2, FileJson2, FileArchive, Gem, Loader2, PackagePlus, Pause, Play, Plus, Search, ShieldCheck, Upload } from "../components/icons";
 import lottie from "lottie-web/build/player/lottie_light_canvas";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { api, errorMessage } from "../api";
 import { ActionButton } from "../components/ActionButton";
-import { Alert, Badge, EmptyRow, Metric, PageFrame, QueryPanel } from "../components/ui";
+import { RefreshButton } from "../components/Menu";
+import { Modal, ModalHead } from "../components/Modal";
+import { Pager, type PageSize } from "../components/Pager";
+import { Alert, Badge, Metric, PageFrame, QueryPanel } from "../components/ui";
+import { pageOf } from "../lib/sortRows";
+import { useUrlParam } from "../lib/useUrlParam";
 import { formatDate } from "../lib/format";
 import type { CommandResult, StarGiftCatalogRow } from "../types";
 import { GiftPacks } from "./GiftPacks";
 import { GiftCollectiblesModal } from "./GiftCollectiblesModal";
 
-type GiftPageSize = 10 | 20 | 50 | 100 | "all";
 
 function formatBytes(value: number | string) {
   const bytes = Number(value);
@@ -70,10 +73,12 @@ export function LottiePreview({ giftID, revision, compact = false }: { giftID: s
 // pool, and its storefront visibility/order. Auction and craft authoring are
 // a separate, much larger use case this deliberately does not cover -- see
 // internal/admin.StarGiftCatalogService's doc comment.
-type CatalogTab = "catalog" | "import";
+type CatalogTab = "catalog" | "packs";
+const CATALOG_TABS: readonly CatalogTab[] = ["catalog", "packs"];
 
 export function StarGiftCatalogPage() {
-  const [tab, setTab] = useState<CatalogTab>("catalog");
+  // Kept in the URL (?tab=packs) so a reload or a shared link opens the same tab.
+  const [tab, setTab] = useUrlParam<CatalogTab>("tab", "catalog", CATALOG_TABS);
   const [gifts, setGifts] = useState<StarGiftCatalogRow[]>([]);
   const [query, setQuery] = useState("");
   const [importOpen, setImportOpen] = useState(false);
@@ -85,20 +90,17 @@ export function StarGiftCatalogPage() {
   const [convertStars, setConvertStars] = useState("50");
   const [sortOrder, setSortOrder] = useState("0");
   const [enabled, setEnabled] = useState(true);
-  const [reason, setReason] = useState("");
   const [preview, setPreview] = useState<CommandResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [importError, setImportError] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [bulkReason, setBulkReason] = useState("");
   const [bulkBusy, setBulkBusy] = useState(false);
   const [bulkError, setBulkError] = useState("");
-  const [pageSize, setPageSize] = useState<GiftPageSize>(10);
+  const [pageSize, setPageSize] = useState<PageSize>(20);
   const [page, setPage] = useState(1);
 
   const [packFile, setPackFile] = useState<File | null>(null);
-  const [packReason, setPackReason] = useState("");
   const [packPreview, setPackPreview] = useState<CommandResult | null>(null);
   const [packBusy, setPackBusy] = useState(false);
   const [packError, setPackError] = useState("");
@@ -107,9 +109,9 @@ export function StarGiftCatalogPage() {
 
   function packUploadForm(confirm: boolean, commandID = "") {
     if (!packFile) throw new Error("Choose a pack .zip file first");
-    if (!packReason.trim()) throw new Error("Please enter an operation reason");
+    // Uploading a pack is a routine catalog edit: no reason is asked.
     const form = new FormData();
-    form.set("metadata", JSON.stringify({ command_id: commandID, reason: packReason.trim(), confirm }));
+    form.set("metadata", JSON.stringify({ command_id: commandID, reason: "", confirm }));
     form.set("file", packFile, packFile.name);
     return form;
   }
@@ -128,7 +130,7 @@ export function StarGiftCatalogPage() {
     setPackBusy(true); setPackError("");
     try {
       await api.uploadGiftPack(packUploadForm(true, packPreview.command_id));
-      setPackPreview(null); setPackFile(null); setPackReason("");
+      setPackPreview(null); setPackFile(null);
       setPacksVersion((v) => v + 1);
     } catch (err) {
       setPackError(errorMessage(err));
@@ -158,15 +160,8 @@ export function StarGiftCatalogPage() {
 
   useEffect(() => { setPage(1); }, [query, pageSize]);
 
-  const totalPages = pageSize === "all" ? 1 : Math.max(1, Math.ceil(visibleGifts.length / pageSize));
-  const currentPage = Math.min(page, totalPages);
-  const pagedGifts = useMemo(() => {
-    if (pageSize === "all") return visibleGifts;
-    const start = (currentPage - 1) * pageSize;
-    return visibleGifts.slice(start, start + pageSize);
-  }, [visibleGifts, currentPage, pageSize]);
-  const pageRangeStart = pagedGifts.length === 0 ? 0 : pageSize === "all" ? 1 : (currentPage - 1) * pageSize + 1;
-  const pageRangeEnd = pageRangeStart === 0 ? 0 : pageRangeStart + pagedGifts.length - 1;
+  const shownGifts = pageOf(visibleGifts, page, pageSize);
+  const pagedGifts = shownGifts.rows;
 
   const allVisibleSelected = pagedGifts.length > 0 && pagedGifts.every((gift) => selected.has(gift.GiftID));
 
@@ -192,11 +187,8 @@ export function StarGiftCatalogPage() {
     });
   }
 
+  // Enabling and disabling gifts are routine catalog edits: no reason asked.
   async function bulkSetEnabled(nextEnabled: boolean) {
-    if (!bulkReason.trim()) {
-      setBulkError("Please enter an operation reason");
-      return;
-    }
     setBulkBusy(true);
     setBulkError("");
     const ids = Array.from(selected);
@@ -206,7 +198,7 @@ export function StarGiftCatalogPage() {
         await api.action("/api/actions/set-star-gift-catalog-enabled", {
           gift_id: id,
           enabled: nextEnabled,
-          reason: bulkReason.trim(),
+          reason: "",
           confirm: true
         });
       } catch {
@@ -218,18 +210,16 @@ export function StarGiftCatalogPage() {
       setBulkError(`${failed} of ${ids.length} failed`);
     } else {
       setSelected(new Set());
-      setBulkReason("");
     }
     await load();
   }
 
   function uploadForm(confirm: boolean, commandID = "") {
     if (!file) throw new Error("Choose a TGS or Lottie file first");
-    if (!reason.trim()) throw new Error("Please enter an operation reason");
     const form = new FormData();
     form.set("metadata", JSON.stringify({
       command_id: commandID,
-      reason: reason.trim(),
+      reason: "",
       confirm,
       gift_id: giftID,
       title: title.trim(),
@@ -266,28 +256,28 @@ export function StarGiftCatalogPage() {
 
   function startImport() {
     setGiftID("0"); setTitle(""); setStars("50"); setConvertStars("50"); setSortOrder("0");
-    setEnabled(true); setReason(""); setFile(null); setPreview(null); setImportError("");
+    setEnabled(true); setFile(null); setPreview(null); setImportError("");
     setImportOpen(true);
   }
 
   function startRevision(gift: StarGiftCatalogRow) {
     setGiftID(gift.GiftID); setTitle(gift.Title); setStars(String(gift.Stars));
     setConvertStars(String(gift.ConvertStars)); setSortOrder(String(gift.SortOrder)); setEnabled(gift.Enabled);
-    setReason(""); setFile(null); setPreview(null); setImportError("");
+    setFile(null); setPreview(null); setImportError("");
     setImportOpen(true);
   }
 
   return (
-    <PageFrame title={"Gift catalog"} eyebrow={"Catalog, immutable revisions and animation assets"} actions={<>
-      <button className="btn" type="button" onClick={() => load()} disabled={busy}><RefreshCw size={15} /> {"Refresh"}</button>
-      <button className="btn primary" type="button" onClick={startImport}><Plus size={15} /> {"Add gift"}</button>
+    <PageFrame title={"Gift catalog"} actions={<>
+      <button className="btn primary icon-text" type="button" onClick={startImport}><Plus size={15} /> {"Add gift"}</button>
+      <RefreshButton onClick={() => void load()} busy={busy} />
     </>}>
       {error && <Alert>{error}</Alert>}
       <nav className="profile-tabs catalog-tabs" aria-label={"Star gift catalog sections"}>
         <button className={tab === "catalog" ? "active" : ""} type="button" aria-pressed={tab === "catalog"} onClick={() => setTab("catalog")}>
           <Gem size={15} /> {"Catalog"}
         </button>
-        <button className={tab === "import" ? "active" : ""} type="button" aria-pressed={tab === "import"} onClick={() => setTab("import")}>
+        <button className={tab === "packs" ? "active" : ""} type="button" aria-pressed={tab === "packs"} onClick={() => setTab("packs")}>
           <PackagePlus size={15} /> {"Gift packs"}
         </button>
       </nav>
@@ -296,26 +286,14 @@ export function StarGiftCatalogPage() {
         <Metric label={"Catalog entries"} value={String(gifts.length)} />
         <Metric label={"Enabled"} value={String(gifts.filter((gift) => gift.Enabled).length)} tone="good" />
         <Metric label={"Received gifts"} value={String(gifts.reduce((sum, gift) => sum + Number(gift.ReceivedCount), 0))} />
-        <Metric label={"Accepted formats"} value="TGS / Lottie" />
       </div>
       <QueryPanel>
         <div className="toolbar">
-          <label className="searchbox"><Search size={15} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={"Search gift ID, title or format"} /></label>
-          <label className="gift-page-size"><span>{"Per page"}</span>
-            <select value={String(pageSize)} onChange={(event) => setPageSize(event.target.value === "all" ? "all" : (Number(event.target.value) as GiftPageSize))}>
-              <option value="10">10</option>
-              <option value="20">20</option>
-              <option value="50">50</option>
-              <option value="100">100</option>
-              <option value="all">{"All"}</option>
-            </select>
-          </label>
-          <span className="gift-list-summary">{`Showing ${visibleGifts.length} of ${gifts.length}`}</span>
+          <label className="searchbox"><Search size={15} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={"Search gift ID, title or format"} aria-label={"Search gifts"} /></label>
         </div>
       </QueryPanel>
       {selected.size > 0 && <div className="gift-bulk-toolbar">
         <span className="gift-bulk-count">{`${selected.size} selected`}</span>
-        <label className="gift-reason-field gift-bulk-reason"><span>{"Audit reason"}</span><input value={bulkReason} placeholder={"Briefly describe why this gift is being changed"} onChange={(e) => setBulkReason(e.target.value)} /></label>
         <button className="btn" type="button" onClick={() => bulkSetEnabled(true)} disabled={bulkBusy}>
           {bulkBusy ? <Loader2 className="spin" size={14} /> : <CheckCircle2 size={14} />} {"Enable selected"}
         </button>
@@ -340,28 +318,45 @@ export function StarGiftCatalogPage() {
                 <td>{gift.ReceivedCount}</td>
                 <td><Badge tone={gift.Enabled ? "good" : "neutral"}>{gift.Enabled ? "Enabled" : "Disabled"}</Badge></td>
                 <td>{formatDate(gift.UpdatedAt)}</td>
-                <td><div className="gift-table-actions"><button className="btn compact-btn collectible-button" type="button" onClick={() => setCollectibleGift(gift)}><Gem size={13} />{"Attribute pool"}</button><button className="btn compact-btn" type="button" onClick={() => startRevision(gift)}>{"New revision"}</button><ActionButton compact tone="neutral" label={gift.Enabled ? "Disable" : "Enable"} path="/api/actions/set-star-gift-catalog-enabled" payload={() => ({ gift_id: gift.GiftID, enabled: !gift.Enabled })} onDone={() => void load()} /></div></td>
+                <td><div className="gift-table-actions"><button className="btn compact-btn collectible-button" type="button" onClick={() => setCollectibleGift(gift)}><Gem size={13} />{"Collectible pool"}</button><button className="btn compact-btn" type="button" onClick={() => startRevision(gift)}>{"New revision"}</button><ActionButton compact tier="routine" successMessage={gift.Enabled ? "Gift disabled" : "Gift enabled"} label={gift.Enabled ? "Disable" : "Enable"} path="/api/actions/set-star-gift-catalog-enabled" payload={() => ({ gift_id: gift.GiftID, enabled: !gift.Enabled })} onDone={() => void load()} /></div></td>
               </tr>
             ))}
-            {pagedGifts.length === 0 && <EmptyRow colSpan={10} />}
+            {pagedGifts.length === 0 && (
+              <tr>
+                <td className="empty-cell" colSpan={10}>
+                  {query.trim() ? "No gifts match the search." : (
+                    <div className="empty-teach">
+                      <strong>{"No gifts in the catalog yet"}</strong>
+                      <span>{"Add a single gift from a TGS or Lottie animation, or import several at once from a gift pack."}</span>
+                      <span className="empty-teach-actions">
+                        <button className="btn primary icon-text" type="button" onClick={startImport}><Plus size={15} /> {"Add gift"}</button>
+                        <button className="btn icon-text" type="button" onClick={() => setTab("packs")}><PackagePlus size={15} /> {"Go to Gift packs"}</button>
+                      </span>
+                    </div>
+                  )}
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>
-      {pageSize !== "all" && visibleGifts.length > 0 && <div className="gift-pager">
-        <span className="gift-pager-range">{`Showing ${pageRangeStart}-${pageRangeEnd} of ${visibleGifts.length}`}</span>
-        <div className="gift-pager-controls">
-          <button className="btn compact-btn" type="button" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={currentPage <= 1}>
-            <ChevronLeft size={14} /> {"Previous"}
-          </button>
-          <span className="gift-pager-page">{`Page ${currentPage} of ${totalPages}`}</span>
-          <button className="btn compact-btn" type="button" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={currentPage >= totalPages}>
-            {"Next"} <ChevronRight size={14} />
-          </button>
-        </div>
-      </div>}
+      {visibleGifts.length > 0 && (
+        <Pager
+          start={shownGifts.start}
+          count={pagedGifts.length}
+          total={visibleGifts.length}
+          note={visibleGifts.length !== gifts.length ? `${gifts.length} gifts in all` : undefined}
+          limit={pageSize}
+          onLimit={setPageSize}
+          hasPrev={shownGifts.page > 1}
+          hasNext={shownGifts.page < shownGifts.pages}
+          onPrev={() => setPage(shownGifts.page - 1)}
+          onNext={() => setPage(shownGifts.page + 1)}
+        />
+      )}
       </>}
 
-      {tab === "import" && <>
+      {tab === "packs" && <>
       <GiftPacks onImported={() => void load()} reloadKey={packsVersion} />
 
       <section className="pack-upload">
@@ -383,7 +378,6 @@ export function StarGiftCatalogPage() {
             <li className={packPreview ? "done" : packFile ? "active" : ""}>{"Dry run — checks the manifest and every animation"}</li>
             <li className={packPreview ? "active" : ""}>{"Confirm to put it on the shelf"}</li>
           </ol>
-          <label className="gift-reason-field"><span>{"Audit reason"}</span><input value={packReason} placeholder={"Why this pack is being uploaded"} onChange={(e) => setPackReason(e.target.value)} /></label>
           {packError && <Alert>{packError}</Alert>}
           {packPreview && <div className="gift-validation">
             <div className="gift-validation-head"><CheckCircle2 size={17} /><div><strong>{"Validation passed"}</strong><span>{"Review what this pack contains, then confirm to store it."}</span></div></div>
@@ -402,17 +396,13 @@ export function StarGiftCatalogPage() {
       </section>
       </>}
 
-      {importOpen && createPortal(
-        <div className="modal-backdrop" role="presentation">
-          <section className="modal command-modal gift-import-modal" role="dialog" aria-modal="true" aria-label={giftID !== "0" ? `Create revision for gift #${giftID}` : "Import a Star Gift"}>
-            <div className="modal-head">
-              <div><div className="eyebrow">{"Gift catalog operation"}</div><h2>{giftID !== "0" ? `Create revision for gift #${giftID}` : "Import a Star Gift"}</h2></div>
-              <button className="icon-btn" type="button" onClick={() => setImportOpen(false)} disabled={busy} aria-label={"Close"}><X size={15} /></button>
-            </div>
+      {importOpen && (
+        <Modal label={giftID !== "0" ? `New revision of gift #${giftID}` : "Add gift"} onClose={() => setImportOpen(false)} dismissible={!busy} className="command-modal gift-import-modal">
+            <ModalHead title={giftID !== "0" ? `New revision of gift #${giftID}` : "Add gift"} onClose={() => setImportOpen(false)} disabled={busy} />
             <div className="command-body gift-import-modal-body">
               <div className="command-steps">
                 <div className={`command-step ${file ? "done" : "active"}`}><span>1</span><strong>{"File and details"}</strong></div>
-                <div className={`command-step ${preview ? "done" : file ? "active" : ""}`}><span>2</span><strong>{"Dry-run validation"}</strong></div>
+                <div className={`command-step ${preview ? "done" : file ? "active" : ""}`}><span>2</span><strong>{"Check file"}</strong></div>
                 <div className={`command-step ${preview ? "active" : ""}`}><span>3</span><strong>{"Confirm import"}</strong></div>
               </div>
               <div className="gift-import-note"><span>{"Upload TGS or plain Lottie JSON. Lottie is normalized and compressed to TGS."}</span><div className="gift-format-chips" aria-label={"Accepted formats"}><span>TGS</span><span>Lottie JSON</span></div></div>
@@ -429,18 +419,15 @@ export function StarGiftCatalogPage() {
                 <label><span>{"Sort order"}</span><input type="number" value={sortOrder} onChange={(e) => { setSortOrder(e.target.value); setPreview(null); }} /></label>
               </div>
               <label className="gift-switch"><input type="checkbox" checked={enabled} onChange={(e) => { setEnabled(e.target.checked); setPreview(null); }} /><span className="gift-switch-track" aria-hidden="true"><span /></span><span>{"Enable after import"}</span></label>
-              <label className="gift-reason-field"><span>{"Audit reason"}</span><input value={reason} placeholder={"Briefly describe why this gift is being imported"} onChange={(e) => setReason(e.target.value)} /></label>
               {importError && <Alert>{importError}</Alert>}
               {preview && <div className="gift-validation"><div className="gift-validation-head"><CheckCircle2 size={17} /><div><strong>{"Validation passed"}</strong><span>{"Review the normalized metadata, then confirm the import."}</span></div></div><pre>{JSON.stringify(preview.details, null, 2)}</pre></div>}
             </div>
             <div className="modal-actions">
-              <button className="btn" type="button" onClick={() => setImportOpen(false)} disabled={busy}>{"Close"}</button>
-              <button className="btn" type="button" onClick={validateImport} disabled={busy}>{busy ? <Loader2 className="spin" size={15} /> : <ShieldCheck size={15} />}{"Dry-run validation"}</button>
-              <button className="btn primary" type="button" onClick={confirmImport} disabled={busy || !preview}><Upload size={15} />{"Confirm import"}</button>
+              <button className="btn" type="button" onClick={() => setImportOpen(false)} disabled={busy}>{"Cancel"}</button>
+              <button className="btn icon-text" type="button" onClick={validateImport} disabled={busy}>{busy ? <Loader2 className="spin" size={15} /> : <ShieldCheck size={15} />}{"Check file"}</button>
+              <button className="btn primary icon-text" type="button" onClick={confirmImport} disabled={busy || !preview}><Upload size={15} />{"Confirm import"}</button>
             </div>
-          </section>
-        </div>,
-        document.body
+        </Modal>
       )}
       {collectibleGift && <GiftCollectiblesModal gift={collectibleGift} onClose={() => setCollectibleGift(null)} onPublished={() => void load()} />}
     </PageFrame>

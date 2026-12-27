@@ -123,7 +123,7 @@ export function EmojiPicker({
             <span>{row.SetTitle || "—"}</span>
           </button>
         ))}
-        {rows.length === 0 && !busy ? <div className="picker-empty">{"No results"}</div> : null}
+        {rows.length === 0 && !busy ? <div className="picker-empty">{"No custom emoji match the search."}</div> : null}
       </div>
     </div>
   );

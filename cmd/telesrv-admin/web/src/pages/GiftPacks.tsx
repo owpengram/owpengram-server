@@ -1,9 +1,9 @@
-import { ArrowLeft, Boxes, Cake, ChevronLeft, ChevronRight, Crown, Download, Eye, Gavel, Hammer, Hash, LifeBuoy, Loader2, PackageOpen, Repeat, Search, Sparkles, Trash2, UserRound, X, type LucideIcon } from "../components/icons";
+import { ArrowLeft, Boxes, Cake, ChevronLeft, ChevronRight, Crown, Download, Eye, Gavel, Hammer, Hash, LifeBuoy, Loader2, PackageOpen, Repeat, Search, Sparkles, Trash2, UserRound, type LucideIcon } from "../components/icons";
 import lottie from "lottie-web/build/player/lottie_light_canvas";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { api, errorMessage } from "../api";
 import { ActionButton } from "../components/ActionButton";
+import { Modal, ModalHead } from "../components/Modal";
 import { Alert } from "../components/ui";
 import type { GiftPack, GiftPackGift } from "../types";
 
@@ -40,7 +40,9 @@ function giftCount(pack: GiftPack) {
 function ImportPackButton({ pack, onDone }: { pack: GiftPack; onDone: () => void }) {
   return (
     <ActionButton
+      tier="routine"
       tone="primary"
+      successMessage={"Pack imported into the catalog"}
       label={pack.gifts.length === 1 ? "Import" : "Import all"}
       icon={<Boxes size={15} />}
       path="/api/actions/import-gift-pack"
@@ -57,7 +59,9 @@ function ImportGiftButton({ pack, gift, onDone }: { pack: GiftPack; gift: GiftPa
   return (
     <ActionButton
       compact
+      tier="routine"
       tone="primary"
+      successMessage={`${gift.title} imported into the catalog`}
       label={"Import this gift"}
       icon={<Download size={14} />}
       path="/api/actions/import-gift-pack"
@@ -71,11 +75,17 @@ function DeletePackButton({ pack, onDone }: { pack: GiftPack; onDone: () => void
   return (
     <ActionButton
       compact
+      tier="destructive"
       tone="danger"
       label={"Remove"}
+      confirmLabel={"Remove pack"}
       icon={<Trash2 size={14} />}
       path="/api/actions/delete-gift-pack"
       payload={() => ({ pack_id: pack.id })}
+      target={{ name: pack.name, detail: giftCount(pack) }}
+      consequence={"The pack leaves the shelf and its archive is deleted from the server. Gifts already imported from it stay in the catalog."}
+      confirmText={pack.name}
+      confirmHint={"the pack name"}
       onDone={onDone}
     />
   );
@@ -204,31 +214,12 @@ function PackPreviewModal({ pack, onClose, onImported }: { pack: GiftPack; onClo
 
   useEffect(() => { body.current?.scrollTo({ top: 0 }); }, [selected]);
 
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      // The import confirmation opens its own modal on top; let Escape
-      // belong to that one instead of tearing down the flow underneath it.
-      if (event.key !== "Escape" || document.querySelectorAll(".modal-backdrop").length !== 1) return;
-      if (selected) setSelected(null);
-      else onClose();
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, selected]);
-
-  return createPortal(
-    <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section className="modal command-modal gift-pack-modal" role="dialog" aria-modal="true" aria-label={pack.name}>
-        <div className="modal-head">
-          <div className="gift-pack-modal-title">
-            <PackAnimation packID={pack.id} slug={pack.icon} />
-            <div>
-              <div className="eyebrow">{"Gift pack"}</div>
-              <h2>{pack.name}</h2>
-              <span className="gift-pack-meta">{giftCount(pack)}</span>
-            </div>
-          </div>
-          <button className="icon-btn" type="button" onClick={onClose} aria-label={"Close"}><X size={15} /></button>
+  // Escape steps back from a gift's details to the grid first, then closes.
+  return (
+    <Modal label={pack.name} onClose={() => (selected ? setSelected(null) : onClose())} closeOnBackdrop className="command-modal gift-pack-modal">
+        <div className="gift-pack-modal-title">
+          <PackAnimation packID={pack.id} slug={pack.icon} />
+          <ModalHead title={pack.name} sub={giftCount(pack)} onClose={onClose} />
         </div>
         <div className="gift-pack-modal-body" ref={body}>
           {selectedGift ? (
@@ -245,7 +236,7 @@ function PackPreviewModal({ pack, onClose, onImported }: { pack: GiftPack; onClo
           ) : <>
             <p className="gift-pack-desc">{pack.description}</p>
             <div className="gift-pack-modal-toolbar">
-              <label className="searchbox"><Search size={15} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={"Filter by gift title or mechanic"} /></label>
+              <label className="searchbox"><Search size={15} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={"Filter by gift title or mechanic"} aria-label={"Filter gifts"} /></label>
               <span className="gift-pack-meta">{`Showing ${shown.length} of ${pack.gifts.length}`}</span>
             </div>
             <div className="gift-pack-preview-grid">
@@ -269,9 +260,7 @@ function PackPreviewModal({ pack, onClose, onImported }: { pack: GiftPack; onClo
           <button className="btn" type="button" onClick={onClose}>{"Close"}</button>
           <ImportPackButton pack={pack} onDone={() => { onClose(); onImported(); }} />
         </div>
-      </section>
-    </div>,
-    document.body
+    </Modal>
   );
 }
 
@@ -302,7 +291,7 @@ export function GiftPacks({ onImported, reloadKey = 0 }: { onImported: () => voi
         {packs?.length === 0 && <div className="gift-pack-empty">
           <PackageOpen size={26} />
           <strong>{"No packs uploaded yet"}</strong>
-          <span>{"Upload a pack archive below, then preview it and import the whole pack or a single gift out of it."}</span>
+          <span>{"A gift pack is a .zip of gift animations with their titles and prices. Upload one below, then preview it and import the whole pack or single gifts into the catalog."}</span>
         </div>}
         {packs && packs.length > 0 && (
           <div className="gift-pack-grid">

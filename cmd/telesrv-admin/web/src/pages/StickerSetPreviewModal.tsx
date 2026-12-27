@@ -1,8 +1,8 @@
-import { ChevronLeft, ChevronRight, Loader2, Plus, Trash2, X } from "../components/icons";
+import { ChevronLeft, ChevronRight, Loader2, Plus, Trash2 } from "../components/icons";
 import { useCallback, useEffect, useState } from "react";
-import { createPortal } from "react-dom";
 import { api, errorMessage } from "../api";
 import { ActionButton } from "../components/ActionButton";
+import { Modal, ModalHead } from "../components/Modal";
 import { StickerDocumentPreview } from "../components/StickerDocumentPreview";
 import { Alert } from "../components/ui";
 import type { StickerSetRow } from "../types";
@@ -48,16 +48,9 @@ export function StickerSetPreviewModal({ set, onClose }: { set: StickerSetRow; o
   const rangeStart = pageItems.length === 0 ? 0 : pageStart + 1;
   const rangeEnd = rangeStart === 0 ? 0 : rangeStart + pageItems.length - 1;
 
-  return createPortal(
-    <div className="modal-backdrop" role="presentation">
-      <section className="modal command-modal sticker-preview-modal" role="dialog" aria-modal="true" aria-label={set.Title || `#${set.ID}`}>
-        <div className="modal-head">
-          <div>
-            <div className="eyebrow">{"Set contents"}</div>
-            <h2>{set.Title || `#${set.ID}`}</h2>
-          </div>
-          <button className="icon-btn" type="button" onClick={onClose} aria-label={"Close"}><X size={15} /></button>
-        </div>
+  return (
+    <Modal label={set.Title || `Set #${set.ID}`} onClose={onClose} className="command-modal sticker-preview-modal">
+        <ModalHead title={set.Title || `Set #${set.ID}`} sub={set.ShortName || undefined} onClose={onClose} />
         <div className="command-body">
           {locked ? (
             <p className="gift-pack-desc">{`This set comes from the sticker pack ${set.PackID}. Its stickers are changed in the pack: upload a new version.`}</p>
@@ -78,11 +71,14 @@ export function StickerSetPreviewModal({ set, onClose }: { set: StickerSetRow; o
                   <StickerDocumentPreview documentID={documentID} />
                   {!locked && <ActionButton
                     compact
-                    tone="danger"
+                    tier="destructive"
                     label={"Remove"}
+                    confirmLabel={`Remove ${noun}`}
                     icon={<Trash2 size={12} />}
                     path="/api/actions/remove-sticker-from-set"
                     payload={() => ({ set_id: set.ID, document_id: documentID })}
+                    target={{ name: `A ${noun} from ${set.Title || `set #${set.ID}`}`, detail: `Document ${documentID}` }}
+                    consequence={`The ${noun} leaves the set for everyone who has it installed. Messages that already contain it keep showing it.`}
                     onDone={load}
                   />}
                 </div>
@@ -104,20 +100,16 @@ export function StickerSetPreviewModal({ set, onClose }: { set: StickerSetRow; o
             </div>
           )}
         </div>
-      </section>
-    </div>,
-    document.body
+    </Modal>
   );
 }
 
-// Inline upload form embedded in the preview modal — file + emoji + a
-// mandatory audit reason, single confirmed call (no separate dry-run preview
-// step): unlike destructive actions, materializing one sticker document is
-// low-risk and reversible via the per-cell Remove button.
+// Inline upload form embedded in the preview modal — file + emoji, one
+// confirmed call: adding a sticker is a routine edit (no reason asked; the
+// audit log still records it), undone by the per-cell Remove button.
 function AddStickerForm({ setID, noun, onAdded }: { setID: string; noun: string; onAdded: () => void }) {
   const [file, setFile] = useState<File | null>(null);
   const [emoji, setEmoji] = useState("");
-  const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -130,20 +122,15 @@ function AddStickerForm({ setID, noun, onAdded }: { setID: string; noun: string;
       setError("An emoji is required.");
       return;
     }
-    if (!reason.trim()) {
-      setError("Please enter an operation reason");
-      return;
-    }
     setBusy(true);
     setError("");
     try {
       const form = new FormData();
-      form.set("metadata", JSON.stringify({ command_id: "", reason: reason.trim(), confirm: true, set_id: setID, emoji: emoji.trim() }));
+      form.set("metadata", JSON.stringify({ command_id: "", reason: "", confirm: true, set_id: setID, emoji: emoji.trim() }));
       form.set("file", file, file.name);
       await api.addStickerToSet(form);
       setFile(null);
       setEmoji("");
-      setReason("");
       onAdded();
     } catch (err) {
       setError(errorMessage(err));
@@ -158,8 +145,7 @@ function AddStickerForm({ setID, noun, onAdded }: { setID: string; noun: string;
         <input type="file" accept=".tgs,.json,.webp,application/json,application/x-tgsticker,image/webp" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
         <span className="gift-file-copy"><strong>{file ? file.name : "Choose a TGS, Lottie JSON, or WebP file"}</strong></span>
       </label>
-      <input className="small-input" value={emoji} onChange={(event) => setEmoji(event.target.value)} placeholder={"e.g. 😀"} />
-      <input className="small-input" value={reason} onChange={(event) => setReason(event.target.value)} placeholder={"Describe why this operation is being performed"} />
+      <input className="small-input" value={emoji} onChange={(event) => setEmoji(event.target.value)} placeholder={"e.g. 😀"} aria-label={"Emoji"} />
       <button className="btn primary compact-btn" type="button" onClick={submit} disabled={busy}>
         {busy ? <Loader2 className="spin" size={14} /> : <Plus size={14} />} {`Add ${noun}`}
       </button>

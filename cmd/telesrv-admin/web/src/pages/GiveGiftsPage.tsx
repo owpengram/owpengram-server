@@ -1,14 +1,18 @@
-import { ArrowsRotateRight, Gift, Magnifier } from "@gravity-ui/icons";
+import { Gift, Magnifier } from "@gravity-ui/icons";
 import { useEffect, useMemo, useState } from "react";
 import { api, errorMessage } from "../api";
+import { AppLink } from "../components/AppLink";
+import { RefreshButton } from "../components/Menu";
 import { StaticLottie } from "../components/StaticLottie";
 import { Alert, PageFrame } from "../components/ui";
+import { withBase } from "../lib/base";
+import type { Navigate } from "../routing";
 import type { StarGiftCatalogRow } from "../types";
 import { GiveGiftForm } from "./GiveGiftForm";
 
 // Give Gifts: pick a catalog gift from the grid on the left, send it on the
 // right. Delivery is free and comes from the system account (777000).
-export function GiveGiftsPage() {
+export function GiveGiftsPage({ navigate }: { navigate?: Navigate } = {}) {
   const [gifts, setGifts] = useState<StarGiftCatalogRow[]>([]);
   const [query, setQuery] = useState("");
   const [showDisabled, setShowDisabled] = useState(false);
@@ -47,11 +51,7 @@ export function GiveGiftsPage() {
   return (
     <PageFrame
       title={"Give gifts"}
-      actions={
-        <button className="icon-btn" type="button" aria-label={"Refresh"} title={"Refresh"} onClick={() => void load()} disabled={busy}>
-          <ArrowsRotateRight className={busy ? "spin" : undefined} />
-        </button>
-      }
+      actions={<RefreshButton onClick={() => void load()} busy={busy} />}
     >
       {error && <Alert>{error}</Alert>}
       <div className="give-layout">
@@ -87,7 +87,28 @@ export function GiveGiftsPage() {
                 </button>
               );
             })}
-            {visible.length === 0 && !busy && <div className="give-shelf-empty">{"No gifts match."}</div>}
+            {visible.length === 0 && !busy && (
+              <div className="give-shelf-empty empty-teach">
+                {gifts.length === 0 ? (
+                  <>
+                    <strong>{"No gifts in the catalog yet"}</strong>
+                    <span>{"Gifts are added in the Gift catalog: upload a gift pack or import a single animation there, then come back to send one."}</span>
+                    {navigate ? (
+                      <AppLink className="btn primary" href="/star-gift-catalog" navigate={navigate}>{"Open Gift catalog"}</AppLink>
+                    ) : (
+                      <a className="btn primary" href={withBase("/star-gift-catalog")}>{"Open Gift catalog"}</a>
+                    )}
+                  </>
+                ) : query.trim() ? (
+                  <span>{`No gifts match "${query.trim()}".`}</span>
+                ) : (
+                  <>
+                    <strong>{"Every gift is disabled"}</strong>
+                    <span>{"Disabled gifts cannot be sent. Tick \"Show disabled\" to see them, or enable gifts in the Gift catalog."}</span>
+                  </>
+                )}
+              </div>
+            )}
           </div>
           <div className="give-shelf-foot">{`${visible.length} of ${gifts.length} gifts`}</div>
         </section>

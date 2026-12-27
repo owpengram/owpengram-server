@@ -1,9 +1,10 @@
-import { ArrowDown, ArrowUp, Eye, EyeSlash, Pencil, Picture, Plus, Palette } from "@gravity-ui/icons";
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import { createPortal } from "react-dom";
+import { ArrowDown, ArrowUp, ArrowRotateLeft, Eye, EyeSlash, Pencil, Picture, Plus, Palette, TrashBin } from "@gravity-ui/icons";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { api, errorMessage } from "../api";
 import { ActionButton } from "../components/ActionButton";
-import { Loader2, RefreshCw, Upload, X } from "../components/icons";
+import { Loader2, Upload, X } from "../components/icons";
+import { MenuButton, RefreshButton } from "../components/Menu";
+import { Modal, ModalHead } from "../components/Modal";
 import { Alert, Badge, Metric, PageFrame } from "../components/ui";
 import { permissionContentManage, useCan } from "../permissions";
 import type { GalleryWallpaper, WallpaperGalleryResponse, WallpaperLook } from "../types";
@@ -73,6 +74,12 @@ function WallpaperPreview({ wallpaper, look }: { wallpaper: GalleryWallpaper; lo
   );
 }
 
+// wallpaperTitle names a card: its slug when it has one (every built-in
+// wallpaper does), else what kind of wallpaper it is.
+export function wallpaperTitle(wallpaper: GalleryWallpaper): string {
+  return wallpaper.slug?.trim() || kindLabel(wallpaper);
+}
+
 function kindLabel(wallpaper: GalleryWallpaper): string {
   if (wallpaper.kind === "image") return "Uploaded";
   if (wallpaper.kind === "fill") return (wallpaper.look.colors?.length ?? 0) > 1 ? "Gradient" : "Solid colour";
@@ -89,6 +96,9 @@ export function WallpapersPage() {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [fillOpen, setFillOpen] = useState(false);
   const [editing, setEditing] = useState<GalleryWallpaper | null>(null);
+  // The reset dialog belongs to an ActionButton whose trigger is the
+  // "Reset to defaults" item of the header's overflow menu.
+  const openReset = useRef<() => void>(() => undefined);
 
   async function load() {
     setBusy(true);
@@ -134,40 +144,49 @@ export function WallpapersPage() {
     void quick("/api/actions/reorder-gallery-wallpapers", { ids }, "Reorder wallpaper gallery");
   }
 
+  const overflow = [
+    ...(canManage
+      ? [{ label: "Add colour wallpaper", icon: <Palette width={15} height={15} />, onSelect: () => setFillOpen(true), disabled: full }]
+      : []),
+    ...(canManage && data?.customized
+      ? [{ label: "Reset to defaults", icon: <ArrowRotateLeft width={15} height={15} />, onSelect: () => openReset.current(), danger: true }]
+      : [])
+  ];
+
   return (
     <PageFrame
       title={"Wallpapers"}
-      eyebrow={"The wallpaper gallery clients show under Chat settings -> Chat wallpaper"}
       actions={
         <>
-          <button className="btn" type="button" onClick={() => load()} disabled={busy}>
-            <RefreshCw size={15} /> {"Refresh"}
-          </button>
+          {canManage && (
+            <button className="btn primary icon-text" type="button" onClick={() => setUploadOpen(true)} disabled={full}>
+              <Plus width={15} height={15} /> {"Upload wallpaper"}
+            </button>
+          )}
+          {overflow.length > 0 && <MenuButton label={"More wallpaper actions"} items={overflow} />}
+          <RefreshButton onClick={() => void load()} busy={busy} />
           {canManage && data?.customized && (
             <ActionButton
-              tone="danger"
+              tier="destructive"
               label={"Reset to defaults"}
+              confirmLabel={"Reset gallery"}
               path="/api/actions/reset-wallpaper-gallery"
               payload={() => ({})}
+              target={{ name: "Wallpaper gallery", detail: `${wallpapers.length} wallpapers, ${counts.own} added on this server` }}
+              consequence={"The gallery goes back to the built-in default set. Wallpapers added on this server leave the gallery; people already using one keep it."}
+              confirmText={"reset"}
               onDone={() => void load()}
+              renderTrigger={(open) => {
+                openReset.current = open;
+                return null;
+              }}
             />
-          )}
-          {canManage && (
-            <>
-              <button className="btn" type="button" onClick={() => setFillOpen(true)} disabled={full}>
-                <Palette width={15} height={15} /> {"Add colour"}
-              </button>
-              <button className="btn primary" type="button" onClick={() => setUploadOpen(true)} disabled={full}>
-                <Plus width={15} height={15} /> {"Upload wallpaper"}
-              </button>
-            </>
           )}
         </>
       }
     >
       {error && <Alert>{error}</Alert>}
       <div className="metric-row">
-        <Metric label={"Gallery"} value={data ? (data.customized ? "Customized" : "Built-in defaults") : "..."} tone={data?.customized ? "good" : undefined} loading={!data && busy} />
         <Metric label={"Shown"} value={String(counts.shown)} loading={!data && busy} />
         <Metric label={"Hidden"} value={String(counts.hidden)} loading={!data && busy} />
         <Metric label={"Added on this server"} value={String(counts.own)} loading={!data && busy} />
@@ -177,50 +196,61 @@ export function WallpapersPage() {
         {data && !data.customized && "This server still shows the built-in default set; the first change turns it into this server's own list."}
       </p>
       <div className="wallpaper-grid">
-        {wallpapers.map((wp, index) => (
-          <article className={`wallpaper-card ${wp.hidden ? "is-hidden" : ""}`} key={wp.id}>
-            <WallpaperPreview wallpaper={wp} look={wp.look} />
-            <div className="wallpaper-card-meta">
-              <span className="wallpaper-card-title">{kindLabel(wp)}</span>
-              {wp.look.dark && <Badge>{"Dark"}</Badge>}
-              {wp.hidden && <Badge tone="warn">{"Hidden"}</Badge>}
-            </div>
-            {wp.slug && <div className="wallpaper-card-slug mono" title={wp.slug}>{wp.slug}</div>}
-            {canManage && (
-              <div className="wallpaper-card-actions">
-                <button className="icon-btn" type="button" title={"Move earlier"} aria-label={"Move earlier"} disabled={busy || index === 0} onClick={() => move(index, -1)}>
-                  <ArrowUp width={14} height={14} />
-                </button>
-                <button className="icon-btn" type="button" title={"Move later"} aria-label={"Move later"} disabled={busy || index === wallpapers.length - 1} onClick={() => move(index, 1)}>
-                  <ArrowDown width={14} height={14} />
-                </button>
-                <button
-                  className="icon-btn"
-                  type="button"
-                  title={wp.hidden ? "Show in the gallery" : "Hide from the gallery"}
-                  aria-label={wp.hidden ? "Show" : "Hide"}
-                  disabled={busy}
-                  onClick={() => void quick("/api/actions/set-gallery-wallpaper-hidden", { id: wp.id, hidden: !wp.hidden }, wp.hidden ? "Show gallery wallpaper" : "Hide gallery wallpaper")}
-                >
-                  {wp.hidden ? <Eye width={14} height={14} /> : <EyeSlash width={14} height={14} />}
-                </button>
-                {(wp.kind !== "seed" || wp.pattern || !wp.document_id) && (
-                  <button className="icon-btn" type="button" title={"Edit look"} aria-label={"Edit look"} disabled={busy} onClick={() => setEditing(wp)}>
-                    <Pencil width={14} height={14} />
-                  </button>
-                )}
-                <ActionButton
-                  compact
-                  tone="danger"
-                  label={"Delete"}
-                  path="/api/actions/delete-gallery-wallpaper"
-                  payload={() => ({ id: wp.id })}
-                  onDone={() => void load()}
-                />
+        {wallpapers.map((wp, index) => {
+          const title = wallpaperTitle(wp);
+          return (
+            <article className={`wallpaper-card ${wp.hidden ? "is-hidden" : ""}`} key={wp.id}>
+              <WallpaperPreview wallpaper={wp} look={wp.look} />
+              <div className="wallpaper-card-title" title={title}>{title}</div>
+              <div className="wallpaper-card-meta">
+                {wp.slug && <span className="wallpaper-card-kind">{kindLabel(wp)}</span>}
+                {wp.look.dark && <Badge>{"Dark"}</Badge>}
+                {wp.hidden && <Badge tone="warn">{"Hidden"}</Badge>}
               </div>
-            )}
-          </article>
-        ))}
+              {canManage && (
+                <div className="wallpaper-card-actions">
+                  <button className="icon-btn" type="button" title={"Move earlier"} aria-label={`Move ${title} earlier`} disabled={busy || index === 0} onClick={() => move(index, -1)}>
+                    <ArrowUp width={14} height={14} />
+                  </button>
+                  <button className="icon-btn" type="button" title={"Move later"} aria-label={`Move ${title} later`} disabled={busy || index === wallpapers.length - 1} onClick={() => move(index, 1)}>
+                    <ArrowDown width={14} height={14} />
+                  </button>
+                  <button
+                    className="icon-btn"
+                    type="button"
+                    title={wp.hidden ? "Show in the gallery" : "Hide from the gallery"}
+                    aria-label={wp.hidden ? `Show ${title} in the gallery` : `Hide ${title} from the gallery`}
+                    disabled={busy}
+                    onClick={() => void quick("/api/actions/set-gallery-wallpaper-hidden", { id: wp.id, hidden: !wp.hidden }, wp.hidden ? "Show gallery wallpaper" : "Hide gallery wallpaper")}
+                  >
+                    {wp.hidden ? <Eye width={14} height={14} /> : <EyeSlash width={14} height={14} />}
+                  </button>
+                  {(wp.kind !== "seed" || wp.pattern || !wp.document_id) && (
+                    <button className="icon-btn" type="button" title={"Edit look"} aria-label={`Edit the look of ${title}`} disabled={busy} onClick={() => setEditing(wp)}>
+                      <Pencil width={14} height={14} />
+                    </button>
+                  )}
+                  <ActionButton
+                    tier="destructive"
+                    label={"Delete wallpaper"}
+                    path="/api/actions/delete-gallery-wallpaper"
+                    payload={() => ({ id: wp.id })}
+                    target={{ name: title, detail: kindLabel(wp) }}
+                    consequence={"It leaves the gallery for good. Chats and people already using it keep it."}
+                    onDone={() => void load()}
+                    renderTrigger={(open, disabled) => (
+                      <MenuButton
+                        label={`More actions for ${title}`}
+                        className="icon-btn wallpaper-card-more"
+                        items={[{ label: "Delete", icon: <TrashBin width={15} height={15} />, danger: true, disabled: disabled || busy, onSelect: open }]}
+                      />
+                    )}
+                  />
+                </div>
+              )}
+            </article>
+          );
+        })}
         {data && wallpapers.length === 0 && (
           <div className="wallpaper-empty"><Picture width={20} height={20} /> {"The gallery is empty: clients show only the wallpapers people saved themselves."}</div>
         )}
@@ -232,29 +262,20 @@ export function WallpapersPage() {
   );
 }
 
-function ModalShell({ title, eyebrow, busy, onClose, children, footer }: {
+function ModalShell({ title, sub, busy, onClose, children, footer }: {
   title: string;
-  eyebrow: string;
+  sub?: string;
   busy: boolean;
   onClose: () => void;
   children: ReactNode;
   footer: ReactNode;
 }) {
-  return createPortal(
-    <div className="modal-backdrop" role="presentation">
-      <section className="modal command-modal" role="dialog" aria-modal="true" aria-label={title}>
-        <div className="modal-head">
-          <div>
-            <div className="eyebrow">{eyebrow}</div>
-            <h2>{title}</h2>
-          </div>
-          <button className="icon-btn" type="button" onClick={onClose} disabled={busy} aria-label={"Close"}><X size={15} /></button>
-        </div>
-        <div className="command-body">{children}</div>
-        <div className="modal-actions">{footer}</div>
-      </section>
-    </div>,
-    document.body
+  return (
+    <Modal label={title} onClose={onClose} dismissible={!busy} className="command-modal">
+      <ModalHead title={title} sub={sub} onClose={onClose} disabled={busy} />
+      <div className="command-body">{children}</div>
+      <div className="modal-actions">{footer}</div>
+    </Modal>
   );
 }
 
@@ -264,7 +285,6 @@ function UploadWallpaperModal({ maxBytes, onClose, onDone }: { maxBytes: number;
   const [dark, setDark] = useState(false);
   const [blur, setBlur] = useState(false);
   const [motion, setMotion] = useState(false);
-  const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -285,15 +305,11 @@ function UploadWallpaperModal({ maxBytes, onClose, onDone }: { maxBytes: number;
       setError("Choose a JPEG or PNG image.");
       return;
     }
-    if (!reason.trim()) {
-      setError("Please enter an operation reason");
-      return;
-    }
     setBusy(true);
     setError("");
     try {
       const form = new FormData();
-      form.set("metadata", JSON.stringify({ command_id: "", reason: reason.trim(), confirm: true, kind: "image", look: { dark, blur, motion } }));
+      form.set("metadata", JSON.stringify({ command_id: "", reason: "", confirm: true, kind: "image", look: { dark, blur, motion } }));
       form.set("file", file, file.name);
       await api.createGalleryWallpaper(form);
       onDone();
@@ -308,13 +324,12 @@ function UploadWallpaperModal({ maxBytes, onClose, onDone }: { maxBytes: number;
   return (
     <ModalShell
       title={"Upload wallpaper"}
-      eyebrow={"New gallery wallpaper"}
       busy={busy}
       onClose={onClose}
       footer={
         <>
-          <button className="btn" type="button" onClick={onClose} disabled={busy}>{"Close"}</button>
-          <button className="btn primary" type="button" onClick={submit} disabled={busy || !file}>
+          <button className="btn" type="button" onClick={onClose} disabled={busy}>{"Cancel"}</button>
+          <button className="btn primary icon-text" type="button" onClick={submit} disabled={busy || !file}>
             {busy ? <Loader2 className="spin" size={15} /> : <Upload size={15} />}
             {"Upload"}
           </button>
@@ -339,7 +354,6 @@ function UploadWallpaperModal({ maxBytes, onClose, onDone }: { maxBytes: number;
         <label><input type="checkbox" checked={blur} onChange={(event) => setBlur(event.target.checked)} /> {"Blurred"}</label>
         <label><input type="checkbox" checked={motion} onChange={(event) => setMotion(event.target.checked)} /> {"Motion (parallax)"}</label>
       </div>
-      <label className="gift-reason-field"><span>{"Audit reason"}</span><input value={reason} placeholder={"Briefly describe why this wallpaper is being added"} onChange={(event) => setReason(event.target.value)} /></label>
       {error && <Alert>{error}</Alert>}
     </ModalShell>
   );
@@ -361,7 +375,6 @@ function LookModal({ mode, onClose, onDone }: { mode: LookMode; onClose: () => v
   const [intensity, setIntensity] = useState(initial.intensity ?? 50);
   const [blur, setBlur] = useState(initial.blur ?? false);
   const [motion, setMotion] = useState(initial.motion ?? false);
-  const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -375,18 +388,14 @@ function LookModal({ mode, onClose, onDone }: { mode: LookMode; onClose: () => v
   const preview: GalleryWallpaper = wallpaper ?? { id: "", kind: "fill", default: true, pattern: false, hidden: false, position: 0, has_thumb: false, look };
 
   async function submit() {
-    if (!reason.trim()) {
-      setError("Please enter an operation reason");
-      return;
-    }
     setBusy(true);
     setError("");
     try {
       if (wallpaper) {
-        await api.action("/api/actions/edit-gallery-wallpaper", { command_id: "", reason: reason.trim(), confirm: true, id: wallpaper.id, look });
+        await api.action("/api/actions/edit-gallery-wallpaper", { command_id: "", reason: "", confirm: true, id: wallpaper.id, look });
       } else {
         const form = new FormData();
-        form.set("metadata", JSON.stringify({ command_id: "", reason: reason.trim(), confirm: true, kind: "fill", look }));
+        form.set("metadata", JSON.stringify({ command_id: "", reason: "", confirm: true, kind: "fill", look }));
         await api.createGalleryWallpaper(form);
       }
       onDone();
@@ -401,13 +410,13 @@ function LookModal({ mode, onClose, onDone }: { mode: LookMode; onClose: () => v
   return (
     <ModalShell
       title={wallpaper ? "Edit wallpaper" : "Add colour wallpaper"}
-      eyebrow={wallpaper ? kindLabel(wallpaper) : "Solid colour or gradient"}
+      sub={wallpaper ? wallpaperTitle(wallpaper) : "Solid colour or gradient"}
       busy={busy}
       onClose={onClose}
       footer={
         <>
-          <button className="btn" type="button" onClick={onClose} disabled={busy}>{"Close"}</button>
-          <button className="btn primary" type="button" onClick={submit} disabled={busy}>
+          <button className="btn" type="button" onClick={onClose} disabled={busy}>{"Cancel"}</button>
+          <button className="btn primary icon-text" type="button" onClick={submit} disabled={busy}>
             {busy ? <Loader2 className="spin" size={15} /> : <Palette width={15} height={15} />}
             {wallpaper ? "Save" : "Add"}
           </button>
@@ -456,7 +465,6 @@ function LookModal({ mode, onClose, onDone }: { mode: LookMode; onClose: () => v
           </div>
         </div>
       </div>
-      <label className="gift-reason-field"><span>{"Audit reason"}</span><input value={reason} placeholder={"Briefly describe the change"} onChange={(event) => setReason(event.target.value)} /></label>
       {error && <Alert>{error}</Alert>}
     </ModalShell>
   );

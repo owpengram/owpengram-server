@@ -1,7 +1,7 @@
-import { Loader2, Upload, X } from "../components/icons";
+import { Loader2, Upload } from "../components/icons";
 import { useState } from "react";
-import { createPortal } from "react-dom";
 import { api, errorMessage } from "../api";
+import { Modal, ModalHead } from "../components/Modal";
 import { Alert } from "../components/ui";
 // Real Telegram sticker/emoji packs are created with at least one item, so
 // this form collects the title/short name plus a single starting file —
@@ -13,7 +13,6 @@ export function CreateStickerSetModal({ kind, onClose, onCreated }: { kind: "sti
   const [shortName, setShortName] = useState("");
   const [emoji, setEmoji] = useState("");
   const [file, setFile] = useState<File | null>(null);
-  const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -22,16 +21,12 @@ export function CreateStickerSetModal({ kind, onClose, onCreated }: { kind: "sti
       setError(`Title, short name, emoji and a first ${noun} file are required.`);
       return;
     }
-    if (!reason.trim()) {
-      setError("Please enter an operation reason");
-      return;
-    }
     setBusy(true);
     setError("");
     try {
       const form = new FormData();
       form.set("metadata", JSON.stringify({
-        command_id: "", reason: reason.trim(), confirm: true,
+        command_id: "", reason: "", confirm: true,
         title: title.trim(), short_name: shortName.trim().toLowerCase(), kind, emoji: emoji.trim()
       }));
       form.set("file", file, file.name);
@@ -45,16 +40,9 @@ export function CreateStickerSetModal({ kind, onClose, onCreated }: { kind: "sti
     }
   }
 
-  return createPortal(
-    <div className="modal-backdrop" role="presentation">
-      <section className="modal command-modal" role="dialog" aria-modal="true" aria-label={`Create a new ${noun} pack`}>
-        <div className="modal-head">
-          <div>
-            <div className="eyebrow">{"New set"}</div>
-            <h2>{`Create a new ${noun} pack`}</h2>
-          </div>
-          <button className="icon-btn" type="button" onClick={onClose} disabled={busy} aria-label={"Close"}><X size={15} /></button>
-        </div>
+  return (
+    <Modal label={`Create ${noun} set`} onClose={onClose} dismissible={!busy} className="command-modal">
+        <ModalHead title={`Create ${noun} set`} onClose={onClose} disabled={busy} />
         <div className="command-body">
           <div className="gift-fields-grid">
             <label><span>{"Title"}</span><input value={title} maxLength={64} onChange={(event) => setTitle(event.target.value)} /></label>
@@ -66,18 +54,15 @@ export function CreateStickerSetModal({ kind, onClose, onCreated }: { kind: "sti
             <span className="gift-file-copy"><span className="gift-field-label">{`First ${noun}`}</span><strong>{file ? file.name : "Choose a TGS, Lottie JSON, or WebP file"}</strong></span>
             <span className="gift-file-action">{file ? "Change file" : "Choose file"}</span>
           </label>
-          <label className="gift-reason-field"><span>{"Audit reason"}</span><input value={reason} placeholder={"Briefly describe why this gift is being imported"} onChange={(event) => setReason(event.target.value)} /></label>
           {error && <Alert>{error}</Alert>}
         </div>
         <div className="modal-actions">
-          <button className="btn" type="button" onClick={onClose} disabled={busy}>{"Close"}</button>
-          <button className="btn primary" type="button" onClick={submit} disabled={busy}>
+          <button className="btn" type="button" onClick={onClose} disabled={busy}>{"Cancel"}</button>
+          <button className="btn primary icon-text" type="button" onClick={submit} disabled={busy}>
             {busy ? <Loader2 className="spin" size={15} /> : <Upload size={15} />}
-            {`Create ${noun} pack`}
+            {"Create set"}
           </button>
         </div>
-      </section>
-    </div>,
-    document.body
+    </Modal>
   );
 }
