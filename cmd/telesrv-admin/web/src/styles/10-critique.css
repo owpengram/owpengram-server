@@ -508,15 +508,18 @@ dialog.modal-host > .modal {
 
 /* --- Danger zone ---------------------------------------------------------------- */
 
-.danger-zone {
+/* The new section-level danger zone (a <section>); the older .danger-zone
+   <div> is a plain action-row divider and keeps its own style. */
+section.danger-zone {
   display: grid;
   gap: 12px;
+  margin-top: 24px;
   padding: 16px;
   border: 1px solid var(--danger-border);
   border-radius: 16px;
 }
 
-.danger-zone > h3 {
+section.danger-zone > h3 {
   margin: 0;
   color: var(--danger-text);
   font-size: 15px;

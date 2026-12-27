@@ -108,7 +108,7 @@ export function DataTable<T>({
                   style={column.width ? { width: column.width } : undefined}
                   aria-sort={sortable && active ? (sort?.dir === "asc" ? "ascending" : "descending") : undefined}
                 >
-                  {sortable && (column.sortValue || onSort) ? (
+                  {sortable && column.sortValue ? (
                     <button type="button" className={`sort-header ${active ? "active" : ""}`.trim()} onClick={() => toggle(column)}>
                       {column.label}
                       {active ? (
