@@ -9,9 +9,10 @@ import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { api, errorMessage } from "../api";
 import { ActionButton } from "../components/ActionButton";
-import { Cable, Check, Coins, Copy, KeyRound, Play, ShieldCheck } from "../components/icons";
+import { SaveBar, plural } from "../components/kit";
+import { Cable, Check, Coins, Copy, KeyRound, Play } from "../components/icons";
 import { Alert, Badge } from "../components/ui";
-import { Disclosure, Fact, Facts, FieldRow, Segmented, Toggle, noAutofill } from "../components/settingsUi";
+import { Disclosure, Fact, Facts, FieldRow, Segmented, Toggle, noAutofill, useRoutineSave } from "../components/settingsUi";
 import { copyToClipboard } from "../clipboard";
 import { formatDate } from "../lib/format";
 import type { CryptoProviderTestResult, CryptoProviderView } from "../types";
@@ -74,6 +75,7 @@ export function NowPaymentsSettings({ provider, onChanged }: ProviderPanelProps)
   const [invoiceID, setInvoiceID] = useState("");
   const [paymentID, setPaymentID] = useState("");
   const [sandboxCase, setSandboxCase] = useState("success");
+  const { busy: saving, save } = useRoutineSave();
 
   async function load() {
     setError("");
@@ -260,36 +262,32 @@ export function NowPaymentsSettings({ provider, onChanged }: ProviderPanelProps)
         </div>
       </PanelSection>
 
-      <div className="settings-save-row provider-save-row">
-        <span className="settings-save-note">
-          <KeyRound size={13} /> Keys are stored encrypted on the server and never shown again.
-        </span>
-        {changes.length > 0 && (
-          <button className="btn" type="button" onClick={discard}>
-            Discard
-          </button>
-        )}
-        <ActionButton
-          tone="warn"
-          label={changes.length ? `Save ${changes.length} change${changes.length === 1 ? "" : "s"}` : "Save"}
-          icon={<ShieldCheck size={15} />}
-          path="/api/actions/cryptopay-provider"
-          disabled={changes.length === 0}
-          payload={() => ({
-            expected_version: view.version,
-            sandbox: sb === view.sandbox ? undefined : sb,
-            fee_paid_by_user: fee === view.fee_paid_by_user ? undefined : fee,
-            payout_currency: payoutValue === storedPayout ? undefined : payoutValue,
-            api_key: apiKey.trim() || undefined,
-            ipn_secret: ipnSecret.trim() || undefined,
-            clear_credentials: clear || undefined
-          })}
-          previewRedact={["api_key", "ipn_secret"]}
-          onError={conflictMessage}
-          onDone={done}
-        />
-      </div>
-      {changes.length > 0 && <p className="crypto-hint">{`Will save: ${changes.join(", ")}.`}</p>}
+      <p className="settings-save-note provider-key-note">
+        <KeyRound size={13} /> Keys are stored encrypted on the server and never shown again.
+      </p>
+      <SaveBar
+        dirty={changes.length > 0}
+        busy={saving}
+        onSave={() =>
+          void save(
+            "/api/actions/cryptopay-provider",
+            {
+              expected_version: view.version,
+              sandbox: sb === view.sandbox ? undefined : sb,
+              fee_paid_by_user: fee === view.fee_paid_by_user ? undefined : fee,
+              payout_currency: payoutValue === storedPayout ? undefined : payoutValue,
+              api_key: apiKey.trim() || undefined,
+              ipn_secret: ipnSecret.trim() || undefined,
+              clear_credentials: clear || undefined
+            },
+            "NOWPayments settings saved",
+            conflictMessage
+          ).then((ok) => { if (ok) done(); })
+        }
+        onDiscard={discard}
+        saveLabel={`Save ${plural(changes.length, "change")}`}
+        message={`Will save: ${changes.join(", ")}.`}
+      />
       {!credentialsReady && <p className="crypto-hint">Enter both keys and save them, then enable NOWPayments with the switch on its card.</p>}
 
       <Disclosure title="Tools" hint="Check a payment whose notification never arrived; test payments">
@@ -307,7 +305,10 @@ export function NowPaymentsSettings({ provider, onChanged }: ProviderPanelProps)
               <input className="mono" value={paymentID} onChange={(e) => setPaymentID(e.target.value)} placeholder="NOWPayments payment id" aria-label="NOWPayments payment id" name="np-payment" {...noAutofill} />
               <ActionButton
                 compact
-                tone="warn"
+                tier="destructive"
+                tone="neutral"
+                consequence="Reads the payment from NOWPayments and, if it is finished for the full price and carries this invoice's order id, credits the invoice's Stars once."
+                confirmLabel="Check and credit"
                 label="Check"
                 icon={<Coins size={15} />}
                 path="/api/actions/cryptopay-provider-reconcile"
@@ -329,7 +330,10 @@ export function NowPaymentsSettings({ provider, onChanged }: ProviderPanelProps)
               </select>
               <ActionButton
                 compact
+                tier="destructive"
                 tone="neutral"
+                consequence="Asks the NOWPayments test service to report a payment with the chosen outcome for this invoice. A finished test payment credits its Stars."
+                confirmLabel="Send test payment"
                 label="Pay"
                 icon={<Play size={15} />}
                 path="/api/actions/cryptopay-sandbox-pay"

@@ -186,7 +186,7 @@ export function Routes({ route, navigate }: { route: RouteState; navigate: Navig
     );
   }
   if (route.path === "/audit-log") {
-    return gate(permissionAuditRead, <AuditLogPage />);
+    return gate(permissionAuditRead, <AuditLogPage navigate={navigate} />);
   }
   if (route.path === "/premium") {
     return moneyGate(permissionPremiumManage, <PremiumPlansPage />);
@@ -211,12 +211,12 @@ export function Routes({ route, navigate }: { route: RouteState; navigate: Navig
     return moneyGate(permissionStarGiftsRead, <StarGiftCatalogPage />);
   }
   if (route.path === "/give-gifts") {
-    return moneyGate(permissionStarGiftsManage, <GiveGiftsPage />);
+    return moneyGate(permissionStarGiftsManage, <GiveGiftsPage navigate={navigate} />);
   }
   if (route.path === "/server-settings") {
     return (
       <PermissionGate navigate={navigate} permission={permissionServerManage}>
-        <ServerSettingsPage focusKey={route.search.get("key") ?? ""} />
+        <ServerSettingsPage focusKey={route.search.get("key") ?? ""} navigate={navigate} />
       </PermissionGate>
     );
   }

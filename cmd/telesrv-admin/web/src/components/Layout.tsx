@@ -548,7 +548,7 @@ export function Shell({
           <ConfigIssuesProvider enabled={canManageServer}>
             {/* An invalid .env setting, above whatever page is open: the
                 panel is often the only thing still running when it matters. */}
-            <ConfigIssuesBanner onFix={(key) => navigate(`/server-settings?key=${encodeURIComponent(key)}`)} />
+            <ConfigIssuesBanner onFix={(key) => navigate(`/server-settings?key=${encodeURIComponent(key)}`)} onOpen={navigate} />
             <PageHeaderContext.Provider value={slots}>
               <ServerUpdateContext.Provider value={serverUpdate}>{children}</ServerUpdateContext.Provider>
             </PageHeaderContext.Provider>

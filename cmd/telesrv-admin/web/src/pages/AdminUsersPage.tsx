@@ -1,17 +1,18 @@
-import { KeyRound, Lock, RefreshCw, ShieldCheck, Trash2, UserPlus, X } from "../components/icons";
+import { KeyRound, Lock, ShieldCheck, Trash2, UserPlus } from "../components/icons";
 import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
 import { api, errorMessage } from "../api";
 import { ActionButton } from "../components/ActionButton";
-import { Alert, EmptyRow, LoadingRow, PageFrame, QueryPanel, SectionHead } from "../components/ui";
+import { RelativeTime } from "../components/kit";
+import { RefreshButton } from "../components/Menu";
+import { Modal, ModalHead } from "../components/Modal";
+import { Alert, EmptyRow, LoadingRow, PageFrame } from "../components/ui";
 import { groupPermissions, permissionAll, permissionHint, permissionTitle } from "../permissions";
 import type { AdminConsoleUser, AdminConsoleSystemOperator } from "../types";
-import { formatDateValue } from "../lib/format";
 
 // The operator-accounts screen. The table only reports; every change happens in
-// a modal and goes through the panel's usual reason + dry-run + confirm flow,
-// because handing somebody the run of the console deserves the same "here is
-// what this will do" step as freezing an account.
+// a modal. Creating an operator, changing access and setting a password are
+// routine edits (no reason asked, recorded in the audit log); deleting one is
+// irreversible and asks for the username to be typed.
 //
 // Everything here is additionally enforced server-side by admins.manage --
 // hiding the section is a convenience, not the boundary.
@@ -53,11 +54,9 @@ export function AdminUsersPage() {
       title={"Operators"}
       actions={
         <>
+          <RefreshButton onClick={() => void load()} busy={busy} />
           <button className="btn primary icon-text" type="button" onClick={() => setCreating(true)}>
             <UserPlus size={15} /> {"New operator"}
-          </button>
-          <button className="icon-btn" type="button" aria-label={"Refresh"} title={"Refresh"} onClick={() => void load()} disabled={busy}>
-            <RefreshCw size={16} className={busy ? "spin" : ""} />
           </button>
         </>
       }
@@ -85,7 +84,7 @@ export function AdminUsersPage() {
                 </td>
                 <td><PermissionChips permissions={system.permissions} /></td>
                 <td><span className="pill good">{"Enabled"}</span></td>
-                <td className="mono">{"—"}</td>
+                <td>{system.last_login_at ? <RelativeTime value={system.last_login_at} /> : <span className="muted-cell">{"Never"}</span>}</td>
                 <td>
                   <span className="muted icon-text">
                     <Lock size={13} /> {"Set in the server environment"}
@@ -102,8 +101,8 @@ export function AdminUsersPage() {
                     ? <span className="pill good">{"Enabled"}</span>
                     : <span className="pill">{"Disabled"}</span>}
                 </td>
-                <td className="mono">{row.last_login_at ? formatDateValue(new Date(row.last_login_at)) : "—"}</td>
-                <td>
+                <td>{row.last_login_at ? <RelativeTime value={row.last_login_at} /> : <span className="muted-cell">{"Never"}</span>}</td>
+                <td className="operator-actions">
                   <button className="btn icon-text" type="button" onClick={() => setEditing(row)}>
                     <ShieldCheck size={14} /> {"Access"}
                   </button>
@@ -115,10 +114,17 @@ export function AdminUsersPage() {
                       checks both again; this only keeps the button honest. */}
                   {viewer?.full_access && viewer.id !== row.id && (
                     <ActionButton
+                      tier="destructive"
                       label={`Delete operator ${row.username}`}
                       path={"/api/actions/delete-admin-operator"}
                       tone="danger"
                       payload={() => ({ id: row.id })}
+                      target={{ name: row.username, detail: row.enabled ? "Operator · enabled" : "Operator · disabled" }}
+                      consequence={"The account is removed and signed out everywhere. Its past actions stay in the audit log under its name."}
+                      confirmText={row.username}
+                      confirmHint={"the username"}
+                      confirmLabel={"Delete operator"}
+                      successMessage={"Operator deleted"}
                       onDone={() => void load()}
                       renderTrigger={(open, disabled) => (
                         <button className="btn danger icon-text" type="button" disabled={disabled} onClick={open}>
@@ -293,16 +299,9 @@ function OperatorModal({
     ? false
     : username.trim().length < 3 || password.trim() === "";
 
-  return createPortal(
-    <div className="modal-backdrop" role="presentation">
-      <section className="modal command-modal" role="dialog" aria-modal="true" aria-label={title}>
-        <div className="modal-head">
-          <div>
-            <div className="eyebrow">{"Operators"}</div>
-            <h2>{title}</h2>
-          </div>
-          <button className="icon-btn" type="button" onClick={onClose} aria-label={"Close"}><X size={15} /></button>
-        </div>
+  return (
+    <Modal label={title} onClose={onClose} className="command-modal">
+        <ModalHead title={title} onClose={onClose} />
 
         <div className="command-body">
           {!isEdit && (
@@ -310,7 +309,7 @@ function OperatorModal({
               <label className="duration-field">
                 <span>{"Username"}</span>
                 <input
-                  autoFocus
+                  data-autofocus
                   value={username}
                   spellCheck={false}
                   autoCapitalize="none"
@@ -368,9 +367,11 @@ function OperatorModal({
         <div className="modal-actions toolbar">
           <button className="btn" type="button" onClick={onClose}>{"Cancel"}</button>
           <ActionButton
+            tier="routine"
             label={isEdit ? "Save access" : "Create operator"}
             path={isEdit ? "/api/actions/set-admin-operator-access" : "/api/actions/create-admin-operator"}
             tone="primary"
+            successMessage={isEdit ? "Access saved" : "Operator created"}
             disabled={incomplete}
             icon={isEdit ? <ShieldCheck size={15} /> : <UserPlus size={15} />}
             payload={() =>
@@ -381,9 +382,7 @@ function OperatorModal({
             onDone={onDone}
           />
         </div>
-      </section>
-    </div>,
-    document.body
+    </Modal>
   );
 }
 
@@ -398,22 +397,15 @@ function PasswordModal({
 }) {
   const [password, setPassword] = useState("");
 
-  return createPortal(
-    <div className="modal-backdrop" role="presentation">
-      <section className="modal command-modal narrow" role="dialog" aria-modal="true" aria-label={"Set password"}>
-        <div className="modal-head">
-          <div>
-            <div className="eyebrow">{"Operators"}</div>
-            <h2>{`Password for ${operator.username}`}</h2>
-          </div>
-          <button className="icon-btn" type="button" onClick={onClose} aria-label={"Close"}><X size={15} /></button>
-        </div>
+  return (
+    <Modal label={`Password for ${operator.username}`} onClose={onClose} className="command-modal narrow">
+        <ModalHead title={`Password for ${operator.username}`} onClose={onClose} />
 
         <div className="command-body">
           <label className="duration-field">
             <span>{"New password"}</span>
             <input
-              autoFocus
+              data-autofocus
               type="password"
               value={password}
               autoComplete="new-password"
@@ -426,17 +418,17 @@ function PasswordModal({
         <div className="modal-actions toolbar">
           <button className="btn" type="button" onClick={onClose}>{"Cancel"}</button>
           <ActionButton
+            tier="routine"
             label={"Set password"}
             path={"/api/actions/set-admin-operator-password"}
             tone="primary"
+            successMessage={"Password changed"}
             disabled={password.trim() === ""}
             icon={<KeyRound size={15} />}
             payload={() => ({ id: operator.id, password })}
             onDone={onDone}
           />
         </div>
-      </section>
-    </div>,
-    document.body
+    </Modal>
   );
 }

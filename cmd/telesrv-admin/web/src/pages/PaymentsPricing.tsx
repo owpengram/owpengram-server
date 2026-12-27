@@ -5,9 +5,9 @@
 import { useEffect, useState } from "react";
 import { api, errorMessage } from "../api";
 import { ActionButton } from "../components/ActionButton";
-import { ShieldCheck } from "../components/icons";
+import { SaveBar } from "../components/kit";
 import { Alert, Badge, SectionHead } from "../components/ui";
-import { Disclosure, Fact, Facts, FieldRow, noAutofill } from "../components/settingsUi";
+import { Disclosure, Fact, Facts, FieldRow, noAutofill, useRoutineSave } from "../components/settingsUi";
 import { formatQuantity } from "../lib/format";
 import type { CryptoPackageRow, PaymentsOverview } from "../types";
 import { conflictMessage } from "./paymentsShared";
@@ -49,6 +49,7 @@ export function PaymentsPricingTab() {
   const [view, setView] = useState<PaymentsOverview | null>(null);
   const [error, setError] = useState("");
   const [value, setValue] = useState<string | null>(null);
+  const { busy: saving, save } = useRoutineSave();
 
   async function load() {
     setError("");
@@ -121,31 +122,29 @@ export function PaymentsPricingTab() {
           </div>
           <div className="settings-save-row">
             <span className="settings-save-note">{setting.source === "panel" ? <Badge>panel</Badge> : <Badge>default</Badge>}</span>
-            {dirty && (
-              <button className="btn" type="button" onClick={() => setValue(null)}>
-                Discard
-              </button>
-            )}
             <ActionButton
+              tier="routine"
               tone="neutral"
               label="Restore default"
+              successMessage="Default packages restored"
               path="/api/actions/cryptopay-settings"
               disabled={setting.source !== "panel"}
               payload={() => ({ expected_version: pricing.settings_version, packages: { mode: "default" } })}
               onError={conflictMessage}
               onDone={done}
             />
-            <ActionButton
-              tone="warn"
-              label="Save packages"
-              icon={<ShieldCheck size={15} />}
-              path="/api/actions/cryptopay-settings"
-              disabled={!dirty || current.trim() === ""}
-              payload={() => ({ expected_version: pricing.settings_version, packages: { mode: "set", value: current.trim() } })}
-              onError={conflictMessage}
-              onDone={done}
-            />
           </div>
+          <SaveBar
+            dirty={dirty}
+            busy={saving}
+            onSave={() =>
+              void save("/api/actions/cryptopay-settings", { expected_version: pricing.settings_version, packages: { mode: "set", value: current.trim() } }, "Packages saved", conflictMessage)
+                .then((ok) => { if (ok) done(); })
+            }
+            onDiscard={() => setValue(null)}
+            saveLabel="Save packages"
+            disabled={current.trim() === ""}
+          />
         </Disclosure>
       </section>
     </div>

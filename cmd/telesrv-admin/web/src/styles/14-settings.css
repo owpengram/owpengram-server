@@ -1,1 +1,335 @@
 /* 14-settings: page styles from the 2026-12-27 critique pass. Every :hover goes inside @media (hover: hover) and (pointer: fine). */
+
+/* --- Shared helpers ---------------------------------------------------------- */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* A label beside its control in a filter row ("From [date]"). */
+.inline-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.inline-field input,
+.inline-field select {
+  width: auto;
+}
+
+/* --- Settings ---------------------------------------------------------------- */
+
+/* Section names wrap instead of being cut ("Telegram Login (OpenI…"). */
+.settings-nav-text {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+
+.settings-nav-item {
+  min-height: 32px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+/* A setting: its name first, the .env key as a small caption under it. */
+.settings-field-label {
+  color: var(--heading);
+  font-size: 13.5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.settings-field-text .settings-field-key {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.settings-managed {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: -4px 0 12px;
+  font-size: 13px;
+}
+
+.settings-managed a {
+  color: var(--brand-tint-text);
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .settings-managed a:hover {
+    text-decoration: underline;
+  }
+}
+
+.settings-save-note {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.settings-restart-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  color: var(--text-soft);
+  background: var(--warn-tint);
+  border: 1px solid var(--warn-border);
+  border-radius: var(--radius);
+}
+
+.settings-help {
+  max-width: 75ch;
+  margin: 0 0 12px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.settings-help-divided {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.template-field {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.template-field .gift-table-actions {
+  justify-content: flex-end;
+}
+
+/* Service tiles inside a settings panel: rows of one list, not cards in a
+   card. The tile's parts are re-ordered into icon, name, state, pid. */
+.settings-panel .service-grid {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 0 24px;
+}
+
+.settings-panel .service-tile {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 0;
+  padding: 12px 2px;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+
+.settings-panel .service-tile.down {
+  background: none;
+  border-color: var(--line);
+}
+
+.settings-panel .service-tile-head {
+  display: contents;
+}
+
+.settings-panel .service-tile-icon {
+  order: 0;
+  width: 32px;
+  height: 32px;
+}
+
+.settings-panel .service-tile-text {
+  flex: 1 1 0;
+  order: 1;
+}
+
+.settings-panel .service-tile-text span {
+  -webkit-line-clamp: 2;
+}
+
+.settings-panel .service-tile-head .badge {
+  order: 2;
+}
+
+.settings-panel .service-tile-foot {
+  flex-basis: 100%;
+  order: 3;
+  margin: 0;
+  padding: 0 0 0 44px;
+  color: var(--muted);
+  border: 0;
+}
+
+.settings-panel .service-tile-foot.problem {
+  color: var(--danger-text);
+}
+
+/* --- Needs attention (Overview list and banner) ------------------------------ */
+
+.attention-items {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.attention-items li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--warn-tint);
+  border: 1px solid var(--warn-border);
+  border-radius: var(--radius);
+}
+
+.attention-items li.danger {
+  background: var(--danger-tint);
+  border-color: var(--danger-border);
+}
+
+.attention-items li > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--warn);
+}
+
+.attention-items li.danger > svg {
+  color: var(--danger-text);
+}
+
+.attention-text {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 2px;
+  min-width: 0;
+  color: var(--text-soft);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.attention-text strong {
+  color: var(--heading);
+}
+
+.attention-text .mono {
+  overflow-wrap: anywhere;
+}
+
+.attention-empty {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* --- Audit log --------------------------------------------------------------- */
+
+.audit-filters .inline-field input[type="date"] {
+  min-width: 140px;
+}
+
+.audit-table .audit-col-time {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.audit-table .audit-col-toggle {
+  width: 1%;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.audit-action {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.audit-reason {
+  max-width: 48ch;
+  overflow-wrap: anywhere;
+}
+
+.audit-row-open > td {
+  border-bottom-color: transparent;
+}
+
+.audit-detail-row > td {
+  padding-top: 0;
+  background: var(--panel-subtle);
+}
+
+.audit-detail {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 16px;
+  margin: 8px 0;
+  font-size: 13px;
+}
+
+.audit-detail dt {
+  color: var(--muted);
+}
+
+.audit-detail dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.audit-detail-row .json-block {
+  max-height: 320px;
+  overflow: auto;
+  font-size: 12px;
+}
+
+/* --- Operators --------------------------------------------------------------- */
+
+.operator-actions {
+  white-space: nowrap;
+}
+
+.operator-actions > * + * {
+  margin-left: 6px;
+}
+
+.data-table .muted {
+  color: var(--muted);
+}
+
+/* --- Payments ---------------------------------------------------------------- */
+
+.crypto-hint {
+  max-width: 75ch;
+}
+
+.provider-key-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* --- Share server ------------------------------------------------------------ */
+
+.share-modal .modal-head {
+  text-align: left;
+}

@@ -10,7 +10,9 @@ import {
   parseDurationMinutes
 } from "../pages/StoragePage";
 import type { EnvGroup, StorageStatsResponse } from "../types";
-import { ActionButton } from "./ActionButton";
+import { cleanEnvDescription, envKeyLabel } from "../lib/envLabels";
+import { SaveBar, plural } from "./kit";
+import { useRoutineSave } from "./settingsUi";
 import { Alert } from "./ui";
 
 // StorageSettings is the "Storage & Media" .env group drawn as what it is --
@@ -40,7 +42,7 @@ const K = {
 } as const;
 
 // The keys this panel draws itself; anything else in the group (refresh
-// intervals and the like) is listed under "Other" as plain fields. Built on
+// intervals and the like) is listed under "More settings" as plain fields. Built on
 // first use: StoragePage imports this module too, so its exports may not be
 // initialised yet while this module loads.
 let drawnKeys: Set<string> | null = null;
@@ -157,7 +159,7 @@ function Row({ title, hint, children }: { title: string; hint?: ReactNode; child
     <div className="settings-field">
       <div className="settings-field-text">
         <span className="storage-row-title">{title}</span>
-        {hint && <span className="settings-field-desc">{hint}</span>}
+        {typeof hint === "string" ? <span className="settings-field-desc">{hint}</span> : hint}
       </div>
       <div className="settings-field-control">{children}</div>
     </div>
@@ -195,6 +197,7 @@ export function StorageSettings({ group, onSaved }: { group: EnvGroup; onSaved: 
   useEffect(() => setValues(initial), [initial]);
   const [stats, setStats] = useState<StorageStatsResponse | null>(null);
   const [purgeOpen, setPurgeOpen] = useState(false);
+  const { busy, save } = useRoutineSave();
 
   useEffect(() => {
     api.storageStats().then(setStats).catch(() => undefined);
@@ -345,31 +348,44 @@ export function StorageSettings({ group, onSaved }: { group: EnvGroup; onSaved: 
 
       {others.length > 0 && (
         <section className="section-block settings-panel">
-          <h3 className="storage-heading">{"Other"}</h3>
+          <h3 className="storage-heading">{"More settings"}</h3>
           <div className="settings-fields">
-            {others.map((f) => (
-              <Row key={f.key} title={f.key} hint={f.description}>
-                <input value={get(f.key)} onChange={(e) => set(f.key)(e.target.value)} placeholder={f.default_value} aria-label={f.key} name={`env-${f.key}`} {...noAutofill} />
-              </Row>
-            ))}
+            {others.map((f) => {
+              const label = envKeyLabel(f.key);
+              const value = get(f.key);
+              const isBool = value === "true" || value === "false";
+              return (
+                <Row
+                  key={f.key}
+                  title={label}
+                  hint={
+                    <>
+                      <span className="settings-field-key mono">{f.key}</span>
+                      {cleanEnvDescription(f.description) && <span className="settings-field-desc">{cleanEnvDescription(f.description)}</span>}
+                    </>
+                  }
+                >
+                  {isBool ? (
+                    <Toggle checked={on(f.key)} onChange={flip(f.key)} label={label} />
+                  ) : (
+                    <input value={value} onChange={(e) => set(f.key)(e.target.value)} placeholder={f.default_value} aria-label={label} name={`env-${f.key}`} {...noAutofill} />
+                  )}
+                </Row>
+              );
+            })}
           </div>
         </section>
       )}
 
-      <div className="settings-save-bar">
-        <span className="settings-save-note">
-          {changedCount > 0 ? `${changedCount} unsaved change${changedCount === 1 ? "" : "s"} · applies on the next restart` : "All saved."}
-        </span>
-        {changedCount > 0 && <button className="btn" type="button" onClick={() => setValues(initial)}>{"Discard"}</button>}
-        <ActionButton
-          tone="warn"
-          label={changedCount > 0 ? `Save ${changedCount} change${changedCount === 1 ? "" : "s"}` : "Save"}
-          path="/api/actions/update-server-env"
-          payload={() => ({ values: changed })}
-          disabled={changedCount === 0 || uploadError !== ""}
-          onDone={onSaved}
-        />
-      </div>
+      <SaveBar
+        dirty={changedCount > 0}
+        busy={busy}
+        onSave={() => void save("/api/actions/update-server-env", { values: changed }, "Saved. Restart the server to apply it.").then((ok) => { if (ok) onSaved(); })}
+        onDiscard={() => setValues(initial)}
+        saveLabel={`Save ${plural(changedCount, "change")}`}
+        message={`${plural(changedCount, "unsaved change")} · applies on the next restart`}
+        disabled={uploadError !== ""}
+      />
 
       {purgeOpen && <ManualPurgeStorageModal onClose={() => setPurgeOpen(false)} />}
     </div>

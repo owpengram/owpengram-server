@@ -439,6 +439,9 @@ func (m *Manager) ReadEnvGroups() ([]EnvGroup, error) {
 	var current *EnvGroup
 	var pending []string
 	inCommentRun := false
+	// A "## Title -- description" header may wrap onto more "## " lines; they
+	// continue the group's description until the first other line.
+	inHeader := false
 	seen := map[string]bool{}
 
 	appendField := func(key, defaultValue, description string, enabledByDefault bool) {
@@ -469,6 +472,7 @@ func (m *Manager) ReadEnvGroups() ([]EnvGroup, error) {
 		if line == "" {
 			pending = nil
 			inCommentRun = false
+			inHeader = false
 			continue
 		}
 		if h := groupHeaderRe.FindStringSubmatch(line); h != nil {
@@ -476,8 +480,16 @@ func (m *Manager) ReadEnvGroups() ([]EnvGroup, error) {
 			current = &groups[len(groups)-1]
 			pending = nil
 			inCommentRun = false
+			inHeader = true
 			continue
 		}
+		if inHeader && current != nil && strings.HasPrefix(line, "##") {
+			if more := strings.TrimSpace(strings.TrimLeft(line, "#")); more != "" {
+				current.Description = strings.TrimSpace(current.Description + " " + more)
+			}
+			continue
+		}
+		inHeader = false
 		if sectionBreakRe.MatchString(line) {
 			current = nil
 			pending = nil

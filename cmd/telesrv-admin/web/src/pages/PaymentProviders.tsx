@@ -55,7 +55,9 @@ function ProviderSwitch({ p, onDone }: { p: PaymentProvider; onDone: () => void 
   const blocked = turnOn && !p.configured;
   return (
     <ActionButton
-      tone={turnOn ? "primary" : "warn"}
+      tier="routine"
+      tone="neutral"
+      successMessage={`${p.name} ${turnOn ? "enabled" : "disabled"}`}
       label={`${turnOn ? "Enable" : "Disable"} ${p.name}`}
       path="/api/actions/payments-provider-enabled"
       disabled={blocked}

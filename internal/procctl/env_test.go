@@ -231,3 +231,29 @@ func TestWriteEnvValuesKeepsOldEnvWhenValidationFails(t *testing.T) {
 		t.Fatalf("WriteEnvValues(valid): %v", err)
 	}
 }
+
+// A group header may wrap onto more "## " lines: they belong to the group's
+// description, not to the first field's.
+func TestReadEnvGroupsJoinsWrappedGroupHeaders(t *testing.T) {
+	dir := t.TempDir()
+	tmpl := "## Limits -- what accounts may do. Every pair\n## is enforced by the server.\n\n# Folders per account.\nTELESRV_A=1\n\n## Other -- one line.\n# B.\nTELESRV_B=2\n"
+	if err := os.WriteFile(filepath.Join(dir, ".env.example"), []byte(tmpl), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	groups, err := NewManager(dir).ReadEnvGroups()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(groups) != 2 {
+		t.Fatalf("got %d groups, want 2", len(groups))
+	}
+	if got, want := groups[0].Description, "what accounts may do. Every pair is enforced by the server."; got != want {
+		t.Errorf("description = %q, want %q", got, want)
+	}
+	if got := groups[0].Fields[0].Description; got != "Folders per account." {
+		t.Errorf("first field description = %q", got)
+	}
+	if groups[1].Description != "one line." {
+		t.Errorf("second group description = %q", groups[1].Description)
+	}
+}

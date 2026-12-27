@@ -1,13 +1,16 @@
-import { ArrowsRotateRight, Magnifier } from "@gravity-ui/icons";
-import { useEffect, useState } from "react";
+import { Magnifier } from "@gravity-ui/icons";
+import { useEffect, useRef, useState } from "react";
 import { api, errorMessage } from "../api";
-import { ActionButton } from "../components/ActionButton";
+import { ActionButton, type ConfirmTarget } from "../components/ActionButton";
 import { DataTable, type Column } from "../components/DataTable";
+import { RefreshButton } from "../components/Menu";
+import { Pager, type PageSize } from "../components/Pager";
 import { Check, Star } from "../components/icons";
 import { Alert, Badge, Metric, PageFrame } from "../components/ui";
 import { Disclosure } from "../components/settingsUi";
 import { displayUsername, formatDate, formatQuantity, formatRelative, toNumeric } from "../lib/format";
 import { useDebounced } from "../lib/useDebounced";
+import { useUrlParam } from "../lib/useUrlParam";
 import { PaymentProvidersTab } from "./PaymentProviders";
 import { PaymentsPricingTab } from "./PaymentsPricing";
 import { providerLabel } from "./paymentsShared";
@@ -65,10 +68,19 @@ function shortHash(value: string): string {
 // for the ones that could not be settled on their own. Invoices of the
 // removed server wallet (Provider "") stay listed as history.
 type PaymentsTab = "providers" | "pricing" | "transactions";
+const PAYMENT_TABS: readonly PaymentsTab[] = ["providers", "pricing", "transactions"];
+
+// invoiceTarget is what the Credit / Resolve confirmations show: which
+// invoice, whose, and for how much.
+function invoiceTarget(row: CryptoInvoiceRow): ConfirmTarget {
+  const who = row.UserID === "0" ? "Deleted account" : row.FirstName || displayUsername(row.Username) || `Account ${row.UserID}`;
+  return { name: `Invoice #${row.ID}`, detail: `${who} · ${formatQuantity(row.Stars)} ★ · ${usd(row.USDCents)}` };
+}
 
 export function PaymentsPage({ navigate }: { navigate: Navigate }) {
   const canManage = useCan(permissionPremiumManage);
-  const [tab, setTab] = useState<PaymentsTab>("providers");
+  // The open tab is in the URL (?tab=), so a reload or a shared link lands on it.
+  const [tab, setTab] = useUrlParam<PaymentsTab>("tab", "providers", PAYMENT_TABS);
   const current: PaymentsTab = canManage ? tab : "transactions";
   const tabs: { key: PaymentsTab; label: string }[] = [
     { key: "providers", label: "Providers" },
@@ -100,38 +112,72 @@ function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
   const [rows, setRows] = useState<CryptoInvoiceRow[]>([]);
   const [totals, setTotals] = useState<CryptoPayTotals | null>(null);
   const [hasMore, setHasMore] = useState(false);
+  const [limit, setLimit] = useState<PageSize>(50);
+  // The cursor of the page on screen, and of the pages before it (for
+  // "Previous"); "" is the first page.
   const [cursor, setCursor] = useState("");
+  const [nextCursor, setNextCursor] = useState("");
+  const [history, setHistory] = useState<string[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const canManage = useCan(permissionPremiumManage);
+  const requestSeq = useRef(0);
 
-  async function load(next = false) {
+  async function fetchPage(before: string): Promise<boolean> {
+    const seq = ++requestSeq.current;
     setBusy(true);
     setError("");
-    const params = new URLSearchParams({ limit: "50" });
+    const params = new URLSearchParams({ limit: String(limit) });
     if (query) params.set("q", query);
     if (status) params.set("status", status);
-    if (next && cursor) params.set("before_id", cursor);
+    if (before) params.set("before_id", before);
     try {
       const result = await api.cryptoInvoices(params);
-      const page = result.rows ?? [];
-      setRows((current) => (next ? [...current, ...page] : page));
+      if (seq !== requestSeq.current) return false;
+      setRows(result.rows ?? []);
       if (result.totals) setTotals(result.totals);
-      setCursor(result.next_before_id ?? "");
+      setNextCursor(result.next_before_id ?? "");
       setHasMore(Boolean(result.has_more));
       setLoaded(true);
+      return true;
     } catch (err) {
-      setError(errorMessage(err));
+      if (seq === requestSeq.current) setError(errorMessage(err));
+      return false;
     } finally {
-      setBusy(false);
+      if (seq === requestSeq.current) setBusy(false);
+    }
+  }
+
+  // After a Credit or Resolve: the same page again, with the new state.
+  function reload() {
+    void fetchPage(cursor);
+  }
+
+  async function loadNext() {
+    if (!hasMore || !nextCursor) return;
+    const next = nextCursor;
+    if (await fetchPage(next)) {
+      setHistory((prev) => [...prev, cursor]);
+      setCursor(next);
+    }
+  }
+
+  async function loadPrev() {
+    if (history.length === 0) return;
+    const prev = history[history.length - 1];
+    if (await fetchPage(prev)) {
+      setHistory((h) => h.slice(0, -1));
+      setCursor(prev);
     }
   }
 
   useEffect(() => {
-    void load(false);
+    setHistory([]);
+    setCursor("");
+    void fetchPage("");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, status]);
+  }, [query, status, limit]);
 
   const columns: Column<CryptoInvoiceRow>[] = [
     { key: "id", label: "Invoice", className: "mono", sortValue: (row) => toNumeric(row.ID), render: (row) => `#${row.ID}` },
@@ -304,23 +350,31 @@ function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
             {!credited && row.UserID !== "0" && (
               <ActionButton
                 compact
-                tone="warn"
+                tier="destructive"
+                tone="neutral"
                 label={"Credit"}
                 icon={<Star size={14} />}
                 path="/api/actions/cryptopay-credit"
                 payload={() => ({ invoice_id: Number(row.ID) })}
-                onDone={() => void load(false)}
+                target={invoiceTarget(row)}
+                consequence={`Credits ${formatQuantity(row.Stars)} ★ to the buyer once and closes the invoice. Stars cannot be taken back from here.`}
+                confirmLabel={"Credit Stars"}
+                onDone={reload}
               />
             )}
             {(!credited || (row.Status === "overpaid" && !row.SurplusResolved)) && (
               <ActionButton
                 compact
+                tier="destructive"
                 tone="neutral"
                 label={"Resolve"}
                 icon={<Check size={14} />}
                 path="/api/actions/cryptopay-resolve"
                 payload={() => ({ invoice_id: Number(row.ID) })}
-                onDone={() => void load(false)}
+                target={invoiceTarget(row)}
+                consequence={"Marks the invoice handled without crediting Stars, e.g. after a refund by hand. It cannot be credited afterwards."}
+                confirmLabel={"Mark resolved"}
+                onDone={reload}
               />
             )}
             {openExtras(row).map((x) => (
@@ -328,22 +382,30 @@ function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
                 {row.UserID !== "0" && (
                   <ActionButton
                     compact
-                    tone="warn"
+                    tier="destructive"
+                    tone="neutral"
                     label={"Credit extra"}
                     icon={<Star size={14} />}
                     path="/api/actions/cryptopay-provider-extra"
                     payload={() => ({ invoice_id: Number(row.ID), payment_id: x.PaymentID, action: "credit" })}
-                    onDone={() => void load(false)}
+                    target={{ ...invoiceTarget(row), detail: `Extra payment ${x.PaymentID} · ${x.ActuallyPaid || x.PayAmount} ${x.PayCurrency.toUpperCase()}` }}
+                    consequence={`The buyer paid this invoice twice. Credits ${formatQuantity(row.Stars)} ★ once more for the extra payment.`}
+                    confirmLabel={"Credit Stars"}
+                    onDone={reload}
                   />
                 )}
                 <ActionButton
                   compact
+                  tier="destructive"
                   tone="neutral"
                   label={"Resolve extra"}
                   icon={<Check size={14} />}
                   path="/api/actions/cryptopay-provider-extra"
                   payload={() => ({ invoice_id: Number(row.ID), payment_id: x.PaymentID, action: "resolve" })}
-                  onDone={() => void load(false)}
+                  target={{ ...invoiceTarget(row), detail: `Extra payment ${x.PaymentID} · ${x.ActuallyPaid || x.PayAmount} ${x.PayCurrency.toUpperCase()}` }}
+                  consequence={"Marks the extra payment handled without crediting Stars, e.g. after a refund by hand."}
+                  confirmLabel={"Mark resolved"}
+                  onDone={reload}
                 />
               </span>
             ))}
@@ -386,9 +448,7 @@ function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
             </option>
           ))}
         </select>
-        <button className="icon-btn" type="button" aria-label="Refresh" title="Refresh" onClick={() => void load(false)} disabled={busy}>
-          <ArrowsRotateRight className={busy ? "spin" : undefined} />
-        </button>
+        <RefreshButton onClick={reload} busy={busy} />
       </div>
       <DataTable
         columns={columns}
@@ -397,14 +457,18 @@ function CryptoInvoicesTab({ navigate }: { navigate: Navigate }) {
         loading={busy && !loaded}
         empty={query || status ? "No invoices match the search." : "No payments yet. Enable a payment provider on the Providers tab to start."}
       />
-      <div className="table-footer">
-        <span>{rows.length > 0 ? `${rows.length} shown` : ""}</span>
-        {hasMore && (
-          <button className="btn" type="button" onClick={() => void load(true)} disabled={busy}>
-            Load more
-          </button>
-        )}
-      </div>
+      <Pager
+        start={history.length * limit}
+        count={rows.length}
+        note={"Newest first"}
+        limit={limit}
+        onLimit={setLimit}
+        hasPrev={history.length > 0}
+        hasNext={hasMore}
+        onPrev={() => void loadPrev()}
+        onNext={() => void loadNext()}
+        busy={busy}
+      />
       <section className="section-block settings-panel">
         <Disclosure title="How invoices are settled" hint="What Credit, Resolve and the extra-payment actions do">
           <ul className="crypto-steps">

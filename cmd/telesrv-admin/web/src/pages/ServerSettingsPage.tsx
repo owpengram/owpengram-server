@@ -1,6 +1,7 @@
 import {
   ArrowsRotateRight,
   BroadcastSignal,
+  CircleDollar,
   Database,
   Envelope,
   FaceRobot,
@@ -11,6 +12,7 @@ import {
   HardDrive,
   Key,
   Link as LinkIcon,
+  Lock,
   MagicWand,
   Magnifier,
   MapPin,
@@ -20,11 +22,13 @@ import {
   Pulse,
   Server,
   ShieldCheck,
+  Sliders,
   Smartphone,
+  Speedometer,
   Star,
   TriangleExclamation
 } from "@gravity-ui/icons";
-import { ChevronDown, CircleCheck, CircleOff, CircleX, Download, ImageOff, ImagePlus, Loader2, RefreshCw, Trash2, Upload, X } from "../components/icons";
+import { ChevronDown, CircleCheck, CircleOff, CircleX, Download, ImageOff, ImagePlus, Loader2, RefreshCw, Trash2, Upload } from "../components/icons";
 import { SignInMethodForm, changeImpact, presetLabel } from "../components/SignInMethod";
 import { envValues, formFromEnv, isSignInGroup, presetChanges, presetFor } from "../lib/signInPresets";
 import {
@@ -42,16 +46,22 @@ import {
   Sparkles,
 } from "@gravity-ui/icons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ComponentType, SVGProps } from "react";
-import { createPortal } from "react-dom";
+import type { ComponentType, ReactNode, SVGProps } from "react";
 import { api, errorMessage } from "../api";
 import { ActionButton } from "../components/ActionButton";
+import { AppLink } from "../components/AppLink";
 import { Meter, Sparkline } from "../components/charts";
+import { SaveBar, plural } from "../components/kit";
+import { Modal, ModalHead } from "../components/Modal";
 import { StorageSettings, isStorageGroup } from "../components/StorageSettings";
+import { useRoutineSave } from "../components/settingsUi";
 import { useServerUpdate } from "../components/pageHeader";
 import { Alert, LoadingSurface, Metric, PageFrame, SectionHead } from "../components/ui";
 import { issueForKey, useConfigIssues } from "../components/ConfigIssues";
+import { envKeyLabel, cleanEnvDescription, fieldDescriptions } from "../lib/envLabels";
 import { formatBytes } from "../lib/format";
+import { useUrlParam } from "../lib/useUrlParam";
+import type { Navigate } from "../routing";
 import type { DashboardResponse, EnvGroup, ServerIdentity, ServerStatus, ServiceStatus, SignInOverview } from "../types";
 import { withBase } from "../lib/base";
 
@@ -60,14 +70,77 @@ import { withBase } from "../lib/base";
 // the backend.
 //
 // Laid out like a settings app: a list of sections on the left, one section
-// on the right. Each .env group is its own section with its own Save, which
-// sends only the fields that changed -- the old single list of every key with
-// one Save at the bottom made a one-field change a scroll-and-hunt.
-type SettingsSection = "status" | "identity" | "signin" | "messages" | `env:${string}`;
+// on the right. Each .env group is its own section with its own save bar,
+// which sends only the fields that changed. The open section is in the URL
+// (?section=), so a reload or a shared link lands on it; ?key= opens the
+// search on one setting (the "Fix" link of an invalid setting).
 
-export function ServerSettingsPage({ focusKey = "" }: { focusKey?: string }) {
+// What a restart or an update means for people using the server, said in the
+// confirmation before either runs.
+export const RESTART_CONSEQUENCE =
+  "Clients disconnect for about 10–30 seconds while the server restarts, then reconnect by themselves. This console reloads when the server is back.";
+const UPDATE_CONSEQUENCE =
+  "The server downloads and installs the update, then restarts: clients disconnect for about 10–30 seconds (longer if database migrations run) and reconnect by themselves.";
+
+// groupSlug is a .env group's section id in the URL ("Storage & Media" ->
+// "storage-and-media").
+export function groupSlug(title: string): string {
+  return title.toLowerCase().replace(/&/g, " and ").replace(/\([^)]*\)/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
+
+// Short, sentence-case names for the .env groups in the section list (the
+// file's own titles are long and title-cased).
+const GROUP_NAMES: Record<string, string> = {
+  "Server & Network": "Server & network",
+  "Public Links & Branding": "Links & branding",
+  "Admin Panel": "Admin panel",
+  "Bot API Gateway": "Bot API gateway",
+  "Public Web Listener": "Public web pages",
+  "Telegram Login (OpenID Connect)": "Telegram Login",
+  "Passkey Login (WebAuthn)": "Passkeys",
+  "Live Streaming": "Live streaming",
+  "AI Features": "AI features",
+  "Moderation, Verification & Rating": "Moderation & verification",
+  "Accounts & Security": "Accounts & security",
+  "Storage & Media": "Storage & media",
+  "Client Features": "Client features",
+  "Phone Login Codes": "Phone login codes",
+  "Email Login & Signup": "Email login & signup",
+  "SMTP (Outgoing Email)": "Outgoing email (SMTP)"
+};
+
+export function groupName(title: string): string {
+  return GROUP_NAMES[title] ?? title.replace(/\s*\([^)]*\)\s*$/, "");
+}
+
+// Pages built for what a group configures. The settings stay editable here;
+// the link points to where the same thing is managed with more context.
+const GROUP_PAGES: Record<string, { label: string; href: string }[]> = {
+  "admin-panel": [{ label: "Operators", href: "/admin-users" }],
+  "moderation-verification-and-rating": [{ label: "Moderation", href: "/moderation" }, { label: "Verification", href: "/verification" }],
+  "accounts-and-security": [{ label: "IP bans", href: "/ip-bans" }],
+  "storage-and-media": [{ label: "Storage", href: "/storage" }],
+  "premium-and-stars": [{ label: "Premium", href: "/premium" }, { label: "Stars", href: "/stars" }],
+  "crypto-payments": [{ label: "Payments", href: "/payments" }],
+  "updates": [{ label: "Status", href: "/server-settings?section=status" }]
+};
+
+function PageLink({ href, navigate, children }: { href: string; navigate?: Navigate; children: ReactNode }) {
+  if (navigate) return <AppLink href={href} navigate={navigate}>{children}</AppLink>;
+  return <a href={withBase(href)}>{children}</a>;
+}
+
+// Clears ?key= once the operator leaves the search it opened.
+function dropKeyParam() {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has("key")) return;
+  url.searchParams.delete("key");
+  window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+}
+
+export function ServerSettingsPage({ focusKey = "", navigate }: { focusKey?: string; navigate?: Navigate }) {
   // Status first: it is what the overview's "Update now" links to.
-  const [section, setSection] = useState<SettingsSection>("status");
+  const [section, setSection] = useUrlParam<string>("section", "status");
   const [groups, setGroups] = useState<EnvGroup[]>([]);
   const [envError, setEnvError] = useState("");
   // "Fix" on the invalid-setting banner opens this page with ?key=: the
@@ -90,24 +163,33 @@ export function ServerSettingsPage({ focusKey = "" }: { focusKey?: string }) {
   useEffect(() => { void loadEnv(); }, [loadEnv]);
 
   const needle = search.trim().toLowerCase();
-  // A search looks through every .env field (key, description) and shows the
-  // matches together, whatever group they live in.
+  // A search looks through every .env field (name, key, description) and
+  // shows the matches together, whatever group they live in.
   const matches = useMemo(() => {
     if (!needle) return [];
     return groups
       .map((group) => ({
         ...group,
         fields: group.fields.filter(
-          (f) => f.key.toLowerCase().includes(needle) || f.description.toLowerCase().includes(needle) || group.title.toLowerCase().includes(needle)
+          (f) =>
+            f.key.toLowerCase().includes(needle) ||
+            envKeyLabel(f.key).toLowerCase().includes(needle) ||
+            f.description.toLowerCase().includes(needle) ||
+            groupName(group.title).toLowerCase().includes(needle)
         )
       }))
       .filter((group) => group.fields.length > 0);
   }, [groups, needle]);
 
-  const activeGroup = section.startsWith("env:") ? groups.find((g) => `env:${g.title}` === section) : undefined;
+  const activeGroup = groups.find((g) => groupSlug(g.title) === section);
   // The phone, email and SMTP groups live under Sign-in method (its Advanced
   // part), not as sections of their own; a search still finds their keys.
   const navGroups = groups.filter((g) => !isSignInGroup(g));
+  const open = (next: string) => {
+    setSearch("");
+    dropKeyParam();
+    setSection(next);
+  };
 
   return (
     <PageFrame title={"Settings"}>
@@ -115,21 +197,26 @@ export function ServerSettingsPage({ focusKey = "" }: { focusKey?: string }) {
         <nav className="settings-nav" aria-label={"Settings sections"}>
           <label className="searchbox settings-search">
             <Magnifier />
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={"Search settings"} aria-label={"Search settings"} />
+            <input
+              value={search}
+              onChange={(event) => { setSearch(event.target.value); if (!event.target.value) dropKeyParam(); }}
+              placeholder={"Search settings"}
+              aria-label={"Search settings"}
+            />
           </label>
-          <SettingsNavItem icon={<Pulse />} label={"Status"} active={!needle && section === "status"} onClick={() => { setSearch(""); setSection("status"); }} />
-          <SettingsNavItem icon={<Server />} label={"Identity"} active={!needle && section === "identity"} onClick={() => { setSearch(""); setSection("identity"); }} />
-          <SettingsNavItem icon={<Person />} label={"Sign-in method"} active={!needle && section === "signin"} onClick={() => { setSearch(""); setSection("signin"); }} />
-          <SettingsNavItem icon={<Envelope />} label={"Login messages"} active={!needle && section === "messages"} onClick={() => { setSearch(""); setSection("messages"); }} />
+          <SettingsNavItem icon={<Pulse />} label={"Status"} active={!needle && section === "status"} onClick={() => open("status")} />
+          <SettingsNavItem icon={<Server />} label={"Identity"} active={!needle && section === "identity"} onClick={() => open("identity")} />
+          <SettingsNavItem icon={<Person />} label={"Sign-in method"} active={!needle && section === "signin"} onClick={() => open("signin")} />
+          <SettingsNavItem icon={<Envelope />} label={"Login messages"} active={!needle && section === "messages"} onClick={() => open("messages")} />
           {navGroups.length > 0 && <div className="settings-nav-label">{"Configuration"}</div>}
           {navGroups.map((group) => (
             <SettingsNavItem
               key={group.title}
               icon={envGroupIcon(group.title)}
-              label={group.title}
+              label={groupName(group.title)}
               count={group.fields.length}
-              active={!needle && section === `env:${group.title}`}
-              onClick={() => { setSearch(""); setSection(`env:${group.title}`); }}
+              active={!needle && section === groupSlug(group.title)}
+              onClick={() => open(groupSlug(group.title))}
             />
           ))}
         </nav>
@@ -140,7 +227,7 @@ export function ServerSettingsPage({ focusKey = "" }: { focusKey?: string }) {
             matches.length === 0 ? (
               <p className="about-text">{`Nothing in the configuration matches "${search.trim()}".`}</p>
             ) : (
-              matches.map((group) => <EnvGroupPanel key={group.title} group={group} onSaved={loadEnv} showTitle />)
+              matches.map((group) => <EnvGroupPanel key={group.title} group={group} onSaved={loadEnv} showTitle navigate={navigate} />)
             )
           ) : section === "status" ? (
             <ServicesTab />
@@ -153,9 +240,11 @@ export function ServerSettingsPage({ focusKey = "" }: { focusKey?: string }) {
           ) : activeGroup && isStorageGroup(activeGroup) ? (
             <StorageSettings group={activeGroup} onSaved={loadEnv} />
           ) : activeGroup ? (
-            <EnvGroupPanel key={activeGroup.title} group={activeGroup} onSaved={loadEnv} showTitle />
+            <EnvGroupPanel key={activeGroup.title} group={activeGroup} onSaved={loadEnv} showTitle navigate={navigate} />
+          ) : groups.length > 0 ? (
+            <p className="about-text">{"This section does not exist. Pick one from the list."}</p>
           ) : (
-            <LoadingSurface label={"Loading settings..."} />
+            !envError && <LoadingSurface label={"Loading settings..."} />
           )}
         </div>
       </div>
@@ -165,17 +254,22 @@ export function ServerSettingsPage({ focusKey = "" }: { focusKey?: string }) {
 
 function SettingsNavItem({ icon, label, count, active, onClick }: { icon?: React.ReactNode; label: string; count?: number; active: boolean; onClick: () => void }) {
   return (
-    <button type="button" className={`settings-nav-item ${active ? "active" : ""}`.trim()} onClick={onClick} aria-current={active ? "page" : undefined} title={label}>
+    <button type="button" className={`settings-nav-item ${active ? "active" : ""}`.trim()} onClick={onClick} aria-current={active ? "page" : undefined}>
       {icon && <span className="settings-nav-icon">{icon}</span>}
       <span className="settings-nav-text">{label}</span>
-      {count !== undefined && <span className="settings-nav-count">{count}</span>}
+      {count !== undefined && <span className="settings-nav-count" aria-label={plural(count, "setting")}>{count}</span>}
     </button>
   );
 }
 
 // An icon per .env group, matched on its title (the titles come from the
-// server's .env.example sections). Unknown groups get a gear.
+// server's .env.example sections). First match wins; unknown groups get a
+// gear.
 const ENV_GROUP_ICONS: [RegExp, React.ReactNode][] = [
+  [/premium limits/i, <Speedometer />],
+  [/monetization/i, <CircleDollar />],
+  [/premium|stars/i, <Star />],
+  [/crypto/i, <CreditCard />],
   [/server|network/i, <Server />],
   [/phone|sms/i, <Smartphone />],
   [/smtp|outgoing email/i, <PaperPlane />],
@@ -184,7 +278,8 @@ const ENV_GROUP_ICONS: [RegExp, React.ReactNode][] = [
   [/admin/i, <PersonGear />],
   [/bot/i, <FaceRobot />],
   [/database|postgres/i, <Database />],
-  [/web listener|public web/i, <Globe />],
+  [/web listener|public web/i, <Display />],
+  [/geoip/i, <Globe />],
   [/openid|telegram login/i, <Key />],
   [/passkey|webauthn/i, <Fingerprint />],
   [/call/i, <Handset />],
@@ -192,8 +287,11 @@ const ENV_GROUP_ICONS: [RegExp, React.ReactNode][] = [
   [/map/i, <MapPin />],
   [/\bai\b/i, <MagicWand />],
   [/moderation|verification/i, <ShieldCheck />],
+  [/accounts|security/i, <Lock />],
   [/storage|media/i, <HardDrive />],
-  [/premium|stars|monetization/i, <Star />],
+  [/speech models/i, <ArrowDownToLine />],
+  [/transcription/i, <Microphone />],
+  [/client features/i, <Sliders />],
   [/update/i, <ArrowsRotateRight />]
 ];
 
@@ -203,12 +301,15 @@ function envGroupIcon(title: string): React.ReactNode {
 
 const isBoolValue = (v: string) => v === "true" || v === "false";
 
-// EnvGroupPanel edits one .env group. Its Save sends only the keys whose value
-// differs from what was loaded, so saving one group never rewrites another.
-function EnvGroupPanel({ group, onSaved, showTitle }: { group: EnvGroup; onSaved: () => void; showTitle?: boolean }) {
+// EnvGroupPanel edits one .env group. Its save bar sends only the keys whose
+// value differs from what was loaded, so saving one group never rewrites
+// another.
+function EnvGroupPanel({ group, onSaved, showTitle, navigate }: { group: EnvGroup; onSaved: () => void; showTitle?: boolean; navigate?: Navigate }) {
   const initial = useMemo(() => Object.fromEntries(group.fields.map((f) => [f.key, f.value])), [group]);
   const [values, setValues] = useState<Record<string, string>>(initial);
   useEffect(() => setValues(initial), [initial]);
+  const { busy, save } = useRoutineSave();
+  const descriptions = useMemo(() => fieldDescriptions(group.fields), [group]);
 
   const changed = useMemo(() => {
     const out: Record<string, string> = {};
@@ -240,16 +341,33 @@ function EnvGroupPanel({ group, onSaved, showTitle }: { group: EnvGroup; onSaved
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [changedJSON, changedCount]);
   const checkOnField = check?.key ? group.fields.some((f) => f.key === check.key) : false;
+  const pages = GROUP_PAGES[groupSlug(group.title)] ?? [];
+
+  async function onSave() {
+    if (await save("/api/actions/update-server-env", { values: changed }, "Saved. Restart the server to apply it.")) onSaved();
+  }
 
   return (
     <section className="section-block settings-panel">
-      {showTitle && <SectionHead title={group.title} text={group.description || undefined} />}
+      {showTitle && <SectionHead title={groupName(group.title)} text={cleanEnvDescription(group.description) || undefined} />}
+      {pages.length > 0 && (
+        <p className="settings-managed">
+          {pages.map((page, index) => (
+            <span key={page.href}>
+              {index > 0 && " · "}
+              <PageLink href={page.href} navigate={navigate}>{`Managed in ${page.label} →`}</PageLink>
+            </span>
+          ))}
+        </p>
+      )}
       <div className="settings-fields">
-        {group.fields.map((field) => {
+        {group.fields.map((field, index) => {
           const value = values[field.key] ?? "";
           const effective = value || field.default_value;
           const toggle = isBoolValue(effective) && (isBoolValue(field.default_value) || isBoolValue(value));
           const dirty = field.key in changed;
+          const label = envKeyLabel(field.key);
+          const description = descriptions[index];
           // What is wrong with this field: the live check of the edit, else
           // (while untouched) what the server reported about the saved value.
           const problem = check?.key === field.key
@@ -258,8 +376,9 @@ function EnvGroupPanel({ group, onSaved, showTitle }: { group: EnvGroup; onSaved
           return (
             <div key={field.key} className={`settings-field ${dirty ? "dirty" : ""} ${problem ? "invalid" : ""}`.trim()}>
               <div className="settings-field-text">
+                <span className="settings-field-label">{label}</span>
                 <span className="settings-field-key mono">{field.key}</span>
-                {field.description && <span className="settings-field-desc">{field.description}</span>}
+                {description && <span className="settings-field-desc">{description}</span>}
                 {problem && <span className="settings-field-error" role="alert">{problem}</span>}
               </div>
               <div className="settings-field-control">
@@ -269,7 +388,7 @@ function EnvGroupPanel({ group, onSaved, showTitle }: { group: EnvGroup; onSaved
                       type="checkbox"
                       checked={effective === "true"}
                       onChange={(event) => setValues((prev) => ({ ...prev, [field.key]: event.target.checked ? "true" : "false" }))}
-                      aria-label={field.key}
+                      aria-label={label}
                     />
                     <span className="switch-track" aria-hidden="true" />
                   </label>
@@ -288,7 +407,7 @@ function EnvGroupPanel({ group, onSaved, showTitle }: { group: EnvGroup; onSaved
                     value={value}
                     placeholder={field.default_value || "not set"}
                     onChange={(event) => setValues((prev) => ({ ...prev, [field.key]: event.target.value }))}
-                    aria-label={field.key}
+                    aria-label={label}
                     autoComplete={field.sensitive ? "new-password" : "off"}
                     autoCorrect="off"
                     autoCapitalize="off"
@@ -304,25 +423,36 @@ function EnvGroupPanel({ group, onSaved, showTitle }: { group: EnvGroup; onSaved
         })}
       </div>
       {check?.error && !checkOnField && <Alert>{check.error}</Alert>}
-      <div className="settings-save-row">
-        <span className="settings-save-note">
-          {changedCount > 0
-            ? `${changedCount} unsaved change${changedCount === 1 ? "" : "s"} · applies on the next restart`
-            : "Saved to .env; changes apply on the next restart."}
-        </span>
-        {changedCount > 0 && (
-          <button className="btn" type="button" onClick={() => setValues(initial)}>{"Discard"}</button>
-        )}
-        <ActionButton
-          tone="warn"
-          label={changedCount > 0 ? `Save ${changedCount} change${changedCount === 1 ? "" : "s"}` : "Save"}
-          path="/api/actions/update-server-env"
-          payload={() => ({ values: changed })}
-          disabled={changedCount === 0 || Boolean(check?.error)}
-          onDone={onSaved}
-        />
-      </div>
+      {changedCount === 0 && <p className="settings-save-note">{"Saved to .env; changes apply on the next restart."}</p>}
+      <SaveBar
+        dirty={changedCount > 0}
+        busy={busy}
+        onSave={() => void onSave()}
+        onDiscard={() => setValues(initial)}
+        saveLabel={`Save ${plural(changedCount, "change")}`}
+        message={`${plural(changedCount, "unsaved change")} · applies on the next restart`}
+        disabled={Boolean(check?.error)}
+      />
     </section>
+  );
+}
+
+// RestartButton restarts the server and this console after a confirmation
+// that says what clients will notice.
+function RestartButton({ label = "Restart", compact, onStarted }: { label?: string; compact?: boolean; onStarted: () => void }) {
+  return (
+    <ActionButton
+      compact={compact}
+      tier="mass"
+      tone="neutral"
+      label={label}
+      icon={<RefreshCw size={15} />}
+      path="/api/actions/restart-server"
+      payload={() => ({})}
+      consequence={RESTART_CONSEQUENCE}
+      confirmLabel={"Restart server"}
+      onDone={onStarted}
+    />
   );
 }
 
@@ -341,6 +471,7 @@ function SignInMethodSection({ groups, onSaved }: { groups: EnvGroup[]; onSaved:
   const [acknowledged, setAcknowledged] = useState(false);
   const [savedPending, setSavedPending] = useState(false);
   const restartWatcher = useAdminRestartWatcher();
+  const { busy, save } = useRoutineSave();
 
   const loadOverview = useCallback(() => {
     api.signInOverview().then(setOverview).catch(() => undefined);
@@ -355,8 +486,14 @@ function SignInMethodSection({ groups, onSaved }: { groups: EnvGroup[]; onSaved:
   useEffect(() => setAcknowledged(false), [form.method]);
   const counts = overview?.accounts;
   const advancedGroups = groups.filter(isSignInGroup);
-  // Secrets never appear in the dialog's request preview.
-  const redact = Object.keys(changes).filter((k) => /PASSWORD|SECRET/.test(k));
+
+  async function onSave() {
+    if (await save("/api/actions/update-server-env", { values: changes }, "Sign-in method saved")) {
+      setSavedPending(true);
+      onSaved();
+      loadOverview();
+    }
+  }
 
   return (
     <div className="signin-settings">
@@ -393,41 +530,25 @@ function SignInMethodSection({ groups, onSaved }: { groups: EnvGroup[]; onSaved:
           </ul>
         )}
 
-        <div className="settings-save-row">
-          <span className="settings-save-note">
-            {changedCount > 0
-              ? `${changedCount} setting${changedCount === 1 ? "" : "s"} to change · applies on the next restart`
-              : savedPending
-                ? "Saved. Restart the server to apply it."
-                : "Saved to .env; changes apply on the next restart."}
-          </span>
-          {changedCount > 0 && <button className="btn" type="button" onClick={() => setForm(initial)}>{"Discard"}</button>}
-          {/* Distinct keys: without them React reuses the save button's
-              instance for Restart now, and the still-open save dialog turns
-              into a "Restart now" dialog showing the save's result. */}
-          {changedCount === 0 && savedPending ? (
-            <ActionButton
-              key="restart"
-              tone="primary"
-              label={"Restart now"}
-              icon={<RefreshCw size={15} />}
-              path="/api/actions/restart-server"
-              payload={() => ({})}
-              onDone={() => void restartWatcher.watch()}
-            />
+        {changedCount === 0 && (
+          savedPending ? (
+            <div className="settings-restart-note">
+              <span>{"Saved. Restart the server to apply it."}</span>
+              <RestartButton label={"Restart now"} onStarted={() => void restartWatcher.watch()} />
+            </div>
           ) : (
-            <ActionButton
-              key="save"
-              tone="warn"
-              label={changedCount > 0 ? `Save sign-in method` : "Save"}
-              path="/api/actions/update-server-env"
-              payload={() => ({ values: changes })}
-              previewRedact={redact}
-              disabled={changedCount === 0 || problems.length > 0 || (impact.ack && !acknowledged)}
-              onDone={() => { setSavedPending(true); onSaved(); loadOverview(); }}
-            />
-          )}
-        </div>
+            <p className="settings-save-note">{"Saved to .env; changes apply on the next restart."}</p>
+          )
+        )}
+        <SaveBar
+          dirty={changedCount > 0}
+          busy={busy}
+          onSave={() => void onSave()}
+          onDiscard={() => setForm(initial)}
+          saveLabel={"Save sign-in method"}
+          message={`${plural(changedCount, "setting")} to change · applies on the next restart`}
+          disabled={problems.length > 0 || (impact.ack && !acknowledged)}
+        />
       </section>
 
       <details className="signin-advanced">
@@ -456,6 +577,7 @@ function IdentitySection() {
   const [iconBust, setIconBust] = useState(0);
   const [iconFailed, setIconFailed] = useState(false);
   const [error, setError] = useState("");
+  const { busy, save } = useRoutineSave();
 
   async function load() {
     setError("");
@@ -471,6 +593,12 @@ function IdentitySection() {
   }
 
   useEffect(() => { void load(); }, []);
+
+  const dirty = identity !== null && (name !== identity.name || description !== identity.description);
+
+  async function onSave() {
+    if (await save("/api/actions/set-server-identity", { name, description })) void load();
+  }
 
   return (
     <section className="section-block">
@@ -510,15 +638,14 @@ function IdentitySection() {
               <label className="form-field"><span>{"Description"}</span><textarea rows={4} value={description} maxLength={512} onChange={(event) => setDescription(event.target.value)} /></label>
             </div>
           </div>
-          <div className="gift-table-actions identity-save-row">
-            <ActionButton
-              tone="neutral"
-              label={"Save identity"}
-              path="/api/actions/set-server-identity"
-              payload={() => ({ name, description })}
-              onDone={() => void load()}
-            />
-          </div>
+          <SaveBar
+            dirty={dirty}
+            busy={busy}
+            onSave={() => void onSave()}
+            onDiscard={() => { setName(identity.name); setDescription(identity.description); }}
+            saveLabel={"Save identity"}
+            disabled={!name.trim()}
+          />
         </div>
       )}
       {iconModalOpen && (
@@ -535,16 +662,19 @@ function IdentitySection() {
 // --- Login notifications ------------------------------------------------
 
 // LoginNotificationsSection edits the 777000 login-notification message's
-// per-method (phone/email) template -- a different concern from brand
-// identity above even though both live in the same identity.json (see
-// cmd/telesrv-admin/serversettings.go's handleSetWelcomeMessageTemplatesAPI
-// doc comment), so it gets its own card and its own save action.
+// per-method (phone/email) template and the login-code message -- a
+// different concern from brand identity above even though both live in the
+// same identity.json (see cmd/telesrv-admin/serversettings.go's
+// handleSetWelcomeMessageTemplatesAPI doc comment). One save bar saves
+// whichever of the two changed; "Reset to default" empties a template, which
+// the save then stores.
 function LoginNotificationsSection() {
   const [identity, setIdentity] = useState<ServerIdentity | null>(null);
   const [phoneTemplate, setPhoneTemplate] = useState("");
   const [emailTemplate, setEmailTemplate] = useState("");
   const [codeTemplate, setCodeTemplate] = useState("");
   const [error, setError] = useState("");
+  const { busy, save } = useRoutineSave();
 
   async function load() {
     setError("");
@@ -565,20 +695,40 @@ function LoginNotificationsSection() {
   const emailIsOverridden = emailTemplate.trim() !== "";
   const codeIsOverridden = codeTemplate.trim() !== "";
   // Mirrors the server-side check in handleSetLoginCodeMessageTemplateAPI --
-  // disable the save button instead of letting the operator submit a
-  // template that would silently never deliver the actual OTP code.
+  // keep Save off instead of letting the operator submit a template that
+  // would silently never deliver the actual OTP code.
   const codeOccurrences = (codeTemplate.match(/\{\{code\}\}/g) ?? []).length;
   const codeTemplateInvalid = codeIsOverridden && codeOccurrences !== 1;
+  const welcomeDirty = identity !== null && (phoneTemplate !== (identity.welcome_message_phone_template ?? "") || emailTemplate !== (identity.welcome_message_email_template ?? ""));
+  const codeDirty = identity !== null && codeTemplate !== (identity.login_code_message_template ?? "");
+
+  async function onSave() {
+    let ok = true;
+    if (welcomeDirty) {
+      ok = await save("/api/actions/set-welcome-message-templates", { phone_template: phoneTemplate, email_template: emailTemplate });
+    }
+    if (ok && codeDirty) {
+      ok = await save("/api/actions/set-login-code-message-template", { template: codeTemplate });
+    }
+    if (ok) void load();
+  }
+
+  function discard() {
+    if (!identity) return;
+    setPhoneTemplate(identity.welcome_message_phone_template ?? "");
+    setEmailTemplate(identity.welcome_message_email_template ?? "");
+    setCodeTemplate(identity.login_code_message_template ?? "");
+  }
 
   return (
     <section className="section-block">
-      <SectionHead title={"Login notifications"} />
+      <SectionHead title={"Login messages"} />
       {error && <Alert>{error}</Alert>}
       {!identity ? (
         <LoadingSurface label={"Loading login notification templates..."} />
       ) : (
         <div className="card-body">
-          <p style={{ color: "var(--muted)", marginTop: 0 }}>
+          <p className="settings-help">
             {"Sent from the official system account on every completed sign-in. Use "}
             <code>{"{{server_name}}"}</code>
             {" to insert the server's configured name. Per-login placeholders: "}
@@ -590,125 +740,87 @@ function LoginNotificationsSection() {
             <code>{"{{location}}"}</code>{" (country when GeoIP is on, else the IP), "}
             <code>{"{{time}}"}</code>{" (UTC)."}
           </p>
-          <label className="form-field">
-            <span>
-              {"Phone sign-in template"}
-              {" "}
-              {phoneIsOverridden ? <span className="badge good">{"custom"}</span> : <span className="badge">{"default"}</span>}
-            </span>
-            <textarea
-              rows={4}
-              value={phoneTemplate}
-              onChange={(event) => setPhoneTemplate(event.target.value)}
-              placeholder={identity.default_welcome_message_phone_template}
-            />
-          </label>
-          <div className="gift-table-actions">
-            <ActionButton
-              tone="neutral"
-              compact
-              label={"Reset to default"}
-              path="/api/actions/set-welcome-message-templates"
-              payload={() => ({ phone_template: "", email_template: emailTemplate })}
-              disabled={!phoneIsOverridden}
-              onDone={() => { setPhoneTemplate(""); void load(); }}
-            />
-          </div>
-          <label className="form-field">
-            <span>
-              {"Email sign-in template"}
-              {" "}
-              {emailIsOverridden ? <span className="badge good">{"custom"}</span> : <span className="badge">{"default"}</span>}
-            </span>
-            <textarea
-              rows={4}
-              value={emailTemplate}
-              onChange={(event) => setEmailTemplate(event.target.value)}
-              placeholder={identity.default_welcome_message_email_template}
-            />
-          </label>
-          <div className="gift-table-actions">
-            <ActionButton
-              tone="neutral"
-              compact
-              label={"Reset to default"}
-              path="/api/actions/set-welcome-message-templates"
-              payload={() => ({ phone_template: phoneTemplate, email_template: "" })}
-              disabled={!emailIsOverridden}
-              onDone={() => { setEmailTemplate(""); void load(); }}
-            />
-          </div>
-          <div className="gift-table-actions identity-save-row">
-            <ActionButton
-              tone="neutral"
-              label={"Save login notification templates"}
-              path="/api/actions/set-welcome-message-templates"
-              payload={() => ({ phone_template: phoneTemplate, email_template: emailTemplate })}
-              onDone={() => void load()}
-            />
-          </div>
-          <p style={{ color: "var(--muted)", marginTop: "1.5em", borderTop: "1px solid var(--line)", paddingTop: "1em" }}>
+          <TemplateField
+            label={"Phone sign-in template"}
+            value={phoneTemplate}
+            placeholder={identity.default_welcome_message_phone_template}
+            custom={phoneIsOverridden}
+            onChange={setPhoneTemplate}
+          />
+          <TemplateField
+            label={"Email sign-in template"}
+            value={emailTemplate}
+            placeholder={identity.default_welcome_message_email_template}
+            custom={emailIsOverridden}
+            onChange={setEmailTemplate}
+          />
+          <p className="settings-help settings-help-divided">
             {"Sent from the official system account with every login code (SMS and email alike). Must contain "}
             <code>{"{{code}}"}</code>
-            {" exactly once -- that's where the actual code is inserted and bolded. "}
+            {" exactly once — that's where the actual code is inserted and bolded. "}
             <code>{"{{server_name}}"}</code>
             {" is optional and may appear any number of times."}
           </p>
-          <label className="form-field">
-            <span>
-              {"Login-code message template"}
-              {" "}
-              {codeIsOverridden ? <span className="badge good">{"custom"}</span> : <span className="badge">{"default"}</span>}
-            </span>
-            <textarea
-              rows={5}
-              value={codeTemplate}
-              onChange={(event) => setCodeTemplate(event.target.value)}
-              placeholder={identity.default_login_code_message_template}
-            />
-            {codeTemplateInvalid && (
-              <span style={{ color: "var(--danger-text)", fontSize: "0.85em" }}>
-                {codeOccurrences === 0
-                  ? "Must contain {{code}} exactly once -- it is currently missing."
-                  : `Must contain {{code}} exactly once -- it currently appears ${codeOccurrences} times.`}
-              </span>
-            )}
-          </label>
-          <div className="gift-table-actions">
-            <ActionButton
-              tone="neutral"
-              compact
-              label={"Reset to default"}
-              path="/api/actions/set-login-code-message-template"
-              payload={() => ({ template: "" })}
-              disabled={!codeIsOverridden}
-              onDone={() => { setCodeTemplate(""); void load(); }}
-            />
-          </div>
-          <div className="gift-table-actions identity-save-row">
-            <ActionButton
-              tone="neutral"
-              label={"Save login-code message template"}
-              path="/api/actions/set-login-code-message-template"
-              payload={() => ({ template: codeTemplate })}
-              disabled={codeTemplateInvalid}
-              onDone={() => void load()}
-            />
-          </div>
+          <TemplateField
+            label={"Login-code message template"}
+            value={codeTemplate}
+            placeholder={identity.default_login_code_message_template}
+            custom={codeIsOverridden}
+            onChange={setCodeTemplate}
+            rows={5}
+            error={codeTemplateInvalid
+              ? codeOccurrences === 0
+                ? "Must contain {{code}} exactly once — it is currently missing."
+                : `Must contain {{code}} exactly once — it currently appears ${codeOccurrences} times.`
+              : undefined}
+          />
+          <SaveBar
+            dirty={welcomeDirty || codeDirty}
+            busy={busy}
+            onSave={() => void onSave()}
+            onDiscard={discard}
+            saveLabel={"Save templates"}
+            disabled={codeTemplateInvalid}
+          />
         </div>
       )}
     </section>
   );
 }
 
-// autoReason skips the "why is this changing" prompt in favor of a fixed
-// reason -- for the first-run wizard, where there is no prior state to
-// justify changing away from and no one else's icon to be overwriting.
+function TemplateField({ label, value, placeholder, custom, onChange, rows = 4, error }: {
+  label: string;
+  value: string;
+  placeholder: string;
+  custom: boolean;
+  onChange: (value: string) => void;
+  rows?: number;
+  error?: string;
+}) {
+  return (
+    <div className="template-field">
+      <label className="form-field">
+        <span>
+          {label}
+          {" "}
+          {custom ? <span className="badge good">{"custom"}</span> : <span className="badge">{"default"}</span>}
+        </span>
+        <textarea rows={rows} value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} />
+        {error && <span className="settings-field-error" role="alert">{error}</span>}
+      </label>
+      <div className="gift-table-actions">
+        <button className="btn compact-btn" type="button" disabled={!custom} onClick={() => onChange("")}>{"Reset to default"}</button>
+      </div>
+    </div>
+  );
+}
+
+// autoReason gives the audit log a fixed reason -- the first-run wizard's.
+// Changing the icon is a routine edit, so no reason is asked for either way.
 export function ServerIconModal({ hasIcon, onClose, onDone, autoReason }: { hasIcon: boolean; onClose: () => void; onDone: () => void; autoReason?: string }) {
   const [file, setFile] = useState<File | null>(null);
   const [previewURL, setPreviewURL] = useState("");
-  const [typedReason, setTypedReason] = useState("");
-  const reason = autoReason ?? typedReason;
+  const reason = autoReason ?? "";
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -727,19 +839,15 @@ export function ServerIconModal({ hasIcon, onClose, onDone, autoReason }: { hasI
       setError("Choose an image file first.");
       return;
     }
-    if (!reason.trim()) {
-      setError("Please enter an operation reason");
-      return;
-    }
     setBusy(true);
     setError("");
     try {
       const form = new FormData();
-      form.set("metadata", JSON.stringify({ command_id: "", reason: reason.trim(), confirm: true }));
+      form.set("metadata", JSON.stringify({ command_id: "", reason, confirm: true }));
       form.set("file", file, file.name);
       const result = await api.uploadServerIcon(form);
       if (result.error) {
-        setError(result.error);
+        setError(result.message || result.error);
         return;
       }
       onDone();
@@ -752,16 +860,12 @@ export function ServerIconModal({ hasIcon, onClose, onDone, autoReason }: { hasI
   }
 
   async function submitRemove() {
-    if (!reason.trim()) {
-      setError("Please enter an operation reason");
-      return;
-    }
     setBusy(true);
     setError("");
     try {
-      const result = await api.action("/api/actions/remove-server-icon", { command_id: "", reason: reason.trim(), confirm: true });
+      const result = await api.action("/api/actions/remove-server-icon", { command_id: "", reason, confirm: true });
       if (result.error) {
-        setError(result.error);
+        setError(result.message || result.error);
         return;
       }
       onDone();
@@ -773,44 +877,32 @@ export function ServerIconModal({ hasIcon, onClose, onDone, autoReason }: { hasI
     }
   }
 
-  return createPortal(
-    <div className="modal-backdrop" role="presentation">
-      <section className="modal command-modal" role="dialog" aria-modal="true" aria-label={"Change server icon"}>
-        <div className="modal-head">
-          <div>
-            <div className="eyebrow">{"Server identity"}</div>
-            <h2>{"Change server icon"}</h2>
-          </div>
-          <button className="icon-btn" type="button" onClick={onClose} disabled={busy} aria-label={"Close"}><X size={15} /></button>
-        </div>
-        <div className="command-body">
-          <label className={`gift-file-picker ${file ? "has-file" : ""}`}>
-            <input type="file" accept=".png,.jpg,.jpeg,.webp,.gif,image/png,image/jpeg,image/webp,image/gif" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
-            {previewURL ? <img className="gift-file-icon" src={previewURL} alt="" style={{ objectFit: "cover" }} /> : <ImagePlus size={22} />}
-            <span className="gift-file-copy"><span className="gift-field-label">{"New icon"}</span><strong>{file ? file.name : "Choose a PNG, JPEG, WebP, or GIF image"}</strong></span>
-            <span className="gift-file-action">{file ? "Change file" : "Choose file"}</span>
-          </label>
-          {autoReason === undefined && (
-            <label className="gift-reason-field"><span>{"Audit reason"}</span><input value={typedReason} placeholder={"Briefly describe why the server icon is changing"} onChange={(event) => setTypedReason(event.target.value)} /></label>
-          )}
-          {error && <Alert>{error}</Alert>}
-        </div>
-        <div className="modal-actions">
-          <button className="btn" type="button" onClick={onClose} disabled={busy}>{"Close"}</button>
-          {hasIcon && (
-            <button className="btn danger icon-text" type="button" onClick={() => void submitRemove()} disabled={busy}>
-              {busy ? <Loader2 className="spin" size={15} /> : <Trash2 size={15} />}
-              {"Remove icon"}
-            </button>
-          )}
-          <button className="btn primary icon-text" type="button" onClick={() => void submitUpload()} disabled={busy}>
-            {busy ? <Loader2 className="spin" size={15} /> : <Upload size={15} />}
-            {"Upload icon"}
+  return (
+    <Modal label={"Change server icon"} onClose={onClose} dismissible={!busy} className="command-modal">
+      <ModalHead title={"Change server icon"} onClose={onClose} disabled={busy} />
+      <div className="command-body">
+        <label className={`gift-file-picker ${file ? "has-file" : ""}`}>
+          <input type="file" accept=".png,.jpg,.jpeg,.webp,.gif,image/png,image/jpeg,image/webp,image/gif" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+          {previewURL ? <img className="gift-file-icon" src={previewURL} alt="" style={{ objectFit: "cover" }} /> : <ImagePlus size={22} />}
+          <span className="gift-file-copy"><span className="gift-field-label">{"New icon"}</span><strong>{file ? file.name : "Choose a PNG, JPEG, WebP, or GIF image"}</strong></span>
+          <span className="gift-file-action">{file ? "Change file" : "Choose file"}</span>
+        </label>
+        {error && <Alert>{error}</Alert>}
+      </div>
+      <div className="modal-actions">
+        <button className="btn" type="button" onClick={onClose} disabled={busy}>{"Cancel"}</button>
+        {hasIcon && (
+          <button className="btn icon-text" type="button" onClick={() => void submitRemove()} disabled={busy}>
+            {busy ? <Loader2 className="spin" size={15} /> : <Trash2 size={15} />}
+            {"Remove icon"}
           </button>
-        </div>
-      </section>
-    </div>,
-    document.body
+        )}
+        <button className="btn primary icon-text" type="button" onClick={() => void submitUpload()} disabled={busy || !file}>
+          {busy ? <Loader2 className="spin" size={15} /> : <Upload size={15} />}
+          {"Upload icon"}
+        </button>
+      </div>
+    </Modal>
   );
 }
 
@@ -978,16 +1070,17 @@ export function RestartOverlay({ timedOut, onDismiss, logLines }: { timedOut: bo
       <ChevronDown size={16} className={`env-group-chevron ${logExpanded ? "open" : ""}`} />
     </button>
   );
-  return createPortal(
-    <div className="modal-backdrop" role="presentation">
-      <section className="modal command-modal restart-overlay" role="dialog" aria-modal="true" aria-label={timedOut ? "Restart is taking longer than expected" : "Restarting"}>
+  // Not dismissible while waiting: the page reloads by itself once the server
+  // is back. After a timeout, Escape and Dismiss close it.
+  return (
+    <Modal label={timedOut ? "Restart is taking longer than expected" : "Restarting"} onClose={onDismiss} dismissible={timedOut} className="command-modal restart-overlay">
         {timedOut ? (
           <div className="command-body restart-overlay-body">
             <div className="restart-overlay-badge warn">
               <RefreshCw size={26} />
             </div>
             <h2 className="restart-overlay-heading">{"Still restarting..."}</h2>
-            <Alert>{"The admin panel did not come back within the expected time. It may still be building/restarting -- reload manually in a bit, or check the server logs."}</Alert>
+            <Alert>{"The admin panel did not come back within the expected time. It may still be building or restarting — reload in a bit, or check the server logs."}</Alert>
             {currentStatus && <p className="restart-overlay-status">{currentStatus}</p>}
             {logToggle}
             {log}
@@ -1013,14 +1106,12 @@ export function RestartOverlay({ timedOut, onDismiss, logLines }: { timedOut: bo
             <h2 className="restart-overlay-heading">{"Restarting"}</h2>
             <div className="loader-bar restart-overlay-progress" />
             {currentStatus && <p className="restart-overlay-status">{currentStatus}</p>}
-            <p className="restart-overlay-status">{`Waiting for the server · ${elapsed} -- this page continues by itself once it is up`}</p>
+            <p className="restart-overlay-status">{`Waiting for the server · ${elapsed} — this page continues by itself once it is up`}</p>
             {logToggle}
             {log}
           </div>
         )}
-      </section>
-    </div>,
-    document.body
+    </Modal>
   );
 }
 
@@ -1120,11 +1211,14 @@ function UpdateButton({ onUpdateStarted, onError }: { onUpdateStarted: () => voi
     return (
       <ActionButton
         compact
-        tone="danger"
+        tier="mass"
+        tone="neutral"
         icon={<Download size={15} />}
         label={release ? `Update to ${release}` : `Update (${commits})`}
         path="/api/actions/update-server"
         payload={() => ({})}
+        consequence={UPDATE_CONSEQUENCE}
+        confirmLabel={"Update and restart"}
         onDone={onUpdateStarted}
       />
     );
@@ -1208,14 +1302,7 @@ function ServicesTab() {
             </div>
             <div className="status-hero-actions">
               <UpdateButton onUpdateStarted={() => void restartWatcher.watch()} onError={setUpdateCheckError} />
-              <ActionButton
-                compact
-                tone="primary"
-                label={"Restart"}
-                path="/api/actions/restart-server"
-                payload={() => ({})}
-                onDone={() => void restartWatcher.watch()}
-              />
+              <RestartButton compact onStarted={() => void restartWatcher.watch()} />
             </div>
           </section>
 

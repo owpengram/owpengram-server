@@ -1,5 +1,8 @@
 import { ChevronDown, CircleInfo } from "@gravity-ui/icons";
+import { useCallback, useState } from "react";
 import type { ReactNode } from "react";
+import { api, errorMessage } from "../api";
+import { showToast } from "../lib/toast";
 
 // Small building blocks shared by the settings-style pages (Sign-in method,
 // crypto payments): one setting per row, pick-one cards, segmented choices,
@@ -128,3 +131,34 @@ export const noAutofill = {
   "data-lpignore": "true",
   "data-bwignore": "true"
 } as const;
+
+// useRoutineSave runs a settings save behind a SaveBar: a routine edit, so no
+// reason and no confirmation step -- the server records it in the audit log
+// as a routine edit. save() resolves true when the server applied it; a
+// refusal is shown as a toast and returned as false.
+export function useRoutineSave() {
+  const [busy, setBusy] = useState(false);
+  const save = useCallback(async (
+    path: string,
+    payload: Record<string, unknown>,
+    successMessage = "Saved",
+    onError?: (err: unknown) => string | undefined
+  ): Promise<boolean> => {
+    setBusy(true);
+    try {
+      const result = await api.action(path, { ...payload, command_id: "", reason: "", confirm: true });
+      if (result.error) {
+        showToast(onError?.(result.error) || result.message || result.error, "danger");
+        return false;
+      }
+      showToast(successMessage);
+      return true;
+    } catch (err) {
+      showToast(onError?.(err) || errorMessage(err), "danger");
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+  return { busy, save };
+}

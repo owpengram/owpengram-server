@@ -2,8 +2,8 @@ import { CircleAlert } from "./icons";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { usePageHeaderSlots } from "./pageHeader";
-import { displayUsername, formatDate } from "../lib/format";
-import type { AccountUsername, AuditLogRow } from "../types";
+import { displayUsername } from "../lib/format";
+import type { AccountUsername } from "../types";
 
 type Tone = "neutral" | "good" | "danger" | "warn";
 
@@ -78,16 +78,19 @@ export function Metric({
   value,
   tone = "neutral",
   mono = false,
-  loading = false
+  loading = false,
+  title
 }: {
   label: string;
   value: string;
   tone?: Tone;
   mono?: boolean;
   loading?: boolean;
+  // What the figure counts, shown as a tooltip.
+  title?: string;
 }) {
   return (
-    <div className={`metric ${tone}`}>
+    <div className={`metric ${tone}`} title={title}>
       <span>{label}</span>
       <strong className={mono ? "mono" : ""} aria-busy={loading || undefined}>
         {loading ? <span className="skeleton skeleton-text" aria-label="Loading" /> : value}
@@ -105,44 +108,9 @@ export function Summary({ label, value, mono = false }: { label: string; value: 
   );
 }
 
-// showTarget renders an extra "Target" column (what/who the command acted
-// on) -- on for the global audit log page, off for the per-account/channel/
-// bot AuditLogs table embedded on those pages, since there the target is
-// already the whole page it's shown on.
-export function AuditTable({ rows, showTarget }: { rows: AuditLogRow[]; showTarget?: boolean }) {
-  const cols = showTarget ? 9 : 8;
-  return (
-    <div className="table-wrap">
-      <table className="data-table">
-        <thead>
-          <tr>
-            <th>{"ID"}</th><th>{"Command ID"}</th><th>{"Action"}</th><th>{"Actor"}</th>
-            {showTarget && <th>{"Target"}</th>}
-            <th>{"Status"}</th><th>{"Dry-run"}</th><th>{"Reason"}</th><th>{"Time"}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.ID}>
-              <td>{row.ID}</td>
-              <td className="mono">{row.CommandID}</td>
-              <td>{row.Action}</td>
-              <td>{row.Actor}</td>
-              {showTarget && (
-                <td className="mono">{row.TargetType ? `${row.TargetType}:${row.TargetID}` : <span className="muted-cell">{"None"}</span>}</td>
-              )}
-              <td>{row.Status}</td>
-              <td>{row.DryRun ? "Yes" : "No"}</td>
-              <td className="truncate">{row.Reason}</td>
-              <td>{formatDate(row.CreatedAt)}</td>
-            </tr>
-          ))}
-          {rows.length === 0 && <EmptyRow colSpan={cols} />}
-        </tbody>
-      </table>
-    </div>
-  );
-}
+// AuditTable lives in its own file; re-exported here because pages import it
+// from ui.
+export { AuditTable } from "./AuditTable";
 
 export function EmptyRow({ colSpan }: { colSpan: number }) {
   return <tr><td colSpan={colSpan} className="empty-cell">{"No results"}</td></tr>;

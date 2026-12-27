@@ -1,9 +1,9 @@
-import { ArrowDownToLine, Check, Copy, Xmark } from "@gravity-ui/icons";
+import { ArrowDownToLine, Check, Copy } from "@gravity-ui/icons";
 import QRCode from "qrcode";
 import { useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
 import { api, errorMessage } from "../api";
 import { copyToClipboard } from "../clipboard";
+import { Modal, ModalHead } from "./Modal";
 import { Alert, LoadingSurface } from "./ui";
 import { withBase } from "../lib/base";
 
@@ -208,11 +208,9 @@ export function AddServerLinkModal({ onClose }: { onClose: () => void }) {
     downloadPng(svg, `${name.replace(/[^\w.-]+/g, "-") || "server"}-qr.png`).catch((err) => setError(errorMessage(err)));
   }
 
-  return createPortal(
-    <div className="modal-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section className="modal share-modal" role="dialog" aria-modal="true" aria-label={"Share server"}>
-        <button className="icon-btn share-close" type="button" onClick={onClose} aria-label={"Close"}><Xmark /></button>
-        <h2>{"Share server"}</h2>
+  return (
+    <Modal label={"Share server"} onClose={onClose} closeOnBackdrop className="share-modal">
+      <ModalHead title={"Share server"} onClose={onClose} />
 
         {error && <Alert>{error}</Alert>}
         {!link && !error && <LoadingSurface label={"Building link..."} />}
@@ -245,8 +243,6 @@ export function AddServerLinkModal({ onClose }: { onClose: () => void }) {
             </p> */}
           </>
         )}
-      </section>
-    </div>,
-    document.body
+    </Modal>
   );
 }
