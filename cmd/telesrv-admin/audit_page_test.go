@@ -64,9 +64,10 @@ func TestReadStoreAuditLogsPageWalksAllRows(t *testing.T) {
 	})
 	old := time.Date(2020, 1, 15, 12, 0, 0, 0, time.UTC)
 	for i := 0; i < 5; i++ {
-		at := time.Now()
+		at, request := time.Now(), "{}"
 		if i == 0 {
-			at = old
+			// The old row is also the one opened in silent private-view mode.
+			at, request = old, `{"silent": true}`
 		}
 		commandID := fmt.Sprintf("audit-page-%s-%d", suffix, i)
 		if _, err := pool.Exec(ctx, `
@@ -78,8 +79,8 @@ VALUES ($1, $2, 'test.page', 'test', 'completed', now())`, commandID, actor); er
 INSERT INTO admin_audit_logs (
 	command_id, actor, action, target_user_id, target_peer_type, target_peer_id,
 	dry_run, reason, request, result, status, error, created_at
-) VALUES ($1, $2, 'test.page', 0, '', 0, false, 'test', '{}', '{}', 'completed', '', $3)`,
-			commandID, actor, at); err != nil {
+) VALUES ($1, $2, 'test.page', 0, '', 0, false, 'test', $4::jsonb, '{}', 'completed', '', $3)`,
+			commandID, actor, at, request); err != nil {
 			t.Fatalf("seed audit row: %v", err)
 		}
 	}
@@ -99,6 +100,9 @@ INSERT INTO admin_audit_logs (
 				t.Fatalf("row %d is not older than the cursor %d", r.ID, before)
 			}
 			seen[r.ID] = true
+			if wantSilent := r.CreatedAt.Year() == 2020; r.Silent != wantSilent {
+				t.Fatalf("row %d silent = %v, want %v", r.ID, r.Silent, wantSilent)
+			}
 		}
 		if !more {
 			break

@@ -101,7 +101,8 @@ SELECT a.id, a.command_id, a.actor, a.action, a.dry_run, a.reason, a.status, a.e
 			(SELECT NULLIF(TRIM(BOTH FROM (u.first_name::text || ' ' || u.last_name::text)), '') FROM users u WHERE u.id = a.target_peer_id)
 		WHEN a.target_peer_type = 'channel' THEN
 			(SELECT NULLIF(c.title, '') FROM channels c WHERE c.id = a.target_peer_id)
-		END, '')
+		END, ''),
+	COALESCE(a.request->'silent' = 'true'::jsonb, false)
 FROM admin_audit_logs a
 WHERE ($1 = '' OR strpos(lower(a.actor), lower($1)) > 0)
   AND ($2 = '' OR strpos(lower(a.action), lower($2)) > 0)
@@ -121,7 +122,7 @@ LIMIT $7`, f.Actor, f.Action, f.Status, from, to, f.BeforeID, f.Limit+1)
 		var result []byte
 		var targetType *string
 		if err := rows.Scan(&a.ID, &a.CommandID, &a.Actor, &a.Action, &a.DryRun, &a.Reason,
-			&a.Status, &a.Error, &result, &a.CreatedAt, &targetType, &a.TargetID, &a.TargetName); err != nil {
+			&a.Status, &a.Error, &result, &a.CreatedAt, &targetType, &a.TargetID, &a.TargetName, &a.Silent); err != nil {
 			return nil, false, err
 		}
 		if targetType != nil {

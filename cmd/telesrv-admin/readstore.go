@@ -1493,7 +1493,7 @@ LIMIT 100`, userID)
 func (s *readStore) auditLogs(ctx context.Context, userID int64) ([]AuditLogRow, error) {
 	rows, err := s.pool.Query(ctx, `
 SELECT id, command_id, actor, action, dry_run, reason, status, error, result, created_at,
-	COALESCE((request->>'silent')::boolean, false)
+	COALESCE(request->'silent' = 'true'::jsonb, false)
 FROM admin_audit_logs
 WHERE target_user_id = $1
 ORDER BY id DESC
@@ -1529,7 +1529,7 @@ func (s *readStore) auditLogsGlobal(ctx context.Context, actor, action, status s
 SELECT id, command_id, actor, action, dry_run, reason, status, error, result, created_at,
 	CASE WHEN target_user_id <> 0 THEN 'user' ELSE NULLIF(target_peer_type, '') END,
 	CASE WHEN target_user_id <> 0 THEN target_user_id ELSE target_peer_id END,
-	COALESCE((request->>'silent')::boolean, false)
+	COALESCE(request->'silent' = 'true'::jsonb, false)
 FROM admin_audit_logs
 WHERE ($1 = '' OR strpos(lower(actor), lower($1)) > 0)
   AND ($2 = '' OR strpos(lower(action), lower($2)) > 0)
@@ -1561,7 +1561,7 @@ LIMIT $4`, actor, action, status, limit)
 func (s *readStore) channelAuditLogs(ctx context.Context, channelID int64) ([]AuditLogRow, error) {
 	rows, err := s.pool.Query(ctx, `
 SELECT id, command_id, actor, action, dry_run, reason, status, error, result, created_at,
-	COALESCE((request->>'silent')::boolean, false)
+	COALESCE(request->'silent' = 'true'::jsonb, false)
 FROM admin_audit_logs
 WHERE target_peer_type = 'channel' AND target_peer_id = $1
 ORDER BY id DESC
