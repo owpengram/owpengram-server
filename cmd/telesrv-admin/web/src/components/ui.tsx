@@ -57,7 +57,7 @@ export function SectionHead({ title, text, action }: { title: string; text?: str
 }
 
 export function Alert({ children }: { children: ReactNode }) {
-  return <div className="alert"><CircleAlert size={16} /> <span>{children}</span></div>;
+  return <div className="alert" role="alert"><CircleAlert size={16} /> <span>{children}</span></div>;
 }
 
 export function Badge({ children, tone = "neutral" }: { children: ReactNode; tone?: Tone }) {

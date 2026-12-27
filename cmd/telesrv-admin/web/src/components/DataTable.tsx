@@ -1,8 +1,10 @@
 import { ArrowDown, ArrowUp, ArrowUpArrowDown, Xmark } from "@gravity-ui/icons";
 import { useMemo, useState, type ReactNode } from "react";
+import type { Navigate } from "../routing";
+import { AppLink } from "./AppLink";
 
 // DataTable is the one list every page uses: click a header to sort, click a
-// row to open it. Sorting is local to the rows it is given unless the page
+// row (or the link in its first cell) to open it. Sorting is local to the rows it is given unless the page
 // passes `sort`/`onSort`, in which case the page owns the order (for lists the
 // server sorts, like Storage's per-account usage).
 
@@ -20,6 +22,10 @@ export type Column<T> = {
   className?: string;
   // The direction a first click sorts in; numbers and dates usually want desc.
   firstDir?: SortDir;
+  // The cell that names the row. With rowHref it becomes a real link, so a
+  // row opens by keyboard and is announced as a link. Defaults to the first
+  // column.
+  primary?: boolean;
 };
 
 function compare(a: unknown, b: unknown): number {
@@ -37,6 +43,9 @@ export function DataTable<T>({
   rows,
   rowKey,
   onRowClick,
+  rowHref,
+  navigate,
+  sortable = true,
   defaultSort,
   sort: controlledSort,
   onSort,
@@ -47,6 +56,13 @@ export function DataTable<T>({
   rows: T[];
   rowKey: (row: T) => string | number;
   onRowClick?: (row: T) => void;
+  // rowHref + navigate make the primary cell a link to the row's page; the
+  // whole row stays clickable on top of that.
+  rowHref?: (row: T) => string;
+  navigate?: Navigate;
+  // false on lists the server pages through: sorting one page of a keyset
+  // list would only reorder those rows and look like a global sort.
+  sortable?: boolean;
   defaultSort?: SortState;
   sort?: SortState;
   onSort?: (next: SortState) => void;
@@ -67,13 +83,14 @@ export function DataTable<T>({
 
   const sorted = useMemo(() => {
     // A page that owns the order hands rows over already sorted.
-    if (controlledSort || !sort) return rows;
+    if (controlledSort || !sort || !sortable) return rows;
     const column = columns.find((c) => c.key === sort.key);
     if (!column?.sortValue) return rows;
     const value = column.sortValue;
     const out = [...rows].sort((a, b) => compare(value(a), value(b)));
     return sort.dir === "desc" ? out.reverse() : out;
-  }, [rows, columns, sort, controlledSort]);
+  }, [rows, columns, sort, controlledSort, sortable]);
+  const primaryKey = (columns.find((c) => c.primary) ?? columns[0])?.key;
 
   return (
     <div className="table-wrap">
@@ -89,9 +106,9 @@ export function DataTable<T>({
                   key={column.key}
                   className={classes || undefined}
                   style={column.width ? { width: column.width } : undefined}
-                  aria-sort={active ? (sort?.dir === "asc" ? "ascending" : "descending") : undefined}
+                  aria-sort={sortable && active ? (sort?.dir === "asc" ? "ascending" : "descending") : undefined}
                 >
-                  {column.sortValue || onSort ? (
+                  {sortable && (column.sortValue || onSort) ? (
                     <button type="button" className={`sort-header ${active ? "active" : ""}`.trim()} onClick={() => toggle(column)}>
                       {column.label}
                       {active ? (
@@ -121,7 +138,13 @@ export function DataTable<T>({
             >
               {columns.map((column) => (
                 <td key={column.key} className={[column.align === "right" ? "num" : "", column.className ?? ""].join(" ").trim() || undefined}>
-                  {column.render(row)}
+                  {rowHref && navigate && column.key === primaryKey ? (
+                    <AppLink className="cell-link" href={rowHref(row)} navigate={navigate}>
+                      {column.render(row)}
+                    </AppLink>
+                  ) : (
+                    column.render(row)
+                  )}
                 </td>
               ))}
             </tr>
