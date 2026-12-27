@@ -1,19 +1,21 @@
-import { ArrowsRotateRight, ChevronLeft, ChevronRight, Magnifier, Plus } from "@gravity-ui/icons";
+import { Magnifier, Plus } from "@gravity-ui/icons";
 import { useEffect, useState } from "react";
 import { api, errorMessage } from "../api";
 import { Avatar } from "../components/Avatar";
 import { BotAPIStats } from "../components/BotAPIStats";
 import { CreateBotModal } from "../components/CreateBotModal";
 import { DataTable, FilterChip, type Column } from "../components/DataTable";
+import { IdentityCell, RelativeTime } from "../components/kit";
+import { RefreshButton } from "../components/Menu";
+import { Pager, type PageSize } from "../components/Pager";
 import { Alert, Badge, PageFrame } from "../components/ui";
 import { ScamFakeBadges } from "../components/flags";
-import { displayUsername, formatDate, formatRelative } from "../lib/format";
+import { displayUsername } from "../lib/format";
 import { useDebounced } from "../lib/useDebounced";
 import type { Navigate } from "../routing";
 import type { BotListResponse, BotRow } from "../types";
 
 type Cursor = { beforeID: number };
-type BotPageSize = 20 | 50 | 100;
 type BotFilter = "verified" | "system" | "user";
 
 // Filters are applied by the server over every bot (and combine with the
@@ -28,7 +30,7 @@ const zeroCursor: Cursor = { beforeID: 0 };
 
 export function BotsPage({ navigate }: { navigate: Navigate }) {
   const [q, setQ] = useState("");
-  const [limit, setLimit] = useState<BotPageSize>(50);
+  const [limit, setLimit] = useState<PageSize>(50);
   const [data, setData] = useState<BotListResponse | null>(null);
   // history holds the cursor used to reach every page before the current
   // one, so "Previous" can pop back without re-deriving offsets -- keyset
@@ -97,8 +99,6 @@ export function BotsPage({ navigate }: { navigate: Navigate }) {
   }, [query, limit, filters]);
 
   const rows = data?.rows ?? [];
-  const canGoPrev = history.length > 0 && !busy;
-  const canGoNext = Boolean(data?.has_more) && !busy;
   const pageStart = history.length * limit;
 
   function toggleFilter(key: BotFilter) {
@@ -110,11 +110,11 @@ export function BotsPage({ navigate }: { navigate: Navigate }) {
     });
   }
 
+  // Paged by the server, newest first; the headers do not sort.
   const columns: Column<BotRow>[] = [
     {
       key: "name",
       label: "Bot",
-      sortValue: (row) => row.FirstName || row.Username,
       render: (row) => (
         <span className="cell-identity">
           <Avatar id={row.ID} firstName={row.FirstName} username={row.Username} size={28} />
@@ -125,21 +125,29 @@ export function BotsPage({ navigate }: { navigate: Navigate }) {
         </span>
       )
     },
-    { key: "id", label: "ID", className: "mono muted-cell", sortValue: (row) => row.ID, render: (row) => row.ID },
+    { key: "id", label: "ID", className: "mono muted-cell", render: (row) => row.ID },
     {
       key: "owner",
       label: "Owner",
-      className: "mono",
-      sortValue: (row) => row.OwnerUserID,
-      render: (row) => (row.OwnerUserID > 0 ? row.OwnerUserID : <span className="muted-cell">—</span>)
+      render: (row) => {
+        if (row.OwnerUserID <= 0) return <span className="muted-cell">—</span>;
+        const name = `${row.OwnerFirstName ?? ""} ${row.OwnerLastName ?? ""}`.trim();
+        return (
+          <IdentityCell
+            id={row.OwnerUserID}
+            name={name || displayUsername(row.OwnerUsername ?? "") || `User ${row.OwnerUserID}`}
+            firstName={row.OwnerFirstName}
+            lastName={row.OwnerLastName}
+            username={row.OwnerUsername}
+            sub={`ID ${row.OwnerUserID}`}
+            href={`/accounts/${row.OwnerUserID}`}
+            navigate={navigate}
+            size={24}
+          />
+        );
+      }
     },
-    {
-      key: "created",
-      label: "Created",
-      firstDir: "desc",
-      sortValue: (row) => new Date(row.CreatedAt).getTime() || 0,
-      render: (row) => <span title={formatDate(row.CreatedAt)}>{formatRelative(row.CreatedAt)}</span>
-    },
+    { key: "created", label: "Created", render: (row) => <RelativeTime value={row.CreatedAt} /> },
     {
       key: "status",
       label: "Status",
@@ -161,9 +169,7 @@ export function BotsPage({ navigate }: { navigate: Navigate }) {
           <button className="btn primary icon-text" type="button" onClick={() => setCreateModalOpen(true)}>
             <Plus /> {"Create bot"}
           </button>
-          <button className="icon-btn" type="button" aria-label={"Refresh"} title={"Refresh"} onClick={() => void loadFresh()} disabled={busy}>
-            <ArrowsRotateRight className={busy ? "spin" : undefined} />
-          </button>
+          <RefreshButton onClick={() => void loadFresh()} busy={busy} />
         </>
       }
     >
@@ -182,39 +188,32 @@ export function BotsPage({ navigate }: { navigate: Navigate }) {
         rows={rows}
         rowKey={(row) => row.ID}
         onRowClick={(row) => navigate(`/bots/${row.ID}`)}
+        rowHref={(row) => `/bots/${row.ID}`}
+        navigate={navigate}
+        sortable={false}
         loading={busy && !data}
         empty={query || filters.size > 0 ? "No bots match." : "No bots yet."}
       />
-      <div className="table-footer">
-        <span>
-          {rows.length > 0 ? `${pageStart + 1}–${pageStart + rows.length}` : ""}
-          {!query && " · newest first"}
-        </span>
-        <div className="pager">
-          <span>{"Rows"}</span>
-          <select value={String(limit)} onChange={(event) => setLimit(Number(event.target.value) as BotPageSize)} aria-label={"Rows per page"}>
-            <option value="20">20</option>
-            <option value="50">50</option>
-            <option value="100">100</option>
-          </select>
-          <button className="icon-btn" type="button" aria-label={"Previous page"} onClick={() => void loadPrev()} disabled={!canGoPrev}>
-            <ChevronLeft />
-          </button>
-          <button className="icon-btn" type="button" aria-label={"Next page"} onClick={() => void loadNext()} disabled={!canGoNext}>
-            <ChevronRight />
-          </button>
-        </div>
-      </div>
+      <Pager
+        start={pageStart}
+        count={rows.length}
+        note={query ? undefined : "Newest first"}
+        limit={limit}
+        onLimit={setLimit}
+        hasPrev={history.length > 0}
+        hasNext={Boolean(data?.has_more)}
+        onPrev={() => void loadPrev()}
+        onNext={() => void loadNext()}
+        busy={busy}
+      />
 
       <BotAPIStats onOpenBot={(id) => navigate(`/bots/${id}`)} />
 
       {createModalOpen && (
         <CreateBotModal
           onClose={() => setCreateModalOpen(false)}
-          // Deliberately does not close the modal -- the token is only ever
-          // shown once, inside ActionButton's own result panel, and closing
-          // immediately would yank it away before it can be copied. The
-          // operator closes both modals manually once they're done with it.
+          // The token is shown once in ActionButton's own result dialog, which
+          // stays open over the form until the operator closes it.
           onCreated={() => void loadFresh()}
         />
       )}

@@ -9,6 +9,7 @@ import { CopyBotTokenModal } from "../components/CopyBotTokenModal";
 import { StarsWalletPanel } from "../components/StarsWalletPanel";
 import { permissionStarsRead, useCan } from "../permissions";
 import { Alert, AuditTable, Badge, LoadingSurface, PageFrame, SectionHead, Summary } from "../components/ui";
+import { CopyValue } from "../components/kit";
 import { ScamFakeActions, ScamFakeBadges } from "../components/flags";
 import { BotInfoAction, ColorAction, EmojiStatusAction, UsernameAction } from "../components/attributes";
 import { displayUsername, formatDate } from "../lib/format";
@@ -54,15 +55,14 @@ export function BotDetailPage({ id, navigate }: { id: number; navigate: Navigate
 
   const bot = detail.Bot;
   const tabs: Array<{ key: Tab; label: string; icon: ReactNode }> = [
-    { key: "profile", label: "Profile & Status", icon: <UserRound size={15} /> },
-    { key: "actions", label: "Actions & Management", icon: <Settings2 size={15} /> },
+    { key: "profile", label: "Profile", icon: <UserRound size={15} /> },
+    { key: "actions", label: "Manage", icon: <Settings2 size={15} /> },
     ...(canStars ? [{ key: "stars" as Tab, label: "Stars", icon: <Star size={15} /> }] : [])
   ];
 
   return (
     <PageFrame
-      title={`Bot #${bot.ID}`}
-      eyebrow={"Bot Profile"}
+      title={bot.FirstName || displayUsername(bot.Username) || `Bot ${bot.ID}`}
       actions={<button className="btn icon-text" onClick={() => navigate("/bots")}><ArrowLeft size={15} /> {"Back to list"}</button>}
     >
       <section className="entity-head">
@@ -108,11 +108,25 @@ export function BotDetailPage({ id, navigate }: { id: number; navigate: Navigate
       {tab === "profile" && (
         <div className="stacked-sections">
           <div className="summary-grid">
-            <Summary label={"Bot ID"} value={String(bot.ID)} mono />
-            <Summary label={"Owner"} value={bot.OwnerUserID > 0 ? `${bot.OwnerUserID} ${displayUsername(detail.OwnerUsername)}`.trim() : "None"} />
+            <div className="summary-item">
+              <span>{"Bot ID"}</span>
+              <strong><CopyValue value={bot.ID} label={"bot ID"} /></strong>
+            </div>
+            <div className="summary-item">
+              <span>{"Owner"}</span>
+              <strong>
+                {bot.OwnerUserID > 0 ? (
+                  <button type="button" className="link-btn" onClick={() => navigate(`/accounts/${bot.OwnerUserID}`)}>
+                    {displayUsername(detail.OwnerUsername) || `User ${bot.OwnerUserID}`}
+                  </button>
+                ) : (
+                  "None"
+                )}
+              </strong>
+            </div>
             <Summary label={"Type"} value={bot.System ? "System" : "User"} />
-            <Summary label={"Updated"} value={formatDate(bot.UpdatedAt) || "-"} />
-            <Summary label={"Created"} value={formatDate(bot.CreatedAt) || "-"} />
+            <Summary label={"Updated"} value={formatDate(bot.UpdatedAt) || "—"} />
+            <Summary label={"Created"} value={formatDate(bot.CreatedAt) || "—"} />
           </div>
           {detail.About && <p className="about-text">{detail.About}</p>}
           {detail.Description && detail.Description.trim() !== detail.About.trim() && <p className="about-text">{detail.Description}</p>}
@@ -124,13 +138,14 @@ export function BotDetailPage({ id, navigate }: { id: number; navigate: Navigate
         <div className="stacked-sections">
           <div className="action-groups">
             <section className="section-block">
-              <SectionHead title={"Verification & Moderation Flags"} />
+              <SectionHead title={"Verification and moderation"} />
               <div className="card-body">
                 <div className="action-stack">
                   <ActionButton
                     label={bot.Verified ? "Clear verified" : "Set verified"}
                     icon={<BadgeCheck size={15} />}
-                    tone="neutral"
+                    tier="routine"
+                    successMessage={bot.Verified ? "Verified mark removed" : "Marked as verified"}
                     path="/api/actions/set-verified"
                     payload={() => ({ user_id: bot.ID, verified: !bot.Verified })}
                     onDone={load}
@@ -141,7 +156,7 @@ export function BotDetailPage({ id, navigate }: { id: number; navigate: Navigate
             </section>
 
             <section className="section-block">
-              <SectionHead title={"Name & Description"} />
+              <SectionHead title={"Name and description"} />
               <div className="card-body">
                 <BotInfoAction id={bot.ID} name={bot.FirstName} about={detail.About} description={detail.Description} onDone={load} />
               </div>
@@ -155,14 +170,14 @@ export function BotDetailPage({ id, navigate }: { id: number; navigate: Navigate
             </section>
 
             <section className="section-block">
-              <SectionHead title={"Profile Color"} />
+              <SectionHead title={"Profile color"} />
               <div className="card-body">
                 <ColorAction idKey="user_id" id={bot.ID} path="/api/actions/set-account-color" onDone={load} />
               </div>
             </section>
 
             <section className="section-block">
-              <SectionHead title={"Emoji Status"} />
+              <SectionHead title={"Emoji status"} />
               <div className="card-body">
                 <EmojiStatusAction idKey="user_id" id={bot.ID} path="/api/actions/set-account-emoji-status" onDone={load} />
               </div>
@@ -177,36 +192,40 @@ export function BotDetailPage({ id, navigate }: { id: number; navigate: Navigate
                       <Copy size={15} /> {"Copy token"}
                     </button>
                   </div>
-                  <p className="bot-create-note">{"Copies straight to the clipboard through a dedicated confirmation step -- the token itself is never shown on this page."}</p>
+                  <p className="bot-create-note">{"Copies the token straight to the clipboard after you give a reason. The token is never shown on this page."}</p>
                 </div>
               </section>
             )}
 
-            <section className="section-block">
-              <SectionHead title={"Danger Zone"} />
-              <div className="card-body">
-                {bot.System ? (
-                  <p className="bot-create-note">{"System bots are built in and cannot be deleted."}</p>
-                ) : (
-                  <div className="danger-zone">
-                    <ActionButton
-                      label={"Delete bot"}
-                      icon={<Trash2 size={15} />}
-                      tone="danger"
-                      path="/api/actions/delete-bot"
-                      payload={() => ({ bot_user_id: bot.ID })}
-                      onDone={() => navigate("/bots")}
-                    />
-                    <p className="bot-create-note">{"Permanently deletes this user-created bot and invalidates its token. This cannot be undone."}</p>
-                  </div>
-                )}
-              </div>
-            </section>
           </div>
 
           <section className="section-block">
-            <SectionHead title={"Recent Admin Actions"} text={"Last 30 audit rows"} action={<ScrollText size={16} />} />
+            <SectionHead title={"Recent admin actions"} text={"Last 30 audit rows"} action={<ScrollText size={16} />} />
             <AuditTable rows={detail.AuditLogs} />
+          </section>
+
+          <section className="danger-zone" aria-labelledby="bot-danger-zone">
+            <h3 id="bot-danger-zone">{"Danger zone"}</h3>
+            {bot.System ? (
+              <p className="bot-create-note">{"System bots are built in and cannot be deleted."}</p>
+            ) : (
+              <div className="danger-zone-row">
+                <p className="bot-create-note">{"Permanently deletes this bot and invalidates its token. This cannot be undone."}</p>
+                <ActionButton
+                  label={"Delete bot"}
+                  icon={<Trash2 size={15} />}
+                  tone="danger"
+                  tier="destructive"
+                  target={{ id: bot.ID, name: bot.FirstName || displayUsername(bot.Username) || `Bot ${bot.ID}`, username: bot.Username || undefined, detail: `Bot · ID ${bot.ID}` }}
+                  consequence={"The bot account is deleted for good and its token stops working at once. This cannot be undone."}
+                  confirmText={bot.Username ? displayUsername(bot.Username) : bot.FirstName || String(bot.ID)}
+                  confirmHint={bot.Username ? "the bot's username" : "the bot's name"}
+                  path="/api/actions/delete-bot"
+                  payload={() => ({ bot_user_id: bot.ID })}
+                  onDone={() => navigate("/bots")}
+                />
+              </div>
+            )}
           </section>
         </div>
       )}

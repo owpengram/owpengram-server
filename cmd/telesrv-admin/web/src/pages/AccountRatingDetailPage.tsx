@@ -1,11 +1,14 @@
-import { ArrowLeft, Calculator, RefreshCw, SlidersHorizontal, User } from "../components/icons";
+import { ArrowLeft, Calculator, SlidersHorizontal, User } from "../components/icons";
 import { useEffect, useState } from "react";
 import { api, errorMessage } from "../api";
 import { ActionButton } from "../components/ActionButton";
+import { CopyValue } from "../components/kit";
+import { RefreshButton } from "../components/Menu";
 import { Alert, Badge, EmptyRow, LoadingSurface, Metric, PageFrame, SectionHead, SplitLayout, Summary } from "../components/ui";
 import { displayUsername, formatDate, formatQuantity, formatSigned, toNumeric } from "../lib/format";
 import type { Navigate } from "../routing";
 import type { AccountRatingDetail, AccountRatingEventKind, AccountRatingRow } from "../types";
+import { ratingName } from "./accountRatingName";
 import { LevelBadge, RatingProgress, levelProgress } from "./AccountRatingsPage";
 
 const eventKindLabels: Record<AccountRatingEventKind, string> = {
@@ -55,16 +58,13 @@ export function AccountRatingDetailPage({ userID, navigate }: { userID: string; 
 
   return (
     <PageFrame
-      title={`Rating: ${displayUsername(rating.Username) || rating.FirstName || rating.UserID}`}
-      eyebrow="Account rating"
+      title={`Rating: ${ratingName(rating)}`}
       actions={
         <>
           <button className="btn icon-text" type="button" onClick={() => navigate("/account-ratings")}>
             <ArrowLeft size={15} /> Back to list
           </button>
-          <button className="btn icon-text" type="button" onClick={load} disabled={busy}>
-            <RefreshCw size={15} className={busy ? "spin" : ""} /> Refresh
-          </button>
+          <RefreshButton onClick={() => void load()} busy={busy} />
         </>
       }
     >
@@ -74,8 +74,12 @@ export function AccountRatingDetailPage({ userID, navigate }: { userID: string; 
           <div className="stacked-sections">
             <section className="entity-head">
               <div>
-                <div className="entity-title">{displayUsername(rating.Username) || rating.FirstName || "Unnamed"}</div>
-                <div className="entity-subtitle">User ID: {rating.UserID}</div>
+                <div className="entity-title">{ratingName(rating)}</div>
+                <div className="entity-subtitle">
+                  {rating.Username && <span>{`${displayUsername(rating.Username)} · `}</span>}
+                  {"ID "}
+                  <CopyValue value={rating.UserID} label={"user ID"} />
+                </div>
               </div>
               <div className="entity-badges">
                 <LevelBadge level={rating.Level} />
@@ -93,7 +97,7 @@ export function AccountRatingDetailPage({ userID, navigate }: { userID: string; 
               />
               <Metric
                 label="To next level"
-                value={rating.HasNextLevel ? formatQuantity(String(progress.remaining)) : "-"}
+                value={rating.HasNextLevel ? formatQuantity(String(progress.remaining)) : "—"}
                 mono
                 tone={rating.HasNextLevel && progress.percent >= 80 ? "good" : "neutral"}
               />
@@ -109,8 +113,8 @@ export function AccountRatingDetailPage({ userID, navigate }: { userID: string; 
                   value={rating.HasNextLevel ? formatQuantity(rating.NextLevelStars) : "Max level"}
                   mono={rating.HasNextLevel}
                 />
-                <Summary label="Computed at" value={formatDate(rating.ComputedAt) || "-"} />
-                <Summary label="Updated at" value={formatDate(rating.UpdatedAt) || "-"} />
+                <Summary label="Computed at" value={formatDate(rating.ComputedAt) || "—"} />
+                <Summary label="Updated at" value={formatDate(rating.UpdatedAt) || "—"} />
               </div>
               <div className="progress-wide">
                 <RatingProgress row={rating} />
@@ -122,7 +126,7 @@ export function AccountRatingDetailPage({ userID, navigate }: { userID: string; 
                 <SectionHead title="Pending change" text="Queued and not yet applied to the score" />
                 <div className="summary-grid">
                   <Summary label="Pending" value={formatSigned(rating.PendingStars)} mono />
-                  <Summary label="Pending since" value={formatDate(rating.PendingDate) || "-"} />
+                  <Summary label="Pending since" value={formatDate(rating.PendingDate) || "—"} />
                 </div>
               </section>
             )}
@@ -147,9 +151,9 @@ export function AccountRatingDetailPage({ userID, navigate }: { userID: string; 
                         <td className="mono">{row.ID}</td>
                         <td><EventKind kind={row.Kind} /></td>
                         <td className="mono">{formatSigned(row.Amount)}</td>
-                        <td className="truncate">{row.Reason || "-"}</td>
-                        <td>{row.Actor || "-"}</td>
-                        <td>{formatDate(row.CreatedAt) || "-"}</td>
+                        <td className="truncate">{row.Reason || "—"}</td>
+                        <td>{row.Actor || "—"}</td>
+                        <td>{formatDate(row.CreatedAt) || "—"}</td>
                       </tr>
                     ))}
                     {events.length === 0 && <EmptyRow colSpan={6} />}
@@ -169,7 +173,8 @@ export function AccountRatingDetailPage({ userID, navigate }: { userID: string; 
               <ActionButton
                 label="Recompute"
                 icon={<Calculator size={15} />}
-                tone="neutral"
+                tier="routine"
+                successMessage={"Rating recomputed"}
                 path="/api/actions/recompute-account-rating"
                 payload={() => ({ user_id: payloadUserID })}
                 onDone={load}
@@ -191,7 +196,9 @@ export function AccountRatingDetailPage({ userID, navigate }: { userID: string; 
               <ActionButton
                 label="Adjust"
                 icon={<SlidersHorizontal size={15} />}
-                tone="warn"
+                tier="routine"
+                successMessage={"Adjustment added"}
+                disabled={!(Number.parseInt(adjustment.trim() || "0", 10) || 0)}
                 path="/api/actions/adjust-account-rating"
                 payload={() => ({
                   user_id: payloadUserID,

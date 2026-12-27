@@ -1,8 +1,8 @@
-import { Plus, Vault, X } from "./icons";
+import { Plus, Vault } from "./icons";
 import { useState } from "react";
-import { createPortal } from "react-dom";
 import { ChannelPicker, UserPicker } from "./EntityPicker";
 import { ActionButton } from "./ActionButton";
+import { Modal, ModalHead } from "./Modal";
 import { currencyExponent, formatCurrency, toSmallestUnits } from "../lib/format";
 import type { AccountRow, ChannelRow, CollectibleCurrency } from "../types";
 
@@ -10,8 +10,9 @@ type OwnerKind = "vault" | "user" | "channel";
 
 // MintCollectibleUsernameModal collects everything a new collectible needs,
 // grouped into clearly labeled steps (identity, owner, price, optional
-// marketplace record) instead of one flat wall of fields -- then hands off to
-// ActionButton for the usual reason/dry-run/confirm flow.
+// marketplace record) instead of one flat wall of fields. Minting is a routine
+// edit: it runs on "Mint username", and the asset can be revoked or deleted
+// from its page afterwards.
 export function MintCollectibleUsernameModal({ onClose, onMinted }: { onClose: () => void; onMinted: () => void }) {
   const [ownerKind, setOwnerKind] = useState<OwnerKind>("vault");
   const [owner, setOwner] = useState<AccountRow | null>(null);
@@ -65,16 +66,9 @@ export function MintCollectibleUsernameModal({ onClose, onMinted }: { onClose: (
     return payload;
   }
 
-  return createPortal(
-    <div className="modal-backdrop" role="presentation">
-      <section className="modal command-modal" role="dialog" aria-modal="true" aria-label={"Mint a collectible username"}>
-        <div className="modal-head">
-          <div>
-            <div className="eyebrow">{"NFT usernames"}</div>
-            <h2>{"Mint a collectible username"}</h2>
-          </div>
-          <button className="icon-btn" type="button" onClick={onClose} aria-label={"Close"}><X size={15} /></button>
-        </div>
+  return (
+    <Modal label={"Mint username"} onClose={onClose} className="command-modal">
+        <ModalHead title={"Mint username"} onClose={onClose} />
         <div className="command-body">
           <div className="mint-field-group">
             <div className="mint-field-group-label">{"1. Username"}</div>
@@ -104,7 +98,7 @@ export function MintCollectibleUsernameModal({ onClose, onMinted }: { onClose: (
 
           <div className="mint-field-group">
             <div className="mint-field-group-label">{"3. Price"}</div>
-            <p className="bot-create-note">{"A record of what it was sold for -- minting doesn't charge anyone."}</p>
+            <p className="bot-create-note">{"A record of what it was sold for. Minting doesn't charge anyone."}</p>
             <div className="bot-create-fields">
               <label className="duration-field">
                 <span>{"Currency"}</span>
@@ -178,14 +172,17 @@ export function MintCollectibleUsernameModal({ onClose, onMinted }: { onClose: (
             disabled={!canSubmit}
             label={"Mint username"}
             icon={<Plus size={15} />}
-            tone="neutral"
+            tone="primary"
+            tier="routine"
+            successMessage={`${mintUsername.trim().replace(/^@/, "") ? `@${mintUsername.trim().replace(/^@/, "")}` : "Username"} minted`}
             path="/api/actions/mint-collectible-username"
             payload={mintPayload}
-            onDone={onMinted}
+            onDone={() => {
+              onMinted();
+              onClose();
+            }}
           />
         </div>
-      </section>
-    </div>,
-    document.body
+    </Modal>
   );
 }

@@ -1,11 +1,14 @@
-import { ArrowsRotateRight, Magnifier, Plus } from "@gravity-ui/icons";
+import { Magnifier, Plus } from "@gravity-ui/icons";
 import { Flame, Vault } from "../components/icons";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, errorMessage } from "../api";
 import { DataTable, FilterChip, type Column } from "../components/DataTable";
+import { RelativeTime } from "../components/kit";
+import { RefreshButton } from "../components/Menu";
 import { MintCollectibleUsernameModal } from "../components/MintCollectibleUsernameModal";
+import { Pager, type PageSize } from "../components/Pager";
 import { Alert, Badge, PageFrame } from "../components/ui";
-import { displayUsername, formatCurrency, formatDate, formatRelative } from "../lib/format";
+import { displayUsername, formatCurrency } from "../lib/format";
 import { useDebounced } from "../lib/useDebounced";
 import type { Navigate } from "../routing";
 import type { CollectibleUsernameRow, CollectibleUsernameStatus } from "../types";
@@ -23,53 +26,81 @@ export function CollectibleUsernamesPage({ navigate }: { navigate: Navigate }) {
   const [status, setStatus] = useState<StatusFilter>("all");
   const [q, setQ] = useState("");
   const query = useDebounced(q.trim().replace(/^@/, ""));
+  const [limit, setLimit] = useState<PageSize>(50);
   const [rows, setRows] = useState<CollectibleUsernameRow[]>([]);
   const [hasMore, setHasMore] = useState(false);
+  // Keyset paging: nextCursor reaches the page after this one, history holds
+  // the cursor of every page before it so "Previous" can step back.
+  const [nextCursor, setNextCursor] = useState("");
   const [cursor, setCursor] = useState("");
+  const [history, setHistory] = useState<string[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [mintModalOpen, setMintModalOpen] = useState(false);
+  const requestSeq = useRef(0);
 
-  async function load(next = false) {
+  async function fetchPage(at: string): Promise<boolean> {
+    const seq = ++requestSeq.current;
     setBusy(true);
     setError("");
-    const params = new URLSearchParams({ limit: "50" });
+    const params = new URLSearchParams({ limit: String(limit) });
     if (status !== "all") params.set("status", status);
     if (query) params.set("q", query);
-    if (next && cursor) params.set("before_id", cursor);
+    if (at) params.set("before_id", at);
     try {
       const result = await api.collectibleUsernames(params);
-      const page = result.rows ?? [];
-      setRows((current) => (next ? [...current, ...page] : page));
-      setCursor(result.next_before_id ?? "");
+      if (seq !== requestSeq.current) return false;
+      setRows(result.rows ?? []);
+      setNextCursor(result.next_before_id ?? "");
       setHasMore(Boolean(result.has_more));
       setLoaded(true);
+      return true;
     } catch (err) {
-      setError(errorMessage(err));
+      if (seq === requestSeq.current) setError(errorMessage(err));
+      return false;
     } finally {
-      setBusy(false);
+      if (seq === requestSeq.current) setBusy(false);
+    }
+  }
+
+  async function loadFresh() {
+    setHistory([]);
+    setCursor("");
+    await fetchPage("");
+  }
+
+  async function loadNext() {
+    if (!hasMore || !nextCursor) return;
+    const at = nextCursor;
+    if (await fetchPage(at)) {
+      setHistory((prev) => [...prev, cursor]);
+      setCursor(at);
+    }
+  }
+
+  async function loadPrev() {
+    if (history.length === 0) return;
+    const at = history[history.length - 1];
+    if (await fetchPage(at)) {
+      setHistory((prev) => prev.slice(0, -1));
+      setCursor(at);
     }
   }
 
   useEffect(() => {
-    void load(false);
+    void loadFresh();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status, query]);
+  }, [status, query, limit]);
 
+  // Paged by the server, newest first; the headers do not sort.
   const columns: Column<CollectibleUsernameRow>[] = [
-    { key: "username", label: "Username", sortValue: (row) => row.Username, render: (row) => <strong>{displayUsername(row.Username)}</strong> },
-    { key: "status", label: "Status", sortValue: (row) => row.Status, render: (row) => <UsernameStatus status={row.Status} /> },
-    { key: "owner", label: "Owner", sortValue: (row) => ownerLabel(row, ""), render: (row) => ownerLabel(row, "—") },
-    { key: "price", label: "Price", className: "mono", align: "right", firstDir: "desc", sortValue: (row) => Number(row.Amount) || 0, render: (row) => priceLabel(row) },
-    { key: "transfers", label: "Transfers", align: "right", firstDir: "desc", sortValue: (row) => Number(row.TransferCount) || 0, render: (row) => row.TransferCount },
-    {
-      key: "updated",
-      label: "Updated",
-      firstDir: "desc",
-      sortValue: (row) => new Date(row.UpdatedAt).getTime() || 0,
-      render: (row) => <span title={formatDate(row.UpdatedAt)}>{formatRelative(row.UpdatedAt) || "—"}</span>
-    }
+    { key: "username", label: "Username", primary: true, render: (row) => <strong>{displayUsername(row.Username)}</strong> },
+    { key: "status", label: "Status", render: (row) => <UsernameStatus status={row.Status} /> },
+    { key: "owner", label: "Owner", render: (row) => ownerLabel(row, "—") },
+    { key: "price", label: "Price", className: "mono", align: "right", render: (row) => priceLabel(row) },
+    { key: "transfers", label: "Transfers", align: "right", render: (row) => row.TransferCount },
+    { key: "updated", label: "Updated", render: (row) => <RelativeTime value={row.UpdatedAt} /> }
   ];
 
   return (
@@ -80,9 +111,7 @@ export function CollectibleUsernamesPage({ navigate }: { navigate: Navigate }) {
           <button className="btn primary icon-text" type="button" onClick={() => setMintModalOpen(true)}>
             <Plus /> {"Mint username"}
           </button>
-          <button className="icon-btn" type="button" aria-label={"Refresh"} title={"Refresh"} onClick={() => void load(false)} disabled={busy}>
-            <ArrowsRotateRight className={busy ? "spin" : undefined} />
-          </button>
+          <RefreshButton onClick={() => void loadFresh()} busy={busy} />
         </>
       }
     >
@@ -101,22 +130,29 @@ export function CollectibleUsernamesPage({ navigate }: { navigate: Navigate }) {
         rows={rows}
         rowKey={(row) => row.ID}
         onRowClick={(row) => navigate(`/collectible-usernames/${row.ID}`)}
+        rowHref={(row) => `/collectible-usernames/${row.ID}`}
+        navigate={navigate}
+        sortable={false}
         loading={busy && !loaded}
         empty={query || status !== "all" ? "No usernames match." : "No collectible usernames minted yet."}
       />
-      <div className="table-footer">
-        <span>{rows.length > 0 ? `${rows.length} shown` : ""}</span>
-        {hasMore && (
-          <button className="btn" type="button" onClick={() => void load(true)} disabled={busy}>
-            {"Load more"}
-          </button>
-        )}
-      </div>
+      <Pager
+        start={history.length * limit}
+        count={rows.length}
+        note={query ? undefined : "Newest first"}
+        limit={limit}
+        onLimit={setLimit}
+        hasPrev={history.length > 0}
+        hasNext={hasMore}
+        onPrev={() => void loadPrev()}
+        onNext={() => void loadNext()}
+        busy={busy}
+      />
 
       {mintModalOpen && (
         <MintCollectibleUsernameModal
           onClose={() => setMintModalOpen(false)}
-          onMinted={() => void load(false)}
+          onMinted={() => void loadFresh()}
         />
       )}
     </PageFrame>

@@ -1,9 +1,13 @@
-import { ArrowsRotateRight, Magnifier } from "@gravity-ui/icons";
-import { useEffect, useState } from "react";
+import { Magnifier } from "@gravity-ui/icons";
+import { useEffect, useRef, useState } from "react";
 import { api, errorMessage } from "../api";
 import { DataTable, type Column } from "../components/DataTable";
+import { CopyValue, IdentityCell, RelativeTime } from "../components/kit";
+import { RefreshButton } from "../components/Menu";
+import { Pager, type PageSize } from "../components/Pager";
 import { Alert, Badge, Metric, PageFrame } from "../components/ui";
-import { displayUsername, formatDate, formatQuantity, formatRelative, toNumeric } from "../lib/format";
+import { displayUsername, formatQuantity, toNumeric } from "../lib/format";
+import { ratingName } from "./accountRatingName";
 import { useDebounced } from "../lib/useDebounced";
 import type { Navigate } from "../routing";
 import type { AccountRatingRow } from "../types";
@@ -15,84 +19,108 @@ export function AccountRatingsPage({ navigate }: { navigate: Navigate }) {
   // collectible), a first/last name prefix, and a bare number as the user id.
   const query = useDebounced(search.trim());
   const level = useDebounced(minLevel.trim());
+  const [limit, setLimit] = useState<PageSize>(50);
   const [rows, setRows] = useState<AccountRatingRow[]>([]);
   const [hasMore, setHasMore] = useState(false);
+  // Keyset paging: nextCursor reaches the page after this one, history holds
+  // the cursor of every page before it so "Previous" can step back.
+  const [nextCursor, setNextCursor] = useState("");
   const [cursor, setCursor] = useState("");
+  const [history, setHistory] = useState<string[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const requestSeq = useRef(0);
 
-  async function load(next = false) {
+  async function fetchPage(at: string): Promise<boolean> {
+    const seq = ++requestSeq.current;
     setBusy(true);
     setError("");
-    const params = new URLSearchParams({ limit: "50" });
+    const params = new URLSearchParams({ limit: String(limit) });
     if (level) params.set("min_level", level);
     if (query) params.set("q", query);
-    if (next && cursor) params.set("before_id", cursor);
+    if (at) params.set("before_id", at);
     try {
       const result = await api.accountRatings(params);
-      const page = result.rows ?? [];
-      setRows((current) => (next ? [...current, ...page] : page));
-      setCursor(result.next_before_id ?? "");
+      if (seq !== requestSeq.current) return false;
+      setRows(result.rows ?? []);
+      setNextCursor(result.next_before_id ?? "");
       setHasMore(Boolean(result.has_more));
       setLoaded(true);
+      return true;
     } catch (err) {
-      setError(errorMessage(err));
+      if (seq === requestSeq.current) setError(errorMessage(err));
+      return false;
     } finally {
-      setBusy(false);
+      if (seq === requestSeq.current) setBusy(false);
+    }
+  }
+
+  async function loadFresh() {
+    setHistory([]);
+    setCursor("");
+    await fetchPage("");
+  }
+
+  async function loadNext() {
+    if (!hasMore || !nextCursor) return;
+    const at = nextCursor;
+    if (await fetchPage(at)) {
+      setHistory((prev) => [...prev, cursor]);
+      setCursor(at);
+    }
+  }
+
+  async function loadPrev() {
+    if (history.length === 0) return;
+    const at = history[history.length - 1];
+    if (await fetchPage(at)) {
+      setHistory((prev) => prev.slice(0, -1));
+      setCursor(at);
     }
   }
 
   useEffect(() => {
-    void load(false);
+    void loadFresh();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, level]);
+  }, [query, level, limit]);
 
   const topLevel = rows.reduce((max, row) => Math.max(max, row.Level), 0);
   const pendingCount = rows.filter((row) => toNumeric(row.PendingStars) !== 0).length;
   const avgLevel = rows.length > 0 ? (rows.reduce((sum, row) => sum + row.Level, 0) / rows.length).toFixed(1) : "0";
 
+  // Paged by the server, highest level first; the headers do not sort.
   const columns: Column<AccountRatingRow>[] = [
     {
       key: "user",
       label: "Account",
-      sortValue: (row) => displayUsername(row.Username) || row.FirstName,
       render: (row) => (
-        <span>
-          <span>{row.FirstName || displayUsername(row.Username) || "—"}</span>
-          {row.Username && row.FirstName && <span className="cell-sub"> {displayUsername(row.Username)}</span>}
-        </span>
+        <IdentityCell
+          id={Number(row.UserID)}
+          name={ratingName(row)}
+          firstName={row.FirstName}
+          lastName={row.LastName}
+          username={row.Username}
+        />
       )
     },
-    { key: "id", label: "ID", className: "mono muted-cell", sortValue: (row) => Number(row.UserID), render: (row) => row.UserID },
-    { key: "level", label: "Level", firstDir: "desc", sortValue: (row) => row.Level, render: (row) => <LevelBadge level={row.Level} /> },
-    { key: "stars", label: "Stars", align: "right", firstDir: "desc", sortValue: (row) => toNumeric(row.Stars), render: (row) => formatQuantity(row.Stars) },
+    { key: "id", label: "ID", render: (row) => <CopyValue value={row.UserID} label={"user ID"} /> },
+    { key: "level", label: "Level", render: (row) => <LevelBadge level={row.Level} /> },
+    { key: "stars", label: "Stars", align: "right", render: (row) => formatQuantity(row.Stars) },
     { key: "progress", label: "Progress", render: (row) => <RatingProgress row={row} /> },
     {
       key: "pending",
       label: "Pending",
       align: "right",
-      firstDir: "desc",
-      sortValue: (row) => toNumeric(row.PendingStars),
       render: (row) => (toNumeric(row.PendingStars) !== 0 ? formatQuantity(row.PendingStars) : "")
     },
-    {
-      key: "computed",
-      label: "Computed",
-      firstDir: "desc",
-      sortValue: (row) => new Date(row.ComputedAt).getTime() || 0,
-      render: (row) => <span title={formatDate(row.ComputedAt)}>{formatRelative(row.ComputedAt)}</span>
-    }
+    { key: "computed", label: "Computed", render: (row) => <RelativeTime value={row.ComputedAt} /> }
   ];
 
   return (
     <PageFrame
       title="Ratings"
-      actions={
-        <button className="icon-btn" type="button" aria-label="Refresh" title="Refresh" onClick={() => void load(false)} disabled={busy}>
-          <ArrowsRotateRight className={busy ? "spin" : undefined} />
-        </button>
-      }
+      actions={<RefreshButton onClick={() => void loadFresh()} busy={busy} />}
     >
       {error && <Alert>{error}</Alert>}
       <div className="metric-row">
@@ -115,17 +143,24 @@ export function AccountRatingsPage({ navigate }: { navigate: Navigate }) {
         rows={rows}
         rowKey={(row) => row.UserID}
         onRowClick={(row) => navigate(`/account-ratings/${row.UserID}`)}
+        rowHref={(row) => `/account-ratings/${row.UserID}`}
+        navigate={navigate}
+        sortable={false}
         loading={busy && !loaded}
         empty={query || level ? "No accounts match." : "No ratings computed yet."}
       />
-      <div className="table-footer">
-        <span>{rows.length > 0 ? `${rows.length} shown` : ""}</span>
-        {hasMore && (
-          <button className="btn" type="button" onClick={() => void load(true)} disabled={busy}>
-            Load more
-          </button>
-        )}
-      </div>
+      <Pager
+        start={history.length * limit}
+        count={rows.length}
+        note={"Highest level first"}
+        limit={limit}
+        onLimit={setLimit}
+        hasPrev={history.length > 0}
+        hasNext={hasMore}
+        onPrev={() => void loadPrev()}
+        onNext={() => void loadNext()}
+        busy={busy}
+      />
     </PageFrame>
   );
 }

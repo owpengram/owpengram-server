@@ -1,8 +1,10 @@
-import { ArrowLeft, ArrowLeftRight, ExternalLink, Flame, RefreshCw, ScrollText, Settings2, Trash2, Undo2, UserRound } from "../components/icons";
+import { ArrowLeft, ArrowLeftRight, ExternalLink, Flame, ScrollText, Settings2, Trash2, Undo2, UserRound } from "../components/icons";
 import { useEffect, useState, type ReactNode } from "react";
 import { api, errorMessage } from "../api";
 import { ActionButton } from "../components/ActionButton";
 import { ChannelPicker, UserPicker } from "../components/EntityPicker";
+import { CopyValue } from "../components/kit";
+import { RefreshButton } from "../components/Menu";
 import { Alert, Badge, EmptyRow, LoadingSurface, PageFrame, SectionHead, Summary } from "../components/ui";
 import { displayUsername, formatCurrency, formatDate } from "../lib/format";
 import type { Navigate } from "../routing";
@@ -71,22 +73,19 @@ export function CollectibleUsernameDetailPage({ id, navigate }: { id: string; na
   }
 
   const tabs: Array<{ key: Tab; label: string; icon: ReactNode }> = [
-    { key: "profile", label: "Profile & Status", icon: <UserRound size={15} /> },
-    { key: "actions", label: "Actions & Management", icon: <Settings2 size={15} /> }
+    { key: "profile", label: "Overview", icon: <UserRound size={15} /> },
+    { key: "actions", label: "Manage", icon: <Settings2 size={15} /> }
   ];
 
   return (
     <PageFrame
-      title={`Collectible ${displayUsername(asset.Username)}`}
-      eyebrow={"NFT usernames / Asset"}
+      title={displayUsername(asset.Username)}
       actions={
         <>
           <button className="btn icon-text" type="button" onClick={() => navigate("/collectible-usernames")}>
             <ArrowLeft size={15} /> {"Back to list"}
           </button>
-          <button className="btn icon-text" type="button" onClick={load} disabled={busy}>
-            <RefreshCw size={15} className={busy ? "spin" : ""} /> {"Refresh"}
-          </button>
+          <RefreshButton onClick={() => void load()} busy={busy} />
         </>
       }
     >
@@ -95,12 +94,12 @@ export function CollectibleUsernameDetailPage({ id, navigate }: { id: string; na
         <div className="entity-head-main">
           <div>
             <div className="entity-title">{displayUsername(asset.Username)}</div>
-            <div className="entity-subtitle">{`Asset #${asset.ID}`}</div>
+            <div className="entity-subtitle">{"Asset ID "}<CopyValue value={asset.ID} label={"asset ID"} /></div>
           </div>
         </div>
         <div className="entity-badges">
           <UsernameStatus status={asset.Status} />
-          <Badge tone={asset.TransferCount > 0 ? "warn" : "neutral"}>{`${asset.TransferCount} transfers`}</Badge>
+          <Badge>{`${asset.TransferCount} ${Number(asset.TransferCount) === 1 ? "transfer" : "transfers"}`}</Badge>
           {asset.Status === "owned" && (
             <Badge tone={asset.RegistryActive ? "good" : "warn"}>
               {asset.RegistryActive ? "Active in profile" : "Hidden in profile"}
@@ -128,14 +127,14 @@ export function CollectibleUsernameDetailPage({ id, navigate }: { id: string; na
           <div className="summary-grid">
             <Summary label={"Owner"} value={ownerLabel(asset, vaultLabel)} />
             <Summary label={"Price"} value={priceLabel(asset)} mono />
-            <Summary label={"Purchase date (UTC)"} value={formatDate(asset.PurchaseDate) || "-"} />
+            <Summary label={"Purchase date (UTC)"} value={formatDate(asset.PurchaseDate) || "—"} />
             <Summary
               label={"Original owner"}
               value={peerLabel(asset.OriginalOwnerPeerType, asset.OriginalOwnerPeerID, vaultLabel, asset.OriginalOwnerUsername)}
             />
             <Summary label={"Transfers"} value={String(asset.TransferCount)} mono />
-            <Summary label={"Created"} value={formatDate(asset.CreatedAt) || "-"} />
-            <Summary label={"Updated"} value={formatDate(asset.UpdatedAt) || "-"} />
+            <Summary label={"Created"} value={formatDate(asset.CreatedAt) || "—"} />
+            <Summary label={"Updated"} value={formatDate(asset.UpdatedAt) || "—"} />
           </div>
           <div className="toolbar">
             {hasOwner && (
@@ -172,10 +171,10 @@ export function CollectibleUsernameDetailPage({ id, navigate }: { id: string; na
                       <td><TransferKind kind={row.Kind} /></td>
                       <td className="mono">{peerLabel(row.FromPeerType, row.FromPeerID, vaultLabel, row.FromUsername)}</td>
                       <td className="mono">{peerLabel(row.ToPeerType, row.ToPeerID, vaultLabel, row.ToUsername)}</td>
-                      <td className="mono">{row.Amount && row.Amount !== "0" ? formatCurrency(row.Amount, row.Currency) : "-"}</td>
-                      <td>{row.Actor || "-"}</td>
-                      <td className="truncate">{row.Reason || "-"}</td>
-                      <td>{formatDate(row.CreatedAt) || "-"}</td>
+                      <td className="mono">{row.Amount && row.Amount !== "0" ? formatCurrency(row.Amount, row.Currency) : "—"}</td>
+                      <td>{row.Actor || "—"}</td>
+                      <td className="truncate">{row.Reason || "—"}</td>
+                      <td>{formatDate(row.CreatedAt) || "—"}</td>
                     </tr>
                   ))}
                   {transfers.length === 0 && <EmptyRow colSpan={8} />}
@@ -190,15 +189,15 @@ export function CollectibleUsernameDetailPage({ id, navigate }: { id: string; na
         <div className="stacked-sections">
           {burned ? (
             <section className="section-block">
-              <SectionHead title={"Asset Operations"} />
+              <SectionHead title={"Manage"} />
               <div className="card-body">
-                <p className="bot-create-note">{"This username is burned — no further operations are possible."}</p>
+                <p className="bot-create-note">{"This username is burned. Nothing more can be done with it."}</p>
               </div>
             </section>
           ) : (
             <div className="action-groups">
               <section className="section-block">
-                <SectionHead title={"Transfer Ownership"} text={"Sent immediately; appended to the provenance history."} />
+                <SectionHead title={"Transfer ownership"} text={"Takes effect at once and is added to the provenance history."} />
                 <div className="card-body">
                   <div className="toolbar" role="group" aria-label={"Recipient type"}>
                     <button type="button" className={`btn ${recipientKind === "user" ? "primary" : ""}`} onClick={() => setRecipientKind("user")}>
@@ -214,7 +213,12 @@ export function CollectibleUsernameDetailPage({ id, navigate }: { id: string; na
                   <ActionButton
                     label={"Transfer"}
                     icon={<ArrowLeftRight size={15} />}
-                    tone="warn"
+                    tier="destructive"
+                    disabled={recipientKind === "user" ? !recipientUser : !recipientChannel}
+                    target={{ name: displayUsername(asset.Username), detail: `Collectible username · now owned by ${ownerLabel(asset, vaultLabel)}` }}
+                    consequence={`${displayUsername(asset.Username)} moves to ${recipientKind === "user" ? (recipientUser ? recipientUser.FirstName || displayUsername(recipientUser.Username) || `user ${recipientUser.ID}` : "the picked user") : (recipientChannel ? recipientChannel.Title || `channel ${recipientChannel.ID}` : "the picked channel")}. The current owner loses it at once.`}
+                    confirmText={displayUsername(asset.Username)}
+                    confirmHint={"the username"}
                     path="/api/actions/transfer-collectible-username"
                     payload={transferPayload}
                     onDone={load}
@@ -223,13 +227,18 @@ export function CollectibleUsernameDetailPage({ id, navigate }: { id: string; na
               </section>
 
               <section className="section-block">
-                <SectionHead title={"Revoke To Vault"} text={"Returns the username to the vault; it can be issued again later."} />
+                <SectionHead title={"Revoke to vault"} text={"Takes the username from its owner and returns it to the vault. It can be issued again later."} />
                 <div className="card-body">
                   <div className="action-stack">
                     <ActionButton
                       label={"Revoke to vault"}
                       icon={<Undo2 size={15} />}
-                      tone="warn"
+                      tier="destructive"
+                      disabled={!hasOwner}
+                      target={{ name: displayUsername(asset.Username), detail: `Collectible username · now owned by ${ownerLabel(asset, vaultLabel)}` }}
+                      consequence={"The owner loses this username at once. It goes back to the vault."}
+                      confirmText={displayUsername(asset.Username)}
+                      confirmHint={"the username"}
                       path="/api/actions/revoke-collectible-username"
                       payload={() => ({ username: asset.Username, burn: false })}
                       onDone={load}
@@ -239,13 +248,18 @@ export function CollectibleUsernameDetailPage({ id, navigate }: { id: string; na
               </section>
 
               <section className="section-block">
-                <SectionHead title={"Danger Zone"} />
+                <SectionHead title={"Danger zone"} />
                 <div className="card-body">
                   <div className="danger-zone">
                     <ActionButton
                       label={"Burn permanently"}
                       icon={<Flame size={15} />}
                       tone="danger"
+                      tier="destructive"
+                      target={{ name: displayUsername(asset.Username), detail: "Collectible username" }}
+                      consequence={"The username is destroyed and can never be issued again. Its history is kept. This cannot be undone."}
+                      confirmText={displayUsername(asset.Username)}
+                      confirmHint={"the username"}
                       path="/api/actions/revoke-collectible-username"
                       payload={() => ({ username: asset.Username, burn: true })}
                       onDone={load}
@@ -255,6 +269,11 @@ export function CollectibleUsernameDetailPage({ id, navigate }: { id: string; na
                       label={"Delete record"}
                       icon={<Trash2 size={15} />}
                       tone="danger"
+                      tier="destructive"
+                      target={{ name: displayUsername(asset.Username), detail: "Collectible username" }}
+                      consequence={"The asset and its whole ownership history are erased, and the username is free to be issued again. This cannot be undone."}
+                      confirmText={displayUsername(asset.Username)}
+                      confirmHint={"the username"}
                       path="/api/actions/delete-collectible-username"
                       payload={() => ({ username: asset.Username })}
                       onDone={() => navigate("/collectible-usernames")}

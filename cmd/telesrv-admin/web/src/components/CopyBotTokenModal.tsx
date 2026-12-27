@@ -1,7 +1,7 @@
-import { Check, Copy, X } from "./icons";
+import { Check, Copy } from "./icons";
 import { useState } from "react";
-import { createPortal } from "react-dom";
 import { api, errorMessage } from "../api";
+import { Modal, ModalHead } from "./Modal";
 import { copyToClipboard } from "../clipboard";
 import { Alert } from "./ui";
 
@@ -17,7 +17,7 @@ export function CopyBotTokenModal({ botID, onClose }: { botID: number; onClose: 
 
   async function copyToken() {
     if (!reason.trim()) {
-      setError("Please enter an operation reason");
+      setError("Give a reason first: it goes to the audit log.");
       return;
     }
     setBusy(true);
@@ -44,21 +44,14 @@ export function CopyBotTokenModal({ botID, onClose }: { botID: number; onClose: 
     }
   }
 
-  return createPortal(
-    <div className="modal-backdrop" role="presentation">
-      <section className="modal command-modal" role="dialog" aria-modal="true" aria-label={"Copy bot token"}>
-        <div className="modal-head">
-          <div>
-            <div className="eyebrow">{"Bot"}</div>
-            <h2>{"Copy bot token"}</h2>
-          </div>
-          <button className="icon-btn" type="button" onClick={onClose} disabled={busy} aria-label={"Close"}><X size={15} /></button>
-        </div>
+  return (
+    <Modal label={"Copy bot token"} onClose={onClose} dismissible={!busy} className="command-modal confirm-modal">
+        <ModalHead title={"Copy bot token"} onClose={onClose} disabled={busy} />
         <div className="command-body">
           <p>{"The token is written straight to your clipboard and is never shown on screen. Paste it wherever it's needed right after copying."}</p>
           <label className="form-field">
-            <span>{"Operation reason"}</span>
-            <textarea value={reason} onChange={(event) => setReason(event.target.value)} rows={3} placeholder={"Describe why this token is being retrieved"} />
+            <span>{"Reason"}</span>
+            <textarea value={reason} onChange={(event) => setReason(event.target.value)} rows={2} placeholder={"Why is the token needed? It goes to the audit log."} />
           </label>
           {error && <Alert>{error}</Alert>}
           {copied && (
@@ -68,13 +61,11 @@ export function CopyBotTokenModal({ botID, onClose }: { botID: number; onClose: 
           )}
         </div>
         <div className="modal-actions">
-          <button className="btn" type="button" onClick={onClose} disabled={busy}>{"Close"}</button>
-          <button className="btn primary icon-text" type="button" onClick={() => void copyToken()} disabled={busy}>
+          <button className="btn" type="button" onClick={onClose} disabled={busy} data-autofocus>{"Close"}</button>
+          <button className="btn icon-text" type="button" onClick={() => void copyToken()} disabled={busy || !reason.trim()}>
             <Copy size={15} /> {copied ? "Copy again" : "Copy token"}
           </button>
         </div>
-      </section>
-    </div>,
-    document.body
+    </Modal>
   );
 }

@@ -6,6 +6,7 @@ import { ActionButton } from "../components/ActionButton";
 import { Avatar } from "../components/Avatar";
 import { AvatarModal } from "../components/AvatarModal";
 import { Alert, AuditTable, Badge, JsonBlock, LoadingSurface, PageFrame, SectionHead, Summary } from "../components/ui";
+import { CopyValue, DevDetails } from "../components/kit";
 import { ScamFakeActions, ScamFakeBadges } from "../components/flags";
 import { ChannelSettingsAction, ColorAction, EmojiStatusAction, UsernameAction } from "../components/attributes";
 import { channelKind, displayUsername, formatDate, formatUnix } from "../lib/format";
@@ -125,7 +126,7 @@ export function ChannelDetailPage({ id, navigate, initialTab }: { id: number; na
           </div>
           <div>
             <dt>{"ID"}</dt>
-            <dd className="mono">{ch.ID}</dd>
+            <dd><CopyValue value={ch.ID} label={"chat ID"} /></dd>
           </div>
           {ch.About && (
             <div className="wide">
@@ -157,25 +158,37 @@ export function ChannelDetailPage({ id, navigate, initialTab }: { id: number; na
       {tab === "info" && (
         <div className="stacked-sections">
           <div className="summary-grid">
-            <Summary label={"Channel ID"} value={String(ch.ID)} mono />
-            <Summary label="access_hash" value={String(ch.AccessHash)} mono />
-            <Summary label={"Members"} value={`${ch.ParticipantsCount} / ${"Admins"} ${ch.AdminsCount}`} />
-            <Summary label={"Moderation"} value={`Banned ${ch.BannedCount} / Kicked ${ch.KickedCount}`} />
-            <Summary label={"Channel flags"} value={`broadcast=${ch.Broadcast} megagroup=${ch.Megagroup} forum=${ch.Forum}`} />
-            <Summary label="top / pinned / PTS" value={`${ch.TopMessageID} / ${ch.PinnedMessageID} / ${ch.PTS}`} />
-            <Summary label={"Created"} value={formatUnix(ch.Date) || "-"} />
+            <Summary label={"Type"} value={channelKind(ch)} />
+            <Summary label={broadcast ? "Subscribers" : "Members"} value={ch.ParticipantsCount.toLocaleString("en-US")} />
+            <Summary label={"Admins"} value={ch.AdminsCount.toLocaleString("en-US")} />
+            <Summary label={"Banned"} value={ch.BannedCount.toLocaleString("en-US")} />
+            <Summary label={"Removed"} value={ch.KickedCount.toLocaleString("en-US")} />
+            <Summary label={"Created"} value={formatUnix(ch.Date) || "—"} />
             {ch.Broadcast && <Summary label={"For You"} value={detail.FeedExcluded ? "Removed by an operator" : "Recommendable"} />}
-            <Summary label={"Updated"} value={formatDate(ch.UpdatedAt) || "-"} />
+            <Summary label={"Updated"} value={formatDate(ch.UpdatedAt) || "—"} />
           </div>
           <section className="section-block">
-            <SectionHead title={"Recent Admin Actions"} text={"Last 30 audit rows, including every private-content view"} action={<ScrollText size={16} />} />
+            <SectionHead title={"Recent admin actions"} text={"Last 30 audit rows, including every private-content view"} action={<ScrollText size={16} />} />
             <AuditTable rows={detail.AuditLogs} />
           </section>
           <ChannelNameHistorySection channelID={ch.ID} />
-          <section className="section-block">
-            <SectionHead title={"Channel Raw Row"} text={"Database read-only snapshot"} />
-            <JsonBlock value={detail.ChannelJSON} />
-          </section>
+          {/* What the database holds, for whoever is debugging the server.
+              Collapsed: none of it is something an operator acts on. */}
+          <DevDetails>
+            <div className="summary-grid">
+              <Summary label={"Access hash"} value={String(ch.AccessHash)} mono />
+              <Summary label={"Broadcast flag"} value={ch.Broadcast ? "Yes" : "No"} />
+              <Summary label={"Megagroup flag"} value={ch.Megagroup ? "Yes" : "No"} />
+              <Summary label={"Forum flag"} value={ch.Forum ? "Yes" : "No"} />
+              <Summary label={"Last message ID"} value={String(ch.TopMessageID)} mono />
+              <Summary label={"Pinned message ID"} value={String(ch.PinnedMessageID)} mono />
+              <Summary label={"Update sequence (PTS)"} value={String(ch.PTS)} mono />
+            </div>
+            <div className="dev-details-raw">
+              <span className="dev-details-raw-label">{"Database row"}</span>
+              <JsonBlock value={detail.ChannelJSON} />
+            </div>
+          </DevDetails>
         </div>
       )}
 
@@ -183,13 +196,14 @@ export function ChannelDetailPage({ id, navigate, initialTab }: { id: number; na
         <div className="stacked-sections">
           <div className="action-groups">
             <section className="section-block">
-              <SectionHead title={"Verification & Moderation Flags"} />
+              <SectionHead title={"Verification and moderation"} />
               <div className="card-body">
                 <div className="action-stack">
                   <ActionButton
                     label={ch.Verified ? "Clear verified" : "Set verified"}
                     icon={<BadgeCheck size={15} />}
-                    tone="warn"
+                    tier="routine"
+                    successMessage={ch.Verified ? "Verified mark removed" : "Marked as verified"}
                     path="/api/actions/set-channel-verified"
                     payload={() => ({ channel_id: ch.ID, verified: !ch.Verified })}
                     onDone={load}
@@ -199,7 +213,8 @@ export function ChannelDetailPage({ id, navigate, initialTab }: { id: number; na
                     <ActionButton
                       label={detail.FeedExcluded ? "Return to For You" : "Remove from For You"}
                       icon={<EyeSlash />}
-                      tone="warn"
+                      tier="routine"
+                      successMessage={detail.FeedExcluded ? "Back in For You" : "Removed from For You"}
                       path="/api/actions/set-channel-feed-excluded"
                       payload={() => ({ channel_id: ch.ID, excluded: !detail.FeedExcluded })}
                       onDone={load}
@@ -224,14 +239,14 @@ export function ChannelDetailPage({ id, navigate, initialTab }: { id: number; na
             </section>
 
             <section className="section-block">
-              <SectionHead title={"Profile Color"} />
+              <SectionHead title={"Profile color"} />
               <div className="card-body">
                 <ColorAction idKey="channel_id" id={ch.ID} path="/api/actions/set-channel-color" onDone={load} />
               </div>
             </section>
 
             <section className="section-block">
-              <SectionHead title={"Emoji Status"} />
+              <SectionHead title={"Emoji status"} />
               <div className="card-body">
                 <EmojiStatusAction idKey="channel_id" id={ch.ID} path="/api/actions/set-channel-emoji-status" onDone={load} />
               </div>

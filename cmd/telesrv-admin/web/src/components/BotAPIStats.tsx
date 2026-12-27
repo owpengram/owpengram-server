@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, errorMessage } from "../api";
-import { displayUsername, formatDate } from "../lib/format";
+import { displayUsername } from "../lib/format";
+import { RelativeTime } from "./kit";
 import type { BotAPIRequestStatRow } from "../types";
 import { Alert, Badge, EmptyRow, SectionHead } from "./ui";
 
@@ -78,17 +79,21 @@ export function BotAPIStats({ botID, onOpenBot }: { botID?: number; onOpenBot?: 
                 onClick={all && onOpenBot && row.bot_user_id > 0 ? () => onOpenBot(row.bot_user_id) : undefined}
               >
                 {all && (
-                  <td className="mono">
-                    {row.bot_user_id > 0 ? displayUsername(row.bot_username) || row.bot_user_id : "invalid token"}
+                  <td>
+                    {row.bot_user_id > 0 ? (
+                      displayUsername(row.bot_username) || `Bot ${row.bot_user_id}`
+                    ) : (
+                      <span className="muted-cell">{"Invalid token"}</span>
+                    )}
                   </td>
                 )}
                 <td className="mono">{row.method}</td>
                 <td>
                   <Badge tone={statusTone(row.status)}>{row.status}</Badge>
                 </td>
-                <td className="mono truncate">{row.error || "-"}</td>
+                <td className="mono truncate">{row.error || "—"}</td>
                 <td className="mono">{row.count.toLocaleString("en-US")}</td>
-                <td>{formatDate(row.last_at) || "-"}</td>
+                <td><RelativeTime value={row.last_at} /></td>
               </tr>
             ))}
             {rows && rows.length === 0 && <EmptyRow colSpan={columns} />}
