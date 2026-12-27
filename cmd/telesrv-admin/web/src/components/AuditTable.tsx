@@ -78,6 +78,9 @@ export function AuditTable({
                         {row.Status === "failed" && <>{" "}<span className="badge danger">{"Failed"}</span></>}
                         {row.Status === "running" && <>{" "}<span className="badge warn">{"Running"}</span></>}
                         {row.DryRun && <>{" "}<span className="badge neutral">{"Dry run"}</span></>}
+                        {/* A private-content view opened in silent mode: no notice to the
+                            person, still audited. Marked so covert access reads at a glance. */}
+                        {row.Silent && <>{" "}<span className="badge warn" title={"Silent private-view: the person was not notified"}>{"Silent"}</span></>}
                       </span>
                       {area && <>{" "}<span className="cell-sub audit-action-area">{area}</span></>}
                     </span>

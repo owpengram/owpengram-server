@@ -14,6 +14,7 @@ const LABELS: Record<string, string> = {
   TELESRV_EVASION_SHARED_IP_MAX_ACCOUNTS: "Shared IP threshold (linked accounts)",
   TELESRV_EVASION_IGNORE_NETWORKS: "Networks ignored for linked accounts",
   TELESRV_MONETIZATION_ENABLED: "Paid features",
+  TELESRV_ADMIN_PRIVATE_VIEW_SILENT: "Silent private-view (no notice to the person)",
   TELESRV_UPDATE_CHECK: "Check for new releases",
   TELESRV_BLOB_BACKEND: "Media storage backend",
   TELESRV_BLOB_DIR: "Media folder",

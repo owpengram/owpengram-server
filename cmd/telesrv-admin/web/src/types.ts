@@ -75,6 +75,10 @@ export type AuditLogRow = {
   TargetID?: number;
   // The target's display name (global listing only); empty when unknown.
   TargetName?: string;
+  // True for a private-content view opened in silent mode
+  // (TELESRV_ADMIN_PRIVATE_VIEW_SILENT): no password re-entry and no notice to
+  // the person, but still audited. The table marks these with a "Silent" badge.
+  Silent?: boolean;
 };
 
 export type PremiumPlan = {
@@ -888,6 +892,12 @@ export type AdminSession = {
   // hides the Premium, Stars, Payments, gift and username pages of the
   // Economy section. Missing reads as true (an older admin binary).
   monetization_enabled?: boolean;
+  // Mirrors the server's TELESRV_ADMIN_PRIVATE_VIEW_SILENT (default false).
+  // When true the private-content gate drops the password field and the
+  // "the person is notified" copy, shows a silent-mode banner and a covert
+  // indicator; every view is still written to the audit log. Missing reads as
+  // false (an older admin binary, or the public server which keeps it off).
+  silent_private_view?: boolean;
   // "email" when accounts on this server sign up and sign in with an email
   // (TELESRV_EMAIL_SIGNUP_ENABLE), "phone" otherwise. Missing reads as phone.
   account_identity?: AccountIdentity;

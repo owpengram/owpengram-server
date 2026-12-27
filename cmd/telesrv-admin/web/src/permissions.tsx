@@ -69,13 +69,20 @@ type SessionFlags = {
   // in with. Not a permission either -- it decides whether the panel shows an
   // account's email or its phone, and whether a phone can be set.
   accountIdentity: AccountIdentity;
+  // Mirrors AdminSession.silent_private_view (TELESRV_ADMIN_PRIVATE_VIEW_SILENT,
+  // default false). A server setting, not a permission: while on, the
+  // private-content gate opens without the operator's password and without
+  // notifying the person. The audit log is still written. The UI uses this to
+  // adapt the gate and to keep a covert-mode indicator visible.
+  silentPrivateView: boolean;
 };
 
 const PermissionsContext = createContext<SessionFlags>({
   permissions: [],
   hideThirdPartyVerification: true,
   monetizationEnabled: true,
-  accountIdentity: "phone"
+  accountIdentity: "phone",
+  silentPrivateView: false
 });
 
 export function PermissionsProvider({
@@ -83,17 +90,19 @@ export function PermissionsProvider({
   hideThirdPartyVerification = true,
   monetizationEnabled = true,
   accountIdentity = "phone",
+  silentPrivateView = false,
   children
 }: {
   permissions: readonly string[];
   hideThirdPartyVerification?: boolean;
   monetizationEnabled?: boolean;
   accountIdentity?: AccountIdentity;
+  silentPrivateView?: boolean;
   children: ReactNode;
 }) {
   const value = useMemo(
-    () => ({ permissions, hideThirdPartyVerification, monetizationEnabled, accountIdentity }),
-    [permissions, hideThirdPartyVerification, monetizationEnabled, accountIdentity]
+    () => ({ permissions, hideThirdPartyVerification, monetizationEnabled, accountIdentity, silentPrivateView }),
+    [permissions, hideThirdPartyVerification, monetizationEnabled, accountIdentity, silentPrivateView]
   );
   return <PermissionsContext.Provider value={value}>{children}</PermissionsContext.Provider>;
 }
@@ -131,6 +140,14 @@ export function useMonetizationEnabled(): boolean {
 // email or a phone number (TELESRV_EMAIL_SIGNUP_ENABLE, as .env reads now).
 export function useAccountIdentity(): AccountIdentity {
   return useContext(PermissionsContext).accountIdentity;
+}
+
+// useSilentPrivateView reports the server's TELESRV_ADMIN_PRIVATE_VIEW_SILENT
+// setting (default false). Like the other server-setting flags, no permission
+// overrides it. The private-content gate uses it to drop the password field
+// and the notice copy, and to keep a covert-mode indicator in view.
+export function useSilentPrivateView(): boolean {
+  return useContext(PermissionsContext).silentPrivateView;
 }
 
 // PermissionGate is what a direct URL hits: without the right the operator gets

@@ -144,7 +144,11 @@ export const privateView = {
     reason: string;
     acknowledge: boolean;
     acknowledge_consequences: boolean;
+    // In normal mode the operator confirms the person is notified; in silent
+    // mode (TELESRV_ADMIN_PRIVATE_VIEW_SILENT) they confirm the access is
+    // covert but still audited. The gate sends whichever one applies.
     acknowledge_notified: boolean;
+    acknowledge_covert: boolean;
   }) =>
     call<{ grant: string; expires_at: string; reason: string }>("/api/private/unlock", "", {
       method: "POST",

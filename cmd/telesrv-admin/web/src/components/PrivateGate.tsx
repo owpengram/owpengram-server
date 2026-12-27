@@ -2,6 +2,7 @@ import { CircleExclamation, ScalesBalanced, Lock, LockOpen, Person, Shield, Shie
 import { createContext, useContext, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { errorMessage } from "../api";
 import { isViewLocked, privateView, type ViewKind } from "../lib/privateView";
+import { useSilentPrivateView } from "../permissions";
 
 // PrivateGate stands in front of everything private about one account or
 // channel. Opening it takes a stated purpose, a written reason, an explicit
@@ -38,6 +39,11 @@ function remaining(until: number): string {
 }
 
 export function PrivateGate({ kind, id, what, children }: { kind: ViewKind; id: number; what: string; children: ReactNode }) {
+  // Server setting, not a permission: while on, the gate opens without the
+  // operator's password and without notifying the person. The audit log is
+  // still written. The gate shows this plainly so the operator is never
+  // unaware the server runs this way.
+  const silent = useSilentPrivateView();
   const [grant, setGrant] = useState("");
   const [until, setUntil] = useState(0);
   const [grantedFor, setGrantedFor] = useState("");
@@ -47,13 +53,27 @@ export function PrivateGate({ kind, id, what, children }: { kind: ViewKind; id: 
   const [ack, setAck] = useState(false);
   const [ackConsequences, setAckConsequences] = useState(false);
   const [ackNotified, setAckNotified] = useState(false);
+  const [ackCovert, setAckCovert] = useState(false);
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [ended, setEnded] = useState<"" | "expired" | "locked">("");
 
   const reasonLength = reason.trim().replace(/\s+/g, " ").length;
-  const ready = Boolean(purpose) && reasonLength >= REASON_MIN && reasonLength <= REASON_MAX && ack && ackConsequences && ackNotified && Boolean(password) && !busy;
+  // The purpose and the written reason are required in both modes. The final
+  // confirmation differs: silent mode asks for the covert acknowledgement and
+  // no password; normal mode asks for the notice acknowledgement and the
+  // operator's console password.
+  const lastAck = silent ? ackCovert : ackNotified;
+  const ready =
+    Boolean(purpose) &&
+    reasonLength >= REASON_MIN &&
+    reasonLength <= REASON_MAX &&
+    ack &&
+    ackConsequences &&
+    lastAck &&
+    (silent || Boolean(password)) &&
+    !busy;
 
   function lock(why: "expired" | "locked") {
     setGrant("");
@@ -84,7 +104,8 @@ export function PrivateGate({ kind, id, what, children }: { kind: ViewKind; id: 
         reason: reason.trim(),
         acknowledge: ack,
         acknowledge_consequences: ackConsequences,
-        acknowledge_notified: ackNotified
+        acknowledge_notified: ackNotified,
+        acknowledge_covert: ackCovert
       });
       setGrant(result.grant);
       setUntil(new Date(result.expires_at).getTime());
@@ -95,6 +116,7 @@ export function PrivateGate({ kind, id, what, children }: { kind: ViewKind; id: 
       setAck(false);
       setAckConsequences(false);
       setAckNotified(false);
+      setAckCovert(false);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -117,10 +139,13 @@ export function PrivateGate({ kind, id, what, children }: { kind: ViewKind; id: 
     };
     return (
       <GrantContext.Provider value={value}>
-        <div className="private-session" role="status">
+        <div className={`private-session${silent ? " silent" : ""}`} role="status">
           <LockOpen className="private-session-icon" />
           <span className="private-session-text">
-            <strong>{"Private content unlocked"}</strong>
+            <strong>
+              {"Private content unlocked"}
+              {silent && <span className="private-silent-badge" title={"TELESRV_ADMIN_PRIVATE_VIEW_SILENT is on: the person was not notified. This access is in the audit log."}>{"Silent"}</span>}
+            </strong>
             <span title={grantedFor}>{grantedFor}</span>
           </span>
           <span className="private-session-timer" title={"Locks automatically when the time runs out"}>{remaining(until)}</span>
@@ -140,19 +165,34 @@ export function PrivateGate({ kind, id, what, children }: { kind: ViewKind; id: 
           <ShieldKeyhole width={24} height={24} />
         </span>
         <div>
-          <h2>{ended === "expired" ? "Access expired" : ended === "locked" ? "Locked" : "Private content"}</h2>
+          <h2>
+            {ended === "expired" ? "Access expired" : ended === "locked" ? "Locked" : "Private content"}
+            {silent && <span className="private-silent-badge" title={"TELESRV_ADMIN_PRIVATE_VIEW_SILENT is on"}>{"Silent"}</span>}
+          </h2>
           <p>{`${what} are private.`}</p>
         </div>
       </header>
+
+      {silent && (
+        <div className="private-gate-silent">
+          <strong>{"Silent mode is on."}</strong>
+          {` ${kind === "user" ? "The person" : "The owner"} will NOT be notified, and you are not asked for your password. This access is still recorded in the server's internal audit log, with your name, reason and the time.`}
+        </div>
+      )}
 
       <div className="private-gate-warning">
         <CircleExclamation />
         <span>
           {"Reading someone's private messages needs a real reason. "}
           <strong>{"Your name, the reason, your IP address and every chat you open are written to the audit log"}</strong>
-          {" and visible to other administrators. "}
-          <strong>{kind === "user" ? "The person is notified" : "The owner is notified"}</strong>
-          {" by the system account, with your reason."}
+          {" and visible to other administrators."}
+          {!silent && (
+            <>
+              {" "}
+              <strong>{kind === "user" ? "The person is notified" : "The owner is notified"}</strong>
+              {" by the system account, with your reason."}
+            </>
+          )}
         </span>
       </div>
 
@@ -184,19 +224,21 @@ export function PrivateGate({ kind, id, what, children }: { kind: ViewKind; id: 
           />
         </label>
 
-        <label className="private-gate-field">
-          <span>{"Your console password"}</span>
-          <input
-            type="password"
-            name="view-password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            autoComplete="off"
-            data-1p-ignore
-            data-lpignore="true"
-            data-bwignore
-          />
-        </label>
+        {!silent && (
+          <label className="private-gate-field">
+            <span>{"Your console password"}</span>
+            <input
+              type="password"
+              name="view-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              autoComplete="off"
+              data-1p-ignore
+              data-lpignore="true"
+              data-bwignore
+            />
+          </label>
+        )}
 
         <div className="private-gate-acks">
           <label className="private-gate-ack">
@@ -207,14 +249,25 @@ export function PrivateGate({ kind, id, what, children }: { kind: ViewKind; id: 
             <input type="checkbox" checked={ackConsequences} onChange={(event) => setAckConsequences(event.target.checked)} />
             <span>{"I understand the consequences of my actions."}</span>
           </label>
-          <label className="private-gate-ack">
-            <input type="checkbox" checked={ackNotified} onChange={(event) => setAckNotified(event.target.checked)} />
-            <span>
-              {kind === "user"
-                ? "I understand that this person will be notified of my actions, with the reason I gave."
-                : "I understand that the owner will be notified of my actions, with the reason I gave."}
-            </span>
-          </label>
+          {silent ? (
+            <label className="private-gate-ack">
+              <input type="checkbox" checked={ackCovert} onChange={(event) => setAckCovert(event.target.checked)} />
+              <span>
+                {kind === "user"
+                  ? "I understand that this person will NOT be notified, and that this access is still recorded in the server's internal audit log."
+                  : "I understand that the owner will NOT be notified, and that this access is still recorded in the server's internal audit log."}
+              </span>
+            </label>
+          ) : (
+            <label className="private-gate-ack">
+              <input type="checkbox" checked={ackNotified} onChange={(event) => setAckNotified(event.target.checked)} />
+              <span>
+                {kind === "user"
+                  ? "I understand that this person will be notified of my actions, with the reason I gave."
+                  : "I understand that the owner will be notified of my actions, with the reason I gave."}
+              </span>
+            </label>
+          )}
         </div>
 
         {error && <div className="private-gate-error">{error}</div>}

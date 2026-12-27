@@ -113,8 +113,35 @@
   border: 1px solid var(--brand-tint-border);
   color: var(--brand-strong);
 }
-.private-gate h2 { margin: 0; font-size: 18px; color: var(--heading); }
+.private-gate h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 18px; color: var(--heading); }
 .private-gate-head p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+
+/* Silent private-view mode: a sober, factual notice -- the person is not told,
+   but the access is still audited. A full border and tint, never celebratory. */
+.private-silent-badge {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--warn-border);
+  background: var(--warn-tint);
+  color: var(--warn);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.private-gate-silent {
+  margin: 18px 0 0;
+  padding: 12px 14px;
+  border: 1px solid var(--warn-border);
+  border-radius: var(--radius);
+  background: var(--warn-tint);
+  color: var(--text-soft);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.private-gate-silent strong { color: var(--heading); font-weight: 700; }
+.private-session-text strong { display: flex; align-items: center; gap: 8px; }
 .private-gate-warning {
   display: flex;
   gap: 10px;
