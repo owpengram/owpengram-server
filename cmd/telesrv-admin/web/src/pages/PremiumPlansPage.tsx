@@ -64,7 +64,7 @@ export function PremiumPlansPage() {
 
   return (
     <PageFrame
-      title={"Premium plans"}
+      title={"Premium"}
       actions={
         <button className="icon-btn" type="button" aria-label={"Refresh"} title={"Refresh"} onClick={() => void load()} disabled={busy}>
           {busy ? <Loader2 size={15} className="spin" /> : <RefreshCw size={15} />}

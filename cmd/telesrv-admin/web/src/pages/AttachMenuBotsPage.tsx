@@ -105,7 +105,7 @@ export function AttachMenuBotsPage({ navigate }: { navigate: (href: string) => v
 
   return (
     <PageFrame
-      title={"Attach menu bots"}
+      title={"Attach menu"}
       eyebrow={"Bots offered in the attachment (paperclip) and side menu of the apps"}
       actions={
         <button className="btn" type="button" onClick={() => void load()} disabled={busy}>

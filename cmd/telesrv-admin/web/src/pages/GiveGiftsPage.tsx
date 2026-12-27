@@ -46,7 +46,7 @@ export function GiveGiftsPage() {
 
   return (
     <PageFrame
-      title={"Give Gifts"}
+      title={"Give gifts"}
       actions={
         <button className="icon-btn" type="button" aria-label={"Refresh"} title={"Refresh"} onClick={() => void load()} disabled={busy}>
           <ArrowsRotateRight className={busy ? "spin" : undefined} />

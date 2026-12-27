@@ -278,7 +278,7 @@ export function StarGiftCatalogPage() {
   }
 
   return (
-    <PageFrame title={"Star Gift Catalog"} eyebrow={"Catalog, immutable revisions and animation assets"} actions={<>
+    <PageFrame title={"Gift catalog"} eyebrow={"Catalog, immutable revisions and animation assets"} actions={<>
       <button className="btn" type="button" onClick={() => load()} disabled={busy}><RefreshCw size={15} /> {"Refresh"}</button>
       <button className="btn primary" type="button" onClick={startImport}><Plus size={15} /> {"Add gift"}</button>
     </>}>

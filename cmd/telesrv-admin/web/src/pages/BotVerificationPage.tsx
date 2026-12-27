@@ -109,7 +109,7 @@ export function BotVerificationPage({ navigate }: { navigate: Navigate }) {
 
   return (
     <PageFrame
-      title={"Third-party verification"}
+      title={"Third-party marks"}
       eyebrow={"Third-party verification / Verifiers, icons, marks"}
       actions={
         canSeeOfficial ? (

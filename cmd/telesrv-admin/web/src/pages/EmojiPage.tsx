@@ -102,7 +102,7 @@ export function EmojiPage() {
 
   return (
     <PageFrame
-      title={"Custom Emoji"}
+      title={"Emoji"}
       eyebrow={data?.listing === false ? "Search results" : "Custom emoji catalog"}
       actions={
         <button className="btn" type="button" onClick={() => load(false)} disabled={busy}>
