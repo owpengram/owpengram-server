@@ -366,7 +366,30 @@ func (s *server) handleUpdateServerEnvAPI(w http.ResponseWriter, r *http.Request
 		writeJSON(w, http.StatusOK, serverCommandResult(meta, "server.update_env", nil, "would update .env -- takes effect on the next restart", details))
 		return
 	}
+	// Turning silent private-view on or off is written to the audit log first:
+	// no audit row, no change.
+	silentAction, silentChanged := s.silentPrivateViewChange(body.Values)
+	recordAudit := s.recordViewAudit
+	if s.recordViewAuditFn != nil {
+		recordAudit = s.recordViewAuditFn
+	}
+	if silentChanged {
+		if check := s.validateEnvValues(body.Values); !check.OK {
+			if check.Key != "" {
+				details["key"] = check.Key
+			}
+			writeJSON(w, http.StatusOK, serverCommandResult(meta, "server.update_env", errors.New(check.Error), "", details))
+			return
+		}
+		if _, err := recordAudit(r.Context(), meta.Actor, silentAction, "", 0, meta.Reason, requestOrigin(r), ""); err != nil {
+			writeAPIError(w, http.StatusInternalServerError, "Could not write the audit log, so nothing was saved: "+err.Error())
+			return
+		}
+	}
 	err := s.serverCtl.WriteEnvValues(body.Values)
+	if err != nil && silentChanged {
+		_, _ = recordAudit(r.Context(), meta.Actor, silentAction, "", 0, meta.Reason, requestOrigin(r), "not saved: "+err.Error())
+	}
 	message := ".env updated -- restart the server for changes to take effect"
 	if err != nil {
 		message = ""

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -198,6 +199,62 @@ func TestHandleViewUnlockSilentSkipsPasswordAndNotice(t *testing.T) {
 	}
 	if auditCount != 0 {
 		t.Fatal("a refused request must not be audited as an opening")
+	}
+}
+
+// Turning silent mode on or off in the settings is itself audited, before the
+// change is saved; without the audit row nothing is saved. Other settings and
+// a save that leaves the flag as it is write no such row.
+func TestSilentModeSwitchIsAudited(t *testing.T) {
+	srv, err := newServer(uiConfig{SessionKey: []byte(testSessionKey)}, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv.serverCtl = envCtl(t, nil)
+	example, err := os.ReadFile(filepath.Join("..", "..", ".env.example"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(srv.serverCtl.Root, ".env.example"), example, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var actions []string
+	var auditErr error
+	srv.recordViewAuditFn = func(_ context.Context, _, action, _ string, _ int64, _ string, _ map[string]any, failure string) (string, error) {
+		if auditErr != nil {
+			return "", auditErr
+		}
+		actions = append(actions, action+failure)
+		return "cmd", nil
+	}
+	save := func(key, value string) int {
+		raw, _ := json.Marshal(map[string]any{"confirm": true, "reason": "test", "values": map[string]string{key: value}})
+		rec := httptest.NewRecorder()
+		srv.handleUpdateServerEnvAPI(rec, httptest.NewRequest(http.MethodPost, "/api/actions/update-server-env", bytes.NewReader(raw)))
+		return rec.Code
+	}
+
+	auditErr = errors.New("database is down")
+	if code := save(silentPrivateViewKey, "true"); code != http.StatusInternalServerError {
+		t.Fatalf("unaudited switch = %d, want 500", code)
+	}
+	if srv.privateViewSilent() {
+		t.Fatal("silent mode was turned on without an audit row")
+	}
+	auditErr = nil
+
+	save(silentPrivateViewKey, "true")
+	if !srv.privateViewSilent() {
+		t.Fatal("silent mode was not saved")
+	}
+	save(silentPrivateViewKey, "true")
+	save("TELESRV_PUBLIC_APP_NAME", "Test")
+	save(silentPrivateViewKey, "false")
+	if srv.privateViewSilent() {
+		t.Fatal("silent mode is still on")
+	}
+	if got := strings.Join(actions, ","); got != "private.silent_mode_on,private.silent_mode_off" {
+		t.Fatalf("audited %q", got)
 	}
 }
 

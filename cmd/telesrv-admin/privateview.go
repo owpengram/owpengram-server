@@ -62,6 +62,10 @@ type viewGrant struct {
 	// Unlock is the command id of the audited unlock this grant came from.
 	// Every later read is checked against that row and repeats its reason.
 	Unlock string `json:"u"`
+	// Silent records that this grant was opened in silent mode, so every read
+	// under it is marked by how it was opened, not by what the setting says
+	// at that later moment.
+	Silent bool `json:"s,omitempty"`
 }
 
 // viewPurposes are the only reasons an operator may give for opening someone's
@@ -323,13 +327,29 @@ func validateViewReason(purpose, reason string, acknowledge, consequences, notif
 // password and no longer notifies the person, but the audit log is still
 // written exactly as in the normal mode (with "silent": true added). Read
 // live from .env on every call -- never cached at startup -- so flipping the
-// setting takes effect on the next restart without rebuilding, the same way
-// attention.go reads the live sign-in settings. Off (false) by default.
+// setting takes effect at once, without a restart. Off (false) by default.
 func (s *server) privateViewSilent() bool {
 	if s.serverCtl == nil {
 		return false
 	}
-	return envBool(s.serverCtl.EnvValue("TELESRV_ADMIN_PRIVATE_VIEW_SILENT"))
+	return envBool(s.serverCtl.EnvValue(silentPrivateViewKey))
+}
+
+const silentPrivateViewKey = "TELESRV_ADMIN_PRIVATE_VIEW_SILENT"
+
+// silentPrivateViewChange reports whether saving values would turn silent mode
+// on or off, and the action name the audit log records for it. Other .env
+// edits are not audited; this one is, because it decides whether people are
+// told that their private content was opened.
+func (s *server) silentPrivateViewChange(values map[string]string) (string, bool) {
+	raw, ok := values[silentPrivateViewKey]
+	if !ok || envBool(raw) == s.privateViewSilent() {
+		return "", false
+	}
+	if envBool(raw) {
+		return "private.silent_mode_on", true
+	}
+	return "private.silent_mode_off", true
 }
 
 func (s *server) handleViewUnlockAPI(w http.ResponseWriter, r *http.Request) {
@@ -406,7 +426,7 @@ func (s *server) handleViewUnlockAPI(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	grant, err := s.signViewGrant(viewGrant{Actor: claims.Actor, Nonce: claims.Nonce, Kind: body.Kind, ID: body.ID, Exp: exp.Unix(), Unlock: unlockID})
+	grant, err := s.signViewGrant(viewGrant{Actor: claims.Actor, Nonce: claims.Nonce, Kind: body.Kind, ID: body.ID, Exp: exp.Unix(), Unlock: unlockID, Silent: silent})
 	if err != nil {
 		writeAPIError(w, http.StatusInternalServerError, err.Error())
 		return
@@ -485,7 +505,7 @@ func (s *server) auditChatOpen(r *http.Request, g viewGrant, details map[string]
 	details["unlock_command_id"] = g.Unlock
 	// A read opened under silent mode is marked too, so the whole trail of a
 	// covert session reads as covert at a glance, not just the unlock row.
-	if s.privateViewSilent() {
+	if g.Silent {
 		details["silent"] = true
 	}
 	_, err := s.recordViewAudit(r.Context(), g.Actor, "private.read_chat", g.Kind, g.ID, reason, details, "")
