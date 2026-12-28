@@ -3,6 +3,7 @@ package adminapi
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -499,7 +500,7 @@ func (fakeService) SendSystemNotice(context.Context, int64, string, int64) error
 	return nil
 }
 
-func (fakeService) PrivateMediaFile(context.Context, string) ([]byte, bool, error) {
+func (fakeService) PrivateMediaFile(context.Context, string) (io.ReadSeeker, bool, error) {
 	return nil, false, nil
 }
 

@@ -106,7 +106,7 @@ type Service interface {
 	RemoveStickerFromSet(ctx context.Context, req admin.RemoveStickerFromSetRequest) (admin.CommandResult, error)
 	StickerDocumentAnimation(ctx context.Context, documentID int64) ([]byte, string, bool, error)
 	GifCatalogDocumentPreview(ctx context.Context, documentID int64) ([]byte, string, bool, error)
-	PrivateMediaFile(ctx context.Context, locationKey string) ([]byte, bool, error)
+	PrivateMediaFile(ctx context.Context, locationKey string) (io.ReadSeeker, bool, error)
 	SendSystemNotice(ctx context.Context, userID int64, text string, randomID int64) error
 	CreateGifCatalogEntry(ctx context.Context, req admin.CreateGifCatalogEntryRequest) (admin.CommandResult, error)
 	StarGiftCatalogAnimation(ctx context.Context, giftID int64) ([]byte, bool, error)
@@ -1168,14 +1168,11 @@ func (s *Server) handleSystemNotice(w http.ResponseWriter, r *http.Request) {
 }
 
 // handlePrivateMediaFile streams one photo/document file by storage key for
-// the console's private-content viewer. The bytes go out as an opaque blob:
-// the panel decides what type it may be shown as.
+// the console's private-content viewer, honouring Range so a long video can be
+// played and sought without reading all of it. The bytes go out as an opaque
+// blob: the panel decides what type it may be shown as.
 func (s *Server) handlePrivateMediaFile(w http.ResponseWriter, r *http.Request) {
-	raw, found, err := s.svc.PrivateMediaFile(r.Context(), r.URL.Query().Get("key"))
-	if errors.Is(err, admin.ErrPrivateMediaTooLarge) {
-		writeError(w, http.StatusRequestEntityTooLarge, err.Error())
-		return
-	}
+	file, found, err := s.svc.PrivateMediaFile(r.Context(), r.URL.Query().Get("key"))
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
@@ -1185,9 +1182,7 @@ func (s *Server) handlePrivateMediaFile(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	w.Header().Set("Content-Type", "application/octet-stream")
-	w.Header().Set("Content-Length", strconv.Itoa(len(raw)))
-	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write(raw)
+	http.ServeContent(w, r, "", time.Time{}, file)
 }
 
 func (s *Server) handleGifCatalogDocumentPreview(w http.ResponseWriter, r *http.Request) {

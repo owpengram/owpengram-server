@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
 	"compress/gzip"
 	"context"
@@ -637,56 +638,121 @@ func (s *server) handleViewMediaAPI(w http.ResponseWriter, r *http.Request, _ vi
 }
 
 // streamStoredFile proxies one photo/document file from the main server's
-// storage, serving only safe types inline. Callers decide whether the key
-// may be seen at all.
+// storage, serving only safe types inline. It passes the browser's Range on
+// and never holds the file, so a video of any size plays. Callers decide
+// whether the key may be seen at all.
 func (s *server) streamStoredFile(w http.ResponseWriter, r *http.Request, key string) {
 	if !privateMediaKeyPattern.MatchString(key) {
 		writeAPIError(w, http.StatusBadRequest, "invalid key")
 		return
 	}
-	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, s.cfg.AdminAPIURL+"/v1/private-media?key="+key, nil)
-	if err != nil {
-		writeAPIError(w, http.StatusInternalServerError, err.Error())
-		return
+	// One range at a time: a multipart answer would lose its own type below.
+	byteRange := r.Header.Get("Range")
+	if strings.Contains(byteRange, ",") {
+		byteRange = ""
 	}
-	req.Header.Set("Authorization", "Bearer "+s.cfg.AdminAPIToken)
-	resp, err := http.DefaultClient.Do(req)
+	lottie := r.URL.Query().Get("lottie") == "1"
+	if lottie {
+		byteRange = ""
+	}
+	// The type is read from the file's first bytes, which a later range
+	// does not carry.
+	contentType := ""
+	if byteRange != "" {
+		head, err := s.openStoredFile(r.Context(), key, fmt.Sprintf("bytes=0-%d", sniffBytes-1))
+		if err != nil {
+			writeAPIError(w, http.StatusBadGateway, err.Error())
+			return
+		}
+		if head.StatusCode != http.StatusOK && head.StatusCode != http.StatusPartialContent {
+			head.Body.Close()
+			writeAPIError(w, head.StatusCode, http.StatusText(head.StatusCode))
+			return
+		}
+		first, err := io.ReadAll(io.LimitReader(head.Body, sniffBytes))
+		head.Body.Close()
+		if err != nil || len(first) == 0 {
+			writeAPIError(w, http.StatusBadGateway, "could not read the file")
+			return
+		}
+		contentType = http.DetectContentType(first)
+	}
+	resp, err := s.openStoredFile(r.Context(), key, byteRange)
 	if err != nil {
 		writeAPIError(w, http.StatusBadGateway, err.Error())
 		return
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
+	switch resp.StatusCode {
+	case http.StatusOK, http.StatusPartialContent:
+	case http.StatusRequestedRangeNotSatisfiable:
+		w.Header().Set("Content-Range", resp.Header.Get("Content-Range"))
+		writeAPIError(w, resp.StatusCode, http.StatusText(resp.StatusCode))
+		return
+	default:
 		writeAPIError(w, resp.StatusCode, http.StatusText(resp.StatusCode))
 		return
 	}
-	data, err := io.ReadAll(io.LimitReader(resp.Body, 49<<20))
-	if err != nil || len(data) == 0 {
-		writeAPIError(w, http.StatusBadGateway, "could not read the file")
-		return
-	}
-	contentType := http.DetectContentType(data)
-	// Animated stickers are gzip'd Lottie; the viewer plays the JSON.
-	if contentType == "application/x-gzip" && r.URL.Query().Get("lottie") == "1" {
-		if zr, err := gzip.NewReader(bytes.NewReader(data)); err == nil {
-			if plain, err := io.ReadAll(io.LimitReader(zr, 16<<20)); err == nil {
-				data, contentType = plain, "application/json"
-			}
-			zr.Close()
+	body := bufio.NewReader(resp.Body)
+	if contentType == "" {
+		first, err := body.Peek(sniffBytes)
+		if len(first) == 0 || (err != nil && err != io.EOF) {
+			writeAPIError(w, http.StatusBadGateway, "could not read the file")
+			return
 		}
-	}
-	if contentType == "application/ogg" {
-		contentType = "audio/ogg"
+		contentType = http.DetectContentType(first)
 	}
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
-	if !viewMediaInline[contentType] && contentType != "application/json" {
+	// Animated stickers are gzip'd Lottie; the viewer plays the JSON.
+	if contentType == "application/x-gzip" && lottie {
+		if zr, err := gzip.NewReader(body); err == nil {
+			plain, err := io.ReadAll(io.LimitReader(zr, 16<<20))
+			zr.Close()
+			if err == nil {
+				w.Header().Set("Content-Type", "application/json")
+				w.Header().Set("Content-Length", strconv.Itoa(len(plain)))
+				_, _ = w.Write(plain)
+				return
+			}
+		}
+		writeAPIError(w, http.StatusBadGateway, "could not read the sticker")
+		return
+	}
+	if contentType == "application/ogg" {
+		contentType = "audio/ogg"
+	}
+	if !viewMediaInline[contentType] {
 		contentType = "application/octet-stream"
 		w.Header().Set("Content-Disposition", "attachment")
 	}
 	w.Header().Set("Content-Type", contentType)
-	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(data))
+	for _, name := range []string{"Accept-Ranges", "Content-Length", "Content-Range"} {
+		if value := resp.Header.Get(name); value != "" {
+			w.Header().Set(name, value)
+		}
+	}
+	w.WriteHeader(resp.StatusCode)
+	_, _ = io.Copy(w, body)
+}
+
+// sniffBytes is how much http.DetectContentType looks at.
+const sniffBytes = 512
+
+// openStoredFile asks the main server for a stored file, or one range of it.
+func (s *server) openStoredFile(ctx context.Context, key, byteRange string) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, s.cfg.AdminAPIURL+"/v1/private-media?key="+key, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Authorization", "Bearer "+s.cfg.AdminAPIToken)
+	// Without this Go would ask for gzip and hide the real length.
+	req.Header.Set("Accept-Encoding", "identity")
+	if byteRange != "" {
+		req.Header.Set("Range", byteRange)
+	}
+	return http.DefaultClient.Do(req)
 }
 
 // requireViewGrantForQuery guards the older message routes that name their

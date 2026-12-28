@@ -135,15 +135,16 @@ function fitBox(w = 0, h = 0, max = 320): { width: number; height: number } {
 
 export function MediaView({ media, grant, urlFor, onOpen }: { media: ChatMedia; grant: string; urlFor?: MediaURLFor; onOpen?: (media: ChatMedia) => void }) {
   const [revealed, setRevealed] = useState(!media.spoiler);
-  const [broken, setBrokenState] = useState(false);
+  const [broken, setBroken] = useState(false);
   // Why the file failed, asked of the server once it did -- a bare "can't be
   // previewed" hides whether it was a permission, a missing file or the size.
   const [why, setWhy] = useState("");
-  function setBroken(value: boolean) {
-    setBrokenState(value);
-    const probe = url(media.thumb || media.full);
-    if (!value || !probe) return;
-    fetch(probe, { credentials: "same-origin", cache: "no-store" })
+  // key is the file that failed; one byte of it is enough to ask.
+  function fail(key?: string) {
+    setBroken(true);
+    const probe = url(key);
+    if (!probe) return;
+    fetch(probe, { credentials: "same-origin", cache: "no-store", headers: { Range: "bytes=0-0" } })
       .then(async (r) => {
         if (r.ok) {
           setWhy(`the browser could not decode ${r.headers.get("content-type") || "the file"}`);
@@ -190,7 +191,7 @@ export function MediaView({ media, grant, urlFor, onOpen }: { media: ChatMedia; 
           loading="lazy"
           style={box}
           onClick={() => revealed && onOpen?.(media)}
-          onError={() => setBroken(true)}
+          onError={() => fail(media.thumb)}
         />
       );
     }
@@ -209,7 +210,7 @@ export function MediaView({ media, grant, urlFor, onOpen }: { media: ChatMedia; 
             muted={gif}
             playsInline
             preload={gif ? "auto" : "none"}
-            onError={() => setBroken(true)}
+            onError={() => fail(media.full)}
           />
           {!gif && media.duration ? <span className="media-badge">{formatDuration(media.duration)}</span> : null}
           {gif && <span className="media-badge">{"GIF"}</span>}
@@ -225,7 +226,7 @@ export function MediaView({ media, grant, urlFor, onOpen }: { media: ChatMedia; 
           controls
           playsInline
           preload="none"
-          onError={() => setBroken(true)}
+          onError={() => fail(media.full)}
         />
       );
     case "sticker": {
@@ -233,7 +234,7 @@ export function MediaView({ media, grant, urlFor, onOpen }: { media: ChatMedia; 
       if (media.mime_type?.startsWith("video/")) {
         return <video className="media-sticker" src={url(media.full)} autoPlay loop muted playsInline />;
       }
-      return <img className="media-sticker" src={url(media.full || media.thumb)} alt={media.title || ""} loading="lazy" onError={() => setBroken(true)} />;
+      return <img className="media-sticker" src={url(media.full || media.thumb)} alt={media.title || ""} loading="lazy" onError={() => fail(media.full || media.thumb)} />;
     }
     case "voice":
     case "audio":
@@ -245,7 +246,7 @@ export function MediaView({ media, grant, urlFor, onOpen }: { media: ChatMedia; 
               {media.subtitle && <span>{media.subtitle}</span>}
             </div>
           )}
-          <audio src={url(media.full)} controls preload="none" onError={() => setBroken(true)} />
+          <audio src={url(media.full)} controls preload="none" onError={() => fail(media.full)} />
         </div>
       );
     case "file":
