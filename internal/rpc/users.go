@@ -6,7 +6,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/owpengram/owpengram-td/tg"
-
+	"github.com/owpengram/owpengram-td/tgerr"
 	"github.com/owpengram/owpengram-td/tlprofile"
 	"telesrv/internal/app/users"
 	"telesrv/internal/compat/tdesktop"
@@ -54,9 +54,10 @@ func (r *Router) onUsersGetUsers(ctx context.Context, ids []tg.InputUserClass) (
 		return []tg.UserClass{}, nil
 	}
 	type userInput struct {
-		self       bool
-		userID     int64
-		accessHash int64
+		self                bool
+		userID              int64
+		accessHash          int64
+		skipAccessHashCheck bool
 	}
 	inputs := make([]userInput, 0, len(ids))
 	uniqueUserIDs := make([]int64, 0, len(ids))
@@ -80,6 +81,23 @@ func (r *Router) onUsersGetUsers(ctx context.Context, ids []tg.InputUserClass) (
 			}
 			seenUserIDs[v.UserID] = struct{}{}
 			uniqueUserIDs = append(uniqueUserIDs, v.UserID)
+		case *tg.InputUserFromMessage:
+			if !authorized || currentUserID <= 0 {
+				continue
+			}
+			resolvedID, ok, err := r.resolveUserFromMessage(ctx, currentUserID, v)
+			if err != nil {
+				return nil, err
+			}
+			if !ok {
+				continue
+			}
+			inputs = append(inputs, userInput{userID: resolvedID, skipAccessHashCheck: true})
+			if _, ok := seenUserIDs[resolvedID]; ok {
+				continue
+			}
+			seenUserIDs[resolvedID] = struct{}{}
+			uniqueUserIDs = append(uniqueUserIDs, resolvedID)
 		}
 	}
 	var selfUser domain.User
@@ -118,7 +136,7 @@ func (r *Router) onUsersGetUsers(ctx context.Context, ids []tg.InputUserClass) (
 			continue
 		}
 		u, found := usersByID[in.userID]
-		if !found || (in.accessHash != 0 && in.accessHash != u.AccessHash) {
+		if !found || (!in.skipAccessHashCheck && in.accessHash != 0 && in.accessHash != u.AccessHash) {
 			continue
 		}
 		// 客户端也可能用显式自己 ID（非 inputUserSelf）请求；同样须带 self 标志，
@@ -1038,4 +1056,234 @@ func (r *Router) validateInputUser(ctx context.Context, id tg.InputUserClass) er
 		return userIDInvalidErr()
 	}
 	return nil
+}
+
+// resolveUserFromMessage authorizes InputUserFromMessage only when currentUserID
+// can read the target peer/message and the message visibly references in.UserID.
+func (r *Router) resolveUserFromMessage(ctx context.Context, currentUserID int64, in *tg.InputUserFromMessage) (int64, bool, error) {
+	if in == nil || in.UserID <= 0 || in.MsgID <= 0 || in.MsgID > domain.MaxMessageBoxID || inputPeerClassNil(in.Peer) {
+		return 0, false, nil
+	}
+	peer, err := r.checkedMessageReadPeer(ctx, currentUserID, in.Peer, false)
+	if err != nil {
+		if isInternalRPCError(err) {
+			return 0, false, err
+		}
+		return 0, false, nil
+	}
+	switch peer.Type {
+	case domain.PeerTypeUser:
+		if r.deps.Messages == nil {
+			return 0, false, nil
+		}
+		list, err := r.deps.Messages.GetMessages(ctx, currentUserID, []int{in.MsgID})
+		if err != nil {
+			if errors.Is(err, domain.ErrMessageIDInvalid) {
+				return 0, false, nil
+			}
+			return 0, false, internalErr()
+		}
+		for _, msg := range list.Messages {
+			if msg.ID == in.MsgID && msg.Peer == peer && messageReferencesUser(msg, in.UserID) {
+				return in.UserID, true, nil
+			}
+		}
+		return 0, false, nil
+	case domain.PeerTypeChannel:
+		if r.deps.Channels == nil {
+			return 0, false, nil
+		}
+		if err := r.checkFrozenChannelParticipants(ctx, currentUserID, peer.ID); err != nil {
+			if isInternalRPCError(err) {
+				return 0, false, err
+			}
+			return 0, false, nil
+		}
+		history, err := r.deps.Channels.GetMessages(ctx, currentUserID, peer.ID, []int{in.MsgID})
+		if err != nil {
+			if errors.Is(err, domain.ErrMessageIDInvalid) {
+				return 0, false, nil
+			}
+			mapped := channelInvalidErr(err)
+			if isInternalRPCError(mapped) {
+				return 0, false, mapped
+			}
+			return 0, false, nil
+		}
+		for _, msg := range history.Messages {
+			if msg.ID == in.MsgID && (msg.ChannelID == 0 || msg.ChannelID == peer.ID) && channelMessageReferencesUser(msg, in.UserID) {
+				return in.UserID, true, nil
+			}
+		}
+		return 0, false, nil
+	default:
+		return 0, false, nil
+	}
+}
+
+func isInternalRPCError(err error) bool {
+	rpcErr, ok := tgerr.As(err)
+	return ok && rpcErr.Code >= 500
+}
+
+func peerHasUserID(peer domain.Peer, userID int64) bool {
+	return peer.Type == domain.PeerTypeUser && peer.ID == userID
+}
+
+func entitiesReferenceUser(entities []domain.MessageEntity, userID int64) bool {
+	for _, entity := range entities {
+		if entity.Type == domain.MessageEntityMentionName && entity.UserID == userID {
+			return true
+		}
+	}
+	return false
+}
+
+func messageForwardReferencesUser(fwd *domain.MessageForward, userID int64) bool {
+	if fwd == nil {
+		return false
+	}
+	return peerHasUserID(fwd.From, userID) || peerHasUserID(fwd.SavedFrom, userID)
+}
+
+func messageReplyReferencesUser(reply *domain.MessageReply, userID int64) bool {
+	if reply == nil {
+		return false
+	}
+	if peerHasUserID(reply.Peer, userID) || entitiesReferenceUser(reply.QuoteEntities, userID) {
+		return true
+	}
+	if ext := reply.External; ext != nil {
+		if peerHasUserID(ext.From.From, userID) ||
+			peerHasUserID(ext.From.SavedFrom, userID) ||
+			entitiesReferenceUser(ext.Entities, userID) ||
+			messageMediaReferencesUser(ext.Media, userID) {
+			return true
+		}
+	}
+	return false
+}
+
+func messageMediaReferencesUser(media *domain.MessageMedia, userID int64) bool {
+	if media == nil {
+		return false
+	}
+	if media.Contact != nil && media.Contact.UserID == userID {
+		return true
+	}
+	if action := media.ServiceAction; action != nil {
+		if action.ManagedBotID == userID {
+			return true
+		}
+		if action.RequestedPeer != nil {
+			for _, p := range action.RequestedPeer.Peers {
+				if peerHasUserID(p, userID) {
+					return true
+				}
+			}
+		}
+	}
+	if media.Poll != nil && media.Poll.Results != nil {
+		for _, voterID := range media.Poll.Results.RecentVoters {
+			if voterID == userID {
+				return true
+			}
+		}
+	}
+	if media.Todo != nil {
+		for _, completion := range media.Todo.Completions {
+			if completion.CompletedBy == userID {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func reactionsReferenceUser(reactions *domain.ChannelMessageReactions, userID int64) bool {
+	if reactions == nil {
+		return false
+	}
+	for _, reaction := range reactions.Recent {
+		if reaction.UserID == userID {
+			return true
+		}
+	}
+	return false
+}
+
+func messageReferencesUser(msg domain.Message, userID int64) bool {
+	if userID <= 0 || msg.Deleted {
+		return false
+	}
+	if peerHasUserID(msg.From, userID) || peerHasUserID(msg.Peer, userID) || peerHasUserID(msg.SavedPeer, userID) {
+		return true
+	}
+	if msg.ViaBotID == userID || msg.GuestBotCaller() == userID {
+		return true
+	}
+	return messageForwardReferencesUser(msg.Forward, userID) ||
+		entitiesReferenceUser(msg.Entities, userID) ||
+		messageReplyReferencesUser(msg.ReplyTo, userID) ||
+		messageMediaReferencesUser(msg.Media, userID) ||
+		reactionsReferenceUser(msg.Reactions, userID)
+}
+
+func channelMessageVisibleFromUserID(msg domain.ChannelMessage) int64 {
+	if msg.Post {
+		return 0
+	}
+	if msg.Action != nil && msg.Action.Type == domain.ChannelActionCreate {
+		return 0
+	}
+	if msg.SendAs != nil && msg.SendAs.ID != 0 {
+		if msg.SendAs.Type == domain.PeerTypeUser {
+			return msg.SendAs.ID
+		}
+		return 0
+	}
+	if msg.From.ID != 0 {
+		if msg.From.Type == domain.PeerTypeUser {
+			return msg.From.ID
+		}
+		return 0
+	}
+	return msg.SenderUserID
+}
+
+func channelMessageReferencesUser(msg domain.ChannelMessage, userID int64) bool {
+	if userID <= 0 || msg.Deleted {
+		return false
+	}
+	if channelMessageVisibleFromUserID(msg) == userID || peerHasUserID(msg.SavedPeer, userID) {
+		return true
+	}
+	if msg.ViaBotID == userID || msg.GuestBotCaller() == userID {
+		return true
+	}
+	if messageForwardReferencesUser(msg.Forward, userID) ||
+		entitiesReferenceUser(msg.Entities, userID) ||
+		messageReplyReferencesUser(msg.ReplyTo, userID) ||
+		messageMediaReferencesUser(msg.Media, userID) ||
+		reactionsReferenceUser(msg.Reactions, userID) {
+		return true
+	}
+	if msg.Replies != nil {
+		for _, replier := range msg.Replies.RecentRepliers {
+			if peerHasUserID(replier, userID) {
+				return true
+			}
+		}
+	}
+	if msg.Action != nil {
+		if msg.Action.InviterUserID == userID {
+			return true
+		}
+		for _, id := range msg.Action.UserIDs {
+			if id == userID {
+				return true
+			}
+		}
+	}
+	return false
 }
