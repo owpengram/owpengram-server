@@ -81,6 +81,7 @@ func (r *Router) setPrivateChatWallpaper(ctx context.Context, userID, peerUserID
 	callerPeer := domain.Peer{Type: domain.PeerTypeUser, ID: userID}
 	if res.SelfChanged {
 		r.invalidateRPCProjectionForPeer(userID, domain.Peer{Type: domain.PeerTypeUser, ID: peerUserID})
+		r.invalidatePresenceCandidateCache(userID, peerUserID)
 		r.pushUserUpdates(ctx, userID, &tg.Updates{
 			Updates: []tg.UpdateClass{tgUpdatePrivatePeerWallpaper(peerUserID, res.Self)},
 			Users:   r.tgUsersForIDs(ctx, userID, []int64{peerUserID}),
@@ -90,6 +91,7 @@ func (r *Router) setPrivateChatWallpaper(ctx context.Context, userID, peerUserID
 	}
 	if res.PeerChanged && peerUserID != userID {
 		r.invalidateRPCProjectionForPeer(peerUserID, callerPeer)
+		r.invalidatePresenceCandidateCache(userID, peerUserID)
 		r.pushUserUpdates(ctx, peerUserID, &tg.Updates{
 			Updates: []tg.UpdateClass{tgUpdatePrivatePeerWallpaper(userID, res.Peer)},
 			Users:   r.tgUsersForIDs(ctx, peerUserID, []int64{userID}),

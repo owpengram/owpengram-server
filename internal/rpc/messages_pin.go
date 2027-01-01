@@ -82,7 +82,7 @@ func (r *Router) sendPinServiceMessage(ctx context.Context, userID, peerUserID i
 		return domain.SendPrivateTextResult{}, err
 	}
 	sessionID, _ := SessionIDFrom(ctx)
-	return r.deps.Messages.SendPrivateText(ctx, userID, domain.SendPrivateTextRequest{
+	return r.sendPrivateText(ctx, userID, domain.SendPrivateTextRequest{
 		SenderUserID:    userID,
 		RecipientUserID: peerUserID,
 		RandomID:        pinServiceMessageRandomID(userID, peerUserID, pinnedBoxID, r.clock.Now().UnixNano()),

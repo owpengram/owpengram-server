@@ -1136,7 +1136,7 @@ func (r *Router) deliverStarGift(ctx context.Context, senderID, recipientID int6
 			},
 		},
 	}
-	return r.deps.Messages.SendPrivateText(ctx, senderID, domain.SendPrivateTextRequest{
+	return r.sendPrivateText(ctx, senderID, domain.SendPrivateTextRequest{
 		SenderUserID:     senderID,
 		RecipientUserID:  recipientID,
 		RandomID:         randomNonZeroInt64(),

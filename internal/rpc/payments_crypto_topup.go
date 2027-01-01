@@ -482,7 +482,7 @@ func (r *Router) cryptoPaymentReceipt(ctx context.Context, inv domain.CryptoInvo
 	}
 	charge := fmt.Sprintf("crypto-%d", inv.ID)
 	stars := fmt.Sprintf("%d %s", inv.Stars, branding.StarsName())
-	_, err := r.deps.Messages.SendPrivateText(ctx, inv.UserID, domain.SendPrivateTextRequest{
+	_, err := r.sendPrivateText(ctx, inv.UserID, domain.SendPrivateTextRequest{
 		SenderUserID:    inv.UserID,
 		RecipientUserID: domain.PremiumBotUserID,
 		RandomID:        randomID,

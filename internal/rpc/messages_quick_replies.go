@@ -208,7 +208,7 @@ func (r *Router) onMessagesSendQuickReplyMessages(ctx context.Context, req *tg.M
 		if err != nil {
 			return nil, err
 		}
-		sent, err := r.deps.Messages.SendPrivateText(ctx, userID, domain.SendPrivateTextRequest{
+		sent, err := r.sendPrivateText(ctx, userID, domain.SendPrivateTextRequest{
 			SenderUserID:     userID,
 			RecipientUserID:  peer.ID,
 			RandomID:         randomIDs[i],

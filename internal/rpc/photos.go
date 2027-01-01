@@ -382,7 +382,7 @@ func (r *Router) sendSuggestedProfilePhotoMessage(ctx context.Context, userID, t
 	}
 	sessionID, _ := SessionIDFrom(ctx)
 	photoCopy := photo
-	res, err := r.deps.Messages.SendPrivateText(ctx, userID, domain.SendPrivateTextRequest{
+	res, err := r.sendPrivateText(ctx, userID, domain.SendPrivateTextRequest{
 		SenderUserID:    userID,
 		RecipientUserID: targetUserID,
 		RandomID:        contactProfilePhotoSuggestRandomID(userID, targetUserID, photo.ID, r.clock.Now().UnixNano()),

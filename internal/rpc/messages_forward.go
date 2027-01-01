@@ -324,7 +324,7 @@ func (r *Router) onMessagesForwardMessages(ctx context.Context, req *tg.Messages
 				saved.SavedFromMsgID = req.ID[i]
 				forward = &saved
 			}
-			sent, err := r.deps.Messages.SendPrivateText(ctx, userID, domain.SendPrivateTextRequest{
+			sent, err := r.sendPrivateText(ctx, userID, domain.SendPrivateTextRequest{
 				SenderUserID:           userID,
 				RecipientUserID:        toPeer.ID,
 				RandomID:               req.RandomID[i],

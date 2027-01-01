@@ -33,6 +33,11 @@ func (r *Router) onMessagesDeleteMessages(ctx context.Context, req *tg.MessagesD
 	if err != nil {
 		return nil, internalErr()
 	}
+	if res.Changed() {
+		for _, item := range res.Deleted {
+			r.invalidatePresenceCandidateCache(item.UserID)
+		}
+	}
 	r.enqueueBusinessDeleteUpdatesAsync(ctx, res) // wave4-business
 	self := res.Self()
 	pts, ptsCount := self.AffectedPts()
@@ -106,6 +111,9 @@ func (r *Router) onMessagesDeleteHistory(ctx context.Context, req *tg.MessagesDe
 	})
 	if err != nil {
 		return nil, internalErr()
+	}
+	if !req.GetJustClear() && res.Changed() {
+		r.invalidatePresenceCandidateCache(userID, peer.ID)
 	}
 	r.enqueueBusinessDeleteUpdatesAsync(ctx, res) // wave4-business
 	self := res.Self()

@@ -45,7 +45,7 @@ func (r *Router) onMessagesSendWebViewData(ctx context.Context, req *tg.Messages
 		return nil, internalErr()
 	}
 	sessionID, _ := SessionIDFrom(ctx)
-	res, err := r.deps.Messages.SendPrivateText(ctx, userID, domain.SendPrivateTextRequest{
+	res, err := r.sendPrivateText(ctx, userID, domain.SendPrivateTextRequest{
 		SenderUserID:           userID,
 		RecipientUserID:        bot.ID,
 		RandomID:               req.RandomID,
@@ -166,7 +166,7 @@ func (r *Router) onMessagesSendBotRequestedPeer(ctx context.Context, req *tg.Mes
 		action = &domain.MessageServiceAction{Kind: domain.MessageServiceActionManagedBotCreated, ManagedBotID: peers[0].ID}
 	}
 	sessionID, _ := SessionIDFrom(ctx)
-	res, err := r.deps.Messages.SendPrivateText(ctx, userID, domain.SendPrivateTextRequest{
+	res, err := r.sendPrivateText(ctx, userID, domain.SendPrivateTextRequest{
 		SenderUserID:    userID,
 		RecipientUserID: botUser.ID,
 		RandomID:        botRequestedPeerServiceMessageRandomID(userID, botUser.ID, idempotencyKey, button.ButtonID, peers),

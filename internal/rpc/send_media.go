@@ -185,7 +185,7 @@ func (r *Router) sendOutgoing(ctx context.Context, userID int64, peer domain.Pee
 	// outbox 的排除键定位的是发起 RPC 的物理连接；PFS temp key 绑定后
 	// AuthKeyIDFrom 是业务视角 perm key，不能用它代替连接实际 raw key。
 	authKeyID := rawAuthKeyIDForOrigin(ctx)
-	res, err := r.deps.Messages.SendPrivateText(ctx, userID, domain.SendPrivateTextRequest{
+	res, err := r.sendPrivateText(ctx, userID, domain.SendPrivateTextRequest{
 		SenderUserID:           userID,
 		RecipientUserID:        peer.ID,
 		RandomID:               p.randomID,

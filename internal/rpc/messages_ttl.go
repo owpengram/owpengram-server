@@ -125,7 +125,7 @@ func (r *Router) sendHistoryTTLServiceMessage(ctx context.Context, userID, peerU
 	}
 	sessionID, _ := SessionIDFrom(ctx)
 	now := r.clock.Now()
-	return r.deps.Messages.SendPrivateText(ctx, userID, domain.SendPrivateTextRequest{
+	return r.sendPrivateText(ctx, userID, domain.SendPrivateTextRequest{
 		SenderUserID:    userID,
 		RecipientUserID: peerUserID,
 		RandomID:        pinServiceMessageRandomID(userID, peerUserID, period, now.UnixNano()^0x54544c),

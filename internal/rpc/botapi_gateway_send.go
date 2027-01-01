@@ -89,7 +89,7 @@ func (r *Router) botAPIDeliverOnce(ctx context.Context, botID int64, peer domain
 	if peer.Type == domain.PeerTypeChannel {
 		return r.botAPISendChannelOutgoing(ctx, botID, peer.ID, out, replyMarkup, opts.Silent, opts.NoForwards, reply)
 	}
-	res, err := r.deps.Messages.SendPrivateText(ctx, botID, domain.SendPrivateTextRequest{
+	res, err := r.sendPrivateText(ctx, botID, domain.SendPrivateTextRequest{
 		SenderUserID:    botID,
 		RecipientUserID: peer.ID,
 		RandomID:        randomNonZeroInt64(),

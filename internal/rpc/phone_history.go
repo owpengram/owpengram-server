@@ -30,7 +30,7 @@ func (r *Router) sendPhoneCallServiceMessage(ctx context.Context, call domain.Ph
 	if err != nil {
 		recipientBlocked = false
 	}
-	_, err = r.deps.Messages.SendPrivateText(ctx, call.AdminID, domain.SendPrivateTextRequest{
+	_, err = r.sendPrivateText(ctx, call.AdminID, domain.SendPrivateTextRequest{
 		SenderUserID:    call.AdminID,
 		RecipientUserID: call.ParticipantID,
 		RandomID:        phoneCallServiceMessageRandomID(call.ID),

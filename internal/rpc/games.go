@@ -670,7 +670,7 @@ func (r *Router) postGameScoreMessage(ctx context.Context, target gameScoreTarge
 	if err != nil || !found || userCopy.ID <= 0 {
 		return
 	}
-	_, err = r.deps.Messages.SendPrivateText(ctx, userID, domain.SendPrivateTextRequest{
+	_, err = r.sendPrivateText(ctx, userID, domain.SendPrivateTextRequest{
 		SenderUserID:    userID,
 		RecipientUserID: target.botID,
 		RandomID:        randomNonZeroInt64(),

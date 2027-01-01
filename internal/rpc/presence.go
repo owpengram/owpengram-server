@@ -1162,3 +1162,26 @@ func (r *Router) presenceFanoutCandidates(ctx context.Context, userID int64) []i
 	}
 	return candidates
 }
+
+// invalidatePresenceCandidateCache drops cached presence/photo fan-out
+// candidate lists for the given users so subsequent updates observe newly
+// added contacts or private dialogs immediately instead of waiting for TTL.
+func (r *Router) invalidatePresenceCandidateCache(userIDs ...int64) {
+	if r == nil {
+		return
+	}
+	for _, userID := range userIDs {
+		if userID <= 0 {
+			continue
+		}
+		r.presenceCandidateCache.Delete(userID)
+	}
+}
+
+func (r *Router) sendPrivateText(ctx context.Context, userID int64, req domain.SendPrivateTextRequest) (domain.SendPrivateTextResult, error) {
+	res, err := r.deps.Messages.SendPrivateText(ctx, userID, req)
+	if err == nil && !res.Duplicate && req.SenderUserID != req.RecipientUserID {
+		r.invalidatePresenceCandidateCache(req.SenderUserID, req.RecipientUserID)
+	}
+	return res, err
+}

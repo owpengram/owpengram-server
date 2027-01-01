@@ -203,7 +203,7 @@ func (r *Router) sendBotAllowedServiceMessageWith(ctx context.Context, userID, b
 		return domain.SendPrivateTextResult{}, err
 	}
 	sessionID, _ := SessionIDFrom(ctx)
-	return r.deps.Messages.SendPrivateText(ctx, userID, domain.SendPrivateTextRequest{
+	return r.sendPrivateText(ctx, userID, domain.SendPrivateTextRequest{
 		SenderUserID:    userID,
 		RecipientUserID: botUserID,
 		RandomID:        botAllowedServiceMessageRandomID(userID, botUserID, action),

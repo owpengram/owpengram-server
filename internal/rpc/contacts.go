@@ -685,6 +685,17 @@ func (r *Router) onContactsImportContacts(ctx context.Context, input []tg.InputP
 		return nil, internalErr()
 	}
 	r.invalidateRPCProjectionForViewer(userID)
+	if len(res.Contacts) > 0 || len(res.Imported) > 0 {
+		invalidated := make([]int64, 0, 1+len(res.Contacts)+len(res.Imported))
+		invalidated = append(invalidated, userID)
+		for _, contact := range res.Contacts {
+			invalidated = append(invalidated, contact.User.ID)
+		}
+		for _, imported := range res.Imported {
+			invalidated = append(invalidated, imported.UserID)
+		}
+		r.invalidatePresenceCandidateCache(invalidated...)
+	}
 	r.pushContactsReset(ctx, userID)
 	return out, nil
 }
@@ -753,6 +764,7 @@ func (r *Router) onContactsAddContact(ctx context.Context, req *tg.ContactsAddCo
 		}
 	}
 	r.invalidateRPCProjectionForViewer(userID)
+	r.invalidatePresenceCandidateCache(userID, contact.User.ID)
 	r.pushUserUpdatesIfNoReliableDispatch(ctx, userID, updates)
 	if hasNote {
 		r.pushContactNoteRefreshIfReliableDispatch(ctx, userID, peerUser)
@@ -799,6 +811,7 @@ func (r *Router) onContactsAcceptContact(ctx context.Context, id tg.InputUserCla
 	}
 
 	r.invalidateRPCProjectionForViewer(userID)
+	r.invalidatePresenceCandidateCache(userID, target.ID)
 	r.pushUserUpdatesIfNoReliableDispatch(ctx, userID, updates)
 	return updates, nil
 }
@@ -860,6 +873,12 @@ func (r *Router) onContactsDeleteContacts(ctx context.Context, ids []tg.InputUse
 		}
 	}
 	r.invalidateRPCProjectionForViewer(userID)
+	if len(contactIDs) > 0 {
+		invalidated := make([]int64, 0, 1+len(contactIDs))
+		invalidated = append(invalidated, userID)
+		invalidated = append(invalidated, contactIDs...)
+		r.invalidatePresenceCandidateCache(invalidated...)
+	}
 	r.applyUsernamesToPeerObjects(ctx, users, nil)
 	out := &tg.Updates{Updates: updates, Users: users, Date: int(r.clock.Now().Unix())}
 	r.pushUserUpdatesIfNoReliableDispatch(ctx, userID, out)

@@ -403,7 +403,7 @@ func (r *Router) sendStarsSubscriptionNotice(ctx context.Context, sub domain.Sta
 	}
 	text := fmt.Sprintf("Your subscription to %s has ended: you did not have enough Stars to renew it (%d Stars). "+
 		"Top up your balance and subscribe again to restore access.", name, sub.Amount)
-	_, err := r.deps.Messages.SendPrivateText(ctx, domain.OfficialSystemUserID, domain.SendPrivateTextRequest{
+	_, err := r.sendPrivateText(ctx, domain.OfficialSystemUserID, domain.SendPrivateTextRequest{
 		SenderUserID:    domain.OfficialSystemUserID,
 		RecipientUserID: sub.UserID,
 		RandomID:        starsNoticeRandomID(sub),

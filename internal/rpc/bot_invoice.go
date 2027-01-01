@@ -109,6 +109,9 @@ func (r *Router) BotAPISendInvoice(
 	if err != nil {
 		return domain.Message{}, invoiceStoreErr(err)
 	}
+	if !result.Duplicate {
+		r.invalidatePresenceCandidateCache(botID, peer.ID)
+	}
 	sent := result.SenderMessage
 
 	return sent, nil

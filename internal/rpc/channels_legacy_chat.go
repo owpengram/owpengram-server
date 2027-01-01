@@ -511,6 +511,7 @@ func (r *Router) onMessagesSetChatTheme(ctx context.Context, req *tg.MessagesSet
 	if res.Changed {
 		r.invalidateRPCProjectionForPeer(userID, peer)
 		r.invalidateRPCProjectionForPeer(peer.ID, domain.Peer{Type: domain.PeerTypeUser, ID: userID})
+		r.invalidatePresenceCandidateCache(userID, peer.ID)
 	}
 	if !res.Changed || res.Send.SenderMessage.ID == 0 {
 		return tgEmptyUpdates(int(r.clock.Now().Unix())), nil

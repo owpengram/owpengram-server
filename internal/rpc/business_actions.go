@@ -53,7 +53,7 @@ func (r *Router) businessDeliver(ctx context.Context, botID int64, conn domain.B
 			return domain.Message{}, domain.ErrReplyMessageIDInvalid
 		}
 	}
-	res, err := r.deps.Messages.SendPrivateText(ctx, owner, domain.SendPrivateTextRequest{
+	res, err := r.sendPrivateText(ctx, owner, domain.SendPrivateTextRequest{
 		SenderUserID:    owner,
 		RecipientUserID: peer.ID,
 		RandomID:        randomNonZeroInt64(),

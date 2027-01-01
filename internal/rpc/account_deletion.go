@@ -166,6 +166,7 @@ func (r *Router) NotifyModerationAccountDeletion(ctx context.Context, result dom
 }
 
 func (r *Router) invalidateDeletedUserProjectionFacts(userID int64) {
+	r.invalidatePresenceCandidateCache(userID)
 	if r == nil || userID == 0 || r.deps.UserProjectionFacts == nil {
 		return
 	}

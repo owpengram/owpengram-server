@@ -147,7 +147,7 @@ func (r *Router) onPhoneInviteConferenceCallParticipant(ctx context.Context, req
 	}
 	now := int(r.clock.Now().Unix())
 	randomID := conferenceInviteRandomID(scope.call.ID, target.ID, now)
-	res, err := r.deps.Messages.SendPrivateText(ctx, scope.userID, domain.SendPrivateTextRequest{
+	res, err := r.sendPrivateText(ctx, scope.userID, domain.SendPrivateTextRequest{
 		SenderUserID:    scope.userID,
 		RecipientUserID: target.ID,
 		RandomID:        randomID,

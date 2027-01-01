@@ -88,6 +88,7 @@ func (r *Router) dispatchAccountDeletionNotification(ctx context.Context, svc Ac
 		dialogs.InvalidateDialog(notification.TargetUserID, peer)
 	}
 	r.invalidateRPCProjectionForPeer(notification.TargetUserID, peer)
+	r.invalidatePresenceCandidateCache(notification.TargetUserID, notification.DeletedUserID)
 
 	loadCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	user, found, err := r.deps.Users.ByID(loadCtx, notification.TargetUserID, notification.DeletedUserID)
