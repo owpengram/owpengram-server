@@ -23,6 +23,7 @@ type captureSessions struct {
 	messageType        proto.MessageType
 	message            bin.Encoder
 	userMessage        bin.Encoder // 最近一次 PushToUser* 的消息（与 message 区分：message 也被 PushToSession 覆盖）
+	userMessages       []capturedUserPush
 	pushUserIDs        []int64
 	onlineUserIDs      []int64
 	channelViewers     map[int64][]int64
@@ -30,6 +31,11 @@ type captureSessions struct {
 	channelSubscribers map[int64][]int64
 	// channelViewersLimit 记录最近一次 OnlineChannelUserIDs 收到的 limit，验证 fan-out 封顶传参。
 	channelViewersLimit int
+}
+
+type capturedUserPush struct {
+	userID int64
+	msg    bin.Encoder
 }
 
 type captureSessionsSnapshot struct {
@@ -81,11 +87,24 @@ func (s *captureSessions) lastUserPush() bin.Encoder {
 	return s.userMessage
 }
 
+func (s *captureSessions) pushedForUser(userID int64) []bin.Encoder {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var out []bin.Encoder
+	for _, entry := range s.userMessages {
+		if entry.userID == userID {
+			out = append(out, entry.msg)
+		}
+	}
+	return out
+}
+
 func (s *captureSessions) clearMessages() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.message = nil
 	s.userMessage = nil
+	s.userMessages = nil
 	s.pushUserIDs = nil
 }
 
@@ -168,6 +187,7 @@ func (s *captureSessions) PushToUserExceptAuthKeySession(_ context.Context, user
 	s.messageType = t
 	s.message = msg
 	s.userMessage = msg
+	s.userMessages = append(s.userMessages, capturedUserPush{userID: userID, msg: msg})
 	s.pushUserIDs = append(s.pushUserIDs, userID)
 	return 1, nil
 }

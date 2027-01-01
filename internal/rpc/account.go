@@ -1628,6 +1628,7 @@ func (r *Router) onAccountUpdateProfile(ctx context.Context, req *tg.AccountUpda
 	if !ok {
 		return nil, internalErr()
 	}
+	prev, prevErr := r.deps.Users.Self(ctx, userID)
 	firstName, hasFirstName := req.GetFirstName()
 	lastName, hasLastName := req.GetLastName()
 	about, hasAbout := req.GetAbout()
@@ -1642,8 +1643,13 @@ func (r *Router) onAccountUpdateProfile(ctx context.Context, req *tg.AccountUpda
 	if err != nil {
 		return nil, profileErr(err)
 	}
+	nameChanged := prevErr != nil || u.FirstName != prev.FirstName || u.LastName != prev.LastName
+	bioChanged := prevErr != nil || u.About != prev.About
+	if !nameChanged && !bioChanged {
+		return r.tgSelfUserWithUsernames(ctx, u), nil
+	}
 	r.invalidateRPCProjectionForUser(u.ID)
-	return r.pushUsernameUpdate(ctx, u), nil
+	return r.pushUsernameUpdate(ctx, u, nameChanged), nil
 }
 
 func (r *Router) onAccountCheckUsername(ctx context.Context, username string) (bool, error) {
@@ -1671,12 +1677,16 @@ func (r *Router) onAccountUpdateUsername(ctx context.Context, username string) (
 	if !ok {
 		return nil, internalErr()
 	}
+	prev, prevErr := r.deps.Users.Self(ctx, userID)
 	u, err := svc.UpdateUsername(ctx, userID, username)
 	if err != nil {
 		return nil, usernameErr(err)
 	}
+	if prevErr == nil && u.Username == prev.Username {
+		return r.tgSelfUserWithUsernames(ctx, u), nil
+	}
 	r.invalidateRPCProjectionForUser(u.ID)
-	return r.pushUsernameUpdate(ctx, u), nil
+	return r.pushUsernameUpdate(ctx, u, true), nil
 }
 
 // onAccountReorderUsernames rewrites the caller's active username order
@@ -2038,7 +2048,7 @@ func (r *Router) onAccountGetCollectibleEmojiStatuses(ctx context.Context, hash 
 	return tdesktop.CollectibleEmojiStatuses(), nil
 }
 
-func (r *Router) pushUsernameUpdate(ctx context.Context, u domain.User) *tg.User {
+func (r *Router) pushUsernameUpdate(ctx context.Context, u domain.User, fanoutPeers bool) *tg.User {
 	// updateUserName carries the vector clients persist, so it has to be the full
 	// registry list when one exists. One peer, one registry read; the overlay
 	// degrades to tgUsernames(u.Username) whenever the registry is unavailable.
@@ -2066,7 +2076,49 @@ func (r *Router) pushUsernameUpdate(ctx context.Context, u domain.User) *tg.User
 		Users: []tg.UserClass{pushedSelf},
 		Date:  int(r.clock.Now().Unix()),
 	})
+	if fanoutPeers {
+		r.pushPeerUsernameUpdate(ctx, u, usernames)
+	}
 	return self
+}
+
+// pushPeerUsernameUpdate notifies u.ID's contacts and private-dialog peers
+// when its display name or username changes, reusing presenceFanoutCandidates
+// (the same "contacts ∪ private-dialog peers" set presence and profile-photo
+// pushes already compute).
+//
+// Sends only UpdateUserName without an embedded User object: clients update
+// their cached first/last name (for non-contacts) and usernames directly from
+// UpdateUserName, avoiding per-recipient user projection and keeping self-only
+// or privacy-gated fields out of the fan-out payload.
+func (r *Router) pushPeerUsernameUpdate(ctx context.Context, u domain.User, usernames []tg.Username) {
+	if u.ID == 0 || u.Deleted || r.deps.Sessions == nil || r.isFrozenPresenceUser(u.ID) {
+		return
+	}
+	if r.deps.AccountFreeze != nil {
+		if frozen, err := r.accountFrozen(ctx, u.ID); err != nil || frozen {
+			return
+		}
+	}
+	recipients := r.presenceFanoutCandidates(ctx, u.ID)
+	if len(recipients) == 0 {
+		return
+	}
+	update := &tg.Updates{
+		Updates: []tg.UpdateClass{&tg.UpdateUserName{
+			UserID:    u.ID,
+			FirstName: u.FirstName,
+			LastName:  u.LastName,
+			Usernames: usernames,
+		}},
+		Date: int(r.clock.Now().Unix()),
+	}
+	for _, recipientID := range recipients {
+		if recipientID == 0 || recipientID == u.ID {
+			continue
+		}
+		r.pushUserMessage(ctx, recipientID, "push peer username update", update)
+	}
 }
 
 func (r *Router) pushSelfUserChangedUpdate(ctx context.Context, u domain.User) {

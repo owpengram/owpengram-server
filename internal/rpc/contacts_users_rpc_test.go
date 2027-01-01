@@ -16,6 +16,7 @@ import (
 
 	appchannels "telesrv/internal/app/channels"
 	appcontacts "telesrv/internal/app/contacts"
+	appdialogs "telesrv/internal/app/dialogs"
 	appprivacy "telesrv/internal/app/privacy"
 	appstories "telesrv/internal/app/stories"
 	appupdates "telesrv/internal/app/updates"
@@ -754,6 +755,165 @@ func TestAccountUpdateProfileRPC(t *testing.T) {
 	}
 	if full.FullUser.About != "profile bio" {
 		t.Fatalf("full about = %q, want profile bio", full.FullUser.About)
+	}
+}
+
+func TestAccountProfileAndUsernameFanOutToContactsAndDialogPeers(t *testing.T) {
+	ctx := context.Background()
+	userStore := memory.NewUserStore()
+	contactStore := memory.NewContactStore()
+	dialogStore := memory.NewDialogStore()
+
+	owner, err := userStore.Create(ctx, domain.User{AccessHash: 1, Phone: "15550000001", FirstName: "Alice", LastName: "Initial"})
+	if err != nil {
+		t.Fatalf("create owner: %v", err)
+	}
+	contactPeer, err := userStore.Create(ctx, domain.User{AccessHash: 2, Phone: "15550000002", FirstName: "Bob"})
+	if err != nil {
+		t.Fatalf("create contact peer: %v", err)
+	}
+	dialogPeer, err := userStore.Create(ctx, domain.User{AccessHash: 3, Phone: "15550000003", FirstName: "Carol"})
+	if err != nil {
+		t.Fatalf("create dialog peer: %v", err)
+	}
+	stranger, err := userStore.Create(ctx, domain.User{AccessHash: 4, Phone: "15550000004", FirstName: "Dave"})
+	if err != nil {
+		t.Fatalf("create stranger: %v", err)
+	}
+
+	contactsSvc := appcontacts.NewService(contactStore, userStore)
+	if _, err := contactsSvc.AddContact(ctx, owner.ID, domain.ContactInput{
+		ContactUserID: contactPeer.ID,
+		Phone:         contactPeer.Phone,
+		FirstName:     "Bobby",
+	}); err != nil {
+		t.Fatalf("add contact: %v", err)
+	}
+	if err := dialogStore.Upsert(ctx, owner.ID, domain.Dialog{Peer: domain.Peer{Type: domain.PeerTypeUser, ID: dialogPeer.ID}}); err != nil {
+		t.Fatalf("seed private dialog: %v", err)
+	}
+
+	sessions := &captureSessions{}
+	freezes := &frozenGateFreezeProvider{items: map[int64]domain.AccountFreeze{}}
+	r := New(Config{}, Deps{
+		Users:         appusers.NewService(userStore),
+		Contacts:      contactsSvc,
+		Dialogs:       appdialogs.NewService(dialogStore),
+		Sessions:      sessions,
+		AccountFreeze: freezes,
+	}, zaptest.NewLogger(t), clock.System)
+	ownerCtx := WithUserID(ctx, owner.ID)
+
+	assertPeerUpdateUserName := func(stage string, recipientID int64, wantFirst, wantLast string, wantUsernames []tg.Username) {
+		t.Helper()
+		msgs := sessions.pushedForUser(recipientID)
+		if len(msgs) != 1 {
+			t.Fatalf("%s: peer %d push count = %d, want 1", stage, recipientID, len(msgs))
+		}
+		updates, ok := msgs[0].(*tg.Updates)
+		if !ok {
+			t.Fatalf("%s: peer %d push = %T, want *tg.Updates", stage, recipientID, msgs[0])
+		}
+		if len(updates.Users) != 0 {
+			t.Fatalf("%s: peer %d updates.Users = %+v, want empty", stage, recipientID, updates.Users)
+		}
+		if len(updates.Updates) != 1 {
+			t.Fatalf("%s: peer %d updates len = %d, want 1", stage, recipientID, len(updates.Updates))
+		}
+		un, ok := updates.Updates[0].(*tg.UpdateUserName)
+		if !ok {
+			t.Fatalf("%s: peer %d update = %T, want *tg.UpdateUserName", stage, recipientID, updates.Updates[0])
+		}
+		if un.UserID != owner.ID || un.FirstName != wantFirst || un.LastName != wantLast || !reflect.DeepEqual(un.Usernames, wantUsernames) {
+			t.Fatalf("%s: peer %d UpdateUserName = %+v, want user=%d first=%q last=%q usernames=%+v",
+				stage, recipientID, un, owner.ID, wantFirst, wantLast, wantUsernames)
+		}
+	}
+
+	// 1. account.updateProfile changing name fans out UpdateUserName to contact + dialog peer, once to self, never to stranger.
+	profileReq := &tg.AccountUpdateProfileRequest{}
+	profileReq.SetFirstName("Alicia")
+	profileReq.SetLastName("Renamed")
+	profileReq.SetAbout("bio")
+	if _, err := r.onAccountUpdateProfile(ownerCtx, profileReq); err != nil {
+		t.Fatalf("updateProfile: %v", err)
+	}
+	if got := len(sessions.pushedForUser(owner.ID)); got != 1 {
+		t.Fatalf("owner self push count = %d, want 1", got)
+	}
+	if got := len(sessions.pushedForUser(stranger.ID)); got != 0 {
+		t.Fatalf("stranger push count = %d, want 0", got)
+	}
+	assertPeerUpdateUserName("updateProfile", contactPeer.ID, "Alicia", "Renamed", nil)
+	assertPeerUpdateUserName("updateProfile", dialogPeer.ID, "Alicia", "Renamed", nil)
+
+	// 2. No-op updateProfile emits no self or peer pushes.
+	sessions.clearMessages()
+	if _, err := r.onAccountUpdateProfile(ownerCtx, profileReq); err != nil {
+		t.Fatalf("noop updateProfile: %v", err)
+	}
+	if got := sessions.pushedUserIDs(); len(got) != 0 {
+		t.Fatalf("noop updateProfile pushed users = %v, want none", got)
+	}
+
+	// 3. Bio-only updateProfile updates self without fanning out UpdateUserName to peers.
+	bioReq := &tg.AccountUpdateProfileRequest{}
+	bioReq.SetAbout("updated bio only")
+	if _, err := r.onAccountUpdateProfile(ownerCtx, bioReq); err != nil {
+		t.Fatalf("bio-only updateProfile: %v", err)
+	}
+	if got := len(sessions.pushedForUser(owner.ID)); got != 1 {
+		t.Fatalf("bio-only owner self push count = %d, want 1", got)
+	}
+	if got := len(sessions.pushedForUser(contactPeer.ID)); got != 0 {
+		t.Fatalf("bio-only contact peer push count = %d, want 0", got)
+	}
+	if got := len(sessions.pushedForUser(dialogPeer.ID)); got != 0 {
+		t.Fatalf("bio-only dialog peer push count = %d, want 0", got)
+	}
+
+	// 4. account.updateUsername fans out UpdateUserName with the updated username vector.
+	sessions.clearMessages()
+	if _, err := r.onAccountUpdateUsername(ownerCtx, "alicia_handle"); err != nil {
+		t.Fatalf("updateUsername: %v", err)
+	}
+	wantHandle := []tg.Username{{Editable: true, Active: true, Username: "alicia_handle"}}
+	if got := len(sessions.pushedForUser(owner.ID)); got != 1 {
+		t.Fatalf("updateUsername self push count = %d, want 1", got)
+	}
+	if got := len(sessions.pushedForUser(stranger.ID)); got != 0 {
+		t.Fatalf("updateUsername stranger push count = %d, want 0", got)
+	}
+	assertPeerUpdateUserName("updateUsername", contactPeer.ID, "Alicia", "Renamed", wantHandle)
+	assertPeerUpdateUserName("updateUsername", dialogPeer.ID, "Alicia", "Renamed", wantHandle)
+
+	// 5. No-op updateUsername emits no self or peer pushes.
+	sessions.clearMessages()
+	if _, err := r.onAccountUpdateUsername(ownerCtx, "@alicia_handle"); err != nil {
+		t.Fatalf("noop updateUsername: %v", err)
+	}
+	if got := sessions.pushedUserIDs(); len(got) != 0 {
+		t.Fatalf("noop updateUsername pushed users = %v, want none", got)
+	}
+
+	// 6. Clearing username fans out empty usernames vector to peers.
+	if _, err := r.onAccountUpdateUsername(ownerCtx, ""); err != nil {
+		t.Fatalf("clear updateUsername: %v", err)
+	}
+	assertPeerUpdateUserName("clear updateUsername", contactPeer.ID, "Alicia", "Renamed", nil)
+	assertPeerUpdateUserName("clear updateUsername", dialogPeer.ID, "Alicia", "Renamed", nil)
+
+	// 7. Frozen account skips peer fan-out.
+	sessions.clearMessages()
+	freezes.items[owner.ID] = domain.AccountFreeze{UserID: owner.ID, Frozen: true, Version: 1}
+	if _, err := r.onAccountUpdateUsername(ownerCtx, "frozen_try"); err != nil {
+		t.Fatalf("frozen updateUsername: %v", err)
+	}
+	if got := len(sessions.pushedForUser(contactPeer.ID)); got != 0 {
+		t.Fatalf("frozen contact peer push count = %d, want 0", got)
+	}
+	if got := len(sessions.pushedForUser(dialogPeer.ID)); got != 0 {
+		t.Fatalf("frozen dialog peer push count = %d, want 0", got)
 	}
 }
 
